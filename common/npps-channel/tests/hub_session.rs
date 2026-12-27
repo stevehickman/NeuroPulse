@@ -2,7 +2,7 @@
 //! `REQ-SIMFW-44`; NP-SIM-FW-001 §39). The tests that need the module's own parts are in `src/tests/hub_session.rs`. Keys
 //! and codes are TEST values; the random source is a fixed sequence, so every run is the same.
 
-use neurone_npps_channel::eeg_message::{self, EegMessage, Source, CHANNELS};
+use neurone_npps_channel::eeg_message::{self, Description, EegMessage, Site, Source, CHANNELS, DESCRIPTION_LEN};
 use neurone_npps_channel::hub_pairing as pairing;
 use neurone_npps_channel::hub_session::*;
 use rand_core::{CryptoRng, RngCore};
@@ -393,4 +393,25 @@ fn a_hostile_link_never_makes_the_receiver_take_what_was_not_sent_in_order() {
         assert_eq!((missing + o.missing) as usize + taken.len(), sent.len());
     }
     assert!(taken_in_all > 1000 && refused_in_all > 500, "{taken_in_all} taken, {refused_in_all} refused");
+}
+
+/// The session's description crosses sealed, as a kind of its own that cannot be turned into another.
+// @verifies REQ-SIMFW-46#a REQ-SIMFW-44#a,b
+#[test]
+fn a_description_crosses_sealed_and_cannot_pass_as_an_eeg_message() {
+    let (mut app, mut hub) = session(77);
+    let sites = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz"].map(|n| Site::new(n).unwrap());
+    let said = Description::new(4_500_000, 24, 500, Site::new("FCz").unwrap(), sites).unwrap();
+    let (mut wire, mut plain) = ([0u8; MAX_SEALED_LEN], [0u8; MAX_SEALED_LEN]);
+    let n = hub.seal(Content::Description, &said.write(), &mut wire).unwrap();
+    assert_eq!(n, 74);
+    assert!(!wire[..n].windows(3).any(|w| w == b"FCz" || w == b"Fp1"));
+    for kind in [KIND_EEG, KIND_COMMAND] {
+        let mut other = wire;
+        other[0] = kind;
+        assert_eq!(app.open(&other[..n], &mut plain), Err(Refusal::Tampered));
+    }
+    let opened = app.open(&wire[..n], &mut plain).unwrap();
+    assert_eq!(opened, Opened { what: What::Message(Content::Description, DESCRIPTION_LEN), missing: 0 });
+    assert_eq!(Description::read(&plain[..DESCRIPTION_LEN]), Ok(said));
 }

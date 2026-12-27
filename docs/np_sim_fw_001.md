@@ -237,6 +237,12 @@ traceable. None is tested yet, because nothing is built (CLAUDE.md §21).
 | **`REQ-SIMFW-43`** | **A paired app and the hub start every session with new keys, each proving to the other the key it is paired under (`OI-SIMFW-71` stage 3, §39.1).** (a) The start is the published Noise pattern IK under X25519, AES-256-GCM and SHA-256, with an [ephemeral key](GLOSSARY.md#ephemeral-key) from each side, so each session has its own keys and both ends hold the same ones. (b) An end that does not hold the key it is paired under, an app that the hub is not paired with, and a start or answer altered or cut on the way get no session. (c) A recorded start sent again gets no session: the hub sends nothing under the new keys until a message sealed under them arrives, and a session already running goes on. (d) No session starts without the caller's random bytes, or with a long-term key or random buffer that was never filled in. | (a) One stolen key opens every recording made before it. (b) Someone in radio range, or on the USB-C cable, takes the place of the hub or of the wearer's app and reads the wearer's EEG, or stands between them. (c) A stranger with a recorder ends the wearer's session, or makes the hub send. (d) The keys are ones anyone can compute. | `CLAUDE.md` §23; design §3 (the threats), §4.3 (Noise IK, new keys each session, nothing in the handshake's payloads) and §14 Q6 (the principal, 2026-11-13: a crate and not a hand-written handshake), `docs/human-input/oi-simfw-71-secure-channel-design.md`; the Noise Protocol Framework, revision 34, §7.7 (what a replayed first message can and cannot do) |
 | **`REQ-SIMFW-44`** | **Every message of a session is sealed and numbered, and a message that is not the next good one is refused (`OI-SIMFW-71` stage 3, §39.2).** (a) Nothing is sent unsealed and there is no call that would; a message too long to seal is refused and uses no number. (b) A message that was altered, cut, repeated, old or reordered, or sealed in another session or for the other direction, is refused and gives no contents; the session goes on and the next good message opens. (c) A missing number is reported to the receiver as a count of lost messages, never as a failure and never silently. (d) The receiver's count moves only after a seal has opened. (e) The end of a session is itself a sealed, numbered message; it wipes the keys at both ends and nothing is sealed or opened after it, and a link that drops without it is reported as an interruption. (f) One key seals a fixed largest number of messages (`MESSAGE_LIMIT`), with room kept for the end message. | (a) The wearer's EEG crosses the air or the cable readable. (b) A recording holds data that the kit did not send, or the same data twice. (c) One lost radio message ends a recording, or a gap is saved as if the signal were continuous. (d) One forged number makes the receiver refuse every real message after it. (e) Someone who cuts the link makes a cut recording look complete. (f) [AES-GCM](GLOSSARY.md#gcm)'s protection falls as one key seals more. | `CLAUDE.md` §23; design §4.3 and §5 (one key and one count per direction); `NP-FW-HUB-001` §2 (`REQ-FWHUB-01` to `REQ-FWHUB-07`: loss is expected on the link and is shown); the Noise Protocol Framework, revision 34, §11.4 (messages that can be lost); [RFC 8446](GLOSSARY.md#rfc-8446) §5.5 (the AES-GCM limit). (b) and (c) depart from the design's proposal that any failure closes the session: `OI-SIMFW-87` |
 | **`REQ-SIMFW-45`** | **A live EEG message says which samples it holds, where they came from and which electrodes were not trusted, and it is sent whole or not at all (`OI-SIMFW-71` stage 3, §39.3).** (a) It holds consecutive samples of nine channels, each the amplifier's full 24-bit reading; a reading that does not fit, or a length that does not match the count, is refused and never cut. (b) It gives the number of its first sample, counted by the amplifier's own beat with lost samples included; the number never wraps. (c) It names its source (electrodes, the amplifier's test signal or the contact check), and a source the reader does not know is refused. (d) It says whether contact was judged and which electrodes are not trusted, so an unjudged electrode is never read as a good one. (e) A link too small for one sealed sample is refused; a larger one is filled up to the longest message that [Bluetooth](GLOSSARY.md#bluetooth) can carry. | (a) A strong signal is shown as a weaker one, or a channel's bytes are read as another's. (b) Samples lost before they were sent leave no trace, so times and rhythms in the recording are wrong. (c) A test signal is shown as a person's EEG. (d) A loose electrode's noise is shown as EEG. (e) The kit falls back to splitting or thinning the data without telling anyone. | `hardware/design/demonstrator/software/software-plan.md` §4.2 (nine channels, 24-bit readings, the sizes on each link) and §3 (what the screen may call live); `CLAUDE.md` §5.1 (it is UHDR), §23; the ADS1299 data sheet, Texas Instruments SBAS499 (24-bit two's-complement readings); Bluetooth Core Specification, Vol 3, Part F, §3.2.9 (512 bytes) |
+| **`REQ-SIMFW-46`** | **The kit says once in each session, sealed, what its EEG readings mean, and there are no microvolts without it (§39.5).** (a) One sealed message of its own kind gives the amplifier's reference voltage and gain, the nominal sample rate, the reference electrode, and the electrode of each channel in the order of the readings. (b) One that is cut, too long, for another number of channels, without a scale or a rate, or with an electrode unnamed or named twice, is refused whole. (c) A reading becomes microvolts only by the description's own scale; there is no default. (d) It holds for the session: a different one in the same session is refused. | (a), (c) The app assumes a scale and an order, so after a firmware or board change it draws a signal at half or twice its size, or one electrode's signal under another's name, and nothing on the screen shows it. (b) A damaged description is used as if it were right. (d) The trace changes size or place partway, and looks like a change in the wearer. | `OI-SIMFW-88`; `hardware/design/demonstrator/software/software-plan.md` §3.3 and §4.2; the ADS1299 data sheet, Texas Instruments SBAS499C, §9.5.1 equation 8 (one step is 2 × V_REF / gain / 2^24) and §9.3.1.2 (the range); `CLAUDE.md` §23 (sealed) |
+| **`REQ-SIMFW-47`** | **Every lost EEG sample is shown as lost, and none is made up (§39.6).** (a) A gap is found from the sample numbers, with its first number and its length, including one before the first message. (b) No value is given for a missing sample. (c) The display filters and the channel checks start again after a gap, from the first sample after it alone. (d) A sample number already passed is refused and changes nothing. | (a), (b) A hidden gap is a false trace: rhythms and times are wrong, and a filled one shows a signal that nobody recorded. (c) What a filter remembers from before the gap appears after it as a slow swing that no electrode gave. (d) The same samples are drawn twice. | `hardware/design/demonstrator/demonstrator.md` §2 (lost data) and `software-plan.md` §8; `REQ-SIMFW-45` (b) (the numbers) |
+| **`REQ-SIMFW-48`** | **The display filters change only the picture, and say what they do (§39.6).** (a) The raw readings are left as they came, and each channel is filtered alone. (b) The filters take out slow drift, and 50 or 60 Hz mains if asked, at frequencies the caller can name on the screen. (c) Every sample says whether the filters had settled since the start or the last gap. (d) Every result is a finite number for every reading and scale, and a setting that the sample rate cannot carry is refused. (e) A refusal repeats nothing of what it was given. | (a) A recording holds a filtered signal that nobody can restore. (b) Drift, up to a thousand times the EEG, pushes the trace off the screen, hum hides it, and a viewer takes a filtered trace for the raw one. (c) The filters' own swing after a start is taken for EEG. (d) One bad number spoils every later sample, because a filter remembers it. (e) The wearer's EEG reaches a log or a crash report. | `software-plan.md` §2 and §8 (filters for the screen only, named there); `CLAUDE.md` §5.1 (UHDR never leaves the wearer) |
+| **`REQ-SIMFW-49`** | **A channel that cannot be believed is marked (§39.6).** (a) Flat: almost nothing is left once drift and hum are out. (b) Overloaded: a reading near the end of the amplifier's range. (c) Noisy: far larger than EEG, judged before the mains filter, so hum that the picture hides is still said. (d) A channel is not judged until a whole window has passed since the start or the last gap, and an unjudged one is never shown as good. | (a) A broken lead, or two electrodes joined by salt water, looks like a calm signal. (b) The cut-off tops of a signal are read as its shape. (c) A filter makes a bad contact look good. (d) A channel nobody has checked is trusted. | `software-plan.md` §2 (loose, flat or overloaded channel) and §10 (software can hide hum, not mend a signal); `REQ-FWHUB-69` (the same idea in the hub's detector); `hardware/design/demonstrator/review.md` W5, M9. The limits are `UC-478` |
+| **`REQ-SIMFW-50`** | **The contact check says good, poor or off from the amplifier's own small current, and a doubtful value never reads better than it is (§39.7).** (a) The voltage at the current's frequency, over the current, less the resistor known to stand before the electrode, gives the word. (b) The current's tolerance, noise beside its frequency, and an electrode's part as a capacitor are each taken at the end that makes the contact look worse. (c) Where nothing shows that the current flows, the electrode is not judged; an overload is off. | (a) Nobody knows which electrode to wet again, and a bad contact looks like a brain signal. (b) A poor electrode is called good and its noise is shown as EEG. (c) A dead current source gives no voltage, which is also what a perfect electrode gives, so every electrode reads good. | `hardware/design/demonstrator/demonstrator.md` §2 (5 kohm good, 20 kohm poor, open off) and `test-plan.md` §2 (the zero reading); SBAS499C, p. 10 (6 nA, ±20 %) and §9.3.2.4.3.2 (current switched in and out); `hardware/design/demonstrator/review.md` W2 (the reference and bias electrodes). The limits are `UC-479` |
+| **`REQ-SIMFW-51`** | **The eyes-closed bench check compares 8 to 12 Hz with the frequencies beside it, and is used on the bench alone (§39.8).** (a) It gives the mean power for each hertz, right for a signal of known size. (b) It gives the power beside the band in the same measure, so a rise that all frequencies share is seen as one. (c) A second with a missing sample in it is left out. | (a), (b) The test plan's step 12 has no figure, or a clenched jaw or a loose lead passes for a brain signal, and the kit is shown in public on that evidence. (c) A jump across a gap is counted as power. | `hardware/design/demonstrator/demonstrator.md` §2 (eyes closed) and §4 (a trace says nothing about the wearer); `test-plan.md` step 12. The frequencies are `UC-480` |
 
 ---
 
@@ -335,7 +341,8 @@ traceable. None is tested yet, because nothing is built (CLAUDE.md §21).
 | **`OI-SIMFW-85`** | **Whether the hub pairing must conform to [RFC 9382](GLOSSARY.md#rfc-9382) is not decided** (§38.1; GitHub pull request #1402, question 5; on the open-items page with its detail). `spake2` 0.4 follows draft-irtf-cfrg-spake2-10 and both ends use it, so they do not interoperate with an RFC 9382 implementation. Owner: the principal. | The principal says whether conformance matters for the review. |
 | **`OI-SIMFW-86`** | **Not every secret the hub pairing handles is wiped** (§38.2, §38.3; GitHub pull request #1402, question 6; on the open-items page with its detail). `spake2` wipes neither the code nor its scalar and nothing wipes the stack; the apps' allocator clears released heap blocks, and there is no hub build. Owner: the principal, with Firmware for the hub's build. | The principal rules whether what stays unwiped is acceptable for the review. |
 | **`OI-SIMFW-87`** | **The sealed messages depart from the design's proposal in four ways that need a ruling** (`REQ-SIMFW-44`, §39.2; design §3, §4.3, §5). (1) The number is sent openly and a missing one is a counted gap; (2) a message that does not open is refused and the session goes on, where the design proposes to close the session, because a Bluetooth notification can be lost and anyone in range could otherwise end a recording with one bad message; (3) the kind, version and number are the seal's associated data, which Noise's own transport messages do not have; (4) nothing limits how many bad messages one key may refuse ([RFC 9147](https://www.rfc-editor.org/rfc/rfc9147) §4.5.3 sets 2^36 for AES-GCM). **Meanwhile:** the module does (1) to (3) and has no limit (4), prototype grade; nothing sends a message through it. | The outside reviewer (`OI-SIMFW-84`) has read the four points and the principal has ruled on (2). Owner: the principal. |
-| **`OI-SIMFW-88`** | **The EEG message does not say the scale, the sample rate or which electrode each channel is** (`REQ-SIMFW-45`, §39.3). Its readings are the amplifier's raw 24-bit values, so the app must learn the gain, the reference voltage, the rate and the channel order some other way before it can draw microvolts. **Meanwhile:** nothing sends the message; an app that assumed them would show a wrong scale after a firmware change. | A sealed message, or a field of this one, carries them, fixed when the demonstrator's commands are written (software plan, work packages 4 and 5). Owner: Software Engineering. |
+| ~~`OI-SIMFW-88`~~ | **CLOSED (2026-12-27): a sealed message of its own says the scale, the sample rate and which electrode each channel is, once in each session** (`REQ-SIMFW-46`, §39.5; `common/npps-channel/src/eeg_message.rs`, `Description`). *The item read:* the EEG message holds the amplifier's raw 24-bit values, so the app must learn the gain, the reference voltage, the rate and the channel order some other way before it can draw microvolts. | — (closed) |
+| **`OI-SIMFW-89`** | **Who does the contact check's sum, and what crosses the link, is not decided** (`REQ-SIMFW-50`, `REQ-SIMFW-45` (d), §39.7). The EEG message carries one bit for each electrode: to be trusted or not. The screen is to show three words. Either the kit judges and sends the word, which the message has no room for, or the app judges from contact-check samples, and then the kit must also say which current it sends, through which electrode and past which resistor. **Meanwhile:** the arithmetic is written once for both ends and takes all of that as parameters; nothing calls it. | The contact check's commands are written (software plan, work packages 4 and 5) and the words reach the screen. Owner: Software Engineering, with Hardware for the resistors. |
 | **`OI-SIMFW-10`** | **The bench apparatus (§11).** No document specifies one. The four questions are drafted for the owner as `docs/human-input/oi-simfw-10-bench-apparatus.md` (DRAFT, not sent; no answer is assumed). | §11's questions are answered by whoever owns bench and first-article test. |
 | ~~`OI-SIMFW-02`~~ | **CLOSED (2026-11-11): the route table accounts for every one of the 119 (§30).** `firmware/platform_sim/np_sim_seam_routes.txt` has one row per contract seam: 54 answered by a module model, 9 answered by the twin itself, 13 defined and reporting themselves unrouted, 4 defined by the device's own `np_log_backend.c` under `NPTEST_HOST`, and 39 absent because no source the twin links calls them. **The two figures counted different things.** 119 is every seam the device image owes. The §2 scan counted the seams that the sources of seven directories reference; re-run on 2026-11-11 over the same directories it finds 98, and the other 21 are 19 called only from directories that scan did not compile (`anon/`, `factory_reset/`, `uhdr_key/`, `application/`) and 2 that nothing in the tree calls. The census is right and was not changed. *The item read:* the census says 119; the scan of undefined symbols in §2 found about 94 seam-shaped names; the difference is unexplained. | — (closed) |
 | ~~`OI-SIMFW-03`~~ | **CLOSED (2026-11-11, §30).** **`xPortIsInsideInterrupt`:** `firmware/platform_sim/src/np_sim_port_shim.c` defines it and `include/np_sim_port_shim.h` declares it; no vendored kernel file changed. It answers from a flag the sim layer sets while it delivers a handler the firmware registered as an interrupt handler (today the goggle Hall edge), so task-only code reached from a handler still trips the firmware's assert. `np_hub_control_main.c`, the one caller, is not linked yet (`OI-SIMFW-50`); it was compiled with the header force-included and resolves against the shim. **`portMAX_DELAY`: the kernel does not truncate it, and the one place the hub narrows it is harmless.** In the POSIX port `TickType_t` is `unsigned long` (8 bytes on the host, measured) whatever `configTICK_TYPE_WIDTH_IN_BITS` says, and `portMAX_DELAY` is `ULONG_MAX`, so the kernel compares like with like. Compiling `hub_control/src` and `hub_control/modules` with `-Wconversion` finds one narrowing, `np_hub_control_main.c:402`, where it is passed as the `uint32_t` timeout of `np_hal_proto_queue_receive` and becomes `UINT32_MAX`; `np_transport_hal_wait` treats exactly that value as "block forever" and passes `portMAX_DELAY` to the kernel. The twin's one-thread kernel model ignores the timeout of a mutex take. *The item read:* `xPortIsInsideInterrupt` is undefined; `portMAX_DELAY` truncates against the 32-bit tick type. | — (closed) |
@@ -1509,14 +1516,14 @@ A read of the reworked version, again without the author's conclusions, found no
 | Removing the entry from the hold proofs failed no test | A test of hold proofs made over another entry, in both directions |
 | An all-zero check on a secret misses the 31 other buffers that clamp to the same scalar | Neither side uses a secret that clamps to the all-zero buffer's scalar (`REQ-SIMFW-42` (d)) |
 
-## 39. The session and its sealed messages, as built (`OI-SIMFW-71` stage 3, `REQ-SIMFW-43` to `REQ-SIMFW-45`)
+## 39. The session, its sealed messages and the EEG signal code, as built (`OI-SIMFW-71` stage 3, `REQ-SIMFW-43` to `REQ-SIMFW-51`)
 
 > **Rev {NP-SIM-FW-001 to} ({date}) — new.** Work package 2 of the demonstrator's software plan
 > (`hardware/design/demonstrator/software/software-plan.md`). **This is prototype-grade cryptography pending outside review
 > (`OI-SIMFW-84`). None of it ships before that review.**
 
 `common/npps-channel` is a `no_std` crate for small chips and the apps alike: `hub_pairing.rs` (§38, moved here),
-`hub_session.rs` (§39.1, §39.2) and `eeg_message.rs` (§39.3). It has no `unsafe` code, no random source of its own (the
+`hub_session.rs` (§39.1, §39.2), `eeg_message.rs` (§39.3, §39.5) and the EEG signal code (§39.6 to §39.8). It has no `unsafe` code, no random source of its own (the
 caller passes one) and no test hook in its public code. Only the pairing uses a heap. `npps-core` offers the three modules to
 the apps. No firmware, app or wire calls the two new ones yet.
 
@@ -1541,7 +1548,7 @@ byte-identical), both handshake messages, the handshake hash and the transport m
 ### 39.2 The sealed messages
 
 Kind (1 byte), version (1), number (8, big-endian), then the ciphertext and its 16-byte tag: 26 bytes added to each message, and 512
-bytes at most. The kinds are `CONFIRM`, `COMMAND`, `EEG` and `END`. Each direction has its own key and counts from 0. The number is Noise's own
+bytes at most. The kinds are `CONFIRM`, `COMMAND`, `EEG`, `END` and `DESCRIPTION` (§39.5). Each direction has its own key and counts from 0. The number is Noise's own
 nonce, sent openly as Noise §11.4 allows; the first ten bytes are the seal's associated data. A repeated, old or reordered
 message is refused, with no window that would take one late. A missing number is a gap, and the receiver learns how many
 messages are missing. **What differs from the design's proposal, and is for the outside reviewer and the principal: `OI-SIMFW-87`.**
@@ -1564,8 +1571,8 @@ moves, and the hash and HMAC states inside `clatter`.
 | 27 each | One sample: nine channels, each the amplifier's 24-bit reading |
 
 A sealed message needs room for 61 bytes to carry one sample. Links with room for 182, 244 and 512 bytes carry 5, 7 and 17
-samples, in messages of 169, 223 and 493 bytes. A smaller link is refused. The scale, the rate and the channel order are not in the message
-(`OI-SIMFW-88`). The encodings are choices (`UC-470`). Everything in the message is [UHDR](GLOSSARY.md#uhdr).
+samples, in messages of 169, 223 and 493 bytes. A smaller link is refused. The scale, the rate and the channel order are in the
+session's description (§39.5). The encodings are choices (`UC-470`). Everything in the message is [UHDR](GLOSSARY.md#uhdr).
 
 ### 39.4 Size and stack on a small chip
 
@@ -1582,6 +1589,77 @@ painted stack; the program's own buffers are not in it. **No chip has run it, an
 | Deepest stack: pairing | 4,544 bytes | 3,648 bytes |
 
 An open session holds 104 bytes of state and no heap.
+
+### 39.5 What the readings mean
+
+The kit sends one `DESCRIPTION` message in each session, before its first EEG message. It is 48 bytes, 74 sealed.
+
+| Bytes | Field | The demonstrator's, from its design file |
+|---|---|---|
+| 4 | The amplifier's reference voltage, in microvolts | 4,500,000 |
+| 1 | Its gain | 24 |
+| 2 | Samples a second, nominal: the amplifier's own clock may be 0.5 % off | 500 |
+| 4 | The reference electrode's name | FCz |
+| 1 | How many channels follow | 9 |
+| 4 each | Each channel's electrode, in the order of the readings | Fp1, Fp2, F3, F4, C3, C4, P3, P4, [Oz](GLOSSARY.md#oz) |
+
+*Why once and not in every message:* nothing in it changes in a session, and 48 bytes in each message would cost a message of 182
+bytes two of its five samples. *Why a kind of its own:* the kind is under the seal, so a description cannot be taken for a
+command or for EEG. *Why names and not numbers:* a number needs a table at both ends, and the recording file needs the name anyway.
+**A radio message can be lost.** Until a description arrives the app has no scale and draws nothing. How it asks again belongs with the
+commands (work packages 4 and 5). Everything in it is about the kit, but it travels with the wearer's EEG and is sealed like it.
+
+### 39.6 From readings to a trace
+
+`eeg_signal.rs`, for any number of channels. **The picture only: a recording keeps the raw readings.**
+
+| Step | What it does | What it does to the shape |
+|---|---|---|
+| Gaps | A jump in the sample numbers is a gap, with its place and length. Nothing is filled in, and the filters and checks start again | - |
+| Drift | First-order high-pass at 0.5 Hz. It starts from the first reading, so an electrode's steady level gives no swing | 1 Hz waves come 74 ms early, 10 Hz waves 0.8 ms |
+| Mains | A notch 4 Hz wide at 50 or 60 Hz, or none | About 1° at 10 Hz, up to 90° beside the notch. Twice the mains frequency and above stay |
+| Checks | Once a second: overloaded, noisy, flat, or no fault seen. "No fault seen" does not say that the signal is good | - |
+
+At 500 samples a second the filters settle in 917 samples (1.8 s), 733 without the notch. That is when what the start left behind
+is under 1 % of its size, by the two filters' time constants added. With the amplifier's clock 0.5 % off, 60 Hz still falls to about 15 %
+of its size, which is what the notch's width is for. The settings are choices (`UC-477`, `UC-478`).
+
+### 39.7 The contact check
+
+`eeg_contact.rs`. The [ADS1299](GLOSSARY.md#ads1299) switches a small current in and out at 31.25 Hz, 16 samples a cycle at 500 a second. That is a
+square wave, so the sine part of 6 nA is 7.64 nA. 512 samples, 1.02 s, give the voltage at that frequency and at four beside it.
+**It is not run while recording,** because the current sits among the EEG's own frequencies.
+
+| What is not known | How it is taken |
+|---|---|
+| The current, ±20 % | At its weakest. **Past a 100 kohm resistor this alone hides a good electrode, so none reads good** until the current has been measured through that resistor |
+| Noise at the current's frequency | The voltage is raised by twice the strongest of the four beside it |
+| How far the electrode acts as a capacitor | As much as 45°. Without this, a 10 kohm electrode at 60° past 100 kohm would read 5.4 |
+| Whether the current flows at all | If nothing shows it, the electrode is not judged |
+
+| Electrode | How it can be read | Resistor in the path |
+|---|---|---|
+| A site | Send the current into the site and read the site | The site's own |
+| The reference | Send it into the reference monitor and read any site (`hardware/design/demonstrator/review.md` W2) | None: the current must have been measured |
+| The bias electrode | Send it into any site and read the bias monitor | None: the same |
+
+The words change at 10 and 100 kohm (`UC-479`). Who does the sum and what crosses the link: `OI-SIMFW-89`.
+
+### 39.8 The eyes-closed bench check
+
+`eyes_closed.rs`. **It checks the kit, and says nothing about the wearer.** Some healthy people show little or no rise, so no rise proves
+nothing either. It gives the mean power for each hertz from 8 to 12 Hz, and in 4 to 6 and 14 to 16 Hz beside it, a whole second at a time
+(`UC-480`). It holds no pass figure: that is the test plan's. It is not for a screen that an audience sees.
+
+### 39.9 The signal code on the apps' side and on a small chip
+
+- **For the apps:** `EegLive` and `eeg_json` in `common/npps-core/src/api.rs`. `EegLive` is held for a session, because filters remember;
+  no binding (C, JNI, browser) wraps either yet. They come with the live screen (work package 5).
+- **Why the same crate and not one of its own:** the kit and the apps link it already, it adds no dependency, and what a program does not
+  call is left out. The outside review (`OI-SIMFW-84`) covers `hub_pairing.rs` and `hub_session.rs`, which use nothing of the signal code.
+- **Size,** measured 2026-12-27 as in §39.4, with `opt-level = "s"`: the contact check adds 8 KiB, the traces 8.5 KiB, both together 11 KiB, most of it
+  64-bit arithmetic that this chip does in software. The contact check holds 184 bytes for each channel, and nine traces 728 bytes. No heap.
+- **The same signal gave the same bits** on a computer and on the emulated chip. **No chip has run it, and no time was measured.**
 
 ## Revision history
 

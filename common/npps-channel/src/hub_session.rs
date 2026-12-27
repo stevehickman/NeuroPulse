@@ -69,6 +69,7 @@ pub const KIND_CONFIRM: u8 = 7;
 pub const KIND_COMMAND: u8 = 8;
 pub const KIND_EEG: u8 = 9;
 pub const KIND_END: u8 = 10;
+pub const KIND_DESCRIPTION: u8 = 11;
 
 /// AES-GCM's tag.
 pub const TAG_LEN: usize = 16;
@@ -267,6 +268,8 @@ pub enum Content {
     Command,
     /// One EEG message (`eeg_message.rs`).
     Eeg,
+    /// What this session's EEG readings mean: scale, rate and electrodes (`eeg_message::Description`).
+    Description,
 }
 
 /// A message that opened.
@@ -320,6 +323,7 @@ impl Session {
         let kind = match content {
             Content::Command => KIND_COMMAND,
             Content::Eeg => KIND_EEG,
+            Content::Description => KIND_DESCRIPTION,
         };
         self.seal_kind(kind, plain, out)
     }
@@ -339,6 +343,7 @@ impl Session {
         let what = match msg.first() {
             Some(&KIND_COMMAND) => What::Message(Content::Command, msg.len().saturating_sub(SEAL_OVERHEAD)),
             Some(&KIND_EEG) => What::Message(Content::Eeg, msg.len().saturating_sub(SEAL_OVERHEAD)),
+            Some(&KIND_DESCRIPTION) => What::Message(Content::Description, msg.len().saturating_sub(SEAL_OVERHEAD)),
             Some(&KIND_END) if msg.len() == END_LEN => What::End,
             _ => return Err(Refusal::Malformed),
         };

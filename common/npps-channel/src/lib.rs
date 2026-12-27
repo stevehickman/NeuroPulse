@@ -7,7 +7,15 @@
 //! |--------|------------|------|
 //! | [`hub_pairing`] | an app proves the code printed with the hub, and the two exchange long-term keys (`REQ-SIMFW-40` to `-42`) | `alloc` (`spake2` needs it) |
 //! | [`hub_session`] | a fresh session between two paired ends, and its sealed, numbered messages (`REQ-SIMFW-43`, `-44`) | none |
-//! | [`eeg_message`] | what one live EEG message holds, before it is sealed (`REQ-SIMFW-45`) | none |
+//! | [`eeg_message`] | what one live EEG message holds, and what the session's readings mean, before they are sealed (`REQ-SIMFW-45`, `-46`) | none |
+//! | [`eeg_signal`] | from readings to a trace on a screen: gaps, display filters, channel checks (`REQ-SIMFW-47` to `-49`) | none |
+//! | [`eeg_contact`] | good, poor or off, from the amplifier's own small current (`REQ-SIMFW-50`) | none |
+//! | [`eyes_closed`] | the bench check that the kit reads a brain signal at all (`REQ-SIMFW-51`) | none |
+//!
+//! **Why the signal code is here and not in a crate of its own.** The kit and the apps are its only users and they link this crate
+//! already; it reads `eeg_message`'s types and adds no dependency; and the linker leaves out what a program does not call.
+//! **The outside review covers the two `hub_` modules**, which use nothing of the four `eeg` and `eyes_closed` ones, so a changed
+//! filter does not reopen it.
 //!
 //! `no_std`, so that a small processor can link it: `neurone-npps-core`, through which the apps reach it, needs `std`
 //! (design §8 of `docs/human-input/oi-simfw-71-secure-channel-design.md`). It has no random source, real or test: every
@@ -22,6 +30,10 @@
 
 extern crate alloc;
 
+pub mod eeg_contact;
+mod eeg_math;
 pub mod eeg_message;
+pub mod eeg_signal;
+pub mod eyes_closed;
 pub mod hub_pairing;
 pub mod hub_session;

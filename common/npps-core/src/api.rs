@@ -419,3 +419,13 @@ pub fn migration_json(request: &str) -> Result<String, String> {
 pub fn migration_secret_json(request: &str, secrets: &[u8]) -> Result<(String, zeroize::Zeroizing<Vec<u8>>), String> {
     crate::secret_io::migration_secret_json(request, secrets)
 }
+
+/// The live EEG of one session, from opened messages to the numbers a screen draws (`REQ-SIMFW-46` to `-49`). It keeps the filters'
+/// memory between messages, so a binding holds one for each session, as it will hold the session itself. No binding does yet.
+pub use crate::eeg::EegLive;
+
+/// The EEG arithmetic that takes a whole stretch at once, `{"op": …}` in and JSON out: the contact check (`REQ-SIMFW-50`) and the
+/// eyes-closed bench check (`REQ-SIMFW-51`). The operations and their shapes are in `eeg`. What goes in and out is UHDR.
+pub fn eeg_json(request: &str) -> Result<String, String> {
+    crate::eeg::eeg_json(request)
+}

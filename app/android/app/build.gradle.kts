@@ -71,6 +71,7 @@ val buildNppsCoreNative by tasks.registering(Exec::class) {
         "build", "--release", "--locked", "-p", "neurone-npps-jni",
     )
     inputs.dir(File(common, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(File(common, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(common, "npps-jni")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(File(common, "npps/fields.json"))
     inputs.file(File(common, "Cargo.lock"))

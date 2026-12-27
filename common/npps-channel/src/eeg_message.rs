@@ -11,8 +11,20 @@
 //! | 2 | contact: bit 15 says that the kit judged it; bits 0 to 8 a channel, bit 9 the reference, set when it is not to be trusted |
 //! | 27 each | one sample: nine channels, each the amplifier's 24-bit two's-complement reading |
 //!
-//! Numbers are big-endian, as the ADS1299 sends its readings. A sample's value is the amplifier's raw reading: the scale, the rate and
-//! which electrode each channel is are **not** in the message (`OI-SIMFW-88`).
+//! Numbers are big-endian, as the ADS1299 sends its readings. A sample's value is the amplifier's raw reading. What it means (the
+//! scale, the rate, which electrode each channel is) is the same for the whole session, so it is said once, in a sealed message
+//! of its own (`REQ-SIMFW-46`, [`Description`]):
+//!
+//! | bytes | field |
+//! |-------|-------|
+//! | 4 | the amplifier's reference voltage, in microvolts |
+//! | 1 | its gain |
+//! | 2 | samples a second, by the amplifier's own clock: nominal, not measured |
+//! | 4 | the reference electrode's name: letters and digits, filled up with zeros |
+//! | 1 | how many channels follow |
+//! | 4 each | each channel's electrode, in the order of the readings |
+//!
+//! **There is no way to get microvolts without it:** the scale is a function of a [`Description`], and has no default.
 //!
 //! **PROTOTYPE GRADE** with the rest of the channel (`OI-SIMFW-84`).
 
@@ -64,6 +76,123 @@ pub enum Refusal {
     Length,
     /// The caller's buffer is too small.
     Buffer,
+    /// A description with no reference voltage, no gain or no rate.
+    Scale,
+    /// An electrode name that is empty or not letters and digits, or one electrode named twice.
+    Name,
+}
+
+/// An electrode's name in the 10-20 system, such as `Fp1` or `Oz`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Site([u8; NAME_LEN]);
+
+/// The longest electrode name. The 10-20 system's own (`Fp1`, `FCz`, `AFz`) have three letters; its 10-10 extension has four (`FFC1`).
+pub const NAME_LEN: usize = 4;
+
+impl Site {
+    pub fn new(name: &str) -> Result<Site, Refusal> {
+        let mut b = [0; NAME_LEN];
+        b.get_mut(..name.len()).ok_or(Refusal::Name)?.copy_from_slice(name.as_bytes());
+        Site::read(b)
+    }
+
+    fn read(b: [u8; NAME_LEN]) -> Result<Site, Refusal> {
+        let len = b.iter().position(|c| *c == 0).unwrap_or(NAME_LEN);
+        if len > 0 && b[..len].iter().all(u8::is_ascii_alphanumeric) && b[len..].iter().all(|c| *c == 0) {
+            Ok(Site(b))
+        } else {
+            Err(Refusal::Name)
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        let len = self.0.iter().position(|c| *c == 0).unwrap_or(NAME_LEN);
+        core::str::from_utf8(&self.0[..len]).unwrap_or_default()
+    }
+}
+
+/// The fields of a description before its channels.
+const DESCRIPTION_FIELDS: usize = 4 + 1 + 2 + NAME_LEN + 1;
+/// The length of a description, before it is sealed.
+pub const DESCRIPTION_LEN: usize = DESCRIPTION_FIELDS + CHANNELS * NAME_LEN;
+
+/// What the readings of this session mean (`REQ-SIMFW-46`). One that exists has a scale, a rate and distinct electrodes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Description {
+    reference_microvolts: u32,
+    gain: u8,
+    rate_hz: u16,
+    reference: Site,
+    channels: [Site; CHANNELS],
+}
+
+impl Description {
+    pub fn new(reference_microvolts: u32, gain: u8, rate_hz: u16, reference: Site, channels: [Site; CHANNELS]) -> Result<Description, Refusal> {
+        if reference_microvolts == 0 || gain == 0 || rate_hz == 0 {
+            return Err(Refusal::Scale);
+        }
+        let same = |a: &Site, b: &Site| a.0.eq_ignore_ascii_case(&b.0);
+        if channels.iter().enumerate().any(|(i, c)| same(c, &reference) || channels[..i].iter().any(|d| same(c, d))) {
+            return Err(Refusal::Name);
+        }
+        Ok(Description { reference_microvolts, gain, rate_hz, reference, channels })
+    }
+
+    pub fn write(&self) -> [u8; DESCRIPTION_LEN] {
+        let mut out = [0; DESCRIPTION_LEN];
+        out[..4].copy_from_slice(&self.reference_microvolts.to_be_bytes());
+        out[4] = self.gain;
+        out[5..7].copy_from_slice(&self.rate_hz.to_be_bytes());
+        out[7..11].copy_from_slice(&self.reference.0);
+        out[11] = CHANNELS as u8;
+        for (to, c) in out[DESCRIPTION_FIELDS..].as_chunks_mut::<NAME_LEN>().0.iter_mut().zip(self.channels) {
+            *to = c.0;
+        }
+        out
+    }
+
+    /// Read a description's content. One for another number of channels than an EEG message holds is refused.
+    pub fn read(plain: &[u8]) -> Result<Description, Refusal> {
+        if plain.len() < DESCRIPTION_FIELDS {
+            return Err(Refusal::Length);
+        }
+        if plain[11] as usize != CHANNELS {
+            return Err(Refusal::Count);
+        }
+        let b: &[u8; DESCRIPTION_LEN] = plain.try_into().map_err(|_| Refusal::Length)?;
+        let mut channels = [Site([0; NAME_LEN]); CHANNELS];
+        for (c, name) in channels.iter_mut().zip(b[DESCRIPTION_FIELDS..].as_chunks::<NAME_LEN>().0) {
+            *c = Site::read(*name)?;
+        }
+        let reference = Site::read([b[7], b[8], b[9], b[10]])?;
+        Description::new(u32::from_be_bytes([b[0], b[1], b[2], b[3]]), b[4], u16::from_be_bytes([b[5], b[6]]), reference, channels)
+    }
+
+    pub fn reference_microvolts(&self) -> u32 {
+        self.reference_microvolts
+    }
+    pub fn gain(&self) -> u8 {
+        self.gain
+    }
+    pub fn rate_hz(&self) -> u16 {
+        self.rate_hz
+    }
+    pub fn reference(&self) -> Site {
+        self.reference
+    }
+    pub fn channels(&self) -> &[Site; CHANNELS] {
+        &self.channels
+    }
+
+    /// The largest signal the amplifier reads: its reference voltage over its gain (TI SBAS499C §9.3.1.2).
+    pub fn full_scale_microvolts(&self) -> f64 {
+        self.reference_microvolts as f64 / self.gain as f64
+    }
+
+    /// A reading in microvolts: one step is the full scale over 2^23 (TI SBAS499C §9.5.1, equation 8).
+    pub fn microvolts(&self, reading: i32) -> f64 {
+        reading as f64 * self.reference_microvolts as f64 / (self.gain as f64 * (1u32 << 23) as f64)
+    }
 }
 
 /// How many samples one message carries on a link with `room` bytes for a sealed message. A link too small for one sample
