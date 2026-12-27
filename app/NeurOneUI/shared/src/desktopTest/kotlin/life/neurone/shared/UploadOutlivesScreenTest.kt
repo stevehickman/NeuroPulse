@@ -471,13 +471,12 @@ class UploadOutlivesScreenTest {
 
     // The helmet does not hold what never went out, or went out in part.
 
-    // @verifies SWR-UP-02
-    @Test fun an_upload_cut_short_by_the_link_leaves_the_protocol_free() = runComposeUiTest {
+    private fun cutShort(end: (AppServices) -> Unit) = runComposeUiTest {
         val helmet = FakeHelmet()
         val host = InMemoryKeyValueStore()
         val services = start(helmet, host = host)
         var recorded: String? = null
-        helmet.onFirstByte = { recorded = host.getString(PENDING); services.gattManager.onDisconnected("helmet") }
+        helmet.onFirstByte = { recorded = host.getString(PENDING); end(services) }
         send(mine)
         assertNotNull(recorded, "control: it was recorded, and its first byte went out")
         assertTrue(helmet.received.isEmpty(), "control: the rest did not")
@@ -485,6 +484,12 @@ class UploadOutlivesScreenTest {
         assertEquals(SaveResult.Saved, services.edit())
         assertFalse(run(FakeHelmet(), host).used(mine), "nor after a restart")
     }
+
+    // @verifies SWR-UP-02
+    @Test fun an_upload_cut_short_by_the_link_leaves_the_protocol_free() = cutShort { it.gattManager.onDisconnected("helmet") }
+
+    // @verifies SWR-UP-02
+    @Test fun an_upload_cut_short_by_an_error_leaves_the_protocol_free() = cutShort { throw IllegalStateException("the radio failed") }
 
     // @verifies SWR-UP-02
     @Test fun nothing_goes_out_if_the_upload_cannot_be_recorded() = runComposeUiTest {
