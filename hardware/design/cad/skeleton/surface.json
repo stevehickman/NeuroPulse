@@ -1,0 +1,423 @@
+{
+ "_generator": "hardware/design/cad/skeleton/surface.ts",
+ "_status": "PROVISIONAL: a consumer-LiDAR scan of a reference helmet, not NeurOne CAD. See surface-report.md",
+ "_units": "mm, deg, cm²; frame in the header of surface.ts",
+ "frame": {
+  "scanToBody": {
+   "originMm": [-102.7074690859897, 215.596041920368, 117.00792652126707],
+   "rows": [
+    [0.3720013749074269, -0.07682777587299938, -0.9250472798302667],
+    [-0.9282072896029518, -0.023491103953887205, -0.37132114882261646],
+    [0.0067973961858740495, 0.9967676062601072, -0.08005082457819412]
+   ]
+  },
+  "mapToBody": {
+   "originMm": [5.7825, -2.2744, -0.0524],
+   "rows": [
+    [0.999726, -0.0073448, 0.0222272],
+    [0.0064172, 0.999117, 0.0415219],
+    [-0.0225126, -0.0413679, 0.9988903]
+   ]
+  },
+  "alignment": [
+   "round 0: roll 2.405° pitch -1.278° yaw -0.186° y 0.075 x 5.73 z -0.13 mm, bowl mirror rms 1.004 mm, lip mirror rms 0.74 mm",
+   "round 1: roll -0.014° pitch -0.002° yaw -0.115° y -0.046 x 0.03 z -0.00 mm, bowl mirror rms 1.007 mm, lip mirror rms 0.40 mm",
+   "round 2: roll -0.015° pitch -0.002° yaw -0.066° y -0.005 x 0.02 z -0.00 mm, bowl mirror rms 0.981 mm, lip mirror rms 0.38 mm"
+  ],
+  "oldOriginInThisFrame": [-5.8, 2.2, 0.1],
+  "lipLeastSquaresPlane": {
+   "tiltForwardDeg": -3.33,
+   "tiltRightDeg": 0.07,
+   "heightAtOriginMm": 21.9
+  }
+ },
+ "fits": {
+  "measured": {
+   "symmetric": false,
+   "degree": 8,
+   "centre": [0, 0, -55],
+   "coef": [105.050387, -12.485402, 3.40843, -0.825324, 0.413985, 0.728928, -0.669436, -0.017062, 0.120847, -6.849849, 1.058376, -0.114442, -0.216429, -0.025421, 0.521339, -0.114268, -0.307052, 3.13312, 0.75528, -0.796731, 0.051973, -0.043967, 0.072182, -0.296421, -2.923218, 1.789852, -0.398283, -0.411906, 0.299671, 0.016259, -0.621937, 0.239397, 1.155116, -1.444408, 0.768651, -1.140955, 0.573694, -0.142771, 0.124997, -0.441165, 0.407759, -0.598738, -0.13945, -0.15985, -0.044961, 0.281494, -0.558278, 0.710332, -0.413901, -0.097874, 0.283225, -0.113008, -0.008478, -0.587774, 0.495069, -0.145408, -0.053195, -0.092104, 0.182183, -0.056861, -0.566539, 0.472857, 0.158757, -0.493078, 0.307165, -0.074047, -0.539983, 0.581995, -0.202376, -0.054389, 0.02844, -0.151075, 0.081168, 0.097298, -0.120307, -0.007365, 0.047127, 0.010918, 0.061102, -0.041331, 0.034627],
+   "edgeCos": [-13.35687, 8.93403, -2.0705, -1.35742, 0.42398, -0.62617, 0.22014, -0.02634, -0.04322],
+   "edgeSin": [0, 0.00207, 0.14041, 0.33366, 0.59164, 0.4579, 0.10667, -0.23086, -0.29788]
+  },
+  "symmetric": {
+   "symmetric": true,
+   "degree": 8,
+   "centre": [0, 0, -55],
+   "coef": [104.830374, -12.388504, 3.577671, -0.968336, 0.337455, 0.852169, -0.636758, -0.141983, 0.181318, -6.98745, 0.961326, 0.264608, -0.500876, -0.082974, 0.72907, -0.201026, -0.327297, 3.153268, 0.590106, -0.556734, -0.049546, -0.153876, 0.231654, -0.354748, -2.712422, 1.511397, -0.239536, -0.391976, 0.198834, 0.076347, -0.182306, -0.278134, 1.433966, -1.47156, 0.720987, -0.63418, 0.00118, 0.167313, 0.065094, -0.075589, 0.04176, -0.45736, 0.03717, -0.295696, 0.005459],
+   "edgeCos": [-13.35687, 8.93403, -2.0705, -1.35742, 0.42398, -0.62617, 0.22014, -0.02634, -0.04322],
+   "edgeSin": [0, 0, 0, 0, 0, 0, 0, 0, 0]
+  }
+ },
+ "choices": {
+  "degree": 8,
+  "lambda": 0.000001,
+  "tukey": 4.685,
+  "minScaleMm": 1,
+  "facing": 0.3,
+  "ledgeMm": 8,
+  "edgeOrder": 8,
+  "startCentre": [0, 0, -55]
+ },
+ "residuals": {
+  "samples": 31941,
+  "measured": {
+   "rmsAllMm": 2.46,
+   "rmsWeightedMm": 0.95,
+   "medianAbsMm": 0.72,
+   "p90AbsMm": 2.12,
+   "p95AbsMm": 3.92,
+   "rejectedShare": 0.041
+  },
+  "symmetric": {
+   "rmsAllMm": 2.33,
+   "rmsWeightedMm": 0.98,
+   "medianAbsMm": 0.73,
+   "p90AbsMm": 2.23,
+   "p95AbsMm": 3.98,
+   "rejectedShare": 0.039
+  },
+  "edgeRmsDeg": {
+   "bowl": 0.46,
+   "lip": 0.35
+  },
+  "leftRight": {
+   "rmsMm": 1.24,
+   "maxMm": 10.7
+  }
+ },
+ "coverage": {
+  "measuredCm2": 730.6,
+  "thinCm2": 0.2,
+  "hiddenByHardwareCm2": 31.3,
+  "extrapolatedCm2": 0,
+  "measuredShare": 0.959
+ },
+ "areas": {
+  "measured": {
+   "scalpFace": {
+    "offsetMm": [0, 0, 0],
+    "areaCm2": [762.8, 762.8, 762.8]
+   },
+   "tileBack": {
+    "offsetMm": [12.5, 14.75, 17],
+    "areaCm2": [959.3, 996.8, 1035]
+   },
+   "socketWallBack": {
+    "offsetMm": [14.5, 17, 19.5],
+    "areaCm2": [992.6, 1035, 1078.2]
+   },
+   "innerBowlBack": {
+    "offsetMm": [17.5, 20.5, 23.5],
+    "areaCm2": [1043.6, 1095.7, 1149]
+   }
+  },
+  "symmetric": {
+   "scalpFace": {
+    "offsetMm": [0, 0, 0],
+    "areaCm2": [759.5, 759.5, 759.5]
+   },
+   "tileBack": {
+    "offsetMm": [12.5, 14.75, 17],
+    "areaCm2": [957.4, 995.4, 1034]
+   },
+   "socketWallBack": {
+    "offsetMm": [14.5, 17, 19.5],
+    "areaCm2": [991.1, 1034, 1077.8]
+   },
+   "innerBowlBack": {
+    "offsetMm": [17.5, 20.5, 23.5],
+    "areaCm2": [1042.7, 1095.6, 1149.6]
+   }
+  },
+  "aboveHeightSymmetric": [
+   {
+    "heightMm": 40,
+    "areaCm2": [671.5, 879.6]
+   },
+   {
+    "heightMm": 60,
+    "areaCm2": [546.9, 716.3]
+   },
+   {
+    "heightMm": 80,
+    "areaCm2": [413.3, 534.1]
+   }
+  ],
+  "rawFacetsBowlCm2": 793.8,
+  "frontExtensionCm2": 57.2,
+  "triangulatedCheckCm2": [759.4, 995.3],
+  "tiles80Cm2": 1108.5,
+  "allHelmetFacetsCm2": 1437.2,
+  "wallFromEdgeToRestingPlaneCm2": 183.7
+ },
+ "uncertainty": {
+  "scalpFace": {
+   "scalePct": 4,
+   "edgePct": 4.36,
+   "fitPct": 1.62,
+   "leftRightPct": 0.43,
+   "totalPct": 6.1
+  },
+  "socketPlane": {
+   "scalePct": 4,
+   "edgePct": 4.07,
+   "fitPct": 1.44,
+   "leftRightPct": 0.14,
+   "totalPct": 5.9
+  },
+  "sensitivity": [
+   {
+    "change": "none (chosen settings)",
+    "scalpPct": 0,
+    "socketPct": 0,
+    "shapeRmsMm": 0,
+    "r1MedianMm": 73
+   },
+   {
+    "change": "degree 4",
+    "scalpPct": -0.76,
+    "socketPct": 1.74,
+    "shapeRmsMm": 1.35,
+    "r1MedianMm": 85
+   },
+   {
+    "change": "degree 6",
+    "scalpPct": 0.15,
+    "socketPct": 0.85,
+    "shapeRmsMm": 0.9,
+    "r1MedianMm": 81
+   },
+   {
+    "change": "degree 10",
+    "scalpPct": 0.24,
+    "socketPct": -1.17,
+    "shapeRmsMm": 0.78,
+    "r1MedianMm": 68
+   },
+   {
+    "change": "degree 12",
+    "scalpPct": 0.36,
+    "socketPct": -1.44,
+    "shapeRmsMm": 0.87,
+    "r1MedianMm": 68
+   },
+   {
+    "change": "smoothing ÷ 10",
+    "scalpPct": 0.07,
+    "socketPct": -1.32,
+    "shapeRmsMm": 0.23,
+    "r1MedianMm": 75
+   },
+   {
+    "change": "smoothing × 10",
+    "scalpPct": -0.14,
+    "socketPct": 0.55,
+    "shapeRmsMm": 0.22,
+    "r1MedianMm": 74
+   },
+   {
+    "change": "front hardware region cut out by hand",
+    "scalpPct": 1.62,
+    "socketPct": 0.31,
+    "shapeRmsMm": 3.11,
+    "r1MedianMm": 74
+   },
+   {
+    "change": "no outlier rejection (hardware kept in)",
+    "scalpPct": -0.32,
+    "socketPct": -0.59,
+    "shapeRmsMm": 0.98,
+    "r1MedianMm": 76
+   },
+   {
+    "change": "edge moved up 5 mm",
+    "scalpPct": -4.36,
+    "socketPct": -4.07
+   },
+   {
+    "change": "edge moved down 5 mm",
+    "scalpPct": 4.35,
+    "socketPct": 3.93
+   }
+  ],
+  "frontHardwareRegionMm": {
+   "rms": 7.5,
+   "max": 18.2,
+   "areaCm2": 108.7
+  }
+ },
+ "curvature": {
+  "scalpFace": {
+   "percentiles": [0.05, 0.25, 0.5, 0.75, 0.95],
+   "k1PerMm": [0.00545, 0.01064, 0.01365, 0.01585, 0.02416],
+   "k2PerMm": [-0.00094, 0.00364, 0.00624, 0.00896, 0.01253],
+   "meanPerMm": [0.0031, 0.00758, 0.01013, 0.01215, 0.01581],
+   "k1Max": 0.03941,
+   "k1MaxAt": [92, -2, -69],
+   "k2Min": -0.01301,
+   "saddleShare": 0.066
+  },
+  "scalpFace20mmInsideEdge": {
+   "percentiles": [0.05, 0.25, 0.5, 0.75, 0.95],
+   "k1PerMm": [0.0058, 0.01063, 0.0136, 0.01557, 0.0203],
+   "k2PerMm": [0.00054, 0.00402, 0.00651, 0.0091, 0.01276],
+   "meanPerMm": [0.00393, 0.00777, 0.01013, 0.0121, 0.01554],
+   "k1Max": 0.03941,
+   "k1MaxAt": [92, -2, -69],
+   "k2Min": -0.00778,
+   "saddleShare": 0.036
+  },
+  "socketPlane": {
+   "percentiles": [0.05, 0.25, 0.5, 0.75, 0.95],
+   "k1PerMm": [0.00549, 0.00945, 0.0115, 0.013, 0.01836],
+   "k2PerMm": [-0.00031, 0.00377, 0.00599, 0.0081, 0.01077],
+   "meanPerMm": [0.00341, 0.00696, 0.00883, 0.01035, 0.01268],
+   "k1Max": 0.02492,
+   "k1MaxAt": [107, -3, -70],
+   "k2Min": -0.01609,
+   "saddleShare": 0.054
+  }
+ },
+ "size": {
+  "crownHeightMm": 146.2,
+  "edgeHeightMm": {
+   "front": 43.5,
+   "back": 6.3,
+   "side": 36.7
+  },
+  "earCutOutTop": {
+   "right": {
+    "heightMm": 42.5,
+    "xMm": 55
+   },
+   "left": {
+    "heightMm": 42.6,
+    "xMm": 54
+   }
+  },
+  "sections": [
+   {
+    "heightMm": 45,
+    "foreAftMm": 212.9,
+    "lateralMm": 186.9,
+    "perimeterMm": 658.7,
+    "shareAboveEdge": 1,
+    "widestAtX": -18
+   },
+   {
+    "heightMm": 60,
+    "foreAftMm": 217.7,
+    "lateralMm": 185.8,
+    "perimeterMm": 646.9,
+    "shareAboveEdge": 1,
+    "widestAtX": -16
+   },
+   {
+    "heightMm": 75,
+    "foreAftMm": 212.1,
+    "lateralMm": 180.2,
+    "perimeterMm": 618.1,
+    "shareAboveEdge": 1,
+    "widestAtX": -9
+   },
+   {
+    "heightMm": 90,
+    "foreAftMm": 193.6,
+    "lateralMm": 167.7,
+    "perimeterMm": 567.5,
+    "shareAboveEdge": 1,
+    "widestAtX": -4
+   }
+  ],
+  "overCrownForeAftMm": 372.3,
+  "overCrownForeAftToLipMm": 397.7,
+  "overCrownLateralMm": 321.5,
+  "helmetOutsideMm": [285.2, 228.7],
+  "tableHeightAtOriginMm": 155.7,
+  "tablePitchDeg": 4.7
+ },
+ "againstEllipsoid": {
+  "fitMinusEllipsoidMm": {
+   "min": -43.5,
+   "p5": -22.1,
+   "median": -9.8,
+   "p95": -0.1,
+   "max": 3.3,
+   "rms": 12.5
+  }
+ },
+ "oldGrid": {
+  "areaCm2": 1188.4,
+  "noInnerSkinCm2": 170.2,
+  "offBy5mmCm2": 283.1,
+  "cellsMarkedInterpolated": 452,
+  "ofWhichFacetPresent": 303
+ },
+ "oldSocketMap": {
+  "belowBowlEdge": [1, 2, 3, 4, 9, 10, 16, 25, 33, 72, 76, 77, 80],
+  "insideButOver5mmOffTheFace": [5, 8, 11, 12, 14, 17, 18, 26, 34, 50, 51, 59, 66, 71, 73, 75, 78, 79]
+ },
+ "selfCheck": [
+  {
+   "test": "sphere R 100: cap more than 20 mm above z = 0, cm²",
+   "known": 879.65,
+   "got": 879.64,
+   "errorPct": 0
+  },
+  {
+   "test": "same cap, 14.75 mm offset (R 114.75), cm²",
+   "known": 1158.28,
+   "got": 1158.27,
+   "errorPct": -0.001
+  },
+  {
+   "test": "sphere: worst curvature error inside the edge, %",
+   "known": 0,
+   "got": 0.017,
+   "errorPct": 0.017
+  },
+  {
+   "test": "reference quadrature on a prolate spheroid 100/100/150, closed form, cm²",
+   "known": 845.91,
+   "got": 845.91,
+   "errorPct": 0
+  },
+  {
+   "test": "documented ellipsoid 133.5/114.5/157: half above its rim plane, cm²",
+   "known": 1141.21,
+   "got": 1141.22,
+   "errorPct": 0
+  },
+  {
+   "test": "ellipsoid 118/92/100 sampled at the scan's own points with the scan's own residuals, above the real edge, cm²",
+   "known": 799.24,
+   "got": 799.02,
+   "errorPct": -0.028
+  },
+  {
+   "test": "same: rms error of mean curvature, 1/mm (about 0.0098 typical)",
+   "known": 0,
+   "got": 0.00061,
+   "errorPct": 6.2
+  },
+  {
+   "test": "scale factors: unit sphere stretched to 133.5/114.5/157, upper half, cm²",
+   "known": 1141.21,
+   "got": 1141.21,
+   "errorPct": 0
+  },
+  {
+   "test": "same: tighter curvature at the crown, 1/mm",
+   "known": 0.011975,
+   "got": 0.011975,
+   "errorPct": 0
+  },
+  {
+   "test": "same: flatter curvature at the crown, 1/mm",
+   "known": 0.008809,
+   "got": 0.008809,
+   "errorPct": 0
+  }
+ ]
+}
