@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
+import life.neurone.shared.AppServices
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 import life.neurone.core.protocol.NPIndividualProfile
@@ -55,6 +56,8 @@ fun ProfilesScreen(
     choosing: Boolean = false,
     /** Remove a profile and everything kept for that person (`REQ-SW03-47` (a)); asked only after the person confirms. */
     onRemove: (String) -> Unit = { store.deleteProfile(it) },
+    /** Why a profile cannot be removed: its person holds the warranty owner role (`REQ-SW03-48` (g)). Said in place of the question. */
+    removalBlocked: (String) -> AppServices.RemovalBlocked? = { null },
 ) {
     // NPLimitsStore is not observable; mirror what this screen shows and refresh after each change.
     var profiles by remember { mutableStateOf(store.profiles) }
@@ -136,6 +139,23 @@ fun ProfilesScreen(
     }
 
     removing?.let { profile ->
+        val blocked = removalBlocked(profile.id)
+        if (blocked != null) {
+            AlertDialog(
+                onDismissRequest = { removing = null },
+                title = { Text(stringResource(Res.string.profile_remove_title, profile.shownName())) },
+                text = {
+                    Text(
+                        when (blocked) {
+                            AppServices.RemovalBlocked.HOLDS_OWNER_ROLE -> stringResource(Res.string.profile_remove_owner, profile.shownName())
+                            AppServices.RemovalBlocked.OWNER_UNKNOWN -> stringResource(Res.string.profile_remove_owner_unknown)
+                        },
+                    )
+                },
+                confirmButton = { TextButton(onClick = { removing = null }) { Text(stringResource(Res.string.common_ok)) } },
+            )
+            return@let
+        }
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text(stringResource(Res.string.profile_remove_title, profile.shownName())) },

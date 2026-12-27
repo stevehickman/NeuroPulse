@@ -143,7 +143,7 @@ class OwnerRoleRecordTests {
         assertFalse(r.roles.acceptHandOver(helmet, patient), "no other profile can accept it")
         assertTrue(r.roles.isHandedTo(helmet, parent))
         assertTrue(r.roles.acceptHandOver(helmet, parent), "accepted at the other profile's own login")
-        assertEquals(OwnerRole(holder = parent), r.roles.role(helmet))
+        assertEquals(OwnerRole(holder = parent, firstBackupOwed = true), r.roles.role(helmet))
         assertEquals(decided, r.owner.record(helmet), "consent, stealth lock and offered set carry over unchanged")
         assertFalse(r.roles.isHandedTo(helmet, parent), "the hand-over is done")
     }
@@ -273,6 +273,104 @@ class OwnerRoleRecordTests {
         assertNull(r.roles.holder(helmet))
         assertTrue(r.roles.isOffered(helmet, parent, AdminPairing.THIS_INSTALL), "the role is open again")
         assertTrue(r.roles.mayRemove(clinician))
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun theRoleForEveryHelmetIsHandedOverTogetherAndOnlyByOneWhoHoldsThemAll() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.roles.accept(otherHelmet, patient, AdminPairing.NONE)
+        assertFalse(r.roles.holdsAlone(clinician))
+        assertFalse(r.roles.handOverAll(clinician, parent), "the backup holds the other holder's records too")
+        assertNull(r.roles.waitingFor(clinician))
+        r.roles.giveUp(otherHelmet, patient, FleetUploadStore(r.kv))
+        r.roles.takeUp(otherHelmet, clinician, AdminPairing.NONE)
+
+        r.kv.putString(key, "kept-key")
+        assertFalse(r.roles.handOverAll(clinician, clinician))
+        assertFalse(r.roles.handOverAll(patient, parent), "only the holder hands the role over")
+        assertTrue(r.roles.handOverAll(clinician, parent))
+        assertEquals(parent, r.roles.waitingFor(clinician))
+        assertEquals(clinician, r.roles.handedBy(parent))
+        assertFalse(r.roles.acceptAllHandOvers(patient))
+        assertEquals("kept-key", r.kv.getString(key), "nothing changes until it is accepted")
+        assertTrue(r.roles.acceptAllHandOvers(parent))
+        assertEquals(listOf<String?>(parent, parent), listOf(helmet, otherHelmet).map { r.roles.holder(it) })
+        assertNull(r.kv.getString(key))
+        assertNull(r.roles.handedBy(parent))
+        assertTrue(r.roles.mayRemove(clinician))
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun aHandOverIsTakenBackOrTurnedDownAndTheHolderKeepsTheRoleAndTheKey() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        for (by in listOf(clinician, parent)) {
+            val r = Rig()
+            r.roles.accept(helmet, clinician, AdminPairing.NONE)
+            r.kv.putString(key, "kept-key")
+            r.roles.handOverAll(clinician, parent)
+            r.roles.withdrawHandOvers(patient)
+            assertEquals(parent, r.roles.waitingFor(clinician), "no one else's word withdraws it")
+            r.roles.withdrawHandOvers(by)
+            assertFalse(r.roles.acceptAllHandOvers(parent))
+            assertEquals(OwnerRole(holder = clinician), r.roles.role(helmet))
+            assertEquals("kept-key", r.kv.getString(key))
+        }
+    }
+
+    // @verifies REQ-SW03-48#f
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun theFirstBackupIsOwedAcrossARestartUntilItIsMade() {
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        assertFalse(r.roles.owesFirstBackup(clinician), "only a hand-over calls for one")
+        r.roles.handOverAll(clinician, parent)
+        assertFalse(r.roles.owesFirstBackup(parent))
+        r.roles.acceptAllHandOvers(parent)
+        val later = OwnerRoleRecord(r.kv)
+        assertTrue(later.owesFirstBackup(parent))
+        assertFalse(later.owesFirstBackup(clinician))
+        later.firstBackupMade(clinician)
+        assertTrue(later.owesFirstBackup(parent), "another's backup is not theirs")
+        later.firstBackupMade(parent)
+        assertEquals(OwnerRole(holder = parent), OwnerRoleRecord(r.kv).role(helmet))
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun aHolderWhoseProfileIsGoneIsReplacedAndTheirBackupKeyIsNotKept() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        WarrantyAnalyticsGate(r.owner).grant(helmet)
+        r.kv.putString(key, "kept-key")
+        assertFalse(r.roles.takeUpFromMissing(patient, setOf(clinician, patient)), "the holder is here")
+        assertFalse(r.roles.takeUpFromMissing(patient, setOf(parent)), "nor by a profile that is not here")
+        assertEquals("kept-key", r.kv.getString(key))
+        assertTrue(r.roles.takeUpFromMissing(patient, setOf(patient, parent)))
+        assertEquals(OwnerRole(holder = patient, firstBackupOwed = true), r.roles.role(helmet))
+        assertNull(r.kv.getString(key))
+        assertTrue(r.owner.record(helmet)!!.fleetConsent, "what the owner decided stays")
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun aLineThisVersionCannotReadStopsEveryHandOverAndIsLeftAsItWas() {
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.roles.accept(otherHelmet, clinician, AdminPairing.NONE)
+        val value = r.kv.getString(OwnerRoleRecord.ROLE_KEY)!!
+        val line = value.lines().last()
+        val later = value.replace(line, line.replace("r1,", "r9,"))
+        r.kv.putString(OwnerRoleRecord.ROLE_KEY, later)
+        assertTrue(r.roles.hasUnreadable())
+        assertFalse(r.roles.handOverAll(clinician, parent))
+        r.roles.takeUpFromMissing(parent, setOf(parent))
+        assertTrue(line.replace("r1,", "r9,") in r.kv.getString(OwnerRoleRecord.ROLE_KEY)!!)
     }
 
     // A line this version cannot read may name a holder, so it offers the role to no one and lets no profile be removed.

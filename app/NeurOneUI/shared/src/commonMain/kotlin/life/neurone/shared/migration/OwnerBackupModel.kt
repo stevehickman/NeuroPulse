@@ -32,9 +32,13 @@ class OwnerBackupModel(
     /** The place the install's backups are kept, or null when there is none. */
     val place: MigrationPlace?,
     /** The system's file dialogs, or null where there are none. */
-    transfer: FileTransfer?,
+    private val transfer: FileTransfer?,
+    /** True while a new holder of the role owes their first backup, which is made even when it is empty (`REQ-SW03-48` (f)). */
+    private val firstOwed: () -> Boolean = { false },
+    /** Told when a backup is made, and for a file not before it is saved. */
+    private val onMade: () -> Unit = {},
 ) {
-    private val file = transfer?.let { PortableFilePlace(it, ownersBundle = true) }
+    private var file = newFile()
     private val state = MutableStateFlow<OwnerBackupStep>(OwnerBackupStep.Choose)
     val step: StateFlow<OwnerBackupStep> = state.asStateFlow()
 
@@ -50,6 +54,8 @@ class OwnerBackupModel(
     }
 
     suspend fun toFile() {
+        // A file of its own each time: an empty first backup is written only where none stands, and one not saved is still in the last file.
+        file = newFile()
         run((file ?: return).place, replaceOther = false)
     }
 
@@ -58,6 +64,7 @@ class OwnerBackupModel(
         val asked = state.value as? OwnerBackupStep.SaveFile ?: return
         val saved = file?.saveBackup() == true
         // The dialog may answer after the owner has gone on to something else.
+        if (saved) onMade()
         if (state.value === asked) state.value = if (saved) OwnerBackupStep.Done(null) else OwnerBackupStep.SaveFile(notSaved = true)
     }
 
@@ -65,11 +72,14 @@ class OwnerBackupModel(
         if (state.value !is OwnerBackupStep.Running) state.value = OwnerBackupStep.Choose
     }
 
+    private fun newFile() = transfer?.let { PortableFilePlace(it, ownersBundle = true) }
+
     private suspend fun run(to: MigrationPlace, replaceOther: Boolean) {
         if (state.value is OwnerBackupStep.Running) return
         state.value = OwnerBackupStep.Running
         val toFile = to === file?.place
-        val ended = runs.backUp(to, replaceOther)
+        val ended = runs.backUp(to, replaceOther, evenIfEmpty = firstOwed())
+        if (ended is OwnerBundleResult.Done && !toFile) onMade()
         state.value = when {
             ended is OwnerBundleResult.Done -> if (toFile) OwnerBackupStep.SaveFile(notSaved = false) else OwnerBackupStep.Done(to.label)
             ended is OwnerBundleResult.Failed && ended.reason == OwnerBackup.OTHER_DEVICES -> OwnerBackupStep.AskReplace

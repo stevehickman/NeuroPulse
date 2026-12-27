@@ -206,6 +206,7 @@ private fun Root(services: AppServices) {
                 onDone = {},
                 choosing = true,
                 onRemove = { services.removeProfile(it) },
+                removalBlocked = services::removalBlocked,
                 stealthLockedByOwner = services.stealthForbidden(hub),
             )
         }
@@ -276,11 +277,14 @@ private fun MainScaffold(services: AppServices) {
     val hub by services.gattManager.hubIdentifier.collectAsState()
     val ownerOffer = remember { OwnerFirstOffer(services.warrantyAnalyticsGate) }
     var ownerFirst by remember { mutableStateOf(false) }
+    // Someone here handed the open person the owner role (`REQ-SW03-48` (f), (h)): they are asked as their profile opens, before anything else.
+    val me = services.openProfile.id
+    var takeOver by remember { mutableStateOf(services.ownerHandOver.handedBy(me) != null) }
     // Held back while the owner is backing up or restoring from Settings: it would end the run, or drop a backup not yet saved to its file.
     var ownerBusy by remember { mutableStateOf(false) }
-    LaunchedEffect(hub, setupComplete, ownerBusy) {
+    LaunchedEffect(hub, setupComplete, ownerBusy, takeOver) {
         val h = hub
-        if (setupComplete && !ownerBusy && h != null && ownerOffer.due(h)) {
+        if (setupComplete && !ownerBusy && !takeOver && h != null && ownerOffer.due(h) && services.ownerHandOver.isOpenTo(me, h)) {
             ownerOffer.markOffered(h)
             ownerFirst = true
         }
@@ -333,7 +337,9 @@ private fun MainScaffold(services: AppServices) {
                 ) {
                     val modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH)
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
-                        if (ownerFirst) {
+                        if (takeOver && setupComplete) {
+                            OwnerTakeOverScreen(services, onDone = { takeOver = false }, modifier = modifier)
+                        } else if (ownerFirst) {
                             WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
                         } else when (selected) {
                             AppTab.SESSION -> SessionTab(services, modifier)

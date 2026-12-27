@@ -168,6 +168,9 @@ class OwnerBackup(
         return if (reason == CODE_REFUSED) OwnerBundleResult.CodeRefused(SecretProblem(reason, null, MessageGroup.REASONS)) else OwnerBundleResult.Failed(reason)
     }
 
+    /** Do [change] with no run under way, and let none begin until it is done: the role changes hands so (`REQ-SW03-48` (h)). */
+    internal suspend fun <T> betweenRuns(change: suspend () -> T): T = oneAtATime.withLock { change() }
+
     /** A run that stops part-way (the login ended, the key went, a write was refused) ends with a result and leaves what it had not reached as it was. */
     private suspend fun whileLoggedIn(run: suspend () -> OwnerBundleResult): OwnerBundleResult = oneAtATime.withLock {
         if (!loggedIn()) return OwnerBundleResult.NotLoggedIn

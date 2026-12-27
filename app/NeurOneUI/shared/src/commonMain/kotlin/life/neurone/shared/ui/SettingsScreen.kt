@@ -65,7 +65,7 @@ fun SettingsScreen(
     /** True until hardware setup has finished once: the wizard opens at once and Session is blocked. */
     setupRequired: Boolean = false,
     onSetupFinished: () -> Unit = {},
-    /** Told while the owner's backup or restore screen is open ([WarrantyOwnerScreen]). */
+    /** Told while a screen of the owner's page is open that another page must not replace ([WarrantyOwnerScreen]). */
     onOwnerBusy: (Boolean) -> Unit = {},
 ) {
     var showBipa by remember { mutableStateOf(false) }
@@ -137,6 +137,7 @@ fun SettingsScreen(
                 modifier = modifier,
                 stealthLockedByOwner = app.stealthForbidden(hub),
                 onRemove = { app.removeProfile(it) },
+                removalBlocked = app::removalBlocked,
             )
         }
         showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier, scanner = app.platform.qrScanner)
