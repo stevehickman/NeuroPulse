@@ -53,6 +53,7 @@ import life.neurone.core.session.SessionHistoryStore
 import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.shared.migration.SharedClearActions
 import life.neurone.shared.session.ProtocolUploader
+import life.neurone.shared.session.UploadRecorder
 
 /**
  * The composition root, written once. It builds every store and gate the screens read from
@@ -329,7 +330,7 @@ class AppServices(
 
     /**
      * The run that writes the warranty owner's bundle to a place, and the one that restores it (`REQ-SHDR-10` (s)): apart from every user's
-     * backup, and only while the owner is logged in. No screen calls it and no schedule runs it yet.
+     * backup, and only while the owner is logged in. The owner's screens call it (`REQ-SHDR-10` (t)); no schedule runs it yet.
      */
     val ownerBackup = life.neurone.shared.migration.OwnerBackup(
         keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
@@ -720,6 +721,8 @@ class AppServices(
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {
+                    // An upload still waited for would be recorded in the emptied store (`SWR-MG-17` (c)), so it is recorded now.
+                    runCatching { uploadRecorder.settle() }
                     researchAnalyticsGate.resetForErase() +
                         life.neurone.shared.migration.unreadableAnalyticsIds(storageProtection, platform.keyValueStore)
                 },
@@ -839,9 +842,16 @@ class AppServices(
         sentProtocolWarnings.value = emptyList()
     }
 
-    /** Whose profile is open may have changed, or is not known while locked: the warnings stay only for the person who sent the protocol. */
+    /** Records how each upload ended, whatever becomes of the screen it was sent from (`SWR-UP-02`), and holds what the person is told of it. */
+    val uploadRecorder = UploadRecorder(scope, protocolUploader, { protocolLibrary }, { openProfile.id })
+
+    /**
+     * Whose profile is open may have changed, or is not known while locked: the warnings, and what the helmet decided, stay only for the
+     * person who sent the protocol.
+     */
     private fun keepCompileWarningsForTheirPerson() {
         if (warnedProfile != openProfile.id) dismissCompileWarnings()
+        uploadRecorder.keepNoticeForItsPerson()
     }
 
     init {

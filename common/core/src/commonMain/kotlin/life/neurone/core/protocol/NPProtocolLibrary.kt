@@ -1141,9 +1141,19 @@ class NPProtocolLibrary(
         helmetHash: String?,
         helmetRefusal: String? = null,
         refusedBeforeSend: Boolean = false,
+    ): UploadOutcome = recordUploadResult(entry.familyKey(), sentHash, helmetStatus, helmetHash, helmetRefusal, refusedBeforeSend)
+
+    /** The same for a [family] ([familyKey]), so a caller that waits for the helmet need not hold the protocol while it does. */
+    fun recordUploadResult(
+        family: String,
+        sentHash: String,
+        helmetStatus: String?,
+        helmetHash: String?,
+        helmetRefusal: String? = null,
+        refusedBeforeSend: Boolean = false,
     ): UploadOutcome {
         val answer = NPLibraryRules.uploadResult(sentHash, helmetStatus, helmetHash, helmetRefusal, refusedBeforeSend)
-        if (answer["markUsed"]?.jsonPrimitive?.boolean == true) markUsed(entry)
+        if (answer["markUsed"]?.jsonPrimitive?.boolean == true) usedKey(family)
         val rule = NPLibraryRules.string(answer, "outcome")
         return UploadOutcome.values().first { it.rule == rule }
     }
