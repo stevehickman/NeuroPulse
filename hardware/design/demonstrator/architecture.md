@@ -1,8 +1,8 @@
 # EEG demonstrator: choices and alternatives
 
-**Status:** Working draft C, 2026-12-27. Not a controlled document.
+**Status:** Working draft D, 2026-12-27. Not a controlled document.
 
-**Scope:** What was chosen for the [demonstrator](demonstrator.md), what else was looked at, and why. Decisions for the principal are in its §7.
+**Scope:** What was chosen for the [demonstrator](demonstrator.md), what else was looked at, and why. Decisions, taken and open, are in its §7.
 
 ## 1. Amplifier chip
 
@@ -10,7 +10,7 @@ Needed: nine sites, sampled together, a reference, and a way to hold the body at
 
 | Choice | For | Against |
 |---|---|---|
-| **ADS1299 plus ADS1299-4 (chosen)** | Twelve channels: nine sites, the reference, the bias electrode, and one that measures the contact-check current. Noise 0.20 µV RMS (SBAS499C). Our driver is written for it. Its bias drive is not used | One maker (`OI-EEGNET-29`). TI's table is silent on pins 1 to 8. The board is safe either way |
+| **ADS1299 plus ADS1299-4 (chosen)** | Twelve channels: nine sites, the reference, the bias electrode, and one that measures the contact-check current. Noise 0.20 µV RMS (SBAS499C). Our driver is written for it. Its bias drive is not used | One maker. **Accepted for these six boards on 2026-12-27.** `OI-EEGNET-29` stays open for the helmet. TI's table is silent on pins 1 to 8. The board is safe either way |
 | Two ADS1299 | Same pads, so it is the fallback | About $41 more a board, four more unused channels |
 | One ADS1299 | Cheapest | Eight sites only. Oz, the best place to see the eyes-closed rhythm, or another site would go |
 | Three Analog Devices MAX30011, four channels each | Newer part | New driver. Noisier figure in `OI-EEGNET-29`. No history with it |
@@ -40,13 +40,13 @@ The link carries two layers: Bluetooth's own, and our sealed messages. No clear 
 
 | Choice | For | Against |
 |---|---|---|
-| **Four alkaline AA cells (chosen)** | At most 7.3 V, so less current in any fault. No fire-prone lithium on a body. Sold everywhere. Nothing to charge | Run down to about 1.28 V each, so half of their charge is left. No nickel cells |
+| **Four alkaline AA cells (chosen)** | At most 7.3 V, so less current in any fault. No fire-prone lithium on a body. Sold everywhere. Nothing to charge | Run down to about 1.27 V each, so half of their charge is left. No nickel cells |
 | Six AA cells (draft B) | Runs the kit from its VIN pin. Nickel cells work | 11 V, and 25 V with lithium-ion cells by mistake |
 | Three cells and a step-up converter | Uses the cells to the end | Switching noise. If its feedback fails, its output has no top of its own |
 | Lithium pack with a protection circuit | Small | Needs a charger, a protection circuit and shipping papers. Charging while worn must then be blocked |
 | USB power bank | Easy | Has a USB socket that someone can plug into a charger |
 
-**Protection:** a fuse in the lead, a resettable fuse, a reversed-battery switch, a panel switch, and a hardware cut-off that keeps lithium-ion cells out and turns the box off without its lid. Firmware should stop at 4.8 V on the converters' supply. **No switching converter** is on our board. The kit has its own, which the noise test will show.
+**Protection:** a fuse in the lead, a resettable fuse, a reversed-battery switch, a panel switch, a clamp that makes lithium-ion cells blow the fuse, and a hardware cut-off that opens above 7.4 to 7.85 V and turns the box off without its lid. Firmware must stop at 4.8 V on the converters' supply. **No switching converter** is on our board. The kit has its own, which the noise test will show.
 
 ## 5. Storage
 

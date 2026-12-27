@@ -36,8 +36,9 @@ KIT = {"4": "KIT_3V3", "6": "GND", "7": "GND", "9": "BAT_SENSE", "10": "K_DRDY2"
        "19": "NET_LOOP", "20": "K_DRDY1", "21": "K_PWDN", "22": "K_RESET", "23": "K_START", "25": "K_CS1", "26": "K_DIN", "27": "K_DOUT", "28": "K_SCLK", "29": "GND"}
 SKIN = [f"SK_{s}" for s in SITES + ["OZ", "REF", "BIAS"]]
 VCELLS = 4 * 1.83               # four fresh lithium primary cells
-VBOX = 7.83 + 1.9               # the most the cut-off lets pass (sim/faults.py), plus the converter's inner supply
+VBOX = 7.85 + 1.9               # the most the cut-off lets pass (sim/faults.py), plus the converter's inner supply
 VWRONG = 4 * 4.2 + 1.9          # four full lithium-ion cells with the cut-off dead
+LEAK = [(0, 0), (1, 0), (1.25, 20), (1.5, 50), (1.75, 100), (2, 165), (2.25, 255), (2.495, 400), (99, 400)]          # V at the control pin, uA
 LIMIT = 50.0                    # microamps, direct, one fault. To be confirmed by the reviewer
 FUSE_V = {"0251001.MXL": 125, "1206L050/24WR": 24, "1206L050/15YR": 15}                  # distributor and maker data
 bead = lambda r: r[0] == "R" and 301 <= int(r[1:]) <= 403
@@ -148,12 +149,22 @@ def check(comps, lib, nets):
         bad.append(f"supply: regulators not as planned, {outs}")
     if where.get(("Q2", "2")) != "BAT_S" or where.get(("Q2", "3")) != "VBAT" or where.get(("Q2", "1")) != "Q2_G" or {r for r, _ in nets.get("VBAT", [])} & {"J3", "J2", "Q1", "F1"}:
         bad.append("B2 the battery reaches the regulators without passing the cut-off Q2")
-    high = 2.495 * 1.005 * (1 + val("R11") * 1.01 / (val("R36") * .99)) + 4e-6 * val("R11")
-    low = 2.495 * .995 * (1 + val("R11") * .99 / (val("R36") * 1.01))
+    tol = .001 if all(comps[r][3].startswith("RT0603B") for r in ("R11", "R36")) else .01
+    high = 2.541 * (1 + val("R11") * (1 + tol) / (val("R36") * (1 - tol))) + 4e-6 * val("R11")          # reference 2.438 to 2.541 V: grade, heat, cathode voltage
+    low = 2.438 * (1 + val("R11") * (1 - tol) / (val("R36") * (1 + tol)))
     if not VCELLS < low < high < VBOX - 1.9 + .01:
         bad.append(f"B2 cut-off opens between {low:.2f} and {high:.2f} V")
     if [where.get(x) for x in (("D5", "1"), ("D5", "2"), ("D5", "3"), ("Q3", "1"), ("Q3", "2"), ("Q3", "3"))] != ["OV_K", "OV_REF", "GND", "OV_B", "BAT_S", "Q2_G"]:
         bad.append("B2 cut-off sense parts not as planned")
+    # C1: D5 leaks before it switches (TI SLVS543S figure 6-4, times 1.75 for the worst part). R62 must carry that with Q3 off, warm
+    ref = VCELLS * val("R36") / (val("R11") + val("R36"))
+    leak = 1.75e-6 * next(b + (d - b) * (ref - a) / (c - a) for (a, b), (c, d) in zip(LEAK, LEAK[1:]) if a <= ref < c)
+    if leak * val("R62") * 1.01 > .50:
+        bad.append(f"C1 fresh cells switch the box off: D5 leaks {leak * 1e6:.0f} uA, {leak * val('R62'):.2f} V across R62")
+    if (low - 3.0) / val("R63") < .8 / val("R62") + 1e-4:
+        bad.append("C1 D5 cannot turn Q3 on through R63")
+    if sorted(str(where.get(("D6", p))) for p in "12") != ["BAT_IN", "GND"] or comps["D6"][3] != "SMBJ8.0CA":
+        bad.append("C3 nothing blows F0 when lithium-ion cells are fitted")
     # the lid: rigid parts, and the battery goes off without it (B4)
     if sorted(ends.get("R60", [])) != ["LID_A", "Q2_G"] or sorted(ends.get("R61", [])) != ["BAT_S", "Q2_G"] or {r for r, _ in nets.get("LID_A", [])} != {"R60", "J7", "X2"}:
         bad.append("B4 the lid link does not cut the battery")
@@ -303,6 +314,8 @@ if "--selftest" in sys.argv:
               "L1 tails joined": ("L1", lambda c, l, n: move(n, ("R101", "1"), "MD_F3")), "L3 clamp on the skin side": ("L3", lambda c, l, n: move(n, ("D1", "1"), "SK_FP1")),
               "B1 battery on the ribbon": ("B1", lambda c, l, n: move(n, ("J4", "1"), "VBAT")), "B2 cut-off bypassed": ("B2", lambda c, l, n: move(n, ("J3", "2"), "VBAT")),
               "B2 cut-off set too high": ("B2", lambda c, l, n: setv(c, "R11", "30k")), "B2 cut-off set too low": ("B2", lambda c, l, n: setv(c, "R11", "18k")),
+              "B2 loose resistor at the cut-off": ("B2", lambda c, l, n: setm(c, "R11", "RC0603FR-0720K5L")), "C1 draft C's R62, fresh cells cut off": ("C1", lambda c, l, n: setv(c, "R62", "4.7k")),
+              "C1 R63 too high to switch": ("C1", lambda c, l, n: setv(c, "R63", "10k")), "C3 clamp D6 left off": ("C3", lambda c, l, n: move(n, ("D6", "1"), "x")),
               "B4 gate tied to ground, lid ignored": ("B4", lambda c, l, n: move(n, ("R60", "2"), "GND")), "B4 ribbon header at the lid": ("B4", lambda c, l, n: c.__setitem__("J1", (c["J1"][0], "Connector_IDC:IDC-Header_2x08_P2.54mm_Vertical") + c["J1"][2:])),
               "B5 push-pull plug": ("B5", lambda c, l, n: setm(c, "P1", "S42MC7-P16MFG0-927S")), "L4 two kit pins mirrored": ("L4", lambda c, l, n: swap(n, ("K1", "28"), ("K1", "25"))),
               "L5 shield footprint back": ("L5", lambda c, l, n: c.__setitem__("J4", (c["J4"][0], "Module:Arduino_UNO_R3") + c["J4"][2:])), "L6 fuse too weak for wrong cells": ("L6", lambda c, l, n: setm(c, "F1", "1206L050/15YR")),

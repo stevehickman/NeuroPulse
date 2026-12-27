@@ -7,4 +7,4 @@ for f in *.cir; do
   sort -u notes.tmp >> "${f%.cir}.log"; rm notes.tmp            # apart, or the notes land inside the figures
 done
 python3 contact.py > contact-error.log || echo "FAILED contact.py"
-grep -hE '^(CASE|FAULT|bound|fc|phase|duv|c[0-9]|NOISE|inoise|g10|g1m|f3|cm60|site|bias|ref|sense|CONTACT|CHOICE|cut-off|avmin|avpp|vomax|voend|..pp|vimin)' ./*.log
+grep -hE '^(CASE|FAULT|bound|fc|phase|duv|c[0-9]|NOISE|inoise|g10|g1m|f3|cm60|site|bias|ref|sense|CONTACT|CHOICE|cut-off|D6|RAMP|atfresh|opens|avmin|avpp|vomax|voend|..pp|vimin)' ./*.log

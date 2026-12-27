@@ -1,6 +1,6 @@
 # EEG amplifier board
 
-**Status:** Schematic draft C, 2026-12-27, after the [second desk review](../review-2.md). Checked by program, not yet by an engineer. **Placement study only; no copper is routed. Do not order.** Not a controlled document.
+**Status:** Schematic draft D, 2026-12-27, after the [third desk review](../review-3.md). Checked by program, not yet by an engineer. **Placement study only; no copper is routed. Do not order.** Not a controlled document.
 
 **Scope:** The amplifier board of the [demonstrator](../demonstrator.md) and the small boards in the net lead: files, how they work, evidence, placement and routing plan.
 
@@ -27,7 +27,8 @@
 - **U2, ADS1299-4:** Oz; the reference line against its buffer, which also shows the board's own noise; the contact-check current, read across R53, R203 and R204; and the bias electrode.
 - **No bias drive.** Two 10 kΩ resistors and 10 µF make mid-supply (`MID`). It holds the body through 1 kΩ and the bias electrode's own resistors. The second review found that the loop, fed by one input as ours was, cut hum by under 1 dB.
 - **Power:** four AA cells, two fuses, a reversed-battery switch, the panel switch, then the cut-off. An LP2985 makes 5.0 V for the converters. A second one makes 3.3 V for the digital side and the kit.
-- **Cut-off:** a TL431 (D5) watches the cells. Above 7.47 to 7.83 V it turns Q3 on, and Q2 opens. Q2 also opens when the lid is off, as the lid holds its gate link to ground.
+- **Cut-off:** a TL431 (D5) watches the cells. Above 7.43 to 7.84 V it turns Q3 on, and Q2 opens. Q2 also opens when the lid is off, as the lid holds its gate link to ground. **D5 leaks up to 0.7 mA before it switches.** So R62 is only 560 Ω, and that leak cannot turn Q3 on. Draft C had 4.7 kΩ and would have switched off with fresh cells.
+- **Lithium-ion cells:** D6 conducts, and F0 at the holder blows.
 - **Kit supply:** at its 3V3 pin, jumper JP1 off (ST UM3301 §7.1.1). **What the kit's own regulator does with voltage on its output must be checked on the bench.** The battery never enters the ribbon.
 - **Lid:** J1 is a 2 × 8 socket strip and J7 a 1 × 2. The lid board carries the ODU socket and the pins for both. **No ribbon may be used here.**
 - **Kit:** it stands beside the board on a 26-way ribbon, 100 mm long. So nothing covers its antenna, and no socket can be mirrored.
@@ -40,16 +41,18 @@
 
 | Check | Finding it guards | Result |
 |---|---|---|
-| All 748 pins connected, or listed as open. No two outputs joined | | Pass |
+| All 750 pins connected, or listed as open. No two outputs joined | | Pass |
 | All 64 pins of both converters, against TI's list typed a second time | | Pass |
-| Bound at every electrode, resistors 1 % low, 9.73 V | B1, L1 | 594 kΩ. 16.4 µA |
+| Bound at every electrode, resistors 1 % low, 9.74 V | B1, L1 | 594 kΩ. 16.4 µA |
 | The same with any one resistor shorted | B3 | 495 kΩ. 19.7 µA |
 | All beads, or the block, full of water | Task | 297 kΩ. 32.8 µA |
-| One resistor shorted, then the other place floods, both ways round | Task | 198 kΩ. 49.1 µA |
+| One resistor shorted, then the other place floods, both ways round | Task | 198 kΩ. 49.2 µA |
 | Lithium-ion cells with the cut-off dead; then one hidden short | B2 | 31.5 and 37.8 µA |
 | Three resistors on each side of the tail, and nothing else on it | Task | Pass |
 | Nothing but resistors on the skin side | L3 | Pass |
-| Battery passes the cut-off before anything else. It opens between 7.47 and 7.83 V | B2 | Pass |
+| Battery passes the cut-off before anything else. It opens between 7.43 and 7.84 V | B2 | Pass |
+| Fresh cells do not switch the box off: D5's leak times 1.75 leaves Q3 off when warm. R63 can still turn it on | C1 | 0.34 V across R62, limit 0.50. Pass |
+| D6 stands behind F0 | C3 | Pass |
 | Lid link in the cut-off's gate; socket strips, not ribbon headers | B4 | Pass |
 | Battery not on the ribbon; break-away plug | B1, B5 | Pass |
 | Each kit pin against ST's table; no shield footprint on the board | L4, L5 | Pass |
@@ -58,7 +61,7 @@
 | No bias amplifier joined to anything; monitors on their own electrodes; contact current measured across known resistors | W1, W2 | Pass |
 | No USB anywhere; plug from the agreed family | W3, W4 | Pass |
 | Spare pins, gate divider, ended parts, small capacitors | §11, M3, M4, M6 | Pass |
-| Self-test: 34 faults put in on purpose, each caught by its own rule | | All 34 caught |
+| Self-test: 38 faults put in on purpose, each caught by its own rule | | All 38 caught |
 
 **What it cannot show:** that the values are right, that a part is right for its place, or that a symbol typed wrong twice is wrong. An engineer must still read it, and should open it once in KiCad's own checker.
 
@@ -75,8 +78,10 @@ Decks and logs are in `../sim/`. Run `sim/run.sh`.
 | The same at 10 kΩ and 5 pF, other chains | 300 kΩ: -65. 400: -63. 500: -61. 600: -59 | Same |
 | Hum at one site, 120 V nearby, screened, no filter | About 40 µV RMS at 10 kΩ, 75 at 20, 175 at 50 | **Assumed** couplings and 2 pF of mismatch. For comparison only |
 | Same, no screen can | 42 to 45, 73 to 75, 172 | Same. The can matters less than equal contacts here |
-| Supply from old cells | At 1.25 V a cell with weak cells, 4.79 V at the converters, and 1.2 µV of the kit's bursts at the input. At 1.29 V a cell, 4.95 V and 0.7 µV. From 1.35 V a cell, nothing to see | Cell and dropout resistance are cautious guesses |
-| Cut-off | Four fresh cells pass. At 8.2 V and above it opens in under 0.1 ms. At 9.2 V the board sees at most 7.9 V for that time. At 16.8 V, 0.3 V | Simple models of D5 and Q2 |
+| Supply from old cells | The 4.8 V stop comes at about 1.26 to 1.28 V a cell. Weak cells at 1.27 V give 4.78 V at the converters, and 1.2 µV of the kit's bursts at the input. At 1.35 V a cell, nothing to see | TI's highest dropout, 148 mV at 10 mA. Cell resistance is a guess |
+| Cut-off, slow rise | Draft C's values open at **4.7 to 5.7 V**, so it would not have run. 750 Ω and 2.2 kΩ pass at 7.32 V up to the sheet's worst leak at 60 °C, and fail at 2.2 times the curve. **560 Ω and 2.2 kΩ pass all of these.** They open at 7.51 to 7.82 V | D5's leak from TI's figure 6-4 (SLVS543S), read by eye, times 1, 1.75 and 2.2, at 0, 25 and 60 °C |
+| Cut-off, cells put in | At 8.2 V and above it opens in under 0.1 ms. At 9.2 V the board sees at most 7.8 V for that time. At 16.8 V, 0.3 V | Simple models of D5 and Q2 |
+| Lithium-ion cells against D6 and F0 | 4 to 12 A. F0 opens in about 2 to 20 ms. D6 takes 0.2 to 0.7 J | Hand sum in `faults.py`. F0's 0.256 A²s from a distributor. **Bench test** |
 | Does each contact reading follow its own electrode? | Yes: 6 µV for each kΩ, at sites, bias and reference. A 40 kΩ contact is known to ±8 kΩ at worst | `contact.cir`, `contact.py`, 6 nA at 7.8 Hz. [demonstrator.md](../demonstrator.md) §6 |
 | Fault currents | [safety.md](../safety.md) §4 | Worst case, zero ohm body |
 
@@ -90,7 +95,7 @@ Decks and logs are in `../sim/`. Run `sim/run.sh`.
 
 ![Placement](placement.svg)
 
-- **116 × 66 mm, four layers.** All 157 parts have a place. None overlap. All are on one side.
+- **116 × 66 mm, four layers.** All 158 parts have a place. None overlap. All are on one side.
 - **Signal runs left to right:** net socket, clamps, converters, digital, ribbon and battery. Battery copper is 31 mm from the nearest electrode line, clock and data 11 mm.
 - **Small capacitors sit 1.8 to 3.2 mm from their pins.** The larger ones sit within 5 mm. `place.py` fails if they move away.
 - **The ribbon goes to the kit past the right edge.** Keep the kit's antenna end clear of the ribbon, the cells and the wearer's body.

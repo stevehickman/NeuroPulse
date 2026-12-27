@@ -1,6 +1,6 @@
 # Electrode net
 
-**Status:** Working draft C, 2026-12-27. Drawn, not made. Not a controlled document.
+**Status:** Working draft D, 2026-12-27. Drawn, not made. Not a controlled document.
 
 **Scope:** The soft net of the [demonstrator](../demonstrator.md): places, electrode, leads, sizes, how to make it, and the ready-made choice.
 
@@ -20,6 +20,7 @@
 
 - **A sintered silver and silver-chloride ring, 3 mm high, with a salt-water sponge in its middle.** About 4 mm in all, before the strap.
 - **Why wet:** no electrode was found that is about 4 mm high, passes through hair and needs no gel ([mechanical-candidates.md](../../parts/mechanical-candidates.md) §2.3).
+- **Decided 2026-12-27:** electrodes wet with salt water are accepted for the demonstrator.
 - **It is untested on hair.** Test it first, with solid gel as the second choice. Expect to wet it again during a long showing.
 - **Fp1, Fp2 and the bias electrode** use the same ring, so that all electrodes are of one kind. Mixed metals drift apart.
 - **Holder:** cast silicone, about 30 Shore A, 22 mm wide. The metal and the lead are covered everywhere but the face.
@@ -39,12 +40,23 @@
 | Place | What | Sealing |
 |---|---|---|
 | **Beads**, at the lower end of the bundle | Eleven, one in each lead. Three 100 kΩ on a 26 × 5 mm board, in its own tube of about 7 × 30 mm | Epoxy, tube, and a glue-lined sleeve over each lead entry. 19 mm of board between skin copper and tail copper. A leak in one bead cannot reach the next |
-| **Tail**, 150 mm | Eleven leads in one loose bundle that hangs in a loop | Its low point lies below the block. Drops fall off there |
-| **Block**, 60 mm from the plug | 36 resistors on a 42 × 40 mm board, in a plastic shell | Epoxy. Sleeves on all entries. 24 mm between tail copper and box copper. Slots between the columns |
+| **Tail**, 150 mm | Eleven leads in one bundle, in a loop | Its low point lies below the block, so drops fall off there. **Two clips hold it to the clothes, one on each side of the loop.** A swinging tail makes false slow waves |
+| **Block, 60 mm of cable and plug rear: one sealed piece** | 36 resistors on a 42 × 40 mm board in a plastic shell. Then 60 mm of cable to the plug | Epoxy in the shell. 24 mm between tail copper and box copper. **One thick polyurethane hose, about 2 mm of wall, covers everything from the shell to the plug's body.** Its two ends are filled with the same epoxy. So are the plug's solder cups |
+
+**The 60 mm of cable has no resistor after it.** So the hose is the third seal. A stretch without resistors cannot be avoided, as the block does not fit in the plug. A block fixed straight to the plug would pull it out by its weight.
+
+| If hose and cable are worn through and wet | Worst current in one electrode |
+|---|---|
+| Healthy box | 4.4 µA |
+| Then anything fails in the box | **61 to 161 µA, over the limit**, for 100 to 1 kΩ of wet path |
+
+- **Look at the hose before each use.** Any cut, kink or loose end: do not wear it.
+- **If the bundle is soaked, not just damp: stop and take the net off.** A film of salt water along the outside can reach the plug without breaking a seal.
+- **Pot one test piece from every batch of epoxy,** as one hand pours all places. Soak that piece.
 
 - **Potting: MG Chemicals 832HD, a two-part epoxy.** From search extracts, to be confirmed on the maker's sheet: volume resistivity 1.4 × 10¹³ Ω·cm, 15.8 kV/mm, and the maker claims protection against salt water. **Its water uptake was not found** (0.3 % is seen for the sister 832HT).
 - **Cure without bubbles:** warm the resin, pour in two layers, use a vacuum if there is one. Roughen and clean each jacket where it enters.
-- **Proof comes from a test, not from the sheet:** soak, bend, measure and cut open one bead and one block (test-plan step 1b).
+- **Proof comes from a test, not from the sheet:** soak, bend, measure and cut open one bead and one whole block piece, with its hose and plug rear (test-plan step 1b).
 - **The block is clipped to the clothes.** Its weight then never hangs on the plug.
 - **There is no plug without beads and block, tests included.** Each net and each adapter lead has its own.
 
@@ -102,7 +114,7 @@ Three sizes for 520 to 620 mm round the head, the project's range. Each covers a
 | Proves our net | Yes | No | No |
 | Use | The showing | **First wear.** It shows whether a fault is the board or the net | Spare |
 
-**Recommendation: buy the cap for the first wear, then change to our net.** Its lead ends in our own plug, **with the same beads and block**. The safety reviewer must check that lead too.
+**Decided 2026-12-27: buy the cap for the first wear, then change to our net.** It is bought only when the board is ready. Its lead ends in our own plug, **with the same beads and block**. The safety reviewer must check that lead too.
 
 ## 7. Cleaning
 

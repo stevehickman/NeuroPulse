@@ -12,8 +12,9 @@ R = 99e3                                  # one 100k resistor, 1 % low
 LITHIUM = 1.83                            # freshest AA primary cell of 1.5 V kind (general knowledge)
 LIION = 4.2                               # lithium-ion cell of AA size, full
 PUMP = 1.9                                # the converter's own inner supply above its feed (forum figure, sister part)
-TRIP = 2.495 * 1.005 * (1 + 20.5 * 1.01 / (10 * .99)) + 4e-6 * 20.5e3        # cut-off, highest (TL431B, 1 % resistors)
-TRIP_LOW = 2.495 * .995 * (1 + 20.5 * .99 / (10 * 1.01))
+TRIP = 2.541 * (1 + 20.5 * 1.001 / (10 * .999)) + 4e-6 * 20.5e3        # cut-off, highest (TL431B with all its heat drift, 0.1 % resistors)
+TRIP_LOW = 2.438 * (1 + 20.5 * .999 / (10 * 1.001))
+CLAMP = 10.0                              # D6 at a few amperes: breakdown at most 9.83 V (general knowledge for 8.0 V parts) plus a little
 VBOX = TRIP + PUMP                        # the most that the cut-off lets pass, plus the pump
 LIMIT = 50.0
 ua = lambda v, n: 1e6 * v / (n * R)
@@ -25,7 +26,10 @@ CASES = [("converter-fails-good-cells", 5.05 + PUMP, 6, 6, 1), ("supply-shorts-a
          ("block-flooded-and-anything", VBOX, 3, 3, 1), ("all-beads-flooded-and-anything", VBOX, 3, 3, 1),
          ("one-resistor-shorted-unseen-then-the-other-place-floods", VBOX, 2, 3, 1),
          ("lithium-ion-cells-cut-off-dead", 4 * LIION + PUMP, 6, 6, 1), ("lithium-ion-cells-cut-off-dead-one-resistor-shorted", 4 * LIION + PUMP, 5, 6, 1),
-         ("lithium-ion-cells-cut-off-dead-one-place-flooded", 4 * LIION + PUMP, 3, 3, 0), ("block-and-bead-both-flooded-1k-left", VBOX, 1e3 / R, 1e3 / R, 0)]
+         ("lithium-ion-cells-cut-off-dead-one-place-flooded", 4 * LIION + PUMP, 3, 3, 0),
+         ("lithium-ion-cells-one-place-flooded-raw-cell-contact-on-a-line", 4 * LIION, 3, 3, 0), ("lithium-ion-cells-clamped-by-D6-one-place-flooded", CLAMP + PUMP, 3, 3, 1),
+         ("plug-cable-worn-and-wet-1k-to-skin-then-anything", VBOX, 1e3 / R, 6, 0), ("plug-cable-worn-and-wet-100k-to-skin-then-anything", VBOX, 100e3 / R, 6, 0),
+         ("plug-cable-worn-and-wet-healthy-box-half-supply-through-the-bias-electrode", 2.6, 6, 1e-6, 1), ("block-and-bead-both-flooded-1k-left", VBOX, 1e3 / R, 1e3 / R, 0)]
 # choices: name, cells, resistors in a chain, of these behind the smaller seal, pump, cut-off fitted
 CHOICES = [("B: six cells, 3 in one block", 6, 3, 0), ("six cells, 4, two seals", 6, 4, 2), ("four cells, 3 in one block", 4, 3, 0), ("four cells, 4, two seals", 4, 4, 2),
            ("four cells, 5, seals of 2 and 3", 4, 5, 2), ("C: four cells, 6, two seals", 4, 6, 3)]
@@ -46,6 +50,9 @@ if __name__ == "__main__":
     print(f"cut-off opens between {TRIP_LOW:.2f} and {TRIP:.2f} V; four fresh lithium primaries {4 * LITHIUM:.2f} V; bound voltage {VBOX:.2f} V")
     print(f"mains on the box, case cut open: 120 V {120e3 / (6 * R):.2f} mA per electrode, {11 * 120e3 / (6 * R):.1f} in all; 240 V {240e3 / (6 * R):.2f} and {11 * 240e3 / (6 * R):.1f} mA")
     print(f"finger on a cell contact while worn: {11 * ua(4 * LITHIUM, 6):.0f} uA through the finger")
+    for v, r in ((4 * LIION, .5), (4 * LIION, 1.0), (4 * 3.0, .5)):          # cells, fuse 0.13, leads; 0.085 inside D6. F0 melts at 0.256 A2s (distributor figure)
+        i = (v - 9.83) / (r + .085)
+        print(f"D6 and F0 with lithium-ion cells at {v:.1f} V, {r} ohm of cells and lead: {i:.1f} A, F0 opens in about {256 / i ** 2:.0f} ms, D6 takes {i * CLAMP * .256 / i ** 2:.2f} J")
     print("CHOICE name; volts with pump; any event; after one hidden short; one seal flooded; flooded after a hidden short; lithium-ion with no cut-off")
     for n, cells, k, seal in CHOICES:
         v, w = cells * LITHIUM + PUMP, cells * LIION + PUMP

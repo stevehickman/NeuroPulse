@@ -160,7 +160,7 @@ class Sheet:
         body = "\n".join(self.items)
         with open(os.path.join(HERE, self.fname), "w") as f:
             f.write(f'(kicad_sch (version 20230121) (generator np_make_schematic)\n(uuid {self.uuid})\n(paper "A3")\n(title_block (title "{self.title}") (date "2026-12-27")'
-                    f' (rev "C draft") (company "EEG demonstrator, EEG amplifier board") (comment 1 "Do not connect a person before the independent safety review"))\n'
+                    f' (rev "D draft") (company "EEG demonstrator, EEG amplifier board") (comment 1 "Do not connect a person before the independent safety review"))\n'
                     f'(lib_symbols\n{libs}\n)\n{body}\n{extra}\n{chr(40) + "sheet_instances (path " + chr(34) + "/" + chr(34) + " (page " + chr(34) + "1" + chr(34) + ")))" if root else ""}\n)\n')
 
 
@@ -179,8 +179,10 @@ def rc(v):
     return r(f"RC0603FR-07{v}L", f"Vishay CRCW0603 {v}, 1 %")
 
 
-R100K, R10K, R330, R1K, R47, R220K, R1M, R300K, R49R9, R4K7, R20K5 = (rc(v) for v in ("100K", "10K", "330R", "1K", "47R", "220K", "1M", "300K", "49R9", "4K7", "20K5"))
+R100K, R10K, R330, R1K, R47, R220K, R1M, R300K, R49R9, R560 = (rc(v) for v in ("100K", "10K", "330R", "1K", "47R", "220K", "1M", "300K", "49R9", "560R"))
+R20K5, R10K_B = (r(f"RT0603BRD07{v}L", f"Vishay TNPW0603 {v}, 0.1 %") for v in ("20K5", "10K"))
 RSKIN = r("RV1206FR-07100KL", "any 1206 high-voltage thick film, 100k 1 %, 500 V", R12)
+R2K2 = r("RC1206FR-072K2L", "Vishay CRCW1206 2K2, 1 %", R12)
 R2R2 = r("RC1206FR-072R2L", "Vishay CRCW1206 2R2, 1 %", R12)
 
 
@@ -224,9 +226,10 @@ S = root
 S.text("Four AA cells, alkaline. At most 7.4 V. No charger, no USB on this board or in the case wall. BT1, F0, K1 and X2 are not on the board.", 20, 14, 1.8)
 p = S.part("CONN2", "BT1", "4 x AA holder", 22.86, 33.02, "", "BC4AAW", "Memory Protection Devices", "Keystone 2478")
 S.label("BAT_CELL", p["1"]); S.label("GND", p["2"])
-S.two("R", "F0", "1 A fuse, in the lead", 66.04, 30.48, "BAT_CELL", "BAT_IN", fp="", mpn="0251001.MXL", maker="Littelfuse", alt="any 1 A axial fuse, 32 V or more")
+S.two("R", "F0", "1 A fuse, at the holder", 66.04, 30.48, "BAT_CELL", "BAT_IN", fp="", mpn="0251001.MXL", maker="Littelfuse", alt="any 1 A axial fuse, 32 V or more")
 p = S.part("CONN2", "J2", "Battery lead", 22.86, 50.8, *JSTP)
 S.label("BAT_IN", p["1"]); S.label("GND", p["2"])
+S.two("TVS", "D6", "SMBJ8.0CA", 91.44, 58.42, "BAT_IN", "GND", fp="Diode_SMD:D_SMB", mpn="SMBJ8.0CA", maker="Littelfuse", alt="Bourns SMBJ8.0CA")
 S.two("R", "F1", "PTC 0.5 A 24 V", 66.04, 48.26, "BAT_IN", "BAT_F", fp="Fuse:Fuse_1206_3216Metric", mpn="1206L050/24WR", maker="Littelfuse", alt="Eaton PTSAHT120624V050")
 q = S.part("PFET", "Q1", "AO3401A", 109.22, 45.72, "Package_TO_SOT_SMD:SOT-23", "AO3401A", "Alpha and Omega", "any SOT-23 P-channel, 30 V, gate 12 V")
 S.label("BAT_F", q["3"], "U"); S.label("BAT_P", q["2"], "D"); S.label("Q1_G", q["1"], "L")
@@ -234,20 +237,20 @@ S.two("R", "R1", "100k", 147.32, 38.1, "Q1_G", "GND", **R100K)
 S.two("R", "R2", "220k", 147.32, 48.26, "Q1_G", "BAT_P", **R220K)
 p = S.part("CONN2", "J3", "Panel switch, plastic", 22.86, 68.58, *JSTP)
 S.label("BAT_P", p["1"]); S.label("BAT_S", p["2"])
-S.text("Q1 blocks a reversed battery. R1 and R2\nkeep its gate within 12 V even at 16.8 V.", 175, 34)
+S.text("Q1 blocks a reversed battery. R1 and R2\nkeep its gate within 12 V even at 16.8 V.\nFour lithium-ion cells: D6 makes F0 blow.", 175, 34)
 q = S.part("PFET", "Q2", "AO3401A", 218.44, 93.98, "Package_TO_SOT_SMD:SOT-23", "AO3401A", "Alpha and Omega", "any SOT-23 P-channel, 30 V, gate 12 V")
 S.label("VBAT", q["3"], "U"); S.label("BAT_S", q["2"], "D"); S.label("Q2_G", q["1"], "L")
 t = S.part("TL431", "D5", "TL431BIDBZR", 68.58, 96.52, "Package_TO_SOT_SMD:SOT-23", "TL431BIDBZR", "Texas Instruments", "Texas Instruments TL431ACDBZR")
 S.label("OV_K", t["1"], "U"); S.label("GND", t["3"], "D"); S.label("OV_REF", t["2"], "L")
-S.two("R", "R11", "20.5k", 27.94, 88.9, "BAT_S", "OV_REF", **R20K5)
-S.two("R", "R36", "10k", 27.94, 99.06, "OV_REF", "GND", **R10K)
-S.two("R", "R62", "4.7k", 104.14, 86.36, "BAT_S", "OV_B", **R4K7)
-S.two("R", "R63", "4.7k", 104.14, 96.52, "OV_B", "OV_K", **R4K7)
+S.two("R", "R11", "20.5k 0.1%", 27.94, 88.9, "BAT_S", "OV_REF", **R20K5)
+S.two("R", "R36", "10k 0.1%", 27.94, 99.06, "OV_REF", "GND", **R10K_B)
+S.two("R", "R62", "560R", 104.14, 86.36, "BAT_S", "OV_B", **R560)
+S.two("R", "R63", "2.2k", 104.14, 96.52, "OV_B", "OV_K", **R2K2)
 q = S.part("PNP", "Q3", "MMBT3906", 144.78, 93.98, "Package_TO_SOT_SMD:SOT-23", "MMBT3906LT1G", "onsemi", "any SOT-23 PNP with base 1, emitter 2, collector 3")
 S.label("BAT_S", q["2"], "U"); S.label("Q2_G", q["3"], "D"); S.label("OV_B", q["1"], "L")
 S.two("R", "R61", "1M", 182.88, 86.36, "Q2_G", "BAT_S", **R1M)
 S.two("R", "R60", "100k", 182.88, 96.52, "Q2_G", "LID_A", **R100K)
-S.text("Cut-off. Above 7.5 to 7.8 V D5 turns Q3 on, and Q2 opens: lithium-ion cells of AA size never reach the chips.\nQ2 also opens when the lid is off, because the lid holds the link LID_A to ground (J7, X2). All in hardware.", 20, 108)
+S.text("Cut-off. Above 7.4 to 7.85 V D5 turns Q3 on, and Q2 opens: lithium-ion cells of AA size never reach the chips.\nR62 and R63 are low on purpose: D5 leaks up to 0.7 mA before it switches.\nQ2 also opens when the lid is off, because the lid holds the link LID_A to ground (J7, X2). All in hardware.", 20, 108)
 S.two("R", "R3", "2.2R", 256.54, 38.1, "VBAT", "VIN_A", **R2R2)
 S.two("C", "C1", "10u 25V", 281.94, 43.18, "VIN_A", "GND", **C10U)
 u = S.part("LP2985", "U4", "LP2985-50DBVR", 256.54, 60.96, SOT5, "LP2985-50DBVR", "Texas Instruments", "Texas Instruments LP2985A-50DBVR")

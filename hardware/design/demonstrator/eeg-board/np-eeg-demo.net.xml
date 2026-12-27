@@ -2,13 +2,13 @@
 <export version="E">
   <design>
     <source>/home/user/NeuroPulse/hardware/design/demonstrator/eeg-board/np-eeg-demo.kicad_sch</source>
-    <date>Sun Dec 27 02:28:46 2026</date>
+    <date>Sun Dec 27 02:44:28 2026</date>
     <tool>Eeschema 7.0.11+dfsg-1build4</tool>
     <sheet number="1" name="/" tstamps="/">
       <title_block>
         <title>Power, battery and processor kit</title>
         <company>EEG demonstrator, EEG amplifier board</company>
-        <rev>C draft</rev>
+        <rev>D draft</rev>
         <date>2026-12-27</date>
         <source>np-eeg-demo.kicad_sch</source>
         <comment number="1" value="Do not connect a person before the independent safety review"/>
@@ -26,7 +26,7 @@
       <title_block>
         <title>Beads and block: every resistor between box and wearer</title>
         <company>EEG demonstrator, EEG amplifier board</company>
-        <rev>C draft</rev>
+        <rev>D draft</rev>
         <date>2026-12-27</date>
         <source>np-eeg-demo-plug.kicad_sch</source>
         <comment number="1" value="Do not connect a person before the independent safety review"/>
@@ -44,7 +44,7 @@
       <title_block>
         <title>Net socket and input networks</title>
         <company>EEG demonstrator, EEG amplifier board</company>
-        <rev>C draft</rev>
+        <rev>D draft</rev>
         <date>2026-12-27</date>
         <source>np-eeg-demo-inputs.kicad_sch</source>
         <comment number="1" value="Do not connect a person before the independent safety review"/>
@@ -62,7 +62,7 @@
       <title_block>
         <title>Converter U1, eight sites</title>
         <company>EEG demonstrator, EEG amplifier board</company>
-        <rev>C draft</rev>
+        <rev>D draft</rev>
         <date>2026-12-27</date>
         <source>np-eeg-demo-u1.kicad_sch</source>
         <comment number="1" value="Do not connect a person before the independent safety review"/>
@@ -80,7 +80,7 @@
       <title_block>
         <title>Converter U2: ninth site, monitors, contact current</title>
         <company>EEG demonstrator, EEG amplifier board</company>
-        <rev>C draft</rev>
+        <rev>D draft</rev>
         <date>2026-12-27</date>
         <source>np-eeg-demo-u2.kicad_sch</source>
         <comment number="1" value="Do not connect a person before the independent safety review"/>
@@ -127,7 +127,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>5b93b2cd-e14c-5d90-b2a8-9c3e9aa4a334</tstamps>
+      <tstamps>587d9055-1e15-5640-bb4e-1ed0447d7632</tstamps>
     </comp>
     <comp ref="C2">
       <value>10n</value>
@@ -144,7 +144,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>c00d8439-32f9-58c0-9916-d8a70e28c090</tstamps>
+      <tstamps>c22694a9-2db0-5143-be47-e36be2e41e68</tstamps>
     </comp>
     <comp ref="C3">
       <value>10n</value>
@@ -161,7 +161,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>328ceee2-a26d-51ee-876c-448d613094cc</tstamps>
+      <tstamps>d7ae5576-8813-5976-bb3e-e8b17af9641a</tstamps>
     </comp>
     <comp ref="C4">
       <value>10u 25V</value>
@@ -178,7 +178,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>a100677a-0ea0-5159-8b97-5ff5f21d5b06</tstamps>
+      <tstamps>a72b5510-c3d9-50a8-840e-1f8f5f331e66</tstamps>
     </comp>
     <comp ref="C5">
       <value>10u 25V</value>
@@ -195,7 +195,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>bda02a4a-d0c8-5aaa-85d2-15fd5f583adf</tstamps>
+      <tstamps>a6af77c8-1430-5c07-9d7e-dbe4a41e42e6</tstamps>
     </comp>
     <comp ref="C6">
       <value>10u 25V</value>
@@ -212,7 +212,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>9909caba-3d25-5c53-9005-9cac2326b70e</tstamps>
+      <tstamps>26b033fa-3012-57d8-8bc5-9fcd32579182</tstamps>
     </comp>
     <comp ref="C7">
       <value>10u 25V</value>
@@ -229,7 +229,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>1ea1cde3-92f1-5be7-9a15-35577e8d2497</tstamps>
+      <tstamps>7ef04ea3-8b8b-5f9c-b7a4-ba1b8c5fe9b4</tstamps>
     </comp>
     <comp ref="C8">
       <value>100n</value>
@@ -246,7 +246,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>b169f62e-4a27-5f1d-b64a-0ed01dd0f048</tstamps>
+      <tstamps>39e32657-4d75-5e85-969b-c3c4c237b1b2</tstamps>
     </comp>
     <comp ref="D5">
       <value>TL431BIDBZR</value>
@@ -263,10 +263,27 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>556e2b4a-15ff-5088-a85a-ffd74116b0d9</tstamps>
+      <tstamps>c768a53a-053b-5e79-a0fd-ad73accf20c1</tstamps>
+    </comp>
+    <comp ref="D6">
+      <value>SMBJ8.0CA</value>
+      <footprint>Diode_SMD:D_SMB</footprint>
+      <fields>
+        <field name="MPN">SMBJ8.0CA</field>
+        <field name="Maker">Littelfuse</field>
+        <field name="Second source">Bourns SMBJ8.0CA</field>
+      </fields>
+      <libsource lib="np_eeg" part="TVS" description=""/>
+      <property name="MPN" value="SMBJ8.0CA"/>
+      <property name="Maker" value="Littelfuse"/>
+      <property name="Second source" value="Bourns SMBJ8.0CA"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>44385d0d-53ca-5742-ac0a-b012d312463e</tstamps>
     </comp>
     <comp ref="F0">
-      <value>1 A fuse, in the lead</value>
+      <value>1 A fuse, at the holder</value>
       <fields>
         <field name="MPN">0251001.MXL</field>
         <field name="Maker">Littelfuse</field>
@@ -296,7 +313,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>14e1d9e5-6308-550d-99bc-6274cbb1bd91</tstamps>
+      <tstamps>22592031-73cf-52b0-b1cd-3a271d331ddf</tstamps>
     </comp>
     <comp ref="J2">
       <value>Battery lead</value>
@@ -330,7 +347,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>6de5909e-e25c-5e70-923f-34a544cf0119</tstamps>
+      <tstamps>669160a2-9d02-5e8d-a77a-d83be9bad7df</tstamps>
     </comp>
     <comp ref="J4">
       <value>Ribbon to the kit, 26 way</value>
@@ -347,7 +364,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>911aebd3-85be-500f-a6e1-bf4b945c2faa</tstamps>
+      <tstamps>f540534c-f284-5ded-ac85-422ae7400398</tstamps>
     </comp>
     <comp ref="J5">
       <value>Pairing button, plastic</value>
@@ -364,7 +381,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>b4b82b47-8c48-5f59-9aaf-49763dc8ca38</tstamps>
+      <tstamps>b17da967-db3d-5441-b5ab-7f01ee50b45d</tstamps>
     </comp>
     <comp ref="J6">
       <value>Status light, plastic</value>
@@ -381,7 +398,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>d6a0f595-4f54-5294-8752-e2934a98ed7a</tstamps>
+      <tstamps>c8236e7b-11df-5e8e-9aed-16df4179825e</tstamps>
     </comp>
     <comp ref="J7">
       <value>Lid link, socket</value>
@@ -398,7 +415,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>3a5349a0-1c0d-52bf-96bd-69d72dc9d0de</tstamps>
+      <tstamps>9b076d22-29bb-5352-b40b-fdcb3e7eff70</tstamps>
     </comp>
     <comp ref="K1">
       <value>NUCLEO-WBA55CG, sockets CN5 to CN8</value>
@@ -414,7 +431,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>6b533239-6e89-5ea9-8170-3d5c787a2efc</tstamps>
+      <tstamps>69bfa3e9-34d9-57d5-88b5-71364db09f41</tstamps>
     </comp>
     <comp ref="Q1">
       <value>AO3401A</value>
@@ -431,7 +448,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>0e26a7c8-a3cd-5029-b8cd-bb3acaac3b15</tstamps>
+      <tstamps>d034abd0-fd76-5dcd-8405-f8a99b902c9f</tstamps>
     </comp>
     <comp ref="Q2">
       <value>AO3401A</value>
@@ -448,7 +465,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>57b6cb25-dae6-5abb-914f-7726b30ad514</tstamps>
+      <tstamps>b226e4bb-abbf-5ae2-b871-51bd6a73f988</tstamps>
     </comp>
     <comp ref="Q3">
       <value>MMBT3906</value>
@@ -465,7 +482,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>66c045e9-edc8-5f23-bc18-929ee1eca278</tstamps>
+      <tstamps>ec9b4f49-df75-55ae-93d7-7dfbb4252f42</tstamps>
     </comp>
     <comp ref="R1">
       <value>100k</value>
@@ -482,7 +499,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>c4c7e725-d4dc-5fe6-95bb-b98108c80552</tstamps>
+      <tstamps>9b3af5d9-1eac-534e-992b-53c988d4f606</tstamps>
     </comp>
     <comp ref="R2">
       <value>220k</value>
@@ -499,7 +516,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>0aa4db1b-84a0-54ba-bc2f-eb20acac8a07</tstamps>
+      <tstamps>1a2b6df2-9a10-55b7-b7e8-6beb9a33fff5</tstamps>
     </comp>
     <comp ref="R3">
       <value>2.2R</value>
@@ -516,7 +533,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>f9a83ab1-f0ef-5f31-a4e0-bd227abc807f</tstamps>
+      <tstamps>2ca3d226-4116-51b9-be2c-ddf8d04a2b66</tstamps>
     </comp>
     <comp ref="R8">
       <value>300k</value>
@@ -533,7 +550,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>70d8a0f5-a15a-5479-9a2c-02092ba26aa7</tstamps>
+      <tstamps>0858b8d9-d70a-570d-a615-c36b240e6bbb</tstamps>
     </comp>
     <comp ref="R9">
       <value>100k</value>
@@ -550,7 +567,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>7f9cd73f-7a7f-5bef-a91c-3d462c406f4f</tstamps>
+      <tstamps>674e6978-362d-56d8-bcc9-51ca391cc9a4</tstamps>
     </comp>
     <comp ref="R10">
       <value>47R</value>
@@ -567,24 +584,24 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>2b707de1-7941-5188-9aef-850bba6411f8</tstamps>
+      <tstamps>6fc8a6d4-80ce-5853-8e10-5814344256a3</tstamps>
     </comp>
     <comp ref="R11">
-      <value>20.5k</value>
+      <value>20.5k 0.1%</value>
       <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
       <fields>
-        <field name="MPN">RC0603FR-0720K5L</field>
+        <field name="MPN">RT0603BRD0720K5L</field>
         <field name="Maker">Yageo</field>
-        <field name="Second source">Vishay CRCW0603 20K5, 1 %</field>
+        <field name="Second source">Vishay TNPW0603 20K5, 0.1 %</field>
       </fields>
       <libsource lib="np_eeg" part="R" description=""/>
-      <property name="MPN" value="RC0603FR-0720K5L"/>
+      <property name="MPN" value="RT0603BRD0720K5L"/>
       <property name="Maker" value="Yageo"/>
-      <property name="Second source" value="Vishay CRCW0603 20K5, 1 %"/>
+      <property name="Second source" value="Vishay TNPW0603 20K5, 0.1 %"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>cf61181d-9b6a-56a0-a804-e2506e63f070</tstamps>
+      <tstamps>23275aca-873d-5276-bbc2-4b6477f871ba</tstamps>
     </comp>
     <comp ref="R12">
       <value>330R</value>
@@ -601,7 +618,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>d2a3cc4d-9ac6-5713-bf19-2e46fe3387f4</tstamps>
+      <tstamps>cdbfbe4a-52c1-57c7-84f2-d144da634a83</tstamps>
     </comp>
     <comp ref="R13">
       <value>330R</value>
@@ -618,7 +635,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>9ee9a725-4324-59a8-b7af-18d6f96a4a98</tstamps>
+      <tstamps>790617a5-144d-5a41-b339-d37e4b594ee7</tstamps>
     </comp>
     <comp ref="R14">
       <value>330R</value>
@@ -635,7 +652,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>9c58d31d-d6d6-5c0a-89b4-44e18af33c4d</tstamps>
+      <tstamps>250946a5-ea43-58d1-b8ff-1a6123b5f149</tstamps>
     </comp>
     <comp ref="R15">
       <value>330R</value>
@@ -652,7 +669,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>ce4cb305-3dfc-5723-800b-861415ea948d</tstamps>
+      <tstamps>376aaa30-0bd6-5360-b6ef-80693003753f</tstamps>
     </comp>
     <comp ref="R16">
       <value>330R</value>
@@ -669,7 +686,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>d260de0d-0c1f-5693-84a2-0f761592628d</tstamps>
+      <tstamps>1a04a7e8-975c-52d4-90fc-2523e5f3c9e1</tstamps>
     </comp>
     <comp ref="R17">
       <value>330R</value>
@@ -686,7 +703,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>106d2ca8-4d90-5e5c-a2f1-bc09f92708e5</tstamps>
+      <tstamps>48bd45a5-27d2-5317-9d3a-7d7d0711f955</tstamps>
     </comp>
     <comp ref="R18">
       <value>330R</value>
@@ -703,7 +720,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>63254140-c47b-5b51-a11f-a261982c3d80</tstamps>
+      <tstamps>85f37e17-6dd8-57db-a0b5-2195142e50f4</tstamps>
     </comp>
     <comp ref="R19">
       <value>330R</value>
@@ -720,7 +737,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>80f82353-7574-51b2-b885-89b67b4305f8</tstamps>
+      <tstamps>a87aaf33-93b9-5b87-a7f1-36019fe7cbd4</tstamps>
     </comp>
     <comp ref="R20">
       <value>330R</value>
@@ -737,7 +754,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>0870dd46-23a6-56ef-816f-71a6814459f6</tstamps>
+      <tstamps>4d424e3e-d852-5393-9e9d-e7c9d054e192</tstamps>
     </comp>
     <comp ref="R21">
       <value>330R</value>
@@ -754,7 +771,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>4c4a35c7-ae87-54ed-b9d0-d5c1e88525bb</tstamps>
+      <tstamps>434c0045-a6be-5164-b334-28224d8289ff</tstamps>
     </comp>
     <comp ref="R22">
       <value>100k</value>
@@ -771,7 +788,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>66d26328-dbd5-52d2-b5be-b9446bdc6c74</tstamps>
+      <tstamps>816c8e30-7756-50b3-a5b1-5db2f9b949d2</tstamps>
     </comp>
     <comp ref="R23">
       <value>100k</value>
@@ -788,7 +805,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>9f8194d1-cf1f-5a50-99f9-a75d12fc0247</tstamps>
+      <tstamps>62601707-9aa5-5bb1-9ddf-08d1010f81a8</tstamps>
     </comp>
     <comp ref="R24">
       <value>10k</value>
@@ -805,7 +822,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>afc0e222-cf03-59da-91db-58828a1b2f69</tstamps>
+      <tstamps>23bdf9ef-eb6a-57fe-ba88-b26e52bb52f2</tstamps>
     </comp>
     <comp ref="R25">
       <value>10k</value>
@@ -822,7 +839,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>af17520a-9818-5e3e-b758-469158406274</tstamps>
+      <tstamps>ff298364-5758-5ead-9fab-035b3989c803</tstamps>
     </comp>
     <comp ref="R26">
       <value>10k</value>
@@ -839,7 +856,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>0f20cd42-9688-512e-bd2d-00e475bb6aaa</tstamps>
+      <tstamps>f7b93ed0-686e-5ea9-abfa-bdfee7768ba4</tstamps>
     </comp>
     <comp ref="R27">
       <value>100k</value>
@@ -856,7 +873,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>7d6cd005-2a80-556f-95f9-240d0e4df563</tstamps>
+      <tstamps>1b7d545d-76c1-5705-94b8-e3ddfc00609d</tstamps>
     </comp>
     <comp ref="R28">
       <value>100k</value>
@@ -873,7 +890,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>82ea11b2-26ad-5c51-850a-5010816d6627</tstamps>
+      <tstamps>49feed7e-8870-5d55-89e1-1d2230296845</tstamps>
     </comp>
     <comp ref="R29">
       <value>100k</value>
@@ -890,7 +907,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>7686ad9e-053d-5a1e-a6a8-ec06506eb582</tstamps>
+      <tstamps>1d18e380-db3a-50ff-9190-623a9dc57933</tstamps>
     </comp>
     <comp ref="R32">
       <value>1k</value>
@@ -907,7 +924,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>a07c0410-4028-56e2-866f-80c59c429fb2</tstamps>
+      <tstamps>61f2a1b9-75ab-5baa-a40e-55b221e03093</tstamps>
     </comp>
     <comp ref="R33">
       <value>100k</value>
@@ -924,7 +941,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>171cfb6a-a0dd-5662-a293-7bf4037fa19a</tstamps>
+      <tstamps>eb49633c-f576-56d6-bbd8-c8e8bcaf7025</tstamps>
     </comp>
     <comp ref="R34">
       <value>1k</value>
@@ -941,24 +958,24 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>e0fedd49-5c01-51f4-b677-ba181d30c1fe</tstamps>
+      <tstamps>d4d2c861-bdcd-5d2d-917f-28b5302e28fb</tstamps>
     </comp>
     <comp ref="R36">
-      <value>10k</value>
+      <value>10k 0.1%</value>
       <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
       <fields>
-        <field name="MPN">RC0603FR-0710KL</field>
+        <field name="MPN">RT0603BRD0710KL</field>
         <field name="Maker">Yageo</field>
-        <field name="Second source">Vishay CRCW0603 10K, 1 %</field>
+        <field name="Second source">Vishay TNPW0603 10K, 0.1 %</field>
       </fields>
       <libsource lib="np_eeg" part="R" description=""/>
-      <property name="MPN" value="RC0603FR-0710KL"/>
+      <property name="MPN" value="RT0603BRD0710KL"/>
       <property name="Maker" value="Yageo"/>
-      <property name="Second source" value="Vishay CRCW0603 10K, 1 %"/>
+      <property name="Second source" value="Vishay TNPW0603 10K, 0.1 %"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>0237c5ce-0841-58f7-8749-d1580c95135b</tstamps>
+      <tstamps>b0bb275d-dca6-5b1b-8e6a-b0f51b6cbaad</tstamps>
     </comp>
     <comp ref="R60">
       <value>100k</value>
@@ -975,7 +992,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>5d17a270-58ac-54ba-ba93-8b01aac95d5b</tstamps>
+      <tstamps>7bd8307a-125c-5eec-8553-7ed78be6c670</tstamps>
     </comp>
     <comp ref="R61">
       <value>1M</value>
@@ -992,41 +1009,41 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>d3f61d6e-4922-5418-8192-be4f92e7558d</tstamps>
+      <tstamps>25d3a6ff-896b-579c-afaa-19141cca7907</tstamps>
     </comp>
     <comp ref="R62">
-      <value>4.7k</value>
+      <value>560R</value>
       <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
       <fields>
-        <field name="MPN">RC0603FR-074K7L</field>
+        <field name="MPN">RC0603FR-07560RL</field>
         <field name="Maker">Yageo</field>
-        <field name="Second source">Vishay CRCW0603 4K7, 1 %</field>
+        <field name="Second source">Vishay CRCW0603 560R, 1 %</field>
       </fields>
       <libsource lib="np_eeg" part="R" description=""/>
-      <property name="MPN" value="RC0603FR-074K7L"/>
+      <property name="MPN" value="RC0603FR-07560RL"/>
       <property name="Maker" value="Yageo"/>
-      <property name="Second source" value="Vishay CRCW0603 4K7, 1 %"/>
+      <property name="Second source" value="Vishay CRCW0603 560R, 1 %"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>878f20b8-f4a4-5c0f-bbe4-5c4ff594788d</tstamps>
+      <tstamps>a89a1225-6af0-5fb2-a792-4cbf2a7de959</tstamps>
     </comp>
     <comp ref="R63">
-      <value>4.7k</value>
-      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <value>2.2k</value>
+      <footprint>Resistor_SMD:R_1206_3216Metric</footprint>
       <fields>
-        <field name="MPN">RC0603FR-074K7L</field>
+        <field name="MPN">RC1206FR-072K2L</field>
         <field name="Maker">Yageo</field>
-        <field name="Second source">Vishay CRCW0603 4K7, 1 %</field>
+        <field name="Second source">Vishay CRCW1206 2K2, 1 %</field>
       </fields>
       <libsource lib="np_eeg" part="R" description=""/>
-      <property name="MPN" value="RC0603FR-074K7L"/>
+      <property name="MPN" value="RC1206FR-072K2L"/>
       <property name="Maker" value="Yageo"/>
-      <property name="Second source" value="Vishay CRCW0603 4K7, 1 %"/>
+      <property name="Second source" value="Vishay CRCW1206 2K2, 1 %"/>
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>78ba0554-4413-52fe-aecd-d30ab449abfc</tstamps>
+      <tstamps>c0a01791-856d-5c1b-8ced-a218ac03c07b</tstamps>
     </comp>
     <comp ref="TP1">
       <value>AVDD</value>
@@ -1039,7 +1056,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>054c717b-86b6-500d-960c-19386a75e06f</tstamps>
+      <tstamps>f3384880-ba4f-578a-adc4-1a675ebf763b</tstamps>
     </comp>
     <comp ref="TP2">
       <value>DVDD</value>
@@ -1052,7 +1069,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>47aaed5d-b7ad-5e6c-8690-c186bdbcbb4e</tstamps>
+      <tstamps>a70e791d-09b4-5e3d-9d85-5ffa5517af83</tstamps>
     </comp>
     <comp ref="TP3">
       <value>GND</value>
@@ -1065,7 +1082,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>b485d881-287e-5dcb-8519-74538da53526</tstamps>
+      <tstamps>fce05bf4-d5a1-55d6-afd2-294ceb7601bd</tstamps>
     </comp>
     <comp ref="TP4">
       <value>REF_BUF</value>
@@ -1078,7 +1095,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>e102de1a-66cf-5fcb-996b-6bb0dbcb7332</tstamps>
+      <tstamps>db8996c0-0f92-5f5f-8ae9-df93002ee662</tstamps>
     </comp>
     <comp ref="TP5">
       <value>MID</value>
@@ -1091,7 +1108,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>868f5bfd-e6e5-5ba6-8bbc-db6c0cd1ac4d</tstamps>
+      <tstamps>c4e10164-8f43-5227-b3d4-a72d98551415</tstamps>
     </comp>
     <comp ref="TP6">
       <value>CLK</value>
@@ -1104,7 +1121,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>20dcffb1-d318-51fb-84b1-977b55f9ecc2</tstamps>
+      <tstamps>643c87d6-1093-52bc-8db5-954a57ab9d69</tstamps>
     </comp>
     <comp ref="TP7">
       <value>VBAT</value>
@@ -1117,7 +1134,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>35c4a24d-9637-5cb2-9b38-67de58aed0ad</tstamps>
+      <tstamps>db88fd64-6d3e-5101-9f2c-97a10ff213ca</tstamps>
     </comp>
     <comp ref="TP8">
       <value>KIT_3V3</value>
@@ -1130,7 +1147,7 @@
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>7b5203d8-3b55-5958-ad44-8ddf1f62d2b1</tstamps>
+      <tstamps>5cc50306-6ced-55a5-af1e-7d8e5f934b0d</tstamps>
     </comp>
     <comp ref="U4">
       <value>LP2985-50DBVR</value>
@@ -1147,7 +1164,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>4b512016-40d6-5aee-b419-28d83528c567</tstamps>
+      <tstamps>77f86760-e293-50ec-9b03-11ad061fd4eb</tstamps>
     </comp>
     <comp ref="U5">
       <value>LP2985-33DBVR</value>
@@ -1164,7 +1181,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>29ea227c-26c6-599b-87f2-e9d68e291786</tstamps>
+      <tstamps>388827ea-5977-55d9-bd45-8565c3d780a8</tstamps>
     </comp>
     <comp ref="X2">
       <value>Lid link, pins joined</value>
@@ -1180,7 +1197,7 @@
       <property name="Sheetname" value=""/>
       <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
       <sheetpath names="/" tstamps="/"/>
-      <tstamps>81bb0627-840d-535c-a289-200d5ba9fdd0</tstamps>
+      <tstamps>3eb66906-2da1-5f7a-a951-69b7f75b867b</tstamps>
     </comp>
     <comp ref="E1">
       <value>FP1</value>
@@ -1192,7 +1209,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>b8d751a7-09a5-5492-9509-105f2f933e26</tstamps>
+      <tstamps>19e2aea6-9990-599a-b406-b06345288ecf</tstamps>
     </comp>
     <comp ref="E2">
       <value>F3</value>
@@ -1204,7 +1221,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>1f42fd2e-8cac-54e4-bc18-ce7a4728b772</tstamps>
+      <tstamps>bda5fb1b-986c-56c4-891c-4a09af0892cd</tstamps>
     </comp>
     <comp ref="E3">
       <value>C3</value>
@@ -1216,7 +1233,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>a1a77aa1-e090-562e-8e89-58174dc9befa</tstamps>
+      <tstamps>ef875043-88f5-5d98-9b2c-e9ee5391f615</tstamps>
     </comp>
     <comp ref="E4">
       <value>P3</value>
@@ -1228,7 +1245,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>34fb4261-0d4a-5f18-93c5-a6ebf42ea319</tstamps>
+      <tstamps>60b07c01-d112-59e3-80f1-4665ae9607c9</tstamps>
     </comp>
     <comp ref="E5">
       <value>P4</value>
@@ -1240,7 +1257,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>e4c96418-7075-5f85-84da-7a358bf26f82</tstamps>
+      <tstamps>53ea6c23-a7ab-512e-9f95-bd74b7640074</tstamps>
     </comp>
     <comp ref="E6">
       <value>C4</value>
@@ -1252,7 +1269,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>79fa5ead-addc-5a93-9460-91e260bf6d0d</tstamps>
+      <tstamps>54064175-124c-5b06-b8fa-f3acd2d0feef</tstamps>
     </comp>
     <comp ref="E7">
       <value>F4</value>
@@ -1264,7 +1281,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>13b8858b-5b52-51cc-abb2-04de28f93d6f</tstamps>
+      <tstamps>ce37f3ab-8369-51ac-bfdb-d200483f61c8</tstamps>
     </comp>
     <comp ref="E8">
       <value>FP2</value>
@@ -1276,7 +1293,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>e5adcfec-b75c-5895-8b16-d5d8db6c50af</tstamps>
+      <tstamps>7e67efb9-0e4b-57a7-8fdb-f4e07f980cd7</tstamps>
     </comp>
     <comp ref="E9">
       <value>OZ</value>
@@ -1288,7 +1305,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>f08bba04-da2d-5ae3-b0fa-9379d462f3dd</tstamps>
+      <tstamps>b672b0a2-1c6a-56ce-9980-9f821fe44d50</tstamps>
     </comp>
     <comp ref="E10">
       <value>FCz, reference</value>
@@ -1300,7 +1317,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>da2e953a-c715-51a5-89f6-7c48b76332c0</tstamps>
+      <tstamps>a1901ba3-c3d4-512b-8930-d92ab6e027d5</tstamps>
     </comp>
     <comp ref="E11">
       <value>BIAS</value>
@@ -1312,7 +1329,7 @@
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <property name="exclude_from_bom"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>d3df8050-8b6f-58ba-91c5-69557d2c10b8</tstamps>
+      <tstamps>99d17701-bb44-52cf-9000-65b671d347cd</tstamps>
     </comp>
     <comp ref="P1">
       <value>Net plug, 16 way, break-away</value>
@@ -1328,7 +1345,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>4ac848ee-9032-5e6b-98c5-881f001f1aa2</tstamps>
+      <tstamps>8f930490-dc4d-50ef-aedf-f5f55d041e31</tstamps>
     </comp>
     <comp ref="R101">
       <value>100k</value>
@@ -1345,7 +1362,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>e3848ed3-e2be-5558-9b05-ba07535b77f5</tstamps>
+      <tstamps>7f9b4311-db18-5656-a6cc-08a1802f5c9b</tstamps>
     </comp>
     <comp ref="R102">
       <value>100k</value>
@@ -1362,7 +1379,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>ece428d8-c00c-507f-bc16-6a559ec4c0bb</tstamps>
+      <tstamps>82bc673d-2abf-56d7-b044-461bf32d3b52</tstamps>
     </comp>
     <comp ref="R103">
       <value>100k</value>
@@ -1379,7 +1396,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>c77380cf-d60a-5288-9fde-f94cada48d54</tstamps>
+      <tstamps>2e5020bc-6286-56b5-8a9f-1606c7cf3015</tstamps>
     </comp>
     <comp ref="R111">
       <value>100k</value>
@@ -1396,7 +1413,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>3051d875-7bf1-5bdd-bd61-4861aa6ba245</tstamps>
+      <tstamps>bbbb4165-8bdc-584a-b106-378695e2f646</tstamps>
     </comp>
     <comp ref="R112">
       <value>100k</value>
@@ -1413,7 +1430,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>b4b600d1-8b1f-5576-9936-93efe249ceb8</tstamps>
+      <tstamps>3d778452-38d9-500d-9155-33868b2540d6</tstamps>
     </comp>
     <comp ref="R113">
       <value>100k</value>
@@ -1430,7 +1447,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>53789146-fd7e-53d3-8777-db9db8ca3355</tstamps>
+      <tstamps>22a1ecdc-096b-5d96-8db4-59ee9f8a7b3d</tstamps>
     </comp>
     <comp ref="R121">
       <value>100k</value>
@@ -1447,7 +1464,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>2c468b40-70bb-512c-ae85-44fde3919231</tstamps>
+      <tstamps>9b574e60-d00c-551e-9096-59a5c7b46c58</tstamps>
     </comp>
     <comp ref="R122">
       <value>100k</value>
@@ -1464,7 +1481,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>a0ad9fa1-9260-52cc-b23e-bb39c4e4685e</tstamps>
+      <tstamps>8d7e9223-b1bb-56e2-bfa6-7e21566cf2c5</tstamps>
     </comp>
     <comp ref="R123">
       <value>100k</value>
@@ -1481,7 +1498,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>f1413607-6359-5b7b-9033-4c84a64ba777</tstamps>
+      <tstamps>55d8413b-7a64-583f-9cb2-e6dc5e32f8e4</tstamps>
     </comp>
     <comp ref="R131">
       <value>100k</value>
@@ -1498,7 +1515,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>786c9992-5210-55f7-9020-a3f52278d4bc</tstamps>
+      <tstamps>d375edc6-32ce-5ed9-b2ba-45d9a12a9924</tstamps>
     </comp>
     <comp ref="R132">
       <value>100k</value>
@@ -1515,7 +1532,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>ea71ade5-8922-5478-b630-582bb0959649</tstamps>
+      <tstamps>d8a69376-2746-55e3-ab48-dc3ec40da85d</tstamps>
     </comp>
     <comp ref="R133">
       <value>100k</value>
@@ -1532,7 +1549,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>64bd8e47-d3f0-5e27-af01-a9bcfe5b1e2a</tstamps>
+      <tstamps>a92cd53f-7096-5650-ade2-b22ab9b945d7</tstamps>
     </comp>
     <comp ref="R141">
       <value>100k</value>
@@ -1549,7 +1566,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>ee137a24-a819-5565-87e8-9fb223a11d3f</tstamps>
+      <tstamps>a4948521-2d28-572d-99ce-79fa89e31f8f</tstamps>
     </comp>
     <comp ref="R142">
       <value>100k</value>
@@ -1566,7 +1583,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>fbe28357-2df5-5219-892d-d5fc7a569965</tstamps>
+      <tstamps>8713ea06-d982-56e1-8fb8-08972f6099d4</tstamps>
     </comp>
     <comp ref="R143">
       <value>100k</value>
@@ -1583,7 +1600,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>5f4607da-dfcc-589a-a0e4-1f2f5f051353</tstamps>
+      <tstamps>da625696-9a8a-52c1-aa74-a89bbb614725</tstamps>
     </comp>
     <comp ref="R151">
       <value>100k</value>
@@ -1600,7 +1617,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>8cbfd62f-c395-5d1c-8943-1045289ca01c</tstamps>
+      <tstamps>3b58b9bd-8857-5db6-a633-34ddd69f034d</tstamps>
     </comp>
     <comp ref="R152">
       <value>100k</value>
@@ -1617,7 +1634,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>255f26cb-bec0-5ed5-a4ff-a7d50ed0206f</tstamps>
+      <tstamps>a8a7d399-9bc5-5173-ad3a-2004147a8343</tstamps>
     </comp>
     <comp ref="R153">
       <value>100k</value>
@@ -1634,7 +1651,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>1a807b7c-2258-5d60-b814-597d3fd705bc</tstamps>
+      <tstamps>1d1384b9-6960-577d-9f14-42111abc5acc</tstamps>
     </comp>
     <comp ref="R161">
       <value>100k</value>
@@ -1651,7 +1668,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>d7f3ffad-8c6e-5bc7-9063-95f95cb55da9</tstamps>
+      <tstamps>18a52020-6763-52b4-bfca-6bf1391a9603</tstamps>
     </comp>
     <comp ref="R162">
       <value>100k</value>
@@ -1668,7 +1685,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>25919438-c5c0-504b-9124-8477e096a9e8</tstamps>
+      <tstamps>686e6cb9-448b-5f62-8478-349f750375b4</tstamps>
     </comp>
     <comp ref="R163">
       <value>100k</value>
@@ -1685,7 +1702,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>4f6dc04d-7ea3-510b-8380-d5e206dc8366</tstamps>
+      <tstamps>f3a01261-42b9-5491-abc0-98fc506bf700</tstamps>
     </comp>
     <comp ref="R171">
       <value>100k</value>
@@ -1702,7 +1719,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>81d41746-8dee-5f09-8ef2-deaf46288943</tstamps>
+      <tstamps>4ee9bd89-eca2-5331-9dad-9e3de5bba9a7</tstamps>
     </comp>
     <comp ref="R172">
       <value>100k</value>
@@ -1719,7 +1736,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>306f6bda-f3ec-5f2b-b40f-f5a448002aad</tstamps>
+      <tstamps>a1789212-e948-5ec6-84f8-c3deba1edfa2</tstamps>
     </comp>
     <comp ref="R173">
       <value>100k</value>
@@ -1736,7 +1753,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>94899021-e6a5-5a09-a491-751890494eba</tstamps>
+      <tstamps>54f5d88d-15d9-5803-bad4-6165a5a6a51c</tstamps>
     </comp>
     <comp ref="R181">
       <value>100k</value>
@@ -1753,7 +1770,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>c3389caa-bc97-52d6-b2c0-0324fcd9dc0b</tstamps>
+      <tstamps>3c9efd08-2f54-5737-bb7e-20e6776dc1b3</tstamps>
     </comp>
     <comp ref="R182">
       <value>100k</value>
@@ -1770,7 +1787,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>50309731-7ed5-5a2f-b959-d4152bf0bf6c</tstamps>
+      <tstamps>313b8d9d-e815-5ade-98f7-1ea3f64bc19d</tstamps>
     </comp>
     <comp ref="R183">
       <value>100k</value>
@@ -1787,7 +1804,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>25935e3a-8459-5dc5-b62b-e50f416efcc0</tstamps>
+      <tstamps>054f4afb-2a47-5bf2-86a6-2b8fc48ed15e</tstamps>
     </comp>
     <comp ref="R191">
       <value>100k</value>
@@ -1804,7 +1821,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>a9ec8142-71a8-5863-b9e0-8aac017d8cb1</tstamps>
+      <tstamps>061a4cfa-547a-5f55-83af-6ded47c31062</tstamps>
     </comp>
     <comp ref="R192">
       <value>100k</value>
@@ -1821,7 +1838,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>3a8c343f-4eb2-5aa1-bff8-678ec60de049</tstamps>
+      <tstamps>cfe697a0-399f-5eaa-a8d3-225b3cad561d</tstamps>
     </comp>
     <comp ref="R193">
       <value>100k</value>
@@ -1838,7 +1855,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>06921e4e-ca9b-5d9f-a61f-0e8e9bb370e6</tstamps>
+      <tstamps>7be66235-de13-5efc-b242-cc43d4f1951d</tstamps>
     </comp>
     <comp ref="R201">
       <value>100k</value>
@@ -1855,7 +1872,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>16d9f246-a11d-57ba-b4e7-4c1757b33981</tstamps>
+      <tstamps>196325c8-ecf2-5fd7-8401-ec12b92e65b6</tstamps>
     </comp>
     <comp ref="R202">
       <value>100k</value>
@@ -1872,7 +1889,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>1b573d88-8c0b-50b5-854a-fd38dc5c2c4a</tstamps>
+      <tstamps>a8633d43-e620-54a9-b68d-46e5eb001f3c</tstamps>
     </comp>
     <comp ref="R203">
       <value>100k</value>
@@ -1889,7 +1906,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>fecd20ad-8e3a-5f5f-bcfb-40049eb48eb2</tstamps>
+      <tstamps>ae4a3539-2140-5d82-b6c7-c14cf8faf4de</tstamps>
     </comp>
     <comp ref="R204">
       <value>100k</value>
@@ -1906,7 +1923,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>102609f4-580f-5154-a072-f3ec68fb945c</tstamps>
+      <tstamps>5cd9cbd7-6923-538d-992f-3b135451cd2c</tstamps>
     </comp>
     <comp ref="R205">
       <value>100k</value>
@@ -1923,7 +1940,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>4b837c93-7081-55f8-9c2c-a70576120009</tstamps>
+      <tstamps>efb3afa3-dc7d-58c3-b6b7-8017daadaf67</tstamps>
     </comp>
     <comp ref="R206">
       <value>100k</value>
@@ -1940,7 +1957,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>56001984-3695-57f9-bd1b-29ef45df42a6</tstamps>
+      <tstamps>1cc4e184-1567-5add-9269-67cc46b35461</tstamps>
     </comp>
     <comp ref="R301">
       <value>100k</value>
@@ -1957,7 +1974,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>df12e12d-52ca-5360-9e4a-837561cd2f5b</tstamps>
+      <tstamps>e42f381a-2e3a-5d58-93ae-24787be437b8</tstamps>
     </comp>
     <comp ref="R302">
       <value>100k</value>
@@ -1974,7 +1991,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>69de7f65-b2f9-58f3-b14d-15aeee82ab49</tstamps>
+      <tstamps>44034d92-0138-542b-8941-f86888bc911f</tstamps>
     </comp>
     <comp ref="R303">
       <value>100k</value>
@@ -1991,7 +2008,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>b47dfbaa-d4b3-557d-8670-a02a652839ba</tstamps>
+      <tstamps>8cf19ec7-693c-580d-bf52-2e44cbb174c6</tstamps>
     </comp>
     <comp ref="R311">
       <value>100k</value>
@@ -2008,7 +2025,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>0d88ab68-4109-5b1d-815e-b74c379a0451</tstamps>
+      <tstamps>e5cd2222-1200-50d5-924d-928dc2198ba1</tstamps>
     </comp>
     <comp ref="R312">
       <value>100k</value>
@@ -2025,7 +2042,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>4f165b28-c92f-5c1c-bf1f-f18b866bfb0d</tstamps>
+      <tstamps>0338ea4d-8737-597b-938d-dba66cbdb3f6</tstamps>
     </comp>
     <comp ref="R313">
       <value>100k</value>
@@ -2042,7 +2059,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>1139283f-b1a3-5727-b2e5-72f642e018cd</tstamps>
+      <tstamps>d30d5fe6-ef61-5c7c-9aff-bdea320a1c7e</tstamps>
     </comp>
     <comp ref="R321">
       <value>100k</value>
@@ -2059,7 +2076,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>098e9d41-f1be-5b1a-bc9a-358d6739cf3d</tstamps>
+      <tstamps>58303e96-c5bb-58e3-b5b3-b4bda0e860d8</tstamps>
     </comp>
     <comp ref="R322">
       <value>100k</value>
@@ -2076,7 +2093,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>5886f7b5-77c4-52c5-8175-8bce8610c9df</tstamps>
+      <tstamps>ad090dce-50fe-56d0-a530-1f9b01f1bee8</tstamps>
     </comp>
     <comp ref="R323">
       <value>100k</value>
@@ -2093,7 +2110,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>a9ca1ce3-ccbf-5147-a5ea-03152dee92e6</tstamps>
+      <tstamps>2fc6d2e9-888d-593f-9c14-d33edb64a393</tstamps>
     </comp>
     <comp ref="R331">
       <value>100k</value>
@@ -2110,7 +2127,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>cf289cd1-5568-54e4-9f43-71f45500bfdd</tstamps>
+      <tstamps>d77af22c-b753-508c-8507-af392ac4af0d</tstamps>
     </comp>
     <comp ref="R332">
       <value>100k</value>
@@ -2127,7 +2144,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>3cb208ad-9a78-52a6-8770-77aa5913d73b</tstamps>
+      <tstamps>09573894-62fc-5fcb-8c4a-cb38dbe2d9be</tstamps>
     </comp>
     <comp ref="R333">
       <value>100k</value>
@@ -2144,7 +2161,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>d9cff3ae-3c9f-52e2-8223-1ebae898a371</tstamps>
+      <tstamps>61b57e70-439e-50ce-b192-58c57330be6f</tstamps>
     </comp>
     <comp ref="R341">
       <value>100k</value>
@@ -2161,7 +2178,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>ff074f7a-1eb8-56e3-b344-da31894c3275</tstamps>
+      <tstamps>fbea55e0-4c47-5319-b034-f85894940a65</tstamps>
     </comp>
     <comp ref="R342">
       <value>100k</value>
@@ -2178,7 +2195,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>74fb5a25-7aec-52d5-a562-ca45108d889f</tstamps>
+      <tstamps>a7d4c61b-e005-5382-9222-ef361f263597</tstamps>
     </comp>
     <comp ref="R343">
       <value>100k</value>
@@ -2195,7 +2212,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>46ed31fa-315f-510a-b4b3-366977391c0c</tstamps>
+      <tstamps>f648af6f-53bc-5f05-958a-6757894fc054</tstamps>
     </comp>
     <comp ref="R351">
       <value>100k</value>
@@ -2212,7 +2229,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>ce5c7b54-d924-5a6e-9edf-3aee94a7136f</tstamps>
+      <tstamps>6c788e30-af35-58b6-bce5-b8ddf9777c29</tstamps>
     </comp>
     <comp ref="R352">
       <value>100k</value>
@@ -2229,7 +2246,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>96382db5-212e-5b9d-b5f6-3062d8d6e5da</tstamps>
+      <tstamps>00d6015a-8171-5a12-9491-643098ac914d</tstamps>
     </comp>
     <comp ref="R353">
       <value>100k</value>
@@ -2246,7 +2263,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>b8db8589-2699-5156-a5fb-3fce42506f0c</tstamps>
+      <tstamps>7d288c41-f394-5835-93ef-8758b1c9675e</tstamps>
     </comp>
     <comp ref="R361">
       <value>100k</value>
@@ -2263,7 +2280,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>4dd5c462-ea6e-5a52-8838-f6524cef7c62</tstamps>
+      <tstamps>86c28974-3e03-5508-a744-8988e37d4793</tstamps>
     </comp>
     <comp ref="R362">
       <value>100k</value>
@@ -2280,7 +2297,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>c9722336-46d8-5925-a298-c92594ece179</tstamps>
+      <tstamps>fe808789-813e-55b2-bfa4-3e1701a66f71</tstamps>
     </comp>
     <comp ref="R363">
       <value>100k</value>
@@ -2297,7 +2314,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>735405c0-24a4-5da6-9718-6b276e5adf0e</tstamps>
+      <tstamps>38d50aea-a297-5f48-aa11-ebadda82b8c3</tstamps>
     </comp>
     <comp ref="R371">
       <value>100k</value>
@@ -2314,7 +2331,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>5ef003fa-4f87-570f-9cd3-41b5fc71bd57</tstamps>
+      <tstamps>34d4dc43-d5fa-5d8b-943c-9894be083ac6</tstamps>
     </comp>
     <comp ref="R372">
       <value>100k</value>
@@ -2331,7 +2348,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>0782e271-e498-590a-8fa8-973e797581f1</tstamps>
+      <tstamps>caa7e6cd-4840-5819-9e74-317c29bd0212</tstamps>
     </comp>
     <comp ref="R373">
       <value>100k</value>
@@ -2348,7 +2365,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>0ae2cae2-49a7-54aa-9a96-1dc4a8cf6000</tstamps>
+      <tstamps>68c21e90-7232-59d8-a389-55c63a2e8c48</tstamps>
     </comp>
     <comp ref="R381">
       <value>100k</value>
@@ -2365,7 +2382,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>2e0e8827-bbe9-5936-835d-f8fcad66ee50</tstamps>
+      <tstamps>017cbd52-27cc-5059-a97d-f58afcb89687</tstamps>
     </comp>
     <comp ref="R382">
       <value>100k</value>
@@ -2382,7 +2399,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>54784f52-a4db-58a2-8ee9-9cc414c4d0eb</tstamps>
+      <tstamps>6f57e739-96a0-5464-a6c8-8bb74667e8b4</tstamps>
     </comp>
     <comp ref="R383">
       <value>100k</value>
@@ -2399,7 +2416,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>0ecef2d2-e8a0-5b99-bca4-40d49f44a199</tstamps>
+      <tstamps>e137660f-76be-563e-8b43-d4e73f0d7700</tstamps>
     </comp>
     <comp ref="R391">
       <value>100k</value>
@@ -2416,7 +2433,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>0603084a-74df-5a0f-a5e1-eac3c81b29fa</tstamps>
+      <tstamps>ce204f28-2df5-5cf8-b339-89de663b9e42</tstamps>
     </comp>
     <comp ref="R392">
       <value>100k</value>
@@ -2433,7 +2450,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>3c53160e-6d87-5abc-9dad-1326ad3c1c3f</tstamps>
+      <tstamps>9c913950-2499-554c-b3f3-057bf11ccb8d</tstamps>
     </comp>
     <comp ref="R393">
       <value>100k</value>
@@ -2450,7 +2467,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>436d6e79-72a3-5725-a087-161ecae07718</tstamps>
+      <tstamps>27ce8b1a-7048-5931-b82f-becb10d92595</tstamps>
     </comp>
     <comp ref="R401">
       <value>100k</value>
@@ -2467,7 +2484,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>17f0200b-69fa-5001-b6e0-1cf878d571ce</tstamps>
+      <tstamps>5418e0c5-7299-50e6-96c0-f8aaf55ab360</tstamps>
     </comp>
     <comp ref="R402">
       <value>100k</value>
@@ -2484,7 +2501,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>fe9c6127-7e7d-51ae-bc7e-33822d596b74</tstamps>
+      <tstamps>201cf2a0-018e-5929-a742-c77009ba77b8</tstamps>
     </comp>
     <comp ref="R403">
       <value>100k</value>
@@ -2501,7 +2518,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>8552826b-7075-5761-a79c-467f6a5c8e58</tstamps>
+      <tstamps>b17b9457-f52f-5cf3-b8dd-cad204e9fdc0</tstamps>
     </comp>
     <comp ref="X1">
       <value>Net socket in the lid, 16 way</value>
@@ -2517,7 +2534,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>e1b4f251-c317-5d6d-a297-d7e6280f6b47</tstamps>
+      <tstamps>6eadf076-1412-5b77-b530-7c83c9b01467</tstamps>
     </comp>
     <comp ref="X3">
       <value>Lid board pins, 2 x 8</value>
@@ -2533,7 +2550,7 @@
       <property name="Sheetname" value="Beads and block"/>
       <property name="Sheetfile" value="np-eeg-demo-plug.kicad_sch"/>
       <sheetpath names="/Beads and block/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
-      <tstamps>d7189ade-9b59-5b34-9b32-04fa5d13461a</tstamps>
+      <tstamps>b2b8fb89-1045-52c5-bfd2-0e9f045428db</tstamps>
     </comp>
     <comp ref="C10">
       <value>470p C0G</value>
@@ -2550,7 +2567,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>a67e584f-7876-5d99-bf85-5c56aaeaffba</tstamps>
+      <tstamps>37e45553-2165-5f9c-bab2-72b0a9905cc5</tstamps>
     </comp>
     <comp ref="C11">
       <value>15p C0G</value>
@@ -2567,7 +2584,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>0e783898-a764-5a8c-ae86-a2037f3f985e</tstamps>
+      <tstamps>c18e4698-61a5-5be1-8d0e-8cec5315d508</tstamps>
     </comp>
     <comp ref="C12">
       <value>470p C0G</value>
@@ -2584,7 +2601,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>6f979d60-2887-5a29-b20e-e164d55987fe</tstamps>
+      <tstamps>d1d7ffd7-f3c8-538b-9ef0-9aa64ca1127b</tstamps>
     </comp>
     <comp ref="C13">
       <value>15p C0G</value>
@@ -2601,7 +2618,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>c99df67a-e773-5505-a8cc-87a1941c02fd</tstamps>
+      <tstamps>53cbec48-6321-5310-9c53-ef4e5014dbf6</tstamps>
     </comp>
     <comp ref="C14">
       <value>470p C0G</value>
@@ -2618,7 +2635,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>8371c6d3-2bbc-5850-ade8-9d9a4e1b9841</tstamps>
+      <tstamps>baf0d85e-a5e5-5a23-98a8-351d8648d644</tstamps>
     </comp>
     <comp ref="C15">
       <value>15p C0G</value>
@@ -2635,7 +2652,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>6c95a488-eb6a-507b-b931-d93d1457365f</tstamps>
+      <tstamps>0883d94e-3eb3-563d-8cc3-ceedba47646f</tstamps>
     </comp>
     <comp ref="C16">
       <value>470p C0G</value>
@@ -2652,7 +2669,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>daa9011e-944c-5f6a-ac8d-59ea461faad2</tstamps>
+      <tstamps>4c1377e1-c255-5810-9ca8-6f4a9eb1b5ef</tstamps>
     </comp>
     <comp ref="C17">
       <value>15p C0G</value>
@@ -2669,7 +2686,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>1e150cd4-6ce9-53e6-814e-8e85481079b6</tstamps>
+      <tstamps>c06b4cd8-c231-5fe0-a80d-11f1bb8d8b86</tstamps>
     </comp>
     <comp ref="C18">
       <value>470p C0G</value>
@@ -2686,7 +2703,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>0a6522cd-7f8b-5990-9301-4e704107a8fc</tstamps>
+      <tstamps>ba78e657-484f-5631-a4cf-448d529f884e</tstamps>
     </comp>
     <comp ref="C19">
       <value>15p C0G</value>
@@ -2703,7 +2720,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>45affd32-82fa-55bc-a7e7-8ffda908a722</tstamps>
+      <tstamps>4e5db9ac-d598-514e-a9d5-605ed3e95843</tstamps>
     </comp>
     <comp ref="C20">
       <value>470p C0G</value>
@@ -2720,7 +2737,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>bd20c7f5-b75c-51ab-b0cb-246f0455b80d</tstamps>
+      <tstamps>82629d17-6566-5a6a-88fc-46bcc6f8631f</tstamps>
     </comp>
     <comp ref="C21">
       <value>15p C0G</value>
@@ -2737,7 +2754,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>5ef9ac8c-43ef-5544-a976-59f7c93648a5</tstamps>
+      <tstamps>192e8b2a-9474-58b2-9f14-598afb64ad7c</tstamps>
     </comp>
     <comp ref="C22">
       <value>470p C0G</value>
@@ -2754,7 +2771,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>cb183bb1-6791-59d2-9e18-66cbdb576c8b</tstamps>
+      <tstamps>d0b49c01-9b27-5e3f-857f-55564d055386</tstamps>
     </comp>
     <comp ref="C23">
       <value>15p C0G</value>
@@ -2771,7 +2788,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>0bf77950-1420-5a5d-ba1f-a66300a84109</tstamps>
+      <tstamps>484a3f12-6c67-54df-a1ff-8f3c8087ce67</tstamps>
     </comp>
     <comp ref="C24">
       <value>470p C0G</value>
@@ -2788,7 +2805,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>8570aa3e-ee1a-57e5-b764-4c4a2257b75f</tstamps>
+      <tstamps>68e264d7-7d24-5134-a21e-e93a296ab458</tstamps>
     </comp>
     <comp ref="C25">
       <value>15p C0G</value>
@@ -2805,7 +2822,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>ba902138-29eb-52cf-8390-c6863fcac499</tstamps>
+      <tstamps>13ad87a0-d7b9-5652-913a-599654751f6a</tstamps>
     </comp>
     <comp ref="C26">
       <value>470p C0G</value>
@@ -2822,7 +2839,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>78e59fad-edd9-5054-8034-ee17b7278087</tstamps>
+      <tstamps>a075bb9c-68db-5389-9bbc-977a70fe1706</tstamps>
     </comp>
     <comp ref="C27">
       <value>15p C0G</value>
@@ -2839,7 +2856,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>94e813ed-fd2b-5a12-93e3-c138059e8c54</tstamps>
+      <tstamps>22500802-297a-5120-bc63-93a91910755e</tstamps>
     </comp>
     <comp ref="C28">
       <value>2.2p, set on test</value>
@@ -2856,7 +2873,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>b3775f1e-1ceb-5cc2-bc31-07d86bd00c53</tstamps>
+      <tstamps>3cbf8b73-1525-5967-8631-51709cda2fa7</tstamps>
     </comp>
     <comp ref="C29">
       <value>100n</value>
@@ -2873,7 +2890,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>e590d866-1047-5d32-8bcf-f51327e04c3b</tstamps>
+      <tstamps>1d1c8b83-786c-5cdb-98c9-f17364723112</tstamps>
     </comp>
     <comp ref="C30">
       <value>470p C0G</value>
@@ -2890,7 +2907,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>bbee0589-c19f-5ba4-911a-64bb14de3ee7</tstamps>
+      <tstamps>a7d89f00-924f-52b9-ad7c-f1e75be77b35</tstamps>
     </comp>
     <comp ref="C90">
       <value>10u 25V</value>
@@ -2907,7 +2924,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>8a9ef8e1-dbea-579f-b9ca-3bdb96faf192</tstamps>
+      <tstamps>def1ecfc-4bbf-5a23-817b-22f94954d30f</tstamps>
     </comp>
     <comp ref="D1">
       <value>TPD4E05U06DQAR</value>
@@ -2924,7 +2941,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>307594e5-92a0-5e34-ad2a-d8e261185982</tstamps>
+      <tstamps>ff2fc8f6-87ac-539b-8311-c721ebc74177</tstamps>
     </comp>
     <comp ref="D2">
       <value>TPD4E05U06DQAR</value>
@@ -2941,7 +2958,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>cd5a9f7c-ac87-5152-9607-76446902ceda</tstamps>
+      <tstamps>8affce53-5222-55b7-b562-f280f18df45a</tstamps>
     </comp>
     <comp ref="D3">
       <value>TPD4E05U06DQAR</value>
@@ -2958,7 +2975,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>994438ef-ac8c-585f-9664-c0a312967d0a</tstamps>
+      <tstamps>6bb07887-3d68-5232-afd1-d88d48facd5b</tstamps>
     </comp>
     <comp ref="D4">
       <value>TPD4E05U06DQAR</value>
@@ -2975,7 +2992,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>e5b571ad-d86d-51de-b662-7367071bb748</tstamps>
+      <tstamps>a289e03e-63bc-55a4-aa90-2247be9e2a67</tstamps>
     </comp>
     <comp ref="J1">
       <value>Takes the lid board, rigid</value>
@@ -2992,7 +3009,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>831dd57f-db6a-520c-8da7-13bea70d9e8c</tstamps>
+      <tstamps>2fb6592e-15e5-5d60-9647-f8d825f51c44</tstamps>
     </comp>
     <comp ref="R30">
       <value>100k</value>
@@ -3009,7 +3026,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>0f79676e-0850-57e9-b151-d06798b205ae</tstamps>
+      <tstamps>23fa4d52-bb04-5989-a1f3-0aa99067cabc</tstamps>
     </comp>
     <comp ref="R31">
       <value>1k</value>
@@ -3026,7 +3043,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>1ff7371b-482c-59e1-822f-8790456b2c93</tstamps>
+      <tstamps>68d3d5f1-8bd0-50d1-bbcc-0cb30b2d7cc6</tstamps>
     </comp>
     <comp ref="R40">
       <value>1k</value>
@@ -3043,7 +3060,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>255dc9e2-5aa2-59b5-ab85-fb9b26fc439f</tstamps>
+      <tstamps>92dc7c20-dedb-5455-8a8d-7726f08190c2</tstamps>
     </comp>
     <comp ref="R41">
       <value>1k</value>
@@ -3060,7 +3077,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>3f6ba774-1e45-544e-966f-70a8a0886f40</tstamps>
+      <tstamps>8bb63c41-84cb-5086-b3b3-d738210a1fdd</tstamps>
     </comp>
     <comp ref="R42">
       <value>1k</value>
@@ -3077,7 +3094,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>cff2ccc8-bb7e-596d-8746-f6fdf1ba7bff</tstamps>
+      <tstamps>eb6a7425-7ca4-5400-8077-7e35a3cabcb7</tstamps>
     </comp>
     <comp ref="R43">
       <value>1k</value>
@@ -3094,7 +3111,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>e7cf9bf4-a55e-544c-a3ac-558c68c32c3e</tstamps>
+      <tstamps>42b5b4a1-4dad-5bdc-a44c-249dc2fccc12</tstamps>
     </comp>
     <comp ref="R44">
       <value>1k</value>
@@ -3111,7 +3128,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>75a78d3e-7d08-5e95-9575-2bc9318beed9</tstamps>
+      <tstamps>1b5d02e8-8754-55c5-8669-16a7660261be</tstamps>
     </comp>
     <comp ref="R45">
       <value>1k</value>
@@ -3128,7 +3145,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>d1a30d3a-b9e5-56f9-a60f-7e3e511a61ec</tstamps>
+      <tstamps>5bd5c60d-de4f-5610-a405-012ed566edf2</tstamps>
     </comp>
     <comp ref="R46">
       <value>1k</value>
@@ -3145,7 +3162,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>efed3182-2b6c-52a2-8f64-b8f4d89a80cc</tstamps>
+      <tstamps>af001a62-fc91-593c-bb72-40d9a3d9bdb6</tstamps>
     </comp>
     <comp ref="R47">
       <value>1k</value>
@@ -3162,7 +3179,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>74a7b936-a540-5240-af09-ce6b396cc8d6</tstamps>
+      <tstamps>366bbd92-ce8f-542a-aace-127c4a358dbe</tstamps>
     </comp>
     <comp ref="R48">
       <value>1k</value>
@@ -3179,7 +3196,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>9dc161fe-d2ae-5f1d-940f-1f266f7ac53b</tstamps>
+      <tstamps>6d164ec2-ae02-5ae5-802a-779070ba5d77</tstamps>
     </comp>
     <comp ref="R49">
       <value>1k</value>
@@ -3196,7 +3213,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>4ecd9baf-89f5-54db-b9dd-9d8b60f30d69</tstamps>
+      <tstamps>82e05a2e-5413-5a88-b2fc-85d51b7fe336</tstamps>
     </comp>
     <comp ref="R50">
       <value>49.9R</value>
@@ -3213,7 +3230,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>8b53769f-c4ae-5b1b-a62f-bb26285caa15</tstamps>
+      <tstamps>d2fa3bec-8017-5e81-8b63-0f541ed6ef47</tstamps>
     </comp>
     <comp ref="R51">
       <value>100k</value>
@@ -3230,7 +3247,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>6ef05330-41c3-5dbd-b779-b71af9d2fb24</tstamps>
+      <tstamps>33ba2d2e-e6f1-56b7-9eee-1509e649dd24</tstamps>
     </comp>
     <comp ref="R52">
       <value>1k</value>
@@ -3247,7 +3264,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>03e8ae44-4a71-5fd6-b422-dd1d324ab71c</tstamps>
+      <tstamps>08a25178-c9f6-5cf1-8927-e192bd8e5416</tstamps>
     </comp>
     <comp ref="R53">
       <value>1k</value>
@@ -3264,7 +3281,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>5584134d-1a14-58b3-9cb1-cc295f5ade9a</tstamps>
+      <tstamps>2671c04d-b87c-5bfa-9b55-0183aed30b36</tstamps>
     </comp>
     <comp ref="R64">
       <value>10k</value>
@@ -3281,7 +3298,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>ccd123fd-b263-5983-96f6-5e9be990685e</tstamps>
+      <tstamps>1ef37762-2d83-5155-9617-f702af737ed5</tstamps>
     </comp>
     <comp ref="R65">
       <value>10k</value>
@@ -3298,7 +3315,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>950c2656-a404-5b3d-a4f0-6f522450827a</tstamps>
+      <tstamps>146c5b8b-6f83-5fc9-a4d9-c328695ef910</tstamps>
     </comp>
     <comp ref="U3">
       <value>OPA376AIDBVR</value>
@@ -3315,7 +3332,7 @@
       <property name="Sheetname" value="Net socket and input networks"/>
       <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
       <sheetpath names="/Net socket and input networks/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
-      <tstamps>925c9708-dce9-51aa-82a5-5d0815a96d64</tstamps>
+      <tstamps>3db7db3f-45e3-53c9-98c9-753da2ed67e8</tstamps>
     </comp>
     <comp ref="C40">
       <value>1u</value>
@@ -3332,7 +3349,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>fc4216a4-9d8a-5a2a-9a5a-907f97092328</tstamps>
+      <tstamps>7076948d-0ab7-53e3-b751-c378d907560f</tstamps>
     </comp>
     <comp ref="C41">
       <value>100n</value>
@@ -3349,7 +3366,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>0fca2db4-db03-51be-a8e7-022c9ec37605</tstamps>
+      <tstamps>41d81e51-70b7-52b5-94a9-25c323b2ac78</tstamps>
     </comp>
     <comp ref="C42">
       <value>1u</value>
@@ -3366,7 +3383,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>a1043664-1721-5fa2-b6d4-a03c9444ee07</tstamps>
+      <tstamps>7185bb6a-3d7d-5f48-b33d-67f7269633ce</tstamps>
     </comp>
     <comp ref="C43">
       <value>100n</value>
@@ -3383,7 +3400,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>36e8d8a3-55f7-53c8-97fa-dc60c2d30000</tstamps>
+      <tstamps>98c7377d-4753-5711-b83f-0a857b4c5789</tstamps>
     </comp>
     <comp ref="C44">
       <value>1u</value>
@@ -3400,7 +3417,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>c000612b-6211-5276-8817-c41bb0858bb2</tstamps>
+      <tstamps>e3b27ad5-75f4-596c-9f3f-3afdd080c4b7</tstamps>
     </comp>
     <comp ref="C45">
       <value>100n</value>
@@ -3417,7 +3434,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>e42aff60-26eb-5b79-a856-b32249639301</tstamps>
+      <tstamps>60c6420e-0b0f-5809-840a-55d4a1d286a1</tstamps>
     </comp>
     <comp ref="C46">
       <value>1u</value>
@@ -3434,7 +3451,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>86aa7781-172b-5424-82c1-972b234859cf</tstamps>
+      <tstamps>caa63a08-7371-50a3-aea0-0973d6cc88ac</tstamps>
     </comp>
     <comp ref="C47">
       <value>100n</value>
@@ -3451,7 +3468,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>45198c85-1550-55e3-b6dc-356268f45f5f</tstamps>
+      <tstamps>f8f9c560-1c27-5805-9275-0c97645b0786</tstamps>
     </comp>
     <comp ref="C48">
       <value>10u 25V</value>
@@ -3468,7 +3485,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>d74d386c-c233-51f7-8fd9-5f62b14957a7</tstamps>
+      <tstamps>be29afcb-2636-5d59-972c-82a3cb85e01f</tstamps>
     </comp>
     <comp ref="C49">
       <value>1u</value>
@@ -3485,7 +3502,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>ad74d8e6-44be-562b-bfa8-1abd25f6ed1b</tstamps>
+      <tstamps>52b97fa9-f944-5a56-95eb-e154b50a934a</tstamps>
     </comp>
     <comp ref="C50">
       <value>100n</value>
@@ -3502,7 +3519,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>0c38d6f9-afd0-5c0b-9d22-02752dd713dd</tstamps>
+      <tstamps>56c9e605-59d4-50b8-8ef7-9d56a6cc28e9</tstamps>
     </comp>
     <comp ref="C51">
       <value>100n</value>
@@ -3519,7 +3536,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>5fad7b3b-3c47-5ccb-a1f6-d4ea672b7647</tstamps>
+      <tstamps>0260ef72-4386-5278-a4d0-7b49a647b7e6</tstamps>
     </comp>
     <comp ref="C52">
       <value>10u 25V</value>
@@ -3536,7 +3553,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>fe5e0718-f9dc-5899-97be-2cc574d416dd</tstamps>
+      <tstamps>a6cd1b68-c5af-522b-be99-ebc672ad9a59</tstamps>
     </comp>
     <comp ref="C53">
       <value>100u 10V</value>
@@ -3553,7 +3570,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>37378be2-e637-542b-82bc-ef2eb89b9d50</tstamps>
+      <tstamps>8fb28445-560d-5ba7-813a-540896b8f2bf</tstamps>
     </comp>
     <comp ref="C54">
       <value>1u</value>
@@ -3570,7 +3587,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>0cd68418-56d2-5580-beea-791c3917d9d4</tstamps>
+      <tstamps>b8d13b10-61b8-58aa-8a5a-043e5054ece9</tstamps>
     </comp>
     <comp ref="C55">
       <value>100n</value>
@@ -3587,7 +3604,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>d95c383c-3dc7-5e38-ad39-4e91e160a718</tstamps>
+      <tstamps>0e035510-7243-5892-8ae7-8460bd50cb14</tstamps>
     </comp>
     <comp ref="C56">
       <value>1u</value>
@@ -3604,7 +3621,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>ccccd8f3-f99a-53aa-9291-87af8ac87beb</tstamps>
+      <tstamps>970c6173-3760-5f22-890d-6f030c3f2c3a</tstamps>
     </comp>
     <comp ref="C57">
       <value>1u</value>
@@ -3621,7 +3638,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>b3aaea1f-17e2-5d42-9d00-3e59df246a5c</tstamps>
+      <tstamps>8b1c0726-7dd6-5983-9977-0be142dd9137</tstamps>
     </comp>
     <comp ref="JP1">
       <value>Bench: outside clock</value>
@@ -3633,7 +3650,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>cc5fc8d4-90f9-518d-bf4f-85d80be2f75b</tstamps>
+      <tstamps>0d5943ed-677e-52e7-929d-1f835f12f1c3</tstamps>
     </comp>
     <comp ref="R54">
       <value>10k</value>
@@ -3650,7 +3667,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>144a5cd9-2947-54d7-89a1-28fb1536142f</tstamps>
+      <tstamps>6ee40445-85f8-59a1-9662-44fc4d9e3004</tstamps>
     </comp>
     <comp ref="R55">
       <value>10k</value>
@@ -3667,7 +3684,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>659acaa2-ced0-58a3-8d5e-a43b9a9bbc8b</tstamps>
+      <tstamps>6a02036c-eac8-5d43-ae19-c2c5ebbdc394</tstamps>
     </comp>
     <comp ref="R56">
       <value>49.9R</value>
@@ -3684,7 +3701,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>ac5ccdea-75ee-5c0b-9e9a-60736edd2eb1</tstamps>
+      <tstamps>b095bad8-2eb3-5529-b6a0-47524077e233</tstamps>
     </comp>
     <comp ref="U1">
       <value>ADS1299IPAGR</value>
@@ -3701,7 +3718,7 @@
       <property name="Sheetname" value="Converter U1"/>
       <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
       <sheetpath names="/Converter U1/" tstamps="/72770eb9-4804-5c44-a199-2eadb0aa7d24/"/>
-      <tstamps>aa4b846b-92c1-5f7a-b5ee-fe36d282b212</tstamps>
+      <tstamps>e4449179-4ac8-548e-8db8-d3e97c1092da</tstamps>
     </comp>
     <comp ref="C58">
       <value>1u</value>
@@ -3718,7 +3735,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>3f568beb-e4fe-56a2-9623-900bf1284176</tstamps>
+      <tstamps>1fb56245-8780-584f-8496-2f4c6254a67f</tstamps>
     </comp>
     <comp ref="C59">
       <value>100n</value>
@@ -3735,7 +3752,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>3a30db0d-7486-51af-b063-2a3905c8141b</tstamps>
+      <tstamps>1d8c8b48-82a9-500a-8681-994076291dd3</tstamps>
     </comp>
     <comp ref="C60">
       <value>1u</value>
@@ -3752,7 +3769,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>6dc29e49-a5cc-52f3-b201-b75f8131a2e2</tstamps>
+      <tstamps>21c72ab6-2d45-5336-93f6-f1a0ba2b7f28</tstamps>
     </comp>
     <comp ref="C61">
       <value>100n</value>
@@ -3769,7 +3786,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>fb5773fd-fb75-5b4e-87b2-5ea3c118a7c4</tstamps>
+      <tstamps>7506e37d-0def-5ea3-8c05-a3171ad9bfe5</tstamps>
     </comp>
     <comp ref="C62">
       <value>1u</value>
@@ -3786,7 +3803,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>38bdfb58-2228-5738-b314-c345e6921653</tstamps>
+      <tstamps>08852d19-67a5-504e-b4b5-9f9e485141da</tstamps>
     </comp>
     <comp ref="C63">
       <value>100n</value>
@@ -3803,7 +3820,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>bede51c9-1ff2-572f-8a29-da3d00907022</tstamps>
+      <tstamps>8608624b-cf49-54ad-9e59-73d9a9d68e0d</tstamps>
     </comp>
     <comp ref="C64">
       <value>1u</value>
@@ -3820,7 +3837,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>f7460017-7a28-5b2f-bea0-a4942fde0370</tstamps>
+      <tstamps>b2c18ca0-7c12-5716-aaa3-d8e2c507997b</tstamps>
     </comp>
     <comp ref="C65">
       <value>100n</value>
@@ -3837,7 +3854,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>ec471064-c99e-50b8-9a3e-72cf74b8fc12</tstamps>
+      <tstamps>55247ed5-41f2-51e6-a662-a6ba9252042b</tstamps>
     </comp>
     <comp ref="C66">
       <value>10u 25V</value>
@@ -3854,7 +3871,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>d4866247-cac7-5ad6-9e21-1ba3898af362</tstamps>
+      <tstamps>bf923d74-6f41-54ef-831a-b580b9ed5317</tstamps>
     </comp>
     <comp ref="C67">
       <value>1u</value>
@@ -3871,7 +3888,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>f28f4bb6-08c4-56d4-9aa8-580a808b3654</tstamps>
+      <tstamps>6d2039c2-9438-59ec-9e31-56271b792071</tstamps>
     </comp>
     <comp ref="C68">
       <value>100n</value>
@@ -3888,7 +3905,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>358e7305-ee63-5882-bf77-183b935d29a2</tstamps>
+      <tstamps>29232ae4-bfd1-5cf8-ace2-9185b5e4904b</tstamps>
     </comp>
     <comp ref="C69">
       <value>100n</value>
@@ -3905,7 +3922,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>73ccf61c-f5ce-5e42-b1d7-715465c5b4dd</tstamps>
+      <tstamps>643db115-99ed-5e30-8aa7-a208c65bdd8c</tstamps>
     </comp>
     <comp ref="C70">
       <value>10u 25V</value>
@@ -3922,7 +3939,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>adf4f888-c904-58c1-98b4-6cc62b9ed4ca</tstamps>
+      <tstamps>da62468d-dc17-5ae3-a04e-c2b5307e9358</tstamps>
     </comp>
     <comp ref="C71">
       <value>100u 10V</value>
@@ -3939,7 +3956,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>7a74faa1-22ee-529f-b0be-2fe5c557d174</tstamps>
+      <tstamps>0191caed-a2d4-57be-9b57-a3e82e0711ca</tstamps>
     </comp>
     <comp ref="C72">
       <value>1u</value>
@@ -3956,7 +3973,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>9efaebb7-66dc-5bf6-85da-6276cf9ec388</tstamps>
+      <tstamps>82f38689-92bb-534f-9be1-2273bb9347e4</tstamps>
     </comp>
     <comp ref="C73">
       <value>100n</value>
@@ -3973,7 +3990,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>e090ea41-04af-545a-8b7c-7f91dc040a88</tstamps>
+      <tstamps>2b3ce345-b562-51a6-9a81-22bfa8149ac7</tstamps>
     </comp>
     <comp ref="C74">
       <value>1u</value>
@@ -3990,7 +4007,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>bca7a473-83c3-53d0-b2be-5576fb638a4a</tstamps>
+      <tstamps>a4816fad-a514-5e68-b577-9c2884862759</tstamps>
     </comp>
     <comp ref="C75">
       <value>1u</value>
@@ -4007,7 +4024,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>1512de5c-cbc6-59f7-a5e6-d8ecb2516324</tstamps>
+      <tstamps>8161aa9d-e6ac-59a6-919f-1fb2513ed1fd</tstamps>
     </comp>
     <comp ref="R57">
       <value>10k</value>
@@ -4024,7 +4041,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>e27f72c1-2cfa-5a3b-baa5-ac7c3ea657ab</tstamps>
+      <tstamps>96866da5-993b-5480-9184-c027c5e4a0fb</tstamps>
     </comp>
     <comp ref="R58">
       <value>10k</value>
@@ -4041,7 +4058,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>290b7385-e07c-5fa3-959f-e3a792f311e8</tstamps>
+      <tstamps>92549919-a468-5c62-a439-8991a222cb46</tstamps>
     </comp>
     <comp ref="R59">
       <value>49.9R</value>
@@ -4058,7 +4075,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>f7c23e75-2868-5848-81e3-b00c3059347d</tstamps>
+      <tstamps>0d7b8b50-7ce7-5eb9-8975-baa30a4405f4</tstamps>
     </comp>
     <comp ref="R70">
       <value>100k</value>
@@ -4075,7 +4092,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>35ba6967-1a71-5ce4-bcda-76d2803b9155</tstamps>
+      <tstamps>30c8779c-061d-5a37-850d-828e64f6857c</tstamps>
     </comp>
     <comp ref="R71">
       <value>100k</value>
@@ -4092,7 +4109,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>100f95ed-3998-51d1-bf87-09d626965bb5</tstamps>
+      <tstamps>06a3cdab-48df-53cc-bf91-eac63d4f3d74</tstamps>
     </comp>
     <comp ref="R72">
       <value>100k</value>
@@ -4109,7 +4126,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>93233811-ab93-52b0-aeb0-50317b3c9c39</tstamps>
+      <tstamps>b47c7e17-37e1-533d-a1df-46646b7b31f2</tstamps>
     </comp>
     <comp ref="R73">
       <value>100k</value>
@@ -4126,7 +4143,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>83ecb00b-a58f-56a5-a42b-c562555448a3</tstamps>
+      <tstamps>e9f35ce1-078c-5d33-802e-bb0199262473</tstamps>
     </comp>
     <comp ref="U2">
       <value>ADS1299-4PAGR</value>
@@ -4143,7 +4160,7 @@
       <property name="Sheetname" value="Converter U2"/>
       <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
       <sheetpath names="/Converter U2/" tstamps="/adf2baf6-5974-5c55-aef4-6b54dd25c126/"/>
-      <tstamps>790057e4-741d-5b02-b267-18203e2c4210</tstamps>
+      <tstamps>9d59c474-155f-5cc0-b5b0-e589ec5efef7</tstamps>
     </comp>
   </components>
   <libparts>
@@ -4452,6 +4469,16 @@
         <pin num="10" name="NC" type="no_connect"/>
       </pins>
     </libpart>
+    <libpart lib="np_eeg" part="TVS">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TVS</field>
+      </fields>
+      <pins>
+        <pin num="1" name="K" type="passive"/>
+        <pin num="2" name="A" type="passive"/>
+      </pins>
+    </libpart>
   </libparts>
   <libraries>
     <library logical="np_eeg">
@@ -4510,6 +4537,7 @@
       <node ref="Q1" pin="3" pinfunction="D" pintype="passive"/>
     </net>
     <net code="4" name="BAT_IN">
+      <node ref="D6" pin="1" pinfunction="K" pintype="passive"/>
       <node ref="F0" pin="2" pintype="passive"/>
       <node ref="F1" pin="1" pintype="passive"/>
       <node ref="J2" pin="1" pinfunction="1" pintype="passive"/>
@@ -4780,6 +4808,7 @@
       <node ref="D4" pin="3" pinfunction="GND" pintype="power_in"/>
       <node ref="D4" pin="8" pinfunction="GND" pintype="power_in"/>
       <node ref="D5" pin="3" pinfunction="A" pintype="passive"/>
+      <node ref="D6" pin="2" pinfunction="A" pintype="passive"/>
       <node ref="J1" pin="16" pinfunction="NET_LOOP_B" pintype="passive"/>
       <node ref="J2" pin="2" pinfunction="2" pintype="passive"/>
       <node ref="J4" pin="1" pinfunction="GND" pintype="passive"/>

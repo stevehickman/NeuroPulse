@@ -1,10 +1,10 @@
 # EEG demonstrator
 
-**Status:** Working draft C, 2026-12-27, after two desk reviews ([first](review.md), [second](review-2.md); [answers to the second](review-response-2.md)). Designed on paper and in simulation. **Nothing is built, and nobody may wear it before the safety review.** Not a controlled document.
+**Status:** Working draft D, 2026-12-27, after three desk reviews ([first](review.md), [second](review-2.md), [third](review-3.md); [answers to the third](review-response-3.md)). Designed on paper and in simulation. **Nothing is built, and nobody may wear it before the safety review.** Not a controlled document.
 
 **Scope:** The kit at the end of funding round 1 ([BUDGET.md](../../purchasing/BUDGET.md) §2, choice (a)). It reads brain signals and shows them live. It gives no light and no stimulation. It is not a helmet.
 
-**Parts of this design:** [architecture.md](architecture.md), [safety.md](safety.md), [the board](eeg-board/board.md), [the net](net/net.md), [test-plan.md](test-plan.md), [cost.md](cost.md), [software plan](software/software-plan.md).
+**Parts of this design:** [architecture.md](architecture.md), [safety.md](safety.md), [the board](eeg-board/board.md), [the net](net/net.md), [test-plan.md](test-plan.md), [engineer's brief](engineer-brief.md), [cost.md](cost.md), [software plan](software/software-plan.md).
 
 ## 1. Summary
 
@@ -30,7 +30,7 @@ EEG is electroencephalography: reading the brain's electrical signals from the s
 | Mains hum | A signal common to all inputs is cut by at least 55 dB at 60 Hz, with 10 kΩ in each lead. **The app's 60 Hz display filter is on, and the screen says so** | Derived: 59 to 85 dB calculated. **It was 60; the larger resistors cost that.** At 30 to 60 kΩ, 51 to 65 | Hum hides the signal. Without the filter a raw trace may look poor. Hum on a real head is recorded, not judged |
 | Eyes closed | At Oz, 8 to 12 Hz power is at least twice that with eyes open, in 4 of 5 pairs of 20 s | Judgement. That it rises is well documented; the factor is ours | It shows that the signal comes from a brain. **Some people show little. No rise is not proof of a fault** |
 | Lost data | One hour: every lost sample shown as a gap, none filled in. Under 1 % lost at 3 m | First part: [software plan](software/software-plan.md) §7.2. The 1 % is judgement | A hidden gap is a false trace |
-| Battery | At least 4 hours | Judgement: a showing and its rehearsal. About 16 hours calculated, from an assumed 60 mA and half of the cells' charge | It must not stop on the day |
+| Battery | At least 4 hours | Judgement: a showing and its rehearsal. **No longer time is claimed until it is measured.** New cells for every showing | It must not stop on the day |
 
 ## 3. What carries over to the helmet
 
@@ -67,6 +67,7 @@ The full list is in [claims.md](../../funding/claims.md). The weaker wording win
 | Battery only. No USB data or power while worn | Yes | There is no USB opening. The net socket leaves with the lid, and the lid cuts the battery ([safety.md](safety.md) §3) |
 | Bias drive on | **No longer there** | The body is held at mid-supply by two resistors. A program error cannot start a drive. **The software plan still asks for it** |
 | Battery level | Yes | A quarter of the battery voltage, on A0 |
+| Stop at 4.8 V on the converters' supply | **Required of the firmware** | Below TI's 4.75 V the trace can look normal and be wrong. Show "battery low" before it. [safety.md](safety.md) §6 |
 | Early warning of faults | **Firmware should do it** | [safety.md](safety.md) §6. **The wearer's safety does not rest on it** |
 | Bluetooth 5, long packets, messages of 182 bytes or more | The kit supports it | Test on the Mac first |
 | Crystal clock | **Not met on the board** | The converter's own clock can be 0.5 % off. Time each data-ready pulse against the kit's crystal instead. That needs no part |
@@ -133,19 +134,21 @@ The full list is in [claims.md](../../funding/claims.md). The weaker wording win
 | Test frequency | 7.8 Hz (LOFF 0x01), so 64 samples a cycle, not 16 |
 | Kit's message | It must say **which** electrode is driven. Ten steps of about 4 seconds. No brain signal is shown meanwhile |
 | Hum limit | New: hum at 60 Hz on the raw channel, beside the word |
-| Display | 60 Hz filter on at start, with the label "60 Hz filter on" always in view. The raw signal is what gets recorded |
+| Display | **Show 1 to 30 Hz** at start, as a 60 Hz filter alone leaves 120 and 180 Hz. 60 Hz filter on too. The label "1 to 30 Hz, 60 Hz filter on" is always in view. A bar for 8 to 12 Hz power beside the trace. The raw signal is what gets recorded |
 | Driver and [software plan](software/software-plan.md) | No bias drive. Both chips as in §5 |
 
-## 7. Decisions for you
+## 7. Decisions
+
+**"Decided" means by the principal. All purchases are still on hold, so nothing here is released for ordering.**
 
 | No. | Question | Recommendation |
 |---|---|---|
-| 1 | May this board use TI's ADS1299 before the maker's answer on its future? `OI-EEGNET-29` asks for that first | Yes, for six boards. It commits the helmet to nothing |
-| 2 | Leave the two main-processor kits out of round 1? | Yes. Saves about $370 now |
-| 3 | Buy a ready-made cap as well as making our own net? | Yes, about $1,000. It separates board faults from net faults. A public showing should use our net, or say plainly that the cap is bought |
+| 1 | May this board use TI's ADS1299 before the maker's answer on its future? `OI-EEGNET-29` asks for that first | **Decided 2026-12-27: yes, for this board, six boards only.** `OI-EEGNET-29` stays open for the helmet |
+| 2 | Leave the two main-processor kits out of round 1? | Recommended: yes. Saves about $370 now. **Not decided yet** |
+| 3 | Buy a ready-made cap as well as making our own net? | **Decided 2026-12-27: yes,** about $1,000, bought only when the board is ready. It separates board faults from net faults. A public showing should use our net, or say plainly that the cap is bought |
 | 4 | Accept about three times the noise of draft A, and more hum, as the price of safety? | Yes, for the eyes-closed showing. The rhythm is commonly several to tens of µV; the noise there is about 0.3. **It is not a clinical-grade amplifier. Do not call it one** |
 | 5 | Use a second full ADS1299 in place of the four-channel part? | Only if TI does not answer on pins 1 to 8. About $41 more a board, $247 for six |
-| 6 | Accept electrodes wet with salt water? | Yes, for the demonstrator. No dry electrode that passes through hair at 4 mm was found |
+| 6 | Accept electrodes wet with salt water? | **Decided 2026-12-27: yes,** for the demonstrator. No dry electrode that passes through hair at 4 mm was found |
 | 7 | Accept the contact words of §6 for this showing? | Yes, after the resistor head proves them |
 
 ## 8. Not known

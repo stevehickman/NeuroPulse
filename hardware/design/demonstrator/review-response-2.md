@@ -4,6 +4,8 @@
 
 **Scope:** Every point: fixed, changed, rejected or open, and the evidence. "Fixed" means fixed on paper. **Nothing is built. Nobody wears it before an independent human review.**
 
+**Draft D has since corrected parts of this.** See [review-response-3.md](review-response-3.md).
+
 ## 1. Result
 
 - **Chosen: four alkaline AA cells, no bias loop, no step-up converter, and six 100 kΩ resistors in each lead, three and three in two sealed places.**

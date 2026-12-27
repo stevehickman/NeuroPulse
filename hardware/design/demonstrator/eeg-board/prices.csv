@@ -20,7 +20,6 @@ RC0603FR-07220KL,0.10,Judgement,"Family seen, this value not"
 RC0603FR-071ML,0.10,Judgement,"Family seen, this value not"
 RC0603FR-07300KL,0.10,Judgement,"Family seen, this value not"
 RC0603FR-0749R9L,0.10,Judgement,"Family seen, this value not"
-RC0603FR-074K7L,0.10,Judgement,"Family seen, this value not"
 C0603C229C5GACTU,0.30,Judgement; 0.52 Australian dollars seen,Yes: distributor
 CL10C150JB8NNNC,0.10,Judgement,"Yes: distributor, active"
 CL10C471JB8NNNC,0.10,"Search extract, Digi-Key, price for one","Yes: distributor, active"
@@ -40,7 +39,6 @@ PPPC021LFBN-RC,0.35,Judgement,"Family seen, this size not"
 PRPC002SAAN-RC,0.15,Judgement,"Family seen, this size not"
 MMBT3906LT1G,0.16,Judgement,"Yes: maker's sheet for pins; distributor, active, on back order"
 RC1206FR-072R2L,0.10,Judgement,Yes: distributor
-RC0603FR-0720K5L,0.10,Judgement,"Family seen, this value not"
 H3AAH-2606G,1.50,"Search extract, 1.27 euros for one",Yes: distributor
 PHR-2,0.60,"Judgement, with contacts and wire",NO: number typed from memory
 832HD-25ML,20.00,Judgement,Yes: distributor. Water uptake not found: ask the maker
@@ -48,3 +46,8 @@ Screen can,5.00,Judgement,Own make
 Lid board,10.00,Judgement,Own make
 Bead board,2.50,Judgement,Own make
 Block board,12.00,Judgement,Own make
+RT0603BRD0720K5L,0.30,Judgement,"Yes: distributor, active"
+RT0603BRD0710KL,0.30,Judgement,"Family seen, this value not"
+RC0603FR-07560RL,0.10,Judgement,"Family seen, this value not"
+RC1206FR-072K2L,0.10,Judgement,"Family seen, this value not"
+SMBJ8.0CA,0.50,Judgement: 0.51 euros seen for the Bourns part,"Yes: maker's page, active"

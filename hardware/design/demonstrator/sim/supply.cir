@@ -1,6 +1,6 @@
 * Four AA cells near their end, 1.29 V each, 0.15 ohm each (to 0.3 when old), holder 0.1: do the converters keep 4.75 V?
 * Kit 30 to 90 mA in 2 ms bursts every 30 ms, through a 3.3 V regulator that takes the same current from the cells.
-* F1 0.3 ohm guess, Q1 and Q2 0.1 each. U4 LP2985-50 in dropout: pass element of 5 ohm (60 mV at 12 mA, cautious), else 5 V.
+* F1 0.3 ohm guess, Q1 and Q2 0.1 each. U4 LP2985-50 in dropout: pass element of 12 ohm (TI: 98 mV typical, 148 at most, at 10 mA), else 5 V.
 * Rejection of the converter 96 dB at 50/60 Hz (SBAS499C 7.5); of U4 none in dropout.
 .param VC=5.16 RB=1.2
 Vb b0 0 {VC}
@@ -10,14 +10,14 @@ Il vb 0 PULSE(30m 90m 1m 10u 10u 2m 30m)
 R3 vb vi 2.2
 C1 vi 0 10u
 Ia avdd 0 12.5m
-Bav vi avdd I=(v(vi)-v(avdd))/5*(0.5-0.5*tanh((v(avdd)-4.99)*300))
+Bav vi avdd I=(v(vi)-v(avdd))/12*(0.5-0.5*tanh((v(avdd)-4.99)*300))
 C4 avdd 0 10u
 Bref in 0 V=v(avdd)*1.6e-5
 .ic v(vb)=5 v(vi)=5 v(avdd)=4.9
 .tran 50u 300m uic
 .control
 set noaskquit
-foreach vc 5.0 5.16 5.4
+foreach vc 5.0 5.08 5.16 5.4
 foreach rb 0.7 1.2
 alterparam VC=$vc
 alterparam RB=$rb
