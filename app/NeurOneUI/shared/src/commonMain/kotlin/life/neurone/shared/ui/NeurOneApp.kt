@@ -276,9 +276,11 @@ private fun MainScaffold(services: AppServices) {
     val hub by services.gattManager.hubIdentifier.collectAsState()
     val ownerOffer = remember { OwnerFirstOffer(services.warrantyAnalyticsGate) }
     var ownerFirst by remember { mutableStateOf(false) }
-    LaunchedEffect(hub, setupComplete) {
+    // Held back while the owner is backing up or restoring from Settings: it would end the run, or drop a backup not yet saved to its file.
+    var ownerBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(hub, setupComplete, ownerBusy) {
         val h = hub
-        if (setupComplete && h != null && ownerOffer.due(h)) {
+        if (setupComplete && !ownerBusy && h != null && ownerOffer.due(h)) {
             ownerOffer.markOffered(h)
             ownerFirst = true
         }
@@ -342,6 +344,7 @@ private fun MainScaffold(services: AppServices) {
                                 services,
                                 modifier,
                                 setupRequired = !setupComplete,
+                                onOwnerBusy = { ownerBusy = it },
                                 onSetupFinished = {
                                     setupComplete = flow.isFirstSetupComplete
                                 },
