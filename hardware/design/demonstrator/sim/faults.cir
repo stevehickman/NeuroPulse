@@ -1,0 +1,55 @@
+* Current through the wearer in single faults. Electrode and body resistance taken as ZERO (worst).
+* A = site electrode under fault, B = a second site, BIAS = return electrode. 5.25 V is the top of the
+* supply; 7.07 V is the regulator failed short, held by the clamp (SMAJ5.0A upper breakdown).
+* case 1 one site input shorted to supply, bias output at 0 V
+V1 a1 0 5.25
+R1 a1 z1 99.8k
+R1b z1 0 200k
+* case 2 one converter chip failed: one site at supply, one at 0 V
+V2 a2 0 5.25
+R2 a2 z2 99.8k
+R2b z2 0 99.8k
+* case 3 as 2 with the regulator failed short
+V3 a3 0 7.07
+R3 a3 z3 99.8k
+R3b z3 0 99.8k
+* case 4 chip failed in the worst pattern: seven inputs at supply, one at 0 V
+V4 a4 0 5.25
+R4 a4 z4 {99.8k/7}
+R4b z4 0 99.8k
+* case 5 clamp part shorts a site to ground, bias output at supply
+V5 a5 0 5.25
+R5 a5 0 200k
+* case 6 reference buffer input shorted to supply, bias output at 0 V
+V6 a6 0 5.25
+R6 a6 z6 9.98k
+R6b z6 0 200k
+* case 7 firmware selects 24 uA +20 % on every site: sum limited by the bias resistor
+I7 0 z7 28.8u
+R7 z7 0 1
+* case 8 for contrast: site resistor of 2.2k in place of 99.8k, case 2
+V8 a8 0 5.25
+R8 a8 z8 2.2k
+R8b z8 0 2.2k
+.op
+.control
+set noaskquit
+op
+echo microamps, cases 1 to 6 and 8
+let c1=-v1#branch*1e6
+print c1
+let c2=-v2#branch*1e6
+print c2
+let c3=-v3#branch*1e6
+print c3
+let c4=-v4#branch*1e6
+print c4
+let c5=-v5#branch*1e6
+print c5
+let c6=-v6#branch*1e6
+print c6
+let c8=-v8#branch*1e6
+print c8
+quit
+.endc
+.end

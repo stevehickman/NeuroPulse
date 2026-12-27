@@ -1,0 +1,37 @@
+Number,References,Value,Maker,Maker's part number,Second source,Footprint,"Each, USD","Line, USD",Price basis
+1,J2,"Battery, 6 x AA",JST,B2B-PH-K-S(LF)(SN),none looked for,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,0.20,0.20,Judgement
+1,F1,PTC 0.5 A hold,Littelfuse,1206L050YRHF,Bourns MF-NSMF050-2; check voltage rating,Fuse_1206_3216Metric,0.45,0.45,Judgement
+1,Q1,AO3401A,Alpha and Omega,AO3401A,Vishay SI2301CDS; check gate rating,SOT-23,0.45,0.45,Judgement
+5,R1 R54 R55 R57 R58,10k,Yageo,RC0603FR-0710KL,"Vishay CRCW0603 10K, 1 %",R_0603_1608Metric,0.10,0.50,Judgement
+1,J3,Panel switch,JST,B2B-PH-K-S(LF)(SN),none looked for,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,0.20,0.20,Judgement
+1,R2,22R,Yageo,RC0603FR-0722RL,"Vishay CRCW0603 22R, 1 %",R_0603_1608Metric,0.10,0.10,Judgement
+7,C1 C3 C4 C32 C35 C46 C49,10u 25V,Murata,GRM21BR61E106KA73L,TDK C2012X5R1E106K125AB,C_0805_2012Metric,0.30,2.10,Judgement
+1,U4,LP2985-50DBVR,Texas Instruments,LP2985-50DBVR,Microchip MIC5205-5.0YM5-TR,SOT-23-5,0.60,0.60,"Judgement; $0.24 seen for 3,000"
+1,C2,10n,Murata,GRM188R71H103KA01D,TDK C1608X7R1H103K080AA,C_0603_1608Metric,0.10,0.10,Judgement
+2,D4 D5,SMAJ5.0A,Littelfuse,SMAJ5.0A,Bourns SMAJ5.0A,D_SMA,0.45,0.90,Judgement
+1,J4,"NUCLEO-WBA55CG, sockets CN5 to CN8",SparkFun,PRT-11417 stacking header set,any 2.54 mm Uno header set,Arduino_UNO_R3,2.00,2.00,Judgement
+10,R3 R4 R5 R6 R7 R8 R9 R10 R11 R12,100R,Yageo,RC0603FR-07100RL,"Vishay CRCW0603 100R, 1 %",R_0603_1608Metric,0.10,1.00,Judgement
+8,R13 R14 R15 R16 R17 R20 R22 R24,100k,Yageo,RC0603FR-07100KL,"Vishay CRCW0603 100K, 1 %",R_0603_1608Metric,0.10,0.80,Judgement
+1,R18,10R,Yageo,RC0603FR-0710RL,"Vishay CRCW0603 10R, 1 %",R_0603_1608Metric,0.10,0.10,Judgement
+1,R19,300k,Yageo,RC0603FR-07300KL,"Vishay CRCW0603 300K, 1 %",R_0603_1608Metric,0.10,0.10,Judgement
+8,C5 C25 C34 C36 C40 C48 C50 C54,100n,Murata,GRM188R71H104KA93D,TDK C1608X7R1H104K080AA,C_0603_1608Metric,0.10,0.80,Judgement
+1,J5,Pairing button on case,JST,B2B-PH-K-S(LF)(SN),none looked for,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,0.20,0.20,Judgement
+3,R21 R23 R25,1k,Yageo,RC0603FR-071KL,"Vishay CRCW0603 1K, 1 %",R_0603_1608Metric,0.10,0.30,Judgement
+1,J6,Status light on case,JST,B2B-PH-K-S(LF)(SN),none looked for,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,0.20,0.20,Judgement
+1,J1,"Net socket, 16 way",On Shore Technology,302-S161,Amphenol T821116A1S100CEU,IDC-Header_2x08_P2.54mm_Vertical,0.50,0.50,Judgement
+3,D1 D2 D3,TPD4E05U06DQAR,Texas Instruments,TPD4E05U06DQAR,"any pin-compatible USON-10 array, 5.5 V, 10 nA or less",USON-10_2.5x1.0mm_P0.5mm,0.70,2.10,Judgement
+22,R26 R27 R28 R29 R30 R31 R32 R33 R34 R35 R36 R37 R38 R39 R40 R41 R42 R43 R48 R49 R50 R51,49.9k,Yageo,RT0603BRD0749K9L,Vishay TNPW0603 49.9k 0.1 %,R_0603_1608Metric,0.30,6.60,Judgement
+9,C6 C8 C10 C12 C14 C16 C18 C20 C22,1n C0G,Murata,GRM1885C1H102JA01D,TDK C1608C0G1H102J080AA,C_0603_1608Metric,0.10,0.90,Judgement
+11,C7 C9 C11 C13 C15 C17 C19 C21 C23 C26 C27,47p C0G,Murata,GRM1885C1H470JA01D,TDK C1608C0G1H470J080AA,C_0603_1608Metric,0.10,1.10,Judgement
+2,R44 R45,4.99k,Yageo,RT0603BRD074K99L,Vishay TNPW0603 4.99k 0.1 %,R_0603_1608Metric,0.30,0.60,Judgement
+1,U3,OPA388IDBVR,Texas Instruments,OPA388IDBVR,Microchip MCP6V91T-E/OT; check pins and noise,SOT-23-5,2.75,2.75,"Search extract, Digi-Key, price for one"
+1,C24,390p C0G,Murata,GRM1885C1H391JA01D,TDK C1608C0G1H391J080AA,C_0603_1608Metric,0.10,0.10,Judgement
+3,R46 R56 R59,49.9R,Yageo,RC0603FR-0749R9L,"Vishay CRCW0603 49R9, 1 %",R_0603_1608Metric,0.10,0.30,Judgement
+3,R47 R52 R53,100k,Yageo,RT0603BRD07100KL,Vishay TNPW0603 100k 0.1 %,R_0603_1608Metric,0.30,0.90,Judgement
+1,U1,ADS1299IPAGR,Texas Instruments,ADS1299IPAGR,none; one maker (OI-EEGNET-29),TQFP-64_10x10mm_P0.5mm,92.16,92.16,"Search extract, distributor price for one (budget line B519)"
+16,C28 C29 C30 C31 C33 C38 C39 C41 C42 C43 C44 C45 C47 C52 C53 C55,1u,Murata,GRM188R71E105KA12D,TDK C1608X7R1E105K080AB,C_0603_1608Metric,0.15,2.40,Judgement
+2,C37 C51,100u 6.3V,Murata,GRM31CR60J107ME39L,TDK C3216X5R0J107M160AB,C_1206_3216Metric,1.00,2.00,Judgement
+1,U2,ADS1299-4PAGR,Texas Instruments,ADS1299-4PAGR,"TI ADS1299IPAGR, same footprint",TQFP-64_10x10mm_P0.5mm,51.00,51.00,"Search extract: 69.29 Canadian dollars for one at Digi-Key, turned into US dollars at about 0.73"
+1,R60,1M,Yageo,RC0603FR-071ML,"Vishay CRCW0603 1M, 1 %",R_0603_1608Metric,0.10,0.10,Judgement
+1,C56,4.7n C0G,Murata,GRM1885C1H472JA01D,TDK C1608C0G1H472J080AA,C_0603_1608Metric,0.25,0.25,Judgement
+,,Total for one board,,,,,,174.86,

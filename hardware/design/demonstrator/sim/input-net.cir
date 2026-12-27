@@ -1,0 +1,58 @@
+* Input network of the EEG amplifier board: response, mismatch and noise
+* Site: 49.9k + 49.9k with 1 nF at the midpoint to REF_BUF, 47 pF at the chip pin to ground.
+* Reference: 4.99k + 4.99k, 390 pF at the buffer input. Buffer: OPA388 as unity gain, 7 nV/rtHz.
+* Chip pin 20 pF (SBAS499C 7.5), 1 Gohm. Body common mode source VCM, EEG source VD.
+.param RE=10k RER=10k RS=49.9k RR=4.99k CM=47p CD=1n CR=390p
+VCM body 0 DC 2.5 AC 0
+VD  src body AC 1
+Re1 src e1 {RE}
+Rs1 e1 m1 {RS}
+Rs2 m1 p1 {RS}
+Cd  m1 rb {CD}
+Cp  p1 0 {CM}
+Cin p1 0 20p
+Rin p1 0 1000meg
+Re2 body er {RER}
+Rr1 er mr {RR}
+Rr2 mr rp {RR}
+Cr  rp 0 {CR}
+Rrin rp 0 1000meg
+* buffer with 5.6 MHz single pole follower and noise resistor equal to 7 nV/rtHz (2.96k)
+Rn rp rpn 0.001
+Ebuf x 0 rp 0 1
+Rno x xn 2.96k
+Cno xn 0 9.6p
+Eb2 rb 0 xn 0 1
+Eout out 0 p1 rb 1
+.control
+set noaskquit
+ac dec 40 0.1 20meg
+meas ac g10 find vdb(out) at=10
+meas ac g100 find vdb(out) at=100
+meas ac f3 when vdb(out)=-3 fall=1
+meas ac g1m find vdb(out) at=1.024e6
+meas ac g7m find vdb(out) at=7.168e6
+foreach re 1 10k
+  alterparam RE=$re
+  alterparam RER=$re
+  reset
+  noise v(out) vd dec 40 0.5 100
+  echo NOISE 0.5 to 100 Hz, V rms, electrodes of $re ohm each
+  print inoise_total
+end
+alterparam RER=10k
+alter vd ac=0
+alter vcm ac=1
+foreach re 1k 10k 30k 60k
+  alterparam RE=$re
+  reset
+  alter vd ac=0
+  alter vcm ac=1
+  ac dec 40 0.1 20meg
+  echo site electrode $re, reference 10k
+  meas ac cm60 find vdb(out) at=60
+  meas ac cm180 find vdb(out) at=180
+end
+quit
+.endc
+.end

@@ -1,0 +1,23 @@
+* Radio and processor load steps reaching the EEG input through the battery and regulator.
+* Six AA cells 0.15 ohm each plus holder 0.1 ohm; load 30 to 90 mA in 2 ms bursts every 30 ms.
+* Regulator: LP2985-50 taken as 60 dB rejection (sheet: 70 dB at 1 kHz). Converter rejection 96 dB
+* at 50/60 Hz (SBAS499C 7.5). Input filter 22 ohm and 10 uF ahead of the regulator.
+Vb b0 0 7.2
+Rb b0 vb 1.0
+Cb vb 0 22u
+Il vb 0 PULSE(30m 90m 1m 10u 10u 2m 30m)
+R1 vb vi 22
+C1 vi 0 10u
+Ia vi 0 14m
+Bav avdd 0 V=5+(v(vi)-6.8)*1e-3
+Bref in 0 V=(v(avdd)-5)*1.6e-5
+.tran 50u 300m
+.control
+set noaskquit
+run
+meas tran vbpp pp v(vb) from=100m to=300m
+meas tran avpp pp v(avdd) from=100m to=300m
+meas tran inpp pp v(in) from=100m to=300m
+quit
+.endc
+.end

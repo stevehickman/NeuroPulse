@@ -1,0 +1,16 @@
+From,To,Mirror strap too,"Small: cut length between site centres, mm","Medium: cut length between site centres, mm","Large: cut length between site centres, mm"
+Fpz,Fp1,yes,26,28,29
+Fpz,FCz,no,100,106,112
+FCz,Cz,no,33,35,37
+Cz,Pz,no,66,70,75
+Pz,Oz,no,66,70,75
+Fp1,F3,yes,55,58,61
+F3,FCz,yes,63,67,71
+F3,C3,yes,61,65,69
+C3,Cz,yes,66,70,75
+C3,P3,yes,61,65,69
+P3,Pz,yes,49,52,55
+P3,Oz,yes,71,75,80
+C3,EarL,yes,78,83,88
+Fp1,EarL,yes,104,110,117
+Oz,EarL,yes,129,137,146

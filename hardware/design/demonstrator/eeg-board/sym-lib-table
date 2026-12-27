@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "np_eeg")(type "KiCad")(uri "${KIPRJMOD}/np_eeg.kicad_sym")(options "")(descr "EEG demonstrator"))
+)

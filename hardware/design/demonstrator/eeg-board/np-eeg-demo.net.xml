@@ -1,0 +1,3451 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>/home/user/NeuroPulse/hardware/design/demonstrator/eeg-board/np-eeg-demo.kicad_sch</source>
+    <date>Sun Dec 27 01:26:15 2026</date>
+    <tool>Eeschema 7.0.11+dfsg-1build4</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title>Power, battery and processor kit</title>
+        <company>EEG demonstrator, EEG amplifier board</company>
+        <rev>A draft</rev>
+        <date>2026-12-27</date>
+        <source>np-eeg-demo.kicad_sch</source>
+        <comment number="1" value="Do not connect a person before the independent safety review"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="2" name="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/">
+      <title_block>
+        <title>Net socket and electrode input networks</title>
+        <company>EEG demonstrator, EEG amplifier board</company>
+        <rev>A draft</rev>
+        <date>2026-12-27</date>
+        <source>np-eeg-demo-inputs.kicad_sch</source>
+        <comment number="1" value="Do not connect a person before the independent safety review"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="3" name="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/">
+      <title_block>
+        <title>Converter U1, eight sites</title>
+        <company>EEG demonstrator, EEG amplifier board</company>
+        <rev>A draft</rev>
+        <date>2026-12-27</date>
+        <source>np-eeg-demo-u1.kicad_sch</source>
+        <comment number="1" value="Do not connect a person before the independent safety review"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+    <sheet number="4" name="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/">
+      <title_block>
+        <title>Converter U2: ninth site, monitors, body bias drive</title>
+        <company>EEG demonstrator, EEG amplifier board</company>
+        <rev>A draft</rev>
+        <date>2026-12-27</date>
+        <source>np-eeg-demo-u2.kicad_sch</source>
+        <comment number="1" value="Do not connect a person before the independent safety review"/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="C1">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0b8a4323-3288-5673-a7df-aa19f2de009e</tstamps>
+    </comp>
+    <comp ref="C2">
+      <value>10n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H103KA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H103K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H103KA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H103K080AA"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e7322ed5-7511-5a99-a39b-2cf021964849</tstamps>
+    </comp>
+    <comp ref="C3">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1ce2ad55-2bef-58ac-8c54-92f2574fe350</tstamps>
+    </comp>
+    <comp ref="C4">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9f6553ad-0339-593f-b4ea-95d0a1e83127</tstamps>
+    </comp>
+    <comp ref="C5">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>0c7ac083-450e-5a8c-bd2b-92656b2c66a5</tstamps>
+    </comp>
+    <comp ref="D4">
+      <value>SMAJ5.0A</value>
+      <footprint>Diode_SMD:D_SMA</footprint>
+      <fields>
+        <field name="MPN">SMAJ5.0A</field>
+        <field name="Maker">Littelfuse</field>
+        <field name="Second source">Bourns SMAJ5.0A</field>
+      </fields>
+      <libsource lib="np_eeg" part="TVS" description=""/>
+      <property name="MPN" value="SMAJ5.0A"/>
+      <property name="Maker" value="Littelfuse"/>
+      <property name="Second source" value="Bourns SMAJ5.0A"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5dbb60ca-50be-528b-8d6e-756bcfaed106</tstamps>
+    </comp>
+    <comp ref="D5">
+      <value>SMAJ5.0A</value>
+      <footprint>Diode_SMD:D_SMA</footprint>
+      <fields>
+        <field name="MPN">SMAJ5.0A</field>
+        <field name="Maker">Littelfuse</field>
+        <field name="Second source">Bourns SMAJ5.0A</field>
+      </fields>
+      <libsource lib="np_eeg" part="TVS" description=""/>
+      <property name="MPN" value="SMAJ5.0A"/>
+      <property name="Maker" value="Littelfuse"/>
+      <property name="Second source" value="Bourns SMAJ5.0A"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>85696d93-cc32-539a-b7a2-8414350e991b</tstamps>
+    </comp>
+    <comp ref="F1">
+      <value>PTC 0.5 A hold</value>
+      <footprint>Fuse:Fuse_1206_3216Metric</footprint>
+      <fields>
+        <field name="MPN">1206L050YRHF</field>
+        <field name="Maker">Littelfuse</field>
+        <field name="Second source">Bourns MF-NSMF050-2; check voltage rating</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="1206L050YRHF"/>
+      <property name="Maker" value="Littelfuse"/>
+      <property name="Second source" value="Bourns MF-NSMF050-2; check voltage rating"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4000a7d4-405a-58d3-b872-7d7f1b719ea1</tstamps>
+    </comp>
+    <comp ref="J2">
+      <value>Battery, 6 x AA</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">B2B-PH-K-S(LF)(SN)</field>
+        <field name="Maker">JST</field>
+        <field name="Second source">none looked for</field>
+      </fields>
+      <libsource lib="np_eeg" part="CONN2" description=""/>
+      <property name="MPN" value="B2B-PH-K-S(LF)(SN)"/>
+      <property name="Maker" value="JST"/>
+      <property name="Second source" value="none looked for"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>87951885-76c2-5d9c-a312-9c8068d86b07</tstamps>
+    </comp>
+    <comp ref="J3">
+      <value>Panel switch</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">B2B-PH-K-S(LF)(SN)</field>
+        <field name="Maker">JST</field>
+        <field name="Second source">none looked for</field>
+      </fields>
+      <libsource lib="np_eeg" part="CONN2" description=""/>
+      <property name="MPN" value="B2B-PH-K-S(LF)(SN)"/>
+      <property name="Maker" value="JST"/>
+      <property name="Second source" value="none looked for"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b9c7d568-7b2a-5729-895d-05eb3a5dff1c</tstamps>
+    </comp>
+    <comp ref="J4">
+      <value>NUCLEO-WBA55CG, sockets CN5 to CN8</value>
+      <footprint>Module:Arduino_UNO_R3</footprint>
+      <fields>
+        <field name="MPN">PRT-11417 stacking header set</field>
+        <field name="Maker">SparkFun</field>
+        <field name="Second source">any 2.54 mm Uno header set</field>
+      </fields>
+      <libsource lib="np_eeg" part="NUCLEO_ARDUINO" description=""/>
+      <property name="MPN" value="PRT-11417 stacking header set"/>
+      <property name="Maker" value="SparkFun"/>
+      <property name="Second source" value="any 2.54 mm Uno header set"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>df98c209-5db6-5947-8ec7-eaee83316702</tstamps>
+    </comp>
+    <comp ref="J5">
+      <value>Pairing button on case</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">B2B-PH-K-S(LF)(SN)</field>
+        <field name="Maker">JST</field>
+        <field name="Second source">none looked for</field>
+      </fields>
+      <libsource lib="np_eeg" part="CONN2" description=""/>
+      <property name="MPN" value="B2B-PH-K-S(LF)(SN)"/>
+      <property name="Maker" value="JST"/>
+      <property name="Second source" value="none looked for"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e333e6c2-0876-5011-aa29-83fb5e7a5717</tstamps>
+    </comp>
+    <comp ref="J6">
+      <value>Status light on case</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">B2B-PH-K-S(LF)(SN)</field>
+        <field name="Maker">JST</field>
+        <field name="Second source">none looked for</field>
+      </fields>
+      <libsource lib="np_eeg" part="CONN2" description=""/>
+      <property name="MPN" value="B2B-PH-K-S(LF)(SN)"/>
+      <property name="Maker" value="JST"/>
+      <property name="Second source" value="none looked for"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d11bdedc-74b8-5c1e-81f7-d358cf51b7e4</tstamps>
+    </comp>
+    <comp ref="Q1">
+      <value>AO3401A</value>
+      <footprint>Package_TO_SOT_SMD:SOT-23</footprint>
+      <fields>
+        <field name="MPN">AO3401A</field>
+        <field name="Maker">Alpha and Omega</field>
+        <field name="Second source">Vishay SI2301CDS; check gate rating</field>
+      </fields>
+      <libsource lib="np_eeg" part="PFET" description=""/>
+      <property name="MPN" value="AO3401A"/>
+      <property name="Maker" value="Alpha and Omega"/>
+      <property name="Second source" value="Vishay SI2301CDS; check gate rating"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>67e73fbe-3025-550b-a368-72c56debc0c6</tstamps>
+    </comp>
+    <comp ref="R1">
+      <value>10k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0710KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 10K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0710KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 10K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a2ffb146-b2b2-5055-86f6-4ea2b5a66590</tstamps>
+    </comp>
+    <comp ref="R2">
+      <value>22R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0722RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 22R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0722RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 22R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a5644206-a5f6-53a1-894f-2e3cd8d4227e</tstamps>
+    </comp>
+    <comp ref="R3">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e7ca6105-89df-5145-947c-8a2b63977cfe</tstamps>
+    </comp>
+    <comp ref="R4">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>be9db2e7-223d-54cf-a092-273531379254</tstamps>
+    </comp>
+    <comp ref="R5">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1883519a-cf3e-59aa-89c1-1eec31cef4ae</tstamps>
+    </comp>
+    <comp ref="R6">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dc89d1ea-694c-5c88-aca2-7d27ceba13ad</tstamps>
+    </comp>
+    <comp ref="R7">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>fbebec84-7157-52f5-aac9-650a4cabf548</tstamps>
+    </comp>
+    <comp ref="R8">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1c8e7fb9-1a2f-5770-97ef-8c397645ae1e</tstamps>
+    </comp>
+    <comp ref="R9">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>6786edff-10ea-57bc-ba05-6360e305f5f0</tstamps>
+    </comp>
+    <comp ref="R10">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>dae17272-9e83-5d47-b696-32e8b39e2145</tstamps>
+    </comp>
+    <comp ref="R11">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d80f25db-5569-5e82-b4f9-b7a1679e2ad5</tstamps>
+    </comp>
+    <comp ref="R12">
+      <value>100R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>01f4def0-6e3f-566a-9290-6fa8144038f4</tstamps>
+    </comp>
+    <comp ref="R13">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>bd14c14f-cbee-58c9-a2c1-d30a44bfd48a</tstamps>
+    </comp>
+    <comp ref="R14">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a87d0e09-c5c0-5665-88e1-e53669692194</tstamps>
+    </comp>
+    <comp ref="R15">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>296b0f05-243f-52b7-81b2-98683b668052</tstamps>
+    </comp>
+    <comp ref="R16">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d846b178-fac9-5177-abae-f5b293339d2c</tstamps>
+    </comp>
+    <comp ref="R17">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d7a4596f-2125-544a-9245-615d3f89ad3b</tstamps>
+    </comp>
+    <comp ref="R18">
+      <value>10R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0710RL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 10R, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0710RL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 10R, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>19ec02ca-3eac-5a5f-969d-5a5396b4662f</tstamps>
+    </comp>
+    <comp ref="R19">
+      <value>300k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07300KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 300K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07300KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 300K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>d23715bb-3d3e-5ccf-a16f-5bc806ac871e</tstamps>
+    </comp>
+    <comp ref="R20">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a0a90e82-4551-5246-ba59-047ab759e8a3</tstamps>
+    </comp>
+    <comp ref="R21">
+      <value>1k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-071KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 1K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-071KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 1K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a3b5c5d8-bd60-51e4-a45e-291ac461cd70</tstamps>
+    </comp>
+    <comp ref="R22">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>25afd7f5-02e1-52df-b133-eab49a37718c</tstamps>
+    </comp>
+    <comp ref="R23">
+      <value>1k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-071KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 1K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-071KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 1K, 1 %"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5fae9942-4ac7-5d0e-af35-7617e0e4f51b</tstamps>
+    </comp>
+    <comp ref="TP1">
+      <value>AVDD</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>33dd5d46-dc3a-592b-a0d4-3bb392e7769a</tstamps>
+    </comp>
+    <comp ref="TP2">
+      <value>DVDD</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9b0bfa0f-fec1-5bf7-9113-1196d35732f6</tstamps>
+    </comp>
+    <comp ref="TP3">
+      <value>GND</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5f800f55-a1db-5317-a5dc-c2c90a5a8c5a</tstamps>
+    </comp>
+    <comp ref="TP4">
+      <value>REF_BUF</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>7b7f949f-5355-5e7e-b145-eea28833fb66</tstamps>
+    </comp>
+    <comp ref="TP5">
+      <value>BIAS_OUT</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>57befd30-fde3-564f-8b6b-a6404eae517a</tstamps>
+    </comp>
+    <comp ref="TP6">
+      <value>CLK</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>13aa831c-9982-5569-94e0-9fbb05865a9d</tstamps>
+    </comp>
+    <comp ref="TP7">
+      <value>VBAT</value>
+      <footprint>TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm</footprint>
+      <libsource lib="np_eeg" part="TP" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <property name="exclude_from_bom"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>5466fef9-93a8-54b3-9cc1-80d76509fd3b</tstamps>
+    </comp>
+    <comp ref="U4">
+      <value>LP2985-50DBVR</value>
+      <footprint>Package_TO_SOT_SMD:SOT-23-5</footprint>
+      <fields>
+        <field name="MPN">LP2985-50DBVR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">Microchip MIC5205-5.0YM5-TR</field>
+      </fields>
+      <libsource lib="np_eeg" part="LP2985" description=""/>
+      <property name="MPN" value="LP2985-50DBVR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="Microchip MIC5205-5.0YM5-TR"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="np-eeg-demo.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e01d50f9-1e9e-56c3-b649-2a03f1ec19f4</tstamps>
+    </comp>
+    <comp ref="C6">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>1a0ff904-b3d9-5650-9565-ce10a238933b</tstamps>
+    </comp>
+    <comp ref="C7">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>35d87119-4fb4-5dd1-85cc-cdf9a4b81987</tstamps>
+    </comp>
+    <comp ref="C8">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>a5ee6936-ae42-5f10-a377-d5ec92c7f2fe</tstamps>
+    </comp>
+    <comp ref="C9">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>11dce8f6-d011-5848-b990-5538cd93e013</tstamps>
+    </comp>
+    <comp ref="C10">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>0bd2bbc4-9ef0-5c3f-8b9f-dc9512f52c4c</tstamps>
+    </comp>
+    <comp ref="C11">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>6274e67b-edd9-5d00-b0ac-bbc3554c5af7</tstamps>
+    </comp>
+    <comp ref="C12">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>affed1a7-791d-5c00-a1e3-fa4b713d8305</tstamps>
+    </comp>
+    <comp ref="C13">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>a4e295a2-4e96-5dda-b6b3-2c43c9e34727</tstamps>
+    </comp>
+    <comp ref="C14">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>19c34652-9fbc-5389-90f7-db40fa50b299</tstamps>
+    </comp>
+    <comp ref="C15">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>6ace06bf-ea8d-51a7-a249-ac6783ea2d0e</tstamps>
+    </comp>
+    <comp ref="C16">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>c3693d9e-92a8-564e-9b41-e1250e4efc5c</tstamps>
+    </comp>
+    <comp ref="C17">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>5b7446bf-3a5e-57b5-a3d3-bf702c6e7fe9</tstamps>
+    </comp>
+    <comp ref="C18">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>ad130083-dbac-505e-b396-fe86229bab64</tstamps>
+    </comp>
+    <comp ref="C19">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>7d49b9f7-6b03-5aca-bedf-5ee0d67b5c03</tstamps>
+    </comp>
+    <comp ref="C20">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>69d8c6b0-0f2f-5162-a165-3610613fa7db</tstamps>
+    </comp>
+    <comp ref="C21">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>358fa501-e634-5399-8a48-1e62d0d45b47</tstamps>
+    </comp>
+    <comp ref="C22">
+      <value>1n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H102JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H102J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H102JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H102J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>cdde7cce-9c2b-5282-8c8f-6bc1f2ddc76f</tstamps>
+    </comp>
+    <comp ref="C23">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>599ea365-db6c-5a40-a4ee-3e3dfc80df0d</tstamps>
+    </comp>
+    <comp ref="C24">
+      <value>390p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H391JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H391J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H391JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H391J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>b20c91e5-eacb-55e7-bd4c-042da3b99fe5</tstamps>
+    </comp>
+    <comp ref="C25">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>d105ff0b-0b1e-58e0-9ce8-67757cd76cb9</tstamps>
+    </comp>
+    <comp ref="C26">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>ee0869c2-21da-58d2-99e0-8759143feadc</tstamps>
+    </comp>
+    <comp ref="C27">
+      <value>47p C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H470JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H470J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H470JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H470J080AA"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>e59f5cbc-c3d4-5028-ace3-6ca758012281</tstamps>
+    </comp>
+    <comp ref="D1">
+      <value>TPD4E05U06DQAR</value>
+      <footprint>Package_SON:USON-10_2.5x1.0mm_P0.5mm</footprint>
+      <fields>
+        <field name="MPN">TPD4E05U06DQAR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">any pin-compatible USON-10 array, 5.5 V, 10 nA or less</field>
+      </fields>
+      <libsource lib="np_eeg" part="TPD4E05U06" description=""/>
+      <property name="MPN" value="TPD4E05U06DQAR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="any pin-compatible USON-10 array, 5.5 V, 10 nA or less"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>74637525-829d-5d90-9ce8-fde64b8c9952</tstamps>
+    </comp>
+    <comp ref="D2">
+      <value>TPD4E05U06DQAR</value>
+      <footprint>Package_SON:USON-10_2.5x1.0mm_P0.5mm</footprint>
+      <fields>
+        <field name="MPN">TPD4E05U06DQAR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">any pin-compatible USON-10 array, 5.5 V, 10 nA or less</field>
+      </fields>
+      <libsource lib="np_eeg" part="TPD4E05U06" description=""/>
+      <property name="MPN" value="TPD4E05U06DQAR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="any pin-compatible USON-10 array, 5.5 V, 10 nA or less"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>c651028d-a403-52a9-ad72-84b6b7b82176</tstamps>
+    </comp>
+    <comp ref="D3">
+      <value>TPD4E05U06DQAR</value>
+      <footprint>Package_SON:USON-10_2.5x1.0mm_P0.5mm</footprint>
+      <fields>
+        <field name="MPN">TPD4E05U06DQAR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">any pin-compatible USON-10 array, 5.5 V, 10 nA or less</field>
+      </fields>
+      <libsource lib="np_eeg" part="TPD4E05U06" description=""/>
+      <property name="MPN" value="TPD4E05U06DQAR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="any pin-compatible USON-10 array, 5.5 V, 10 nA or less"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>85393495-2e36-5b59-b952-87e3828a3530</tstamps>
+    </comp>
+    <comp ref="J1">
+      <value>Net socket, 16 way</value>
+      <footprint>Connector_IDC:IDC-Header_2x08_P2.54mm_Vertical</footprint>
+      <fields>
+        <field name="MPN">302-S161</field>
+        <field name="Maker">On Shore Technology</field>
+        <field name="Second source">Amphenol T821116A1S100CEU</field>
+      </fields>
+      <libsource lib="np_eeg" part="NET_SOCKET" description=""/>
+      <property name="MPN" value="302-S161"/>
+      <property name="Maker" value="On Shore Technology"/>
+      <property name="Second source" value="Amphenol T821116A1S100CEU"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>cefd0dbd-cd17-5e70-be66-0c3a0276d52c</tstamps>
+    </comp>
+    <comp ref="R24">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 100K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 100K, 1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>cffaf3dc-d0ed-5613-b6cd-fb9e997a8973</tstamps>
+    </comp>
+    <comp ref="R25">
+      <value>1k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-071KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 1K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-071KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 1K, 1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>7078b872-37c8-5566-8570-bb81ae97b2ec</tstamps>
+    </comp>
+    <comp ref="R26">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>55d300c6-7d1e-5891-a1e1-6b71dff7c7a1</tstamps>
+    </comp>
+    <comp ref="R27">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>80515da0-763c-54f0-a7b6-bbaebf87b77b</tstamps>
+    </comp>
+    <comp ref="R28">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>35a2ea64-2417-5a8a-9a5c-f646c0b81b61</tstamps>
+    </comp>
+    <comp ref="R29">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>8b60e686-2651-588c-a808-25d15b8fead1</tstamps>
+    </comp>
+    <comp ref="R30">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>a28bc602-a30b-51fa-ae3b-d44f92606d49</tstamps>
+    </comp>
+    <comp ref="R31">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>560864e1-5a1b-546b-ab32-b945cb83c812</tstamps>
+    </comp>
+    <comp ref="R32">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>abc80566-879d-5b59-a46b-80cc3bcf7bc7</tstamps>
+    </comp>
+    <comp ref="R33">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>1dcdd04d-85be-5d9b-9f72-abcf49303b8a</tstamps>
+    </comp>
+    <comp ref="R34">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>ea528849-0970-5d14-9d38-d7fd4253048f</tstamps>
+    </comp>
+    <comp ref="R35">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>7016a3fa-3ea9-5df0-9742-e31b1191cd43</tstamps>
+    </comp>
+    <comp ref="R36">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>3d6578eb-dfd9-52df-8103-793fa6c9b407</tstamps>
+    </comp>
+    <comp ref="R37">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>fa6a4efa-417c-5e9e-a612-8e4606a34d07</tstamps>
+    </comp>
+    <comp ref="R38">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>00ef4ffc-c236-50c2-9b6e-bf8befe854b6</tstamps>
+    </comp>
+    <comp ref="R39">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>90544ffa-242a-59f3-9355-d9007b71a1a2</tstamps>
+    </comp>
+    <comp ref="R40">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>8f1932ae-6ddc-5852-8a9a-93962348767b</tstamps>
+    </comp>
+    <comp ref="R41">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>c6db79e8-c3ea-5d55-98e1-5000ae7545da</tstamps>
+    </comp>
+    <comp ref="R42">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>d00a7150-88e7-5c94-8553-8ffd871973d8</tstamps>
+    </comp>
+    <comp ref="R43">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>273cd0cf-9664-54dc-914b-dc1bb7d342ec</tstamps>
+    </comp>
+    <comp ref="R44">
+      <value>4.99k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD074K99L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 4.99k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD074K99L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 4.99k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>f52647e5-e721-5260-afdf-caf9a61a9b9f</tstamps>
+    </comp>
+    <comp ref="R45">
+      <value>4.99k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD074K99L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 4.99k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD074K99L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 4.99k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>db843b54-823a-5818-97fa-70385bfab5aa</tstamps>
+    </comp>
+    <comp ref="R46">
+      <value>49.9R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0749R9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 49R9, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0749R9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 49R9, 1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>1a34e7cb-06d5-5cf2-bc72-413c66103e08</tstamps>
+    </comp>
+    <comp ref="R47">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 100k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 100k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>e402d94e-233c-53cb-8819-67227575e531</tstamps>
+    </comp>
+    <comp ref="R48">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>e49c99ba-dc81-5687-8731-38bf3ee1246b</tstamps>
+    </comp>
+    <comp ref="R49">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>1c88b659-f41b-5208-b609-cf7c631ac699</tstamps>
+    </comp>
+    <comp ref="R50">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>0710ab70-0fa1-51cd-ab3a-9ef497910df6</tstamps>
+    </comp>
+    <comp ref="R51">
+      <value>49.9k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD0749K9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 49.9k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD0749K9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 49.9k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>08a9412b-7b67-5711-a722-4ced686f1c4c</tstamps>
+    </comp>
+    <comp ref="R52">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 100k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 100k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>7dce847b-e8d0-5252-a2ca-c160f3f05c6a</tstamps>
+    </comp>
+    <comp ref="R53">
+      <value>100k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RT0603BRD07100KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay TNPW0603 100k 0.1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RT0603BRD07100KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay TNPW0603 100k 0.1 %"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>1769fac1-5aa6-53d5-846a-447de557e221</tstamps>
+    </comp>
+    <comp ref="U3">
+      <value>OPA388IDBVR</value>
+      <footprint>Package_TO_SOT_SMD:SOT-23-5</footprint>
+      <fields>
+        <field name="MPN">OPA388IDBVR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">Microchip MCP6V91T-E/OT; check pins and noise</field>
+      </fields>
+      <libsource lib="np_eeg" part="OPA388" description=""/>
+      <property name="MPN" value="OPA388IDBVR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="Microchip MCP6V91T-E/OT; check pins and noise"/>
+      <property name="Sheetname" value="Net socket and electrode input networks"/>
+      <property name="Sheetfile" value="np-eeg-demo-inputs.kicad_sch"/>
+      <sheetpath names="/Net socket and electrode input networks/" tstamps="/6e5f51e4-395a-5323-b965-fe6e305765d5/"/>
+      <tstamps>911d2c85-2517-52b1-b2c4-a54fe3e6a8ec</tstamps>
+    </comp>
+    <comp ref="C28">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>6990bd08-e90e-55a0-b526-8cb3927b6b2f</tstamps>
+    </comp>
+    <comp ref="C29">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>249ddc53-7147-59c5-911d-d243f92a010c</tstamps>
+    </comp>
+    <comp ref="C30">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>8a91c425-1fd2-5fb2-9460-59b8f8e4e89d</tstamps>
+    </comp>
+    <comp ref="C31">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>300af41a-06dd-54fc-8f6c-c66ca91cd84a</tstamps>
+    </comp>
+    <comp ref="C32">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>82e4ef18-83bd-5414-b4f9-570cc2cdd6eb</tstamps>
+    </comp>
+    <comp ref="C33">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>2d0a6e17-0521-59fc-9a5d-80a6feaf9924</tstamps>
+    </comp>
+    <comp ref="C34">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>abefdf59-136e-5364-a52a-73382b235fae</tstamps>
+    </comp>
+    <comp ref="C35">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>89a44799-7ee5-5a35-819e-a5ba4a764af1</tstamps>
+    </comp>
+    <comp ref="C36">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>25e2b21e-57fe-5ca0-b398-fca0a678da0c</tstamps>
+    </comp>
+    <comp ref="C37">
+      <value>100u 6.3V</value>
+      <footprint>Capacitor_SMD:C_1206_3216Metric</footprint>
+      <fields>
+        <field name="MPN">GRM31CR60J107ME39L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C3216X5R0J107M160AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM31CR60J107ME39L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C3216X5R0J107M160AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>9bcac001-dfb6-570f-8e49-b81d4ea5af38</tstamps>
+    </comp>
+    <comp ref="C38">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>f22f4832-5292-564e-a6f5-71e6d98cef18</tstamps>
+    </comp>
+    <comp ref="C39">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>1213f51b-29fc-5392-9848-5c01ecfe9d72</tstamps>
+    </comp>
+    <comp ref="C40">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>f7b5b357-a25d-5fcb-a157-6b94d0540ba9</tstamps>
+    </comp>
+    <comp ref="C41">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>3b795717-4166-53ab-8ea9-db5c0023a49f</tstamps>
+    </comp>
+    <comp ref="JP1">
+      <value>Bench: outside clock</value>
+      <footprint>Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm</footprint>
+      <libsource lib="np_eeg" part="SJ" description=""/>
+      <property name="MPN" value=""/>
+      <property name="Maker" value=""/>
+      <property name="Second source" value=""/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>f1c83c0b-9b8c-54d0-b2cb-d2cb5f0ba04f</tstamps>
+    </comp>
+    <comp ref="R54">
+      <value>10k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0710KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 10K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0710KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 10K, 1 %"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>c1276a6e-b282-5283-af45-0f558b1df30d</tstamps>
+    </comp>
+    <comp ref="R55">
+      <value>10k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0710KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 10K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0710KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 10K, 1 %"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>12b50d2f-38cb-5ded-8299-8704c5e133b7</tstamps>
+    </comp>
+    <comp ref="R56">
+      <value>49.9R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0749R9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 49R9, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0749R9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 49R9, 1 %"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>97a23de7-2ceb-5979-9dd0-0702e7b8afc1</tstamps>
+    </comp>
+    <comp ref="U1">
+      <value>ADS1299IPAGR</value>
+      <footprint>Package_QFP:TQFP-64_10x10mm_P0.5mm</footprint>
+      <fields>
+        <field name="MPN">ADS1299IPAGR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">none; one maker (OI-EEGNET-29)</field>
+      </fields>
+      <libsource lib="np_eeg" part="ADS1299" description=""/>
+      <property name="MPN" value="ADS1299IPAGR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="none; one maker (OI-EEGNET-29)"/>
+      <property name="Sheetname" value="Converter U1"/>
+      <property name="Sheetfile" value="np-eeg-demo-u1.kicad_sch"/>
+      <sheetpath names="/Converter U1/" tstamps="/d264f071-5f3f-5d08-9e5d-b91377565423/"/>
+      <tstamps>1aa49149-94bf-58ed-83b4-05225c2ab5b6</tstamps>
+    </comp>
+    <comp ref="C42">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>a35f0b1a-0385-548e-a035-6c5d17e78d95</tstamps>
+    </comp>
+    <comp ref="C43">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>4cbfa190-4155-544a-896c-a8e33625ff2a</tstamps>
+    </comp>
+    <comp ref="C44">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>1213b69e-0ab6-5677-abc0-34180556fca8</tstamps>
+    </comp>
+    <comp ref="C45">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>b71d98ea-972d-5a01-ab5c-c5951f6d22e5</tstamps>
+    </comp>
+    <comp ref="C46">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>d2ad0101-6c49-53e2-a80c-e309eba40474</tstamps>
+    </comp>
+    <comp ref="C47">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>9c072fe5-88f2-50b0-8729-64e9e3726f40</tstamps>
+    </comp>
+    <comp ref="C48">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>0fe7fecd-4b2e-542e-acd2-c8184af896b7</tstamps>
+    </comp>
+    <comp ref="C49">
+      <value>10u 25V</value>
+      <footprint>Capacitor_SMD:C_0805_2012Metric</footprint>
+      <fields>
+        <field name="MPN">GRM21BR61E106KA73L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C2012X5R1E106K125AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM21BR61E106KA73L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C2012X5R1E106K125AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>8893e7ff-3a47-5f44-b01e-4a4c091a53be</tstamps>
+    </comp>
+    <comp ref="C50">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>850cd962-bae1-5db1-8953-19c6539a57c2</tstamps>
+    </comp>
+    <comp ref="C51">
+      <value>100u 6.3V</value>
+      <footprint>Capacitor_SMD:C_1206_3216Metric</footprint>
+      <fields>
+        <field name="MPN">GRM31CR60J107ME39L</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C3216X5R0J107M160AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM31CR60J107ME39L"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C3216X5R0J107M160AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>515d554e-fdc9-576d-bed5-2a96c850b7f2</tstamps>
+    </comp>
+    <comp ref="C52">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>a4139f5d-6fa5-571c-bd19-c8359fdc937d</tstamps>
+    </comp>
+    <comp ref="C53">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>a81b8f9c-303a-518f-999e-fda5929adf86</tstamps>
+    </comp>
+    <comp ref="C54">
+      <value>100n</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71H104KA93D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1H104K080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71H104KA93D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1H104K080AA"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>584e93e2-645b-5fb2-9605-77406f94afd8</tstamps>
+    </comp>
+    <comp ref="C55">
+      <value>1u</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM188R71E105KA12D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608X7R1E105K080AB</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM188R71E105KA12D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608X7R1E105K080AB"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>1a12b6cd-18ab-5fed-bbb8-3454659af5b6</tstamps>
+    </comp>
+    <comp ref="C56">
+      <value>4.7n C0G</value>
+      <footprint>Capacitor_SMD:C_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">GRM1885C1H472JA01D</field>
+        <field name="Maker">Murata</field>
+        <field name="Second source">TDK C1608C0G1H472J080AA</field>
+      </fields>
+      <libsource lib="np_eeg" part="C" description=""/>
+      <property name="MPN" value="GRM1885C1H472JA01D"/>
+      <property name="Maker" value="Murata"/>
+      <property name="Second source" value="TDK C1608C0G1H472J080AA"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>1fdc4d95-0adc-5d8b-81f5-374292513c28</tstamps>
+    </comp>
+    <comp ref="R57">
+      <value>10k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0710KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 10K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0710KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 10K, 1 %"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>8a1adc44-d4c0-582f-a0ca-a857695b53fd</tstamps>
+    </comp>
+    <comp ref="R58">
+      <value>10k</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0710KL</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 10K, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0710KL"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 10K, 1 %"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>ef02cb99-dd47-50e9-b797-6449aa92b6fd</tstamps>
+    </comp>
+    <comp ref="R59">
+      <value>49.9R</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-0749R9L</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 49R9, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-0749R9L"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 49R9, 1 %"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>1596331a-cb3f-58b7-a807-73eac9a69a0b</tstamps>
+    </comp>
+    <comp ref="R60">
+      <value>1M</value>
+      <footprint>Resistor_SMD:R_0603_1608Metric</footprint>
+      <fields>
+        <field name="MPN">RC0603FR-071ML</field>
+        <field name="Maker">Yageo</field>
+        <field name="Second source">Vishay CRCW0603 1M, 1 %</field>
+      </fields>
+      <libsource lib="np_eeg" part="R" description=""/>
+      <property name="MPN" value="RC0603FR-071ML"/>
+      <property name="Maker" value="Yageo"/>
+      <property name="Second source" value="Vishay CRCW0603 1M, 1 %"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>c6069adf-3b5b-54d9-9a9a-ff2641fff670</tstamps>
+    </comp>
+    <comp ref="U2">
+      <value>ADS1299-4PAGR</value>
+      <footprint>Package_QFP:TQFP-64_10x10mm_P0.5mm</footprint>
+      <fields>
+        <field name="MPN">ADS1299-4PAGR</field>
+        <field name="Maker">Texas Instruments</field>
+        <field name="Second source">TI ADS1299IPAGR, same footprint</field>
+      </fields>
+      <libsource lib="np_eeg" part="ADS1299" description=""/>
+      <property name="MPN" value="ADS1299-4PAGR"/>
+      <property name="Maker" value="Texas Instruments"/>
+      <property name="Second source" value="TI ADS1299IPAGR, same footprint"/>
+      <property name="Sheetname" value="Converter U2"/>
+      <property name="Sheetfile" value="np-eeg-demo-u2.kicad_sch"/>
+      <sheetpath names="/Converter U2/" tstamps="/cf057a25-f30c-557c-89ab-559a0ab02508/"/>
+      <tstamps>c31b548d-c60b-5264-aea7-d18f6d61fbce</tstamps>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="np_eeg" part="ADS1299">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">ADS1299</field>
+      </fields>
+      <pins>
+        <pin num="1" name="IN8N" type="input"/>
+        <pin num="2" name="IN8P" type="input"/>
+        <pin num="3" name="IN7N" type="input"/>
+        <pin num="4" name="IN7P" type="input"/>
+        <pin num="5" name="IN6N" type="input"/>
+        <pin num="6" name="IN6P" type="input"/>
+        <pin num="7" name="IN5N" type="input"/>
+        <pin num="8" name="IN5P" type="input"/>
+        <pin num="9" name="IN4N" type="input"/>
+        <pin num="10" name="IN4P" type="input"/>
+        <pin num="11" name="IN3N" type="input"/>
+        <pin num="12" name="IN3P" type="input"/>
+        <pin num="13" name="IN2N" type="input"/>
+        <pin num="14" name="IN2P" type="input"/>
+        <pin num="15" name="IN1N" type="input"/>
+        <pin num="16" name="IN1P" type="input"/>
+        <pin num="17" name="SRB1" type="bidirectional"/>
+        <pin num="18" name="SRB2" type="bidirectional"/>
+        <pin num="19" name="AVDD" type="power_in"/>
+        <pin num="20" name="AVSS" type="power_in"/>
+        <pin num="21" name="AVDD" type="power_in"/>
+        <pin num="22" name="AVDD" type="power_in"/>
+        <pin num="23" name="AVSS" type="power_in"/>
+        <pin num="24" name="VREFP" type="bidirectional"/>
+        <pin num="25" name="VREFN" type="input"/>
+        <pin num="26" name="VCAP4" type="passive"/>
+        <pin num="27" name="NC" type="no_connect"/>
+        <pin num="28" name="VCAP1" type="passive"/>
+        <pin num="29" name="NC" type="no_connect"/>
+        <pin num="30" name="VCAP2" type="passive"/>
+        <pin num="31" name="RESV1" type="input"/>
+        <pin num="32" name="AVSS" type="power_in"/>
+        <pin num="33" name="DGND" type="power_in"/>
+        <pin num="34" name="DIN" type="input"/>
+        <pin num="35" name="~{PWDN}" type="input"/>
+        <pin num="36" name="~{RESET}" type="input"/>
+        <pin num="37" name="CLK" type="bidirectional"/>
+        <pin num="38" name="START" type="input"/>
+        <pin num="39" name="~{CS}" type="input"/>
+        <pin num="40" name="SCLK" type="input"/>
+        <pin num="41" name="DAISY_IN" type="input"/>
+        <pin num="42" name="GPIO1" type="bidirectional"/>
+        <pin num="43" name="DOUT" type="tri_state"/>
+        <pin num="44" name="GPIO2" type="bidirectional"/>
+        <pin num="45" name="GPIO3" type="bidirectional"/>
+        <pin num="46" name="GPIO4" type="bidirectional"/>
+        <pin num="47" name="~{DRDY}" type="output"/>
+        <pin num="48" name="DVDD" type="power_in"/>
+        <pin num="49" name="DGND" type="power_in"/>
+        <pin num="50" name="DVDD" type="power_in"/>
+        <pin num="51" name="DGND" type="power_in"/>
+        <pin num="52" name="CLKSEL" type="input"/>
+        <pin num="53" name="AVSS1" type="power_in"/>
+        <pin num="54" name="AVDD1" type="power_in"/>
+        <pin num="55" name="VCAP3" type="passive"/>
+        <pin num="56" name="AVDD" type="power_in"/>
+        <pin num="57" name="AVSS" type="power_in"/>
+        <pin num="58" name="AVSS_CP" type="power_in"/>
+        <pin num="59" name="AVDD_CP" type="power_in"/>
+        <pin num="60" name="BIASREF" type="input"/>
+        <pin num="61" name="BIASINV" type="bidirectional"/>
+        <pin num="62" name="BIASIN" type="input"/>
+        <pin num="63" name="BIASOUT" type="output"/>
+        <pin num="64" name="RESERVED" type="no_connect"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="C">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">C</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="CONN2">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">CONN2</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="LP2985">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">LP2985</field>
+      </fields>
+      <pins>
+        <pin num="1" name="VIN" type="power_in"/>
+        <pin num="2" name="GND" type="power_in"/>
+        <pin num="3" name="ON/~{OFF}" type="input"/>
+        <pin num="4" name="BYPASS" type="passive"/>
+        <pin num="5" name="VOUT" type="power_out"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="NET_SOCKET">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">NET_SOCKET</field>
+      </fields>
+      <pins>
+        <pin num="1" name="NET_LOOP_A" type="passive"/>
+        <pin num="2" name="EEG_GUARD" type="passive"/>
+        <pin num="3" name="EEG_FP1" type="passive"/>
+        <pin num="4" name="EEG_F3" type="passive"/>
+        <pin num="5" name="EEG_C3" type="passive"/>
+        <pin num="6" name="EEG_P3" type="passive"/>
+        <pin num="7" name="EEG_OZ" type="passive"/>
+        <pin num="8" name="EEG_REF" type="passive"/>
+        <pin num="9" name="EEG_BIAS" type="passive"/>
+        <pin num="10" name="EEG_P4" type="passive"/>
+        <pin num="11" name="EEG_C4" type="passive"/>
+        <pin num="12" name="EEG_F4" type="passive"/>
+        <pin num="13" name="EEG_FP2" type="passive"/>
+        <pin num="14" name="EEG_GUARD" type="passive"/>
+        <pin num="15" name="NET_ID" type="passive"/>
+        <pin num="16" name="NET_LOOP_B" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="NUCLEO_ARDUINO">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">NUCLEO_ARDUINO</field>
+      </fields>
+      <pins>
+        <pin num="1" name="NC" type="passive"/>
+        <pin num="2" name="IOREF" type="passive"/>
+        <pin num="3" name="NRST" type="passive"/>
+        <pin num="4" name="3V3" type="power_out"/>
+        <pin num="5" name="5V" type="passive"/>
+        <pin num="6" name="GND" type="power_in"/>
+        <pin num="7" name="GND" type="power_in"/>
+        <pin num="8" name="VIN" type="power_in"/>
+        <pin num="9" name="A0" type="passive"/>
+        <pin num="10" name="A1" type="passive"/>
+        <pin num="11" name="A2" type="passive"/>
+        <pin num="12" name="A3" type="passive"/>
+        <pin num="13" name="A4" type="passive"/>
+        <pin num="14" name="A5" type="passive"/>
+        <pin num="15" name="D0" type="passive"/>
+        <pin num="16" name="D1" type="passive"/>
+        <pin num="17" name="D2" type="passive"/>
+        <pin num="18" name="D3" type="passive"/>
+        <pin num="19" name="D4" type="input"/>
+        <pin num="20" name="D5" type="input"/>
+        <pin num="21" name="D6" type="output"/>
+        <pin num="22" name="D7" type="output"/>
+        <pin num="23" name="D8" type="output"/>
+        <pin num="24" name="D9" type="output"/>
+        <pin num="25" name="D10" type="output"/>
+        <pin num="26" name="D11_MOSI" type="output"/>
+        <pin num="27" name="D12_MISO" type="input"/>
+        <pin num="28" name="D13_SCK" type="output"/>
+        <pin num="29" name="GND" type="power_in"/>
+        <pin num="30" name="AREF" type="passive"/>
+        <pin num="31" name="D14" type="passive"/>
+        <pin num="32" name="D15" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="OPA388">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">OPA388</field>
+      </fields>
+      <pins>
+        <pin num="1" name="OUT" type="output"/>
+        <pin num="2" name="V-" type="power_in"/>
+        <pin num="3" name="+IN" type="input"/>
+        <pin num="4" name="-IN" type="input"/>
+        <pin num="5" name="V+" type="power_in"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="PFET">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">PFET</field>
+      </fields>
+      <pins>
+        <pin num="1" name="G" type="input"/>
+        <pin num="2" name="S" type="passive"/>
+        <pin num="3" name="D" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="R">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">R</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="SJ">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">SJ</field>
+      </fields>
+      <pins>
+        <pin num="1" name="A" type="passive"/>
+        <pin num="2" name="B" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="TP">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TP</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="TPD4E05U06">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TPD4E05U06</field>
+      </fields>
+      <pins>
+        <pin num="1" name="D1+" type="passive"/>
+        <pin num="2" name="D1-" type="passive"/>
+        <pin num="3" name="GND" type="power_in"/>
+        <pin num="4" name="D2+" type="passive"/>
+        <pin num="5" name="D2-" type="passive"/>
+        <pin num="6" name="NC" type="no_connect"/>
+        <pin num="7" name="NC" type="no_connect"/>
+        <pin num="8" name="GND" type="power_in"/>
+        <pin num="9" name="NC" type="no_connect"/>
+        <pin num="10" name="NC" type="no_connect"/>
+      </pins>
+    </libpart>
+    <libpart lib="np_eeg" part="TVS">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">TVS</field>
+      </fields>
+      <pins>
+        <pin num="1" name="K" type="passive"/>
+        <pin num="2" name="A" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="np_eeg">
+      <uri>/home/user/NeuroPulse/hardware/design/demonstrator/eeg-board/np_eeg.kicad_sym</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="AVDD">
+      <node ref="C25" pin="1" pintype="passive"/>
+      <node ref="C28" pin="1" pintype="passive"/>
+      <node ref="C29" pin="1" pintype="passive"/>
+      <node ref="C3" pin="1" pintype="passive"/>
+      <node ref="C30" pin="1" pintype="passive"/>
+      <node ref="C31" pin="1" pintype="passive"/>
+      <node ref="C32" pin="1" pintype="passive"/>
+      <node ref="C42" pin="1" pintype="passive"/>
+      <node ref="C43" pin="1" pintype="passive"/>
+      <node ref="C44" pin="1" pintype="passive"/>
+      <node ref="C45" pin="1" pintype="passive"/>
+      <node ref="C46" pin="1" pintype="passive"/>
+      <node ref="D4" pin="1" pinfunction="K" pintype="passive"/>
+      <node ref="TP1" pin="1" pintype="passive"/>
+      <node ref="U1" pin="19" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U1" pin="21" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U1" pin="22" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U1" pin="54" pinfunction="AVDD1" pintype="power_in"/>
+      <node ref="U1" pin="56" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U1" pin="59" pinfunction="AVDD_CP" pintype="power_in"/>
+      <node ref="U2" pin="1" pinfunction="IN8N" pintype="input"/>
+      <node ref="U2" pin="19" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U2" pin="2" pinfunction="IN8P" pintype="input"/>
+      <node ref="U2" pin="21" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U2" pin="22" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U2" pin="3" pinfunction="IN7N" pintype="input"/>
+      <node ref="U2" pin="4" pinfunction="IN7P" pintype="input"/>
+      <node ref="U2" pin="5" pinfunction="IN6N" pintype="input"/>
+      <node ref="U2" pin="54" pinfunction="AVDD1" pintype="power_in"/>
+      <node ref="U2" pin="56" pinfunction="AVDD" pintype="power_in"/>
+      <node ref="U2" pin="59" pinfunction="AVDD_CP" pintype="power_in"/>
+      <node ref="U2" pin="6" pinfunction="IN6P" pintype="input"/>
+      <node ref="U2" pin="7" pinfunction="IN5N" pintype="input"/>
+      <node ref="U2" pin="8" pinfunction="IN5P" pintype="input"/>
+      <node ref="U3" pin="5" pinfunction="V+" pintype="power_in"/>
+      <node ref="U4" pin="5" pinfunction="VOUT" pintype="power_out"/>
+    </net>
+    <net code="2" name="BAT_F">
+      <node ref="F1" pin="2" pintype="passive"/>
+      <node ref="Q1" pin="3" pinfunction="D" pintype="passive"/>
+    </net>
+    <net code="3" name="BAT_IN">
+      <node ref="F1" pin="1" pintype="passive"/>
+      <node ref="J2" pin="1" pinfunction="1" pintype="passive"/>
+    </net>
+    <net code="4" name="BAT_P">
+      <node ref="J3" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="Q1" pin="2" pinfunction="S" pintype="passive"/>
+    </net>
+    <net code="5" name="BAT_SENSE">
+      <node ref="C5" pin="1" pintype="passive"/>
+      <node ref="J4" pin="9" pinfunction="A0" pintype="passive"/>
+      <node ref="R19" pin="2" pintype="passive"/>
+      <node ref="R20" pin="1" pintype="passive"/>
+    </net>
+    <net code="6" name="BIAS_INV">
+      <node ref="C56" pin="1" pintype="passive"/>
+      <node ref="R60" pin="1" pintype="passive"/>
+      <node ref="U2" pin="61" pinfunction="BIASINV" pintype="bidirectional"/>
+    </net>
+    <net code="7" name="BIAS_MON">
+      <node ref="C27" pin="1" pintype="passive"/>
+      <node ref="R51" pin="2" pintype="passive"/>
+      <node ref="U2" pin="12" pinfunction="IN3P" pintype="input"/>
+    </net>
+    <net code="8" name="BIAS_OUT">
+      <node ref="C56" pin="2" pintype="passive"/>
+      <node ref="R52" pin="1" pintype="passive"/>
+      <node ref="R60" pin="2" pintype="passive"/>
+      <node ref="TP5" pin="1" pintype="passive"/>
+      <node ref="U2" pin="62" pinfunction="BIASIN" pintype="input"/>
+      <node ref="U2" pin="63" pinfunction="BIASOUT" pintype="output"/>
+    </net>
+    <net code="9" name="CLK">
+      <node ref="R56" pin="2" pintype="passive"/>
+      <node ref="R59" pin="2" pintype="passive"/>
+      <node ref="TP6" pin="1" pintype="passive"/>
+    </net>
+    <net code="10" name="CS1_N">
+      <node ref="R13" pin="1" pintype="passive"/>
+      <node ref="R5" pin="2" pintype="passive"/>
+      <node ref="U1" pin="39" pinfunction="~{CS}" pintype="input"/>
+    </net>
+    <net code="11" name="CS2_N">
+      <node ref="R14" pin="1" pintype="passive"/>
+      <node ref="R6" pin="2" pintype="passive"/>
+      <node ref="U2" pin="39" pinfunction="~{CS}" pintype="input"/>
+    </net>
+    <net code="12" name="DIN">
+      <node ref="R4" pin="2" pintype="passive"/>
+      <node ref="U1" pin="34" pinfunction="DIN" pintype="input"/>
+      <node ref="U2" pin="34" pinfunction="DIN" pintype="input"/>
+    </net>
+    <net code="13" name="DOUT">
+      <node ref="R10" pin="1" pintype="passive"/>
+      <node ref="U1" pin="43" pinfunction="DOUT" pintype="tri_state"/>
+      <node ref="U2" pin="43" pinfunction="DOUT" pintype="tri_state"/>
+    </net>
+    <net code="14" name="DRDY1_N">
+      <node ref="R11" pin="1" pintype="passive"/>
+      <node ref="U1" pin="47" pinfunction="~{DRDY}" pintype="output"/>
+    </net>
+    <net code="15" name="DRDY2_N">
+      <node ref="R12" pin="1" pintype="passive"/>
+      <node ref="U2" pin="47" pinfunction="~{DRDY}" pintype="output"/>
+    </net>
+    <net code="16" name="DVDD">
+      <node ref="C33" pin="1" pintype="passive"/>
+      <node ref="C34" pin="1" pintype="passive"/>
+      <node ref="C4" pin="1" pintype="passive"/>
+      <node ref="C47" pin="1" pintype="passive"/>
+      <node ref="C48" pin="1" pintype="passive"/>
+      <node ref="D5" pin="1" pinfunction="K" pintype="passive"/>
+      <node ref="R13" pin="2" pintype="passive"/>
+      <node ref="R14" pin="2" pintype="passive"/>
+      <node ref="R18" pin="2" pintype="passive"/>
+      <node ref="R22" pin="2" pintype="passive"/>
+      <node ref="R24" pin="2" pintype="passive"/>
+      <node ref="R54" pin="2" pintype="passive"/>
+      <node ref="TP2" pin="1" pintype="passive"/>
+      <node ref="U1" pin="48" pinfunction="DVDD" pintype="power_in"/>
+      <node ref="U1" pin="50" pinfunction="DVDD" pintype="power_in"/>
+      <node ref="U2" pin="48" pinfunction="DVDD" pintype="power_in"/>
+      <node ref="U2" pin="50" pinfunction="DVDD" pintype="power_in"/>
+    </net>
+    <net code="17" name="EEG_BIAS">
+      <node ref="D2" pin="4" pinfunction="D2+" pintype="passive"/>
+      <node ref="J1" pin="9" pinfunction="EEG_BIAS" pintype="passive"/>
+      <node ref="R50" pin="1" pintype="passive"/>
+      <node ref="R53" pin="2" pintype="passive"/>
+    </net>
+    <net code="18" name="EEG_C3">
+      <node ref="D1" pin="4" pinfunction="D2+" pintype="passive"/>
+      <node ref="J1" pin="5" pinfunction="EEG_C3" pintype="passive"/>
+      <node ref="R30" pin="1" pintype="passive"/>
+    </net>
+    <net code="19" name="EEG_C4">
+      <node ref="D3" pin="1" pinfunction="D1+" pintype="passive"/>
+      <node ref="J1" pin="11" pinfunction="EEG_C4" pintype="passive"/>
+      <node ref="R36" pin="1" pintype="passive"/>
+    </net>
+    <net code="20" name="EEG_F3">
+      <node ref="D1" pin="2" pinfunction="D1-" pintype="passive"/>
+      <node ref="J1" pin="4" pinfunction="EEG_F3" pintype="passive"/>
+      <node ref="R28" pin="1" pintype="passive"/>
+    </net>
+    <net code="21" name="EEG_F4">
+      <node ref="D3" pin="2" pinfunction="D1-" pintype="passive"/>
+      <node ref="J1" pin="12" pinfunction="EEG_F4" pintype="passive"/>
+      <node ref="R38" pin="1" pintype="passive"/>
+    </net>
+    <net code="22" name="EEG_FP1">
+      <node ref="D1" pin="1" pinfunction="D1+" pintype="passive"/>
+      <node ref="J1" pin="3" pinfunction="EEG_FP1" pintype="passive"/>
+      <node ref="R26" pin="1" pintype="passive"/>
+    </net>
+    <net code="23" name="EEG_FP2">
+      <node ref="D3" pin="4" pinfunction="D2+" pintype="passive"/>
+      <node ref="J1" pin="13" pinfunction="EEG_FP2" pintype="passive"/>
+      <node ref="R40" pin="1" pintype="passive"/>
+    </net>
+    <net code="24" name="EEG_GUARD">
+      <node ref="D3" pin="5" pinfunction="D2-" pintype="passive"/>
+      <node ref="J1" pin="14" pinfunction="EEG_GUARD" pintype="passive"/>
+      <node ref="J1" pin="2" pinfunction="EEG_GUARD" pintype="passive"/>
+      <node ref="R47" pin="2" pintype="passive"/>
+    </net>
+    <net code="25" name="EEG_OZ">
+      <node ref="D2" pin="1" pinfunction="D1+" pintype="passive"/>
+      <node ref="J1" pin="7" pinfunction="EEG_OZ" pintype="passive"/>
+      <node ref="R42" pin="1" pintype="passive"/>
+    </net>
+    <net code="26" name="EEG_P3">
+      <node ref="D1" pin="5" pinfunction="D2-" pintype="passive"/>
+      <node ref="J1" pin="6" pinfunction="EEG_P3" pintype="passive"/>
+      <node ref="R32" pin="1" pintype="passive"/>
+    </net>
+    <net code="27" name="EEG_P4">
+      <node ref="D2" pin="5" pinfunction="D2-" pintype="passive"/>
+      <node ref="J1" pin="10" pinfunction="EEG_P4" pintype="passive"/>
+      <node ref="R34" pin="1" pintype="passive"/>
+    </net>
+    <net code="28" name="EEG_REF">
+      <node ref="D2" pin="2" pinfunction="D1-" pintype="passive"/>
+      <node ref="J1" pin="8" pinfunction="EEG_REF" pintype="passive"/>
+      <node ref="R44" pin="1" pintype="passive"/>
+      <node ref="R48" pin="1" pintype="passive"/>
+    </net>
+    <net code="29" name="GND">
+      <node ref="C1" pin="2" pintype="passive"/>
+      <node ref="C11" pin="2" pintype="passive"/>
+      <node ref="C13" pin="2" pintype="passive"/>
+      <node ref="C15" pin="2" pintype="passive"/>
+      <node ref="C17" pin="2" pintype="passive"/>
+      <node ref="C19" pin="2" pintype="passive"/>
+      <node ref="C2" pin="2" pintype="passive"/>
+      <node ref="C21" pin="2" pintype="passive"/>
+      <node ref="C23" pin="2" pintype="passive"/>
+      <node ref="C24" pin="2" pintype="passive"/>
+      <node ref="C25" pin="2" pintype="passive"/>
+      <node ref="C26" pin="2" pintype="passive"/>
+      <node ref="C27" pin="2" pintype="passive"/>
+      <node ref="C28" pin="2" pintype="passive"/>
+      <node ref="C29" pin="2" pintype="passive"/>
+      <node ref="C3" pin="2" pintype="passive"/>
+      <node ref="C30" pin="2" pintype="passive"/>
+      <node ref="C31" pin="2" pintype="passive"/>
+      <node ref="C32" pin="2" pintype="passive"/>
+      <node ref="C33" pin="2" pintype="passive"/>
+      <node ref="C34" pin="2" pintype="passive"/>
+      <node ref="C35" pin="2" pintype="passive"/>
+      <node ref="C36" pin="2" pintype="passive"/>
+      <node ref="C37" pin="2" pintype="passive"/>
+      <node ref="C38" pin="2" pintype="passive"/>
+      <node ref="C39" pin="2" pintype="passive"/>
+      <node ref="C4" pin="2" pintype="passive"/>
+      <node ref="C40" pin="2" pintype="passive"/>
+      <node ref="C41" pin="2" pintype="passive"/>
+      <node ref="C42" pin="2" pintype="passive"/>
+      <node ref="C43" pin="2" pintype="passive"/>
+      <node ref="C44" pin="2" pintype="passive"/>
+      <node ref="C45" pin="2" pintype="passive"/>
+      <node ref="C46" pin="2" pintype="passive"/>
+      <node ref="C47" pin="2" pintype="passive"/>
+      <node ref="C48" pin="2" pintype="passive"/>
+      <node ref="C49" pin="2" pintype="passive"/>
+      <node ref="C5" pin="2" pintype="passive"/>
+      <node ref="C50" pin="2" pintype="passive"/>
+      <node ref="C51" pin="2" pintype="passive"/>
+      <node ref="C52" pin="2" pintype="passive"/>
+      <node ref="C53" pin="2" pintype="passive"/>
+      <node ref="C54" pin="2" pintype="passive"/>
+      <node ref="C55" pin="2" pintype="passive"/>
+      <node ref="C7" pin="2" pintype="passive"/>
+      <node ref="C9" pin="2" pintype="passive"/>
+      <node ref="D1" pin="3" pinfunction="GND" pintype="power_in"/>
+      <node ref="D1" pin="8" pinfunction="GND" pintype="power_in"/>
+      <node ref="D2" pin="3" pinfunction="GND" pintype="power_in"/>
+      <node ref="D2" pin="8" pinfunction="GND" pintype="power_in"/>
+      <node ref="D3" pin="3" pinfunction="GND" pintype="power_in"/>
+      <node ref="D3" pin="8" pinfunction="GND" pintype="power_in"/>
+      <node ref="D4" pin="2" pinfunction="A" pintype="passive"/>
+      <node ref="D5" pin="2" pinfunction="A" pintype="passive"/>
+      <node ref="J1" pin="16" pinfunction="NET_LOOP_B" pintype="passive"/>
+      <node ref="J2" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="J4" pin="29" pinfunction="GND" pintype="power_in"/>
+      <node ref="J4" pin="6" pinfunction="GND" pintype="power_in"/>
+      <node ref="J4" pin="7" pinfunction="GND" pintype="power_in"/>
+      <node ref="J5" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="J6" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="JP1" pin="2" pinfunction="B" pintype="passive"/>
+      <node ref="R1" pin="2" pintype="passive"/>
+      <node ref="R15" pin="2" pintype="passive"/>
+      <node ref="R16" pin="2" pintype="passive"/>
+      <node ref="R17" pin="2" pintype="passive"/>
+      <node ref="R20" pin="2" pintype="passive"/>
+      <node ref="R55" pin="2" pintype="passive"/>
+      <node ref="R57" pin="2" pintype="passive"/>
+      <node ref="R58" pin="2" pintype="passive"/>
+      <node ref="TP3" pin="1" pintype="passive"/>
+      <node ref="U1" pin="20" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U1" pin="23" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U1" pin="25" pinfunction="VREFN" pintype="input"/>
+      <node ref="U1" pin="31" pinfunction="RESV1" pintype="input"/>
+      <node ref="U1" pin="32" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U1" pin="33" pinfunction="DGND" pintype="power_in"/>
+      <node ref="U1" pin="41" pinfunction="DAISY_IN" pintype="input"/>
+      <node ref="U1" pin="49" pinfunction="DGND" pintype="power_in"/>
+      <node ref="U1" pin="51" pinfunction="DGND" pintype="power_in"/>
+      <node ref="U1" pin="53" pinfunction="AVSS1" pintype="power_in"/>
+      <node ref="U1" pin="57" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U1" pin="58" pinfunction="AVSS_CP" pintype="power_in"/>
+      <node ref="U1" pin="62" pinfunction="BIASIN" pintype="input"/>
+      <node ref="U2" pin="20" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U2" pin="23" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U2" pin="25" pinfunction="VREFN" pintype="input"/>
+      <node ref="U2" pin="31" pinfunction="RESV1" pintype="input"/>
+      <node ref="U2" pin="32" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U2" pin="33" pinfunction="DGND" pintype="power_in"/>
+      <node ref="U2" pin="41" pinfunction="DAISY_IN" pintype="input"/>
+      <node ref="U2" pin="49" pinfunction="DGND" pintype="power_in"/>
+      <node ref="U2" pin="51" pinfunction="DGND" pintype="power_in"/>
+      <node ref="U2" pin="53" pinfunction="AVSS1" pintype="power_in"/>
+      <node ref="U2" pin="57" pinfunction="AVSS" pintype="power_in"/>
+      <node ref="U2" pin="58" pinfunction="AVSS_CP" pintype="power_in"/>
+      <node ref="U3" pin="2" pinfunction="V-" pintype="power_in"/>
+      <node ref="U4" pin="2" pinfunction="GND" pintype="power_in"/>
+    </net>
+    <net code="30" name="IN_C3">
+      <node ref="C11" pin="1" pintype="passive"/>
+      <node ref="R31" pin="2" pintype="passive"/>
+      <node ref="U1" pin="12" pinfunction="IN3P" pintype="input"/>
+    </net>
+    <net code="31" name="IN_C4">
+      <node ref="C17" pin="1" pintype="passive"/>
+      <node ref="R37" pin="2" pintype="passive"/>
+      <node ref="U1" pin="6" pinfunction="IN6P" pintype="input"/>
+    </net>
+    <net code="32" name="IN_F3">
+      <node ref="C9" pin="1" pintype="passive"/>
+      <node ref="R29" pin="2" pintype="passive"/>
+      <node ref="U1" pin="14" pinfunction="IN2P" pintype="input"/>
+    </net>
+    <net code="33" name="IN_F4">
+      <node ref="C19" pin="1" pintype="passive"/>
+      <node ref="R39" pin="2" pintype="passive"/>
+      <node ref="U1" pin="4" pinfunction="IN7P" pintype="input"/>
+    </net>
+    <net code="34" name="IN_FP1">
+      <node ref="C7" pin="1" pintype="passive"/>
+      <node ref="R27" pin="2" pintype="passive"/>
+      <node ref="U1" pin="16" pinfunction="IN1P" pintype="input"/>
+    </net>
+    <net code="35" name="IN_FP2">
+      <node ref="C21" pin="1" pintype="passive"/>
+      <node ref="R41" pin="2" pintype="passive"/>
+      <node ref="U1" pin="2" pinfunction="IN8P" pintype="input"/>
+    </net>
+    <net code="36" name="IN_OZ">
+      <node ref="C23" pin="1" pintype="passive"/>
+      <node ref="R43" pin="2" pintype="passive"/>
+      <node ref="U2" pin="16" pinfunction="IN1P" pintype="input"/>
+    </net>
+    <net code="37" name="IN_P3">
+      <node ref="C13" pin="1" pintype="passive"/>
+      <node ref="R33" pin="2" pintype="passive"/>
+      <node ref="U1" pin="10" pinfunction="IN4P" pintype="input"/>
+    </net>
+    <net code="38" name="IN_P4">
+      <node ref="C15" pin="1" pintype="passive"/>
+      <node ref="R35" pin="2" pintype="passive"/>
+      <node ref="U1" pin="8" pinfunction="IN5P" pintype="input"/>
+    </net>
+    <net code="39" name="KIT_3V3">
+      <node ref="J4" pin="4" pinfunction="3V3" pintype="power_out"/>
+      <node ref="R18" pin="1" pintype="passive"/>
+    </net>
+    <net code="40" name="K_CS1">
+      <node ref="J4" pin="25" pinfunction="D10" pintype="output"/>
+      <node ref="R5" pin="1" pintype="passive"/>
+    </net>
+    <net code="41" name="K_CS2">
+      <node ref="J4" pin="13" pinfunction="A4" pintype="passive"/>
+      <node ref="R6" pin="1" pintype="passive"/>
+    </net>
+    <net code="42" name="K_DIN">
+      <node ref="J4" pin="26" pinfunction="D11_MOSI" pintype="output"/>
+      <node ref="R4" pin="1" pintype="passive"/>
+    </net>
+    <net code="43" name="K_DOUT">
+      <node ref="J4" pin="27" pinfunction="D12_MISO" pintype="input"/>
+      <node ref="R10" pin="2" pintype="passive"/>
+    </net>
+    <net code="44" name="K_DRDY1">
+      <node ref="J4" pin="20" pinfunction="D5" pintype="input"/>
+      <node ref="R11" pin="2" pintype="passive"/>
+    </net>
+    <net code="45" name="K_DRDY2">
+      <node ref="J4" pin="10" pinfunction="A1" pintype="passive"/>
+      <node ref="R12" pin="2" pintype="passive"/>
+    </net>
+    <net code="46" name="K_LIGHT">
+      <node ref="J4" pin="12" pinfunction="A3" pintype="passive"/>
+      <node ref="R23" pin="1" pintype="passive"/>
+    </net>
+    <net code="47" name="K_PWDN">
+      <node ref="J4" pin="21" pinfunction="D6" pintype="output"/>
+      <node ref="R9" pin="1" pintype="passive"/>
+    </net>
+    <net code="48" name="K_RESET">
+      <node ref="J4" pin="22" pinfunction="D7" pintype="output"/>
+      <node ref="R8" pin="1" pintype="passive"/>
+    </net>
+    <net code="49" name="K_SCLK">
+      <node ref="J4" pin="28" pinfunction="D13_SCK" pintype="output"/>
+      <node ref="R3" pin="1" pintype="passive"/>
+    </net>
+    <net code="50" name="K_START">
+      <node ref="J4" pin="23" pinfunction="D8" pintype="output"/>
+      <node ref="R7" pin="1" pintype="passive"/>
+    </net>
+    <net code="51" name="LDO_BYP">
+      <node ref="C2" pin="1" pintype="passive"/>
+      <node ref="U4" pin="4" pinfunction="BYPASS" pintype="passive"/>
+    </net>
+    <net code="52" name="LIGHT_A">
+      <node ref="J6" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="R23" pin="2" pintype="passive"/>
+    </net>
+    <net code="53" name="NET_LOOP">
+      <node ref="J4" pin="19" pinfunction="D4" pintype="input"/>
+      <node ref="R24" pin="1" pintype="passive"/>
+      <node ref="R25" pin="1" pintype="passive"/>
+    </net>
+    <net code="54" name="NET_LOOP_A">
+      <node ref="J1" pin="1" pinfunction="NET_LOOP_A" pintype="passive"/>
+      <node ref="R25" pin="2" pintype="passive"/>
+    </net>
+    <net code="55" name="Net-(C6-Pad1)">
+      <node ref="C6" pin="1" pintype="passive"/>
+      <node ref="R26" pin="2" pintype="passive"/>
+      <node ref="R27" pin="1" pintype="passive"/>
+    </net>
+    <net code="56" name="Net-(C8-Pad1)">
+      <node ref="C8" pin="1" pintype="passive"/>
+      <node ref="R28" pin="2" pintype="passive"/>
+      <node ref="R29" pin="1" pintype="passive"/>
+    </net>
+    <net code="57" name="Net-(C10-Pad1)">
+      <node ref="C10" pin="1" pintype="passive"/>
+      <node ref="R30" pin="2" pintype="passive"/>
+      <node ref="R31" pin="1" pintype="passive"/>
+    </net>
+    <net code="58" name="Net-(C12-Pad1)">
+      <node ref="C12" pin="1" pintype="passive"/>
+      <node ref="R32" pin="2" pintype="passive"/>
+      <node ref="R33" pin="1" pintype="passive"/>
+    </net>
+    <net code="59" name="Net-(C14-Pad1)">
+      <node ref="C14" pin="1" pintype="passive"/>
+      <node ref="R34" pin="2" pintype="passive"/>
+      <node ref="R35" pin="1" pintype="passive"/>
+    </net>
+    <net code="60" name="Net-(C16-Pad1)">
+      <node ref="C16" pin="1" pintype="passive"/>
+      <node ref="R36" pin="2" pintype="passive"/>
+      <node ref="R37" pin="1" pintype="passive"/>
+    </net>
+    <net code="61" name="Net-(C18-Pad1)">
+      <node ref="C18" pin="1" pintype="passive"/>
+      <node ref="R38" pin="2" pintype="passive"/>
+      <node ref="R39" pin="1" pintype="passive"/>
+    </net>
+    <net code="62" name="Net-(C20-Pad1)">
+      <node ref="C20" pin="1" pintype="passive"/>
+      <node ref="R40" pin="2" pintype="passive"/>
+      <node ref="R41" pin="1" pintype="passive"/>
+    </net>
+    <net code="63" name="Net-(C22-Pad1)">
+      <node ref="C22" pin="1" pintype="passive"/>
+      <node ref="R42" pin="2" pintype="passive"/>
+      <node ref="R43" pin="1" pintype="passive"/>
+    </net>
+    <net code="64" name="Net-(R44-Pad2)">
+      <node ref="R44" pin="2" pintype="passive"/>
+      <node ref="R45" pin="1" pintype="passive"/>
+    </net>
+    <net code="65" name="Net-(R48-Pad2)">
+      <node ref="R48" pin="2" pintype="passive"/>
+      <node ref="R49" pin="1" pintype="passive"/>
+    </net>
+    <net code="66" name="Net-(R50-Pad2)">
+      <node ref="R50" pin="2" pintype="passive"/>
+      <node ref="R51" pin="1" pintype="passive"/>
+    </net>
+    <net code="67" name="Net-(R52-Pad2)">
+      <node ref="R52" pin="2" pintype="passive"/>
+      <node ref="R53" pin="1" pintype="passive"/>
+    </net>
+    <net code="68" name="Net-(U3-+IN)">
+      <node ref="C24" pin="1" pintype="passive"/>
+      <node ref="R45" pin="2" pintype="passive"/>
+      <node ref="U3" pin="3" pinfunction="+IN" pintype="input"/>
+    </net>
+    <net code="69" name="PAIR_BTN">
+      <node ref="J4" pin="11" pinfunction="A2" pintype="passive"/>
+      <node ref="R21" pin="2" pintype="passive"/>
+      <node ref="R22" pin="1" pintype="passive"/>
+    </net>
+    <net code="70" name="PAIR_SW">
+      <node ref="J5" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="R21" pin="1" pintype="passive"/>
+    </net>
+    <net code="71" name="PWDN_N">
+      <node ref="R17" pin="1" pintype="passive"/>
+      <node ref="R9" pin="2" pintype="passive"/>
+      <node ref="U1" pin="35" pinfunction="~{PWDN}" pintype="input"/>
+      <node ref="U2" pin="35" pinfunction="~{PWDN}" pintype="input"/>
+    </net>
+    <net code="72" name="Q1_G">
+      <node ref="Q1" pin="1" pinfunction="G" pintype="input"/>
+      <node ref="R1" pin="1" pintype="passive"/>
+    </net>
+    <net code="73" name="REF_BUF">
+      <node ref="C10" pin="2" pintype="passive"/>
+      <node ref="C12" pin="2" pintype="passive"/>
+      <node ref="C14" pin="2" pintype="passive"/>
+      <node ref="C16" pin="2" pintype="passive"/>
+      <node ref="C18" pin="2" pintype="passive"/>
+      <node ref="C20" pin="2" pintype="passive"/>
+      <node ref="C22" pin="2" pintype="passive"/>
+      <node ref="C6" pin="2" pintype="passive"/>
+      <node ref="C8" pin="2" pintype="passive"/>
+      <node ref="R46" pin="2" pintype="passive"/>
+      <node ref="R47" pin="1" pintype="passive"/>
+      <node ref="TP4" pin="1" pintype="passive"/>
+      <node ref="U1" pin="1" pinfunction="IN8N" pintype="input"/>
+      <node ref="U1" pin="11" pinfunction="IN3N" pintype="input"/>
+      <node ref="U1" pin="13" pinfunction="IN2N" pintype="input"/>
+      <node ref="U1" pin="15" pinfunction="IN1N" pintype="input"/>
+      <node ref="U1" pin="3" pinfunction="IN7N" pintype="input"/>
+      <node ref="U1" pin="5" pinfunction="IN6N" pintype="input"/>
+      <node ref="U1" pin="7" pinfunction="IN5N" pintype="input"/>
+      <node ref="U1" pin="9" pinfunction="IN4N" pintype="input"/>
+      <node ref="U2" pin="10" pinfunction="IN4P" pintype="input"/>
+      <node ref="U2" pin="11" pinfunction="IN3N" pintype="input"/>
+      <node ref="U2" pin="13" pinfunction="IN2N" pintype="input"/>
+      <node ref="U2" pin="15" pinfunction="IN1N" pintype="input"/>
+      <node ref="U2" pin="9" pinfunction="IN4N" pintype="input"/>
+    </net>
+    <net code="74" name="REF_MON">
+      <node ref="C26" pin="1" pintype="passive"/>
+      <node ref="R49" pin="2" pintype="passive"/>
+      <node ref="U2" pin="14" pinfunction="IN2P" pintype="input"/>
+    </net>
+    <net code="75" name="REF_O">
+      <node ref="R46" pin="1" pintype="passive"/>
+      <node ref="U3" pin="1" pinfunction="OUT" pintype="output"/>
+      <node ref="U3" pin="4" pinfunction="-IN" pintype="input"/>
+    </net>
+    <net code="76" name="RESET_N">
+      <node ref="R16" pin="1" pintype="passive"/>
+      <node ref="R8" pin="2" pintype="passive"/>
+      <node ref="U1" pin="36" pinfunction="~{RESET}" pintype="input"/>
+      <node ref="U2" pin="36" pinfunction="~{RESET}" pintype="input"/>
+    </net>
+    <net code="77" name="SCLK">
+      <node ref="R3" pin="2" pintype="passive"/>
+      <node ref="U1" pin="40" pinfunction="SCLK" pintype="input"/>
+      <node ref="U2" pin="40" pinfunction="SCLK" pintype="input"/>
+    </net>
+    <net code="78" name="START">
+      <node ref="R15" pin="1" pintype="passive"/>
+      <node ref="R7" pin="2" pintype="passive"/>
+      <node ref="U1" pin="38" pinfunction="START" pintype="input"/>
+      <node ref="U2" pin="38" pinfunction="START" pintype="input"/>
+    </net>
+    <net code="79" name="U1_CLK">
+      <node ref="R56" pin="1" pintype="passive"/>
+      <node ref="U1" pin="37" pinfunction="CLK" pintype="bidirectional"/>
+    </net>
+    <net code="80" name="U1_CLKSEL">
+      <node ref="JP1" pin="1" pinfunction="A" pintype="passive"/>
+      <node ref="R54" pin="1" pintype="passive"/>
+      <node ref="U1" pin="52" pinfunction="CLKSEL" pintype="input"/>
+    </net>
+    <net code="81" name="U1_GPIO">
+      <node ref="R55" pin="1" pintype="passive"/>
+      <node ref="U1" pin="42" pinfunction="GPIO1" pintype="bidirectional"/>
+      <node ref="U1" pin="44" pinfunction="GPIO2" pintype="bidirectional"/>
+      <node ref="U1" pin="45" pinfunction="GPIO3" pintype="bidirectional"/>
+      <node ref="U1" pin="46" pinfunction="GPIO4" pintype="bidirectional"/>
+    </net>
+    <net code="82" name="U1_VCAP1">
+      <node ref="C37" pin="1" pintype="passive"/>
+      <node ref="U1" pin="28" pinfunction="VCAP1" pintype="passive"/>
+    </net>
+    <net code="83" name="U1_VCAP2">
+      <node ref="C38" pin="1" pintype="passive"/>
+      <node ref="U1" pin="30" pinfunction="VCAP2" pintype="passive"/>
+    </net>
+    <net code="84" name="U1_VCAP3">
+      <node ref="C39" pin="1" pintype="passive"/>
+      <node ref="C40" pin="1" pintype="passive"/>
+      <node ref="U1" pin="55" pinfunction="VCAP3" pintype="passive"/>
+    </net>
+    <net code="85" name="U1_VCAP4">
+      <node ref="C41" pin="1" pintype="passive"/>
+      <node ref="U1" pin="26" pinfunction="VCAP4" pintype="passive"/>
+    </net>
+    <net code="86" name="U1_VREFP">
+      <node ref="C35" pin="1" pintype="passive"/>
+      <node ref="C36" pin="1" pintype="passive"/>
+      <node ref="U1" pin="24" pinfunction="VREFP" pintype="bidirectional"/>
+    </net>
+    <net code="87" name="U2_CLK">
+      <node ref="R59" pin="1" pintype="passive"/>
+      <node ref="U2" pin="37" pinfunction="CLK" pintype="bidirectional"/>
+    </net>
+    <net code="88" name="U2_CLKSEL">
+      <node ref="R57" pin="1" pintype="passive"/>
+      <node ref="U2" pin="52" pinfunction="CLKSEL" pintype="input"/>
+    </net>
+    <net code="89" name="U2_GPIO">
+      <node ref="R58" pin="1" pintype="passive"/>
+      <node ref="U2" pin="42" pinfunction="GPIO1" pintype="bidirectional"/>
+      <node ref="U2" pin="44" pinfunction="GPIO2" pintype="bidirectional"/>
+      <node ref="U2" pin="45" pinfunction="GPIO3" pintype="bidirectional"/>
+      <node ref="U2" pin="46" pinfunction="GPIO4" pintype="bidirectional"/>
+    </net>
+    <net code="90" name="U2_VCAP1">
+      <node ref="C51" pin="1" pintype="passive"/>
+      <node ref="U2" pin="28" pinfunction="VCAP1" pintype="passive"/>
+    </net>
+    <net code="91" name="U2_VCAP2">
+      <node ref="C52" pin="1" pintype="passive"/>
+      <node ref="U2" pin="30" pinfunction="VCAP2" pintype="passive"/>
+    </net>
+    <net code="92" name="U2_VCAP3">
+      <node ref="C53" pin="1" pintype="passive"/>
+      <node ref="C54" pin="1" pintype="passive"/>
+      <node ref="U2" pin="55" pinfunction="VCAP3" pintype="passive"/>
+    </net>
+    <net code="93" name="U2_VCAP4">
+      <node ref="C55" pin="1" pintype="passive"/>
+      <node ref="U2" pin="26" pinfunction="VCAP4" pintype="passive"/>
+    </net>
+    <net code="94" name="U2_VREFP">
+      <node ref="C49" pin="1" pintype="passive"/>
+      <node ref="C50" pin="1" pintype="passive"/>
+      <node ref="U2" pin="24" pinfunction="VREFP" pintype="bidirectional"/>
+    </net>
+    <net code="95" name="VBAT">
+      <node ref="J3" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="J4" pin="8" pinfunction="VIN" pintype="power_in"/>
+      <node ref="R19" pin="1" pintype="passive"/>
+      <node ref="R2" pin="1" pintype="passive"/>
+      <node ref="TP7" pin="1" pintype="passive"/>
+    </net>
+    <net code="96" name="VIN_A">
+      <node ref="C1" pin="1" pintype="passive"/>
+      <node ref="R2" pin="2" pintype="passive"/>
+      <node ref="U4" pin="1" pinfunction="VIN" pintype="power_in"/>
+      <node ref="U4" pin="3" pinfunction="ON/~{OFF}" pintype="input"/>
+    </net>
+    <net code="97" name="unconnected-(D1-NC-Pad6)">
+      <node ref="D1" pin="6" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="98" name="unconnected-(D1-NC-Pad7)">
+      <node ref="D1" pin="7" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="99" name="unconnected-(D1-NC-Pad9)">
+      <node ref="D1" pin="9" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="100" name="unconnected-(D1-NC-Pad10)">
+      <node ref="D1" pin="10" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="101" name="unconnected-(D2-NC-Pad6)">
+      <node ref="D2" pin="6" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="102" name="unconnected-(D2-NC-Pad7)">
+      <node ref="D2" pin="7" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="103" name="unconnected-(D2-NC-Pad9)">
+      <node ref="D2" pin="9" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="104" name="unconnected-(D2-NC-Pad10)">
+      <node ref="D2" pin="10" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="105" name="unconnected-(D3-NC-Pad6)">
+      <node ref="D3" pin="6" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="106" name="unconnected-(D3-NC-Pad7)">
+      <node ref="D3" pin="7" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="107" name="unconnected-(D3-NC-Pad9)">
+      <node ref="D3" pin="9" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="108" name="unconnected-(D3-NC-Pad10)">
+      <node ref="D3" pin="10" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="109" name="unconnected-(J1-NET_ID-Pad15)">
+      <node ref="J1" pin="15" pinfunction="NET_ID" pintype="passive+no_connect"/>
+    </net>
+    <net code="110" name="unconnected-(J4-5V-Pad5)">
+      <node ref="J4" pin="5" pinfunction="5V" pintype="passive+no_connect"/>
+    </net>
+    <net code="111" name="unconnected-(J4-A5-Pad14)">
+      <node ref="J4" pin="14" pinfunction="A5" pintype="passive+no_connect"/>
+    </net>
+    <net code="112" name="unconnected-(J4-AREF-Pad30)">
+      <node ref="J4" pin="30" pinfunction="AREF" pintype="passive+no_connect"/>
+    </net>
+    <net code="113" name="unconnected-(J4-D0-Pad15)">
+      <node ref="J4" pin="15" pinfunction="D0" pintype="passive+no_connect"/>
+    </net>
+    <net code="114" name="unconnected-(J4-D1-Pad16)">
+      <node ref="J4" pin="16" pinfunction="D1" pintype="passive+no_connect"/>
+    </net>
+    <net code="115" name="unconnected-(J4-D2-Pad17)">
+      <node ref="J4" pin="17" pinfunction="D2" pintype="passive+no_connect"/>
+    </net>
+    <net code="116" name="unconnected-(J4-D3-Pad18)">
+      <node ref="J4" pin="18" pinfunction="D3" pintype="passive+no_connect"/>
+    </net>
+    <net code="117" name="unconnected-(J4-D9-Pad24)">
+      <node ref="J4" pin="24" pinfunction="D9" pintype="output+no_connect"/>
+    </net>
+    <net code="118" name="unconnected-(J4-D14-Pad31)">
+      <node ref="J4" pin="31" pinfunction="D14" pintype="passive+no_connect"/>
+    </net>
+    <net code="119" name="unconnected-(J4-D15-Pad32)">
+      <node ref="J4" pin="32" pinfunction="D15" pintype="passive+no_connect"/>
+    </net>
+    <net code="120" name="unconnected-(J4-IOREF-Pad2)">
+      <node ref="J4" pin="2" pinfunction="IOREF" pintype="passive+no_connect"/>
+    </net>
+    <net code="121" name="unconnected-(J4-NC-Pad1)">
+      <node ref="J4" pin="1" pinfunction="NC" pintype="passive+no_connect"/>
+    </net>
+    <net code="122" name="unconnected-(J4-NRST-Pad3)">
+      <node ref="J4" pin="3" pinfunction="NRST" pintype="passive+no_connect"/>
+    </net>
+    <net code="123" name="unconnected-(U1-BIASINV-Pad61)">
+      <node ref="U1" pin="61" pinfunction="BIASINV" pintype="bidirectional+no_connect"/>
+    </net>
+    <net code="124" name="unconnected-(U1-BIASOUT-Pad63)">
+      <node ref="U1" pin="63" pinfunction="BIASOUT" pintype="output+no_connect"/>
+    </net>
+    <net code="125" name="unconnected-(U1-BIASREF-Pad60)">
+      <node ref="U1" pin="60" pinfunction="BIASREF" pintype="input+no_connect"/>
+    </net>
+    <net code="126" name="unconnected-(U1-NC-Pad27)">
+      <node ref="U1" pin="27" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="127" name="unconnected-(U1-NC-Pad29)">
+      <node ref="U1" pin="29" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="128" name="unconnected-(U1-RESERVED-Pad64)">
+      <node ref="U1" pin="64" pinfunction="RESERVED" pintype="no_connect"/>
+    </net>
+    <net code="129" name="unconnected-(U1-SRB1-Pad17)">
+      <node ref="U1" pin="17" pinfunction="SRB1" pintype="bidirectional+no_connect"/>
+    </net>
+    <net code="130" name="unconnected-(U1-SRB2-Pad18)">
+      <node ref="U1" pin="18" pinfunction="SRB2" pintype="bidirectional+no_connect"/>
+    </net>
+    <net code="131" name="unconnected-(U2-BIASREF-Pad60)">
+      <node ref="U2" pin="60" pinfunction="BIASREF" pintype="input+no_connect"/>
+    </net>
+    <net code="132" name="unconnected-(U2-NC-Pad27)">
+      <node ref="U2" pin="27" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="133" name="unconnected-(U2-NC-Pad29)">
+      <node ref="U2" pin="29" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="134" name="unconnected-(U2-RESERVED-Pad64)">
+      <node ref="U2" pin="64" pinfunction="RESERVED" pintype="no_connect"/>
+    </net>
+    <net code="135" name="unconnected-(U2-SRB1-Pad17)">
+      <node ref="U2" pin="17" pinfunction="SRB1" pintype="bidirectional+no_connect"/>
+    </net>
+    <net code="136" name="unconnected-(U2-SRB2-Pad18)">
+      <node ref="U2" pin="18" pinfunction="SRB2" pintype="bidirectional+no_connect"/>
+    </net>
+  </nets>
+</export>
