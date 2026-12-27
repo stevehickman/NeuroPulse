@@ -358,4 +358,22 @@ class GattConnectionTest {
         assertEquals(life.neurone.core.models.SocketMap.EMPTY, manager.socketMap.value)
         assertNull(manager.cervicalFaultStatus.value)
     }
+
+    // Android closes a link without reporting it gone when the app joins another hub in its place.
+    // @verifies REQ-SW03-16 REQ-SW03-31#b
+    @Test fun a_hub_joined_in_the_place_of_the_last_one_starts_with_nothing_that_one_reported() = runTest {
+        val manager = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
+        manager.onConnected("hub")
+        manager.onCharacteristicRead(UUID.fromString(GattUuidStrings.WARRANTY_TOKEN_ID), ByteArray(32) { 7 })
+        manager.onCharacteristicRead(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32) { 7 })
+        assertNotNull(manager.warrantyToken.value)
+        assertTrue(manager.encryptedReadShown.value)
+
+        manager.onConnected("another hub")
+
+        assertEquals(ConnectionState.CONNECTED, manager.connectionState.value)
+        assertEquals("another hub", manager.hubIdentifier.value)
+        assertNull(manager.warrantyToken.value)
+        assertFalse(manager.encryptedReadShown.value, "this link has not shown that it is encrypted")
+    }
 }

@@ -287,27 +287,43 @@ class UploadLinkGateTest {
         val manager = linked(link, TestScope(testScheduler))
         val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
         manager.onCharacteristicRead(serial, ByteArray(32))
-        assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
-        assertFalse(uploader.writeRefused)
+        val first = assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs())).upload
+        assertFalse(first.writeRefused)
 
         val readsBefore = link.reads.size
         val writesBefore = link.writes.size
         manager.onCharacteristicWriteFailed(upload)
-        assertTrue(manager.uploadWriteRefused.value)
-        assertTrue(uploader.writeRefused, "the uploader does not report this upload stored")
+        assertTrue(first.writeRefused, "this upload is not reported stored")
         assertEquals(listOf(serial), link.reads.drop(readsBefore), "the serial is read again, which raises pairing if the link is not paired")
         assertEquals(writesBefore, link.writes.size, "a refused write is not sent again")
 
         // A refusal of another write is not a refused upload, and the next upload starts clean.
-        assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
-        assertFalse(uploader.writeRefused)
+        val second = assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs())).upload
+        assertFalse(second.writeRefused)
         manager.onCharacteristicWriteFailed(UUID.fromString(GattUuidStrings.PAUSE_LIMIT_ID))
-        assertFalse(manager.uploadWriteRefused.value)
+        assertFalse(second.writeRefused)
 
         // With no link there is nothing to mark.
         manager.onDisconnected("hub")
         manager.onCharacteristicWriteFailed(upload)
-        assertFalse(manager.uploadWriteRefused.value)
+        assertFalse(second.writeRefused)
+        assertTrue(first.writeRefused, "a refusal stays with the upload it was of")
+    }
+
+    // A link that goes down fails the write it is carrying, and the helmet may have taken that write.
+    // @verifies REQ-SW03-31#a SWR-UP-02
+    @Test fun a_write_that_failed_as_the_link_went_down_is_not_a_refused_upload() = runTest {
+        val manager = linked(FakeLink(), TestScope(testScheduler))
+        manager.onCharacteristicRead(serial, ByteArray(32))
+        val sent = manager.beginProtocolUpload()
+        manager.onCharacteristicWriteFailed(upload)
+        assertTrue(sent.writeRefused)
+        manager.onDisconnected("hub")
+        assertFalse(sent.writeRefused)
+
+        manager.onConnected("hub")
+        manager.onCharacteristicWriteFailed(upload)
+        assertFalse(sent.writeRefused, "a refusal on a later link is not of this upload")
     }
 
     // @verifies REQ-SW03-31#a
@@ -318,11 +334,12 @@ class UploadLinkGateTest {
         bridge.onEvent(HubBridgeEvent.Opened)
         listOf(0x08, 0x17).forEachIndexed { i, id -> bridge.onEvent(HubBridgeEvent.Characteristic(i, 2, id, props = 1)) }
         bridge.onEvent(HubBridgeEvent.ReadResult(0x17, att = 0, hex = "00".repeat(32)))
+        val sent = manager.beginProtocolUpload()
         assertTrue(manager.writeProtocolChunk(byteArrayOf(1)))
 
         bridge.onEvent(HubBridgeEvent.WriteResult(0x08, att = 0))
-        assertFalse(manager.uploadWriteRefused.value, "a write the hub took is not a refusal")
+        assertFalse(sent.writeRefused, "a write the hub took is not a refusal")
         bridge.onEvent(HubBridgeEvent.WriteResult(0x08, att = 0x0F)) // Insufficient Encryption
-        assertTrue(manager.uploadWriteRefused.value)
+        assertTrue(sent.writeRefused)
     }
 }

@@ -9,6 +9,7 @@ import life.neurone.core.models.UploadVerdict
 import life.neurone.core.protocol.NPProtocolEntry
 import life.neurone.core.protocol.NPProtocolLibrary
 import life.neurone.core.protocol.familyKey
+import life.neurone.shared.ble.NeurOneGattManager
 
 /**
  * Waits for the helmet's answer to an upload, records how the upload ended (`SWR-UP-02`), and holds what the person is then to be told.
@@ -36,8 +37,8 @@ class UploadRecorder(
     /** What the Session tab has still to tell the person, or null. It stays until [told], so it waits for a person on another tab. */
     val notice: StateFlow<Notice?> = toTell
 
-    /** An upload whose answer is still waited for: its family's ID and the hash of its bytes, and nothing else of the protocol. */
-    private class Wait(val family: String, val sentHash: String)
+    /** An [upload] whose answer is still waited for: its family's ID and the hash of its bytes, and nothing else of the protocol. */
+    private class Wait(val family: String, val sentHash: String, val upload: NeurOneGattManager.Upload)
 
     private val waits = mutableListOf<Wait>()
 
@@ -48,41 +49,51 @@ class UploadRecorder(
     private var lastSender: String? = null
 
     /**
-     * Follow the upload of [entry] whose bytes hash to [sentHash]. [sender] is the profile that was open when the protocol was chosen. A
+     * Follow the [upload] of [entry] whose bytes hash to [sentHash]. [sender] is the profile that was open when the protocol was chosen. A
      * refusal is told whatever the protocol was sent for; that it is stored, only of one for use without a phone ([autonomous]). What was
      * still to be told of the upload before goes: the messages name no protocol, and "Nothing will run" would be taken for this one.
      */
-    fun follow(entry: NPProtocolEntry, sentHash: String, autonomous: Boolean, sender: String?) {
+    fun follow(entry: NPProtocolEntry, sentHash: String, upload: NeurOneGattManager.Upload, autonomous: Boolean, sender: String?) {
         // The wait can outlast a lock, through which nothing of the protocol may be held (REQ-PRES-01 (d)), so it does not keep the entry.
-        val wait = Wait(entry.familyKey(), sentHash)
+        val wait = Wait(entry.familyKey(), sentHash, upload)
         waits += wait
         lastSent = sentHash
         lastSender = sender
         toTell.value = null
         scope.launch {
-            val report = uploader.verify(sentHash)
+            val report = uploader.verify(sentHash, upload)
             // The helmet keeps one report, of the last bytes it received. Once another protocol has been sent, a report of other bytes is
-            // about that one and does not answer this upload, which the helmet may hold.
-            val verdict = if (lastSent != sentHash && report.helmetHash != sentHash) UploadVerdict.of(null) else report
+            // about that one and does not answer this upload.
+            val answered = report.helmetStatus != null && (lastSent == sentHash || report.helmetHash == sentHash)
+            val verdict = if (answered) report else unanswered(wait)
             // An erase may have had it recorded already ([settle]).
-            if (waits.remove(wait)) library().recordUploadResult(wait.family, sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal)
+            if (waits.remove(wait)) record(wait, verdict)
 
             if (lastSent != sentHash || lastSender == null || lastSender != openProfile()) return@launch
             // The "sent" message was true when it was shown; this is what the helmet then decided, whatever its reason. A final answer for
-            // other bytes says nothing about this upload: the helmet may hold something else. A write the link refused never reached the
-            // helmet, so no answer is not "stored": it is told as a refusal, unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
-            val cause = verdict.causeFor(sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
+            // other bytes says nothing about this upload: the helmet may hold something else. A refusal with no cause is the link's.
+            val cause = verdict.causeFor(sentHash) ?: HelmetRefusalCause.OTHER.takeIf { verdict.helmetStatus == REFUSED }
             if (cause != null || autonomous) toTell.value = Notice(ProgrammingOutcome.of(cause))
         }
     }
 
     /**
-     * Record every upload still waited for as unknown, now and not when the helmet answers. An erase does this before it empties the store: a
+     * How an upload stands that the helmet has not answered. The helmet may hold it, unless the link refused a write of it: then it does not,
+     * and the upload is a refused one, for the used mark as for what the person is told (`REQ-SW03-31` (a)).
+     */
+    private fun unanswered(wait: Wait) = UploadVerdict(REFUSED.takeIf { wait.upload.writeRefused }, helmetHash = null, helmetRefusal = null)
+
+    private fun record(wait: Wait, verdict: UploadVerdict) {
+        library().recordUploadResult(wait.family, wait.sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal)
+    }
+
+    /**
+     * Record every upload still waited for as it stands, now and not when the helmet answers. An erase does this before it empties the store: a
      * computer's run goes on until the person closes the app, and would write the outcome into it (`SWR-MG-17` (c)). If the erase is given
      * up or fails, the record stands, and what the helmet decides is still told.
      */
     fun settle() {
-        waits.forEach { library().recordUploadResult(it.family, it.sentHash, helmetStatus = null, helmetHash = null) }
+        waits.forEach { record(it, unanswered(it)) }
         waits.clear()
     }
 
@@ -96,5 +107,10 @@ class UploadRecorder(
         if (lastSender == openProfile()) return
         lastSender = null
         toTell.value = null
+    }
+
+    private companion object {
+        /** A refused upload, as the library's upload rule is told of one ([NPProtocolLibrary.recordUploadResult]). */
+        const val REFUSED = "refused"
     }
 }
