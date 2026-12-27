@@ -27,19 +27,22 @@ for u in ("U1", "U2"):
 for i, s in enumerate(SITES):
     MUST[("U1", f"IN{i + 1}P")], MUST[("U1", f"IN{i + 1}N")] = f"IN_{s}", "REF_BUF"
 for i, n in enumerate(("IN_OZ", "REF_IN", "BIAS_MON", "BIAS_MON", "SPARE5", "SPARE6", "SPARE7", "SPARE8")):
-    MUST[("U2", f"IN{i + 1}P")], MUST[("U2", f"IN{i + 1}N")] = n, "BIAS_OUT" if i == 2 else "REF_BUF" if i < 4 else n
+    MUST[("U2", f"IN{i + 1}P")], MUST[("U2", f"IN{i + 1}N")] = n, "MID" if i == 2 else "REF_BUF" if i < 4 else n
 CAPS = {"VREFP": 10e-6, "VCAP1": 100e-6, "VCAP2": 1e-6, "VCAP3": 1.1e-6, "VCAP4": 1e-6}   # least total, SBAS499C section 6
-OPEN = {"U1": {"17", "18", "60", "27", "29", "64", "61", "63"}, "U2": {"17", "18", "60", "27", "29", "64"}, "U5": {"2", "5", "6"},
-        "K1": {"1", "2", "3", "5", "24", "15", "16", "17", "18", "30", "31", "32"}, **{f"D{i}": {"6", "7", "9", "10"} for i in range(1, 5)}}
+OPEN = {"U1": {"17", "18", "60", "27", "29", "64", "61", "63"}, "U2": {"17", "18", "60", "27", "29", "64", "61", "63"},
+        "K1": {"1", "2", "3", "5", "8", "14", "24", "15", "16", "17", "18", "30", "31", "32"}, **{f"D{i}": {"6", "7", "9", "10"} for i in range(1, 5)}}
 # ST UM3301 table 14, typed apart from the symbol: header pin of the kit -> net
-KIT = {"4": "KIT_3V3", "6": "GND", "7": "GND", "8": "VBAT", "9": "BAT_SENSE", "10": "K_DRDY2", "11": "PAIR_BTN", "12": "K_LIGHT", "13": "K_CS2", "14": "VPRE_SENSE",
+KIT = {"4": "KIT_3V3", "6": "GND", "7": "GND", "9": "BAT_SENSE", "10": "K_DRDY2", "11": "PAIR_BTN", "12": "K_LIGHT", "13": "K_CS2",
        "19": "NET_LOOP", "20": "K_DRDY1", "21": "K_PWDN", "22": "K_RESET", "23": "K_START", "25": "K_CS1", "26": "K_DIN", "27": "K_DOUT", "28": "K_SCLK", "29": "GND"}
 SKIN = [f"SK_{s}" for s in SITES + ["OZ", "REF", "BIAS"]]
-VCELLS = 11.0                   # six fresh lithium cells, rounded up
-LIMIT, AIM = 50.0, 40.0         # microamps: limit with one fault (to be confirmed), and our own ceiling
-FUSE_V = {"0251001.MXL": 125, "1206L050/15YR": 15, "1206L012WR": 30}                     # distributor and maker data
+VCELLS = 4 * 1.83               # four fresh lithium primary cells
+VBOX = 7.83 + 1.9               # the most the cut-off lets pass (sim/faults.py), plus the converter's inner supply
+VWRONG = 4 * 4.2 + 1.9          # four full lithium-ion cells with the cut-off dead
+LIMIT = 50.0                    # microamps, direct, one fault. To be confirmed by the reviewer
+FUSE_V = {"0251001.MXL": 125, "1206L050/24WR": 24, "1206L050/15YR": 15}                  # distributor and maker data
+bead = lambda r: r[0] == "R" and 301 <= int(r[1:]) <= 403
 ENDED = ("GRM188R71E105KA12D", "GRM188R71H104KA93D", "GRM1885C1H391JA01D", "GRM1885C1H471JA01D", "GRM1885C1H150JA01D", "GRM31CR60J107ME39L", "1206L050YRHF", "SI2301CDS", "OPA388IDBVR")
-OFF_BOARD = ("K1", "X1", "P1", "BT1", "F0")
+OFF_BOARD = ("K1", "X1", "X2", "X3", "P1", "BT1", "F0")
 off_board = lambda r: r in OFF_BOARD or r[0] == "E" or (r[0] == "R" and int(r[1:]) > 100)
 
 
@@ -117,31 +120,45 @@ def check(comps, lib, nets):
             bad.append(f"{skin} missing"); continue
         if sorted(comps[r][2] for r, _ in nets[skin]) != ["ELECTRODE", "R"]:
             bad.append(f"{skin}: must join one electrode and one resistor, nothing else")
-        whole = to_box(skin, plug, ends)
-        worst = min(to_box(skin, {**plug, r: 1e-3}, ends) for r in plug)
-        ua, ua2 = 1e6 * VCELLS / whole, 1e6 * VCELLS / worst
-        RESULT[skin] = (whole, worst, ua, ua2)
-        if ua > AIM:
-            bad.append(f"L1 {skin}: {whole / 1e3:.0f}k to the box, {ua:.0f} uA at {VCELLS} V, over our {AIM:.0f}")
-        if ua2 > 60:
-            bad.append(f"L1 {skin}: one shorted resistor leaves {worst / 1e3:.0f}k, {ua2:.0f} uA")
+        def worst(res, places=plug):                            # least ohms with any one resistor shorted
+            return min(to_box(skin, {**res, r: 1e-3}, ends) for r in places if res[r] > 1)
+        block = {r: 1e-3 if not bead(r) else v for r, v in plug.items()}         # block full of water
+        beads = {r: 1e-3 if bead(r) else v for r, v in plug.items()}             # every bead full of water
+        cases = {"anything in the box": (to_box(skin, plug, ends), VBOX), "after one hidden short": (worst(plug), VBOX),
+                 "block flooded": (to_box(skin, block, ends), VBOX), "beads flooded": (to_box(skin, beads, ends), VBOX),
+                 "bead resistor shorted, then block flooded": (worst(block), VBOX),
+                 "block resistor shorted, then beads flooded": (worst(beads), VBOX),
+                 "lithium-ion cells, cut-off dead": (to_box(skin, plug, ends), VWRONG), "the same after one hidden short": (worst(plug), VWRONG)}
+        RESULT[skin] = {k: (o, 1e6 * v / o) for k, (o, v) in cases.items()}
+        for k, (o, i_ua) in RESULT[skin].items():
+            if i_ua >= LIMIT:
+                bad.append(f"L1 {skin}, {k}: {o / 1e3:.0f}k, {i_ua:.0f} uA")
+        if any(not bead(r) for r, _ in nets[skin] if r[0] == "R") or f"MD_{skin[3:]}" not in nets:
+            bad.append(f"L1 {skin}: the two sealed places are not in order")
+        elif sorted(bead(r) for r, _ in nets[f"MD_{skin[3:]}"]) != [False, True]:
+            bad.append(f"L1 MD_{skin[3:]}: the tail must join one bead resistor and one block resistor, nothing else")
     for r in comps:
         for n in [n for n, v in nets.items() if any(x[0] == r for x in v)]:
-            if n.startswith("SK_") and not off_board(r):
+            if n.startswith(("SK_", "MD_")) and not off_board(r):
                 bad.append(f"L3 {r}: a part of the main board touches the skin side, net {n}")
-    # 5. supply: two regulators in series, and a clamp on the digital side (L2)
+    # 5. supply and cut-off (B2)
     val = lambda r: number(comps[r][0])
-    outs = [r for r, _ in nets.get("AVDD", []) if pin[(r, _)][1] == "power_out"]
-    if outs != ["U4"] or where.get(("U4", "1")) != "VPRE" or where.get(("U5", "1")) != "VPRE" or where.get(("U5", "8")) != "VIN_A":
-        bad.append("L2 AVDD does not come through two regulators in series")
-    if {where.get(("U4", "1")), where.get(("U4", "5"))} & {"VBAT", "VIN_A"}:
-        bad.append("L2 a regulator is bridged to the battery")
-    vpre = 1.272 * (1 + val("R4") * 1.001 / (val("R5") * 0.999)) + 6e-3
-    if vpre >= 5.45:
-        bad.append(f"L2 first regulator can reach {vpre:.2f} V; the converters stand 5.5 V")
-    clamp = 2.495 * 1.005 * (1 + val("R11") * 1.01 / (val("R36") * 0.99)) + 0.02
-    if clamp >= 3.8 or where.get(("D5", "1")) != "DVDD":
-        bad.append(f"L2 digital clamp at {clamp:.2f} V, or not on DVDD; the converters stand 3.9 V")
+    outs = {n: [r for r, p in nets.get(n, []) if pin[(r, p)][1] == "power_out"] for n in ("AVDD", "KIT_3V3")}
+    if outs != {"AVDD": ["U4"], "KIT_3V3": ["U5"]}:
+        bad.append(f"supply: regulators not as planned, {outs}")
+    if where.get(("Q2", "2")) != "BAT_S" or where.get(("Q2", "3")) != "VBAT" or where.get(("Q2", "1")) != "Q2_G" or {r for r, _ in nets.get("VBAT", [])} & {"J3", "J2", "Q1", "F1"}:
+        bad.append("B2 the battery reaches the regulators without passing the cut-off Q2")
+    high = 2.495 * 1.005 * (1 + val("R11") * 1.01 / (val("R36") * .99)) + 4e-6 * val("R11")
+    low = 2.495 * .995 * (1 + val("R11") * .99 / (val("R36") * 1.01))
+    if not VCELLS < low < high < VBOX - 1.9 + .01:
+        bad.append(f"B2 cut-off opens between {low:.2f} and {high:.2f} V")
+    if [where.get(x) for x in (("D5", "1"), ("D5", "2"), ("D5", "3"), ("Q3", "1"), ("Q3", "2"), ("Q3", "3"))] != ["OV_K", "OV_REF", "GND", "OV_B", "BAT_S", "Q2_G"]:
+        bad.append("B2 cut-off sense parts not as planned")
+    # the lid: rigid parts, and the battery goes off without it (B4)
+    if sorted(ends.get("R60", [])) != ["LID_A", "Q2_G"] or sorted(ends.get("R61", [])) != ["BAT_S", "Q2_G"] or {r for r, _ in nets.get("LID_A", [])} != {"R60", "J7", "X2"}:
+        bad.append("B4 the lid link does not cut the battery")
+    if "PinSocket" not in comps["J1"][1] or "PinSocket" not in comps["J7"][1] or not {"X1", "X3", "P1", "J1"} <= {r for r, _ in nets.get("EEG_REF", [])}:
+        bad.append("B4 the lid board must enter a socket strip, not a ribbon header")
     # 6. kit joined by a cable, its own pins right, nothing over its antenna (L4, L5)
     for p, n in KIT.items():
         if where.get(("K1", p)) != n:
@@ -151,10 +168,12 @@ def check(comps, lib, nets):
     # 7. fuses (L6): rating, and one in the lead before the board
     fused = {r: FUSE_V.get(v[3], 0) for r, v in comps.items() if r[0] == "F"}
     for r, v in fused.items():
-        if v < VCELLS * 1.2:
-            bad.append(f"L6 {r}: rated {v} V, cells reach {VCELLS} V")
-    if [sorted(ends.get(f, [])) for f in ("F0", "F1", "F2")] != [["BAT_CELL", "BAT_IN"], ["BAT_F", "BAT_IN"], ["VBAT", "VIN_F"]]:
-        bad.append("L6 fuses not in the lead, at the board edge and before the regulators")
+        if v < 16.8:
+            bad.append(f"L6 {r}: rated {v} V, wrong cells reach 16.8 V")
+    if [sorted(ends.get(f, [])) for f in ("F0", "F1")] != [["BAT_CELL", "BAT_IN"], ["BAT_F", "BAT_IN"]]:
+        bad.append("L6 fuses not in the lead and at the board edge")
+    if "J4" in {r for n in ("VBAT", "BAT_S", "BAT_P", "BAT_IN") for r, _ in nets.get(n, [])}:
+        bad.append("B1 the battery is on the ribbon")
     # 8. pull-downs win against 10 uA from each of two chips (L7, M1)
     pull = lambda n, to: min([val(r) for r, e in ends.items() if sorted(e) == sorted((n, to))] or [1e12])
     for n in ("START", "RESET_N", "PWDN_N"):
@@ -163,20 +182,24 @@ def check(comps, lib, nets):
     for n in ("CLK", "SCLK", "DIN"):
         if pull(n, "GND") > 100e3:
             bad.append(f"M1 {n} floats before the kit starts")
-    # 9. bias loop and monitors (W1, W2)
-    loop = sum(val(r) for r, _ in nets.get("BIAS_INV", []) if r[0] == "C")
-    if loop < 20e-9:
-        bad.append(f"W1 loop capacitor {loop:.1e} F; sim/bias-loop.cir needs 22 nF")
+    # 9. no bias drive, and monitors on their own electrodes (W1, W2)
+    for u in ("U1", "U2"):
+        if len(nets.get(where.get((u, "63")), [])) > 1 or where.get((u, "62")) != "GND":
+            bad.append(f"W1 {u}: the bias amplifier is joined to something; there must be no loop")
+    if sorted(e for r in ("R64", "R65") for e in ends.get(r, [])) != ["AVDD", "GND", "MID", "MID"]:
+        bad.append("W1 mid-supply divider wrong")
     if where.get(("U2", "14")) != "REF_IN" or where.get(("U3", "3")) != "REF_IN":
         bad.append("W2 the reference cannot be given test current on its own")
-    if {r for r, _ in nets.get("EEG_BMON", [])} & {r for r, _ in nets.get("EEG_BIAS", [])} - {"P1", "X1", "J1", "D2", "D3"} or where.get(("U2", "12")) != "BIAS_MON":
+    if {r for r, _ in nets.get("EEG_BMON", [])} & {r for r, _ in nets.get("EEG_BIAS", [])} - {"P1", "X1", "X3", "J1", "D2", "D3"} or where.get(("U2", "12")) != "BIAS_MON":
         bad.append("W2 the bias monitor listens on the box side of the drive's resistors")
-    if where.get(("U2", "11")) != "BIAS_OUT" or sorted(ends.get("R53", [])) != ["BIAS_OUT", "EEG_BIAS"] or where.get(("U2", "10")) != "BIAS_MON":
+    if where.get(("U2", "11")) != "MID" or sorted(ends.get("R53", [])) != ["EEG_BIAS", "MID"] or where.get(("U2", "10")) != "BIAS_MON":
         bad.append("CAL the contact current is not measured across known resistors")
     # 10. plug and USB (W3, W4)
     for r in ("P1", "X1"):
         if "MC7" not in comps[r][3]:
             bad.append(f"W4 {r}: {comps[r][3]} is not the keyed medical part")
+    if not comps["P1"][3].startswith("A5"):
+        bad.append("B5 the net plug is not the break-away form")
     if any("USB" in (v[0] + v[1] + v[2] + v[3]).upper() for v in comps.values()) or any("USB" in n or "VBUS" in n for n in nets):
         bad.append("W3 something for USB is in the design")
     # 11. spare pins of the four-channel converter, small capacitors, gate, ended parts (section 11, M3, M4, M6)
@@ -204,10 +227,15 @@ def check(comps, lib, nets):
 
 def to_box(skin, res, ends):
     """Ohms from one skin net to the box, with every contact of the net plug joined to every other."""
-    box = lambda n: not n.startswith("SK_") and not n.startswith("Net-")
-    known = sorted({n for r in res for n in ends[r] if not box(n)})
+    box = lambda n: not n.startswith(("SK_", "MD_", "Net-"))
+    known, more = {skin}, True                                    # only the nets that this skin contact can reach
+    while more:
+        near = {n for r in res if known & set(ends[r]) for n in ends[r] if not box(n)} - known
+        known, more = known | near, bool(near)
+    res = {r: o for r, o in res.items() if known & set(ends[r])}
+    known = sorted(known)
     i = {n: k for k, n in enumerate(known)}
-    if box(skin) or skin not in i:
+    if box(skin) or not res:
         return 1e-3
     a = [[0.0] * (len(known) + 1) for _ in known]
     for r, ohm in res.items():
@@ -217,6 +245,8 @@ def to_box(skin, res, ends):
                 a[i[p]][i[p]] += 1 / ohm
                 if q in i:
                     a[i[p]][i[q]] -= 1 / ohm
+    for k in range(len(known)):
+        a[k][k] += 1e-12                                          # a net cut loose must not stop the sum
     a[i[skin]][-1] = 1.0
     for k in range(len(known)):                                   # solve by elimination
         t = max(range(k, len(known)), key=lambda m: abs(a[m][k])); a[k], a[t] = a[t], a[k]
@@ -249,9 +279,10 @@ RESULT = {}
 data = load(os.path.join(HERE, "np-eeg-demo.net.xml"))
 bad = check(*data) + footprints(data[0], data[1])
 print(f"{len(data[0])} parts, {sum(len(v) > 1 for v in data[2].values())} nets, {sum(len(v) for v in data[2].values())} pins read")
-print("electrode to box, resistors 1 % low; current with 11.0 V anywhere in the box; the same with one resistor shorted")
-for k, (whole, worst, ua, ua2) in RESULT.items():
-    print(f"  {k}: {whole / 1000:.0f}k, {ua:.1f} uA; {worst / 1000:.0f}k, {ua2:.1f} uA")
+print("current in one electrode by the bound, worst electrode; every one of the eleven is worked out")
+for k in next(iter(RESULT.values())):
+    s = max(RESULT, key=lambda s: RESULT[s][k][1])
+    print(f"  {k}: {RESULT[s][k][0] / 1000:.0f}k, {RESULT[s][k][1]:.1f} uA ({s})")
 print("\n".join("FAULT " + b for b in bad) or "No fault found")
 if "--selftest" in sys.argv:
     def move(nets, node, to):
@@ -267,16 +298,19 @@ if "--selftest" in sys.argv:
     trials = {"supply pin on ground": ("AVDD", lambda c, l, n: move(n, ("U1", "19"), "GND")), "select lines joined": ("CS2_N", lambda c, l, n: move(n, ("U2", "39"), "CS1_N")),
               "input left open": ("open", lambda c, l, n: move(n, ("U1", "16"), "x")), "two sites swapped": ("IN_F", lambda c, l, n: swap(n, ("U1", "16"), ("U1", "14"))),
               "wrong pin name": ("TI says", lambda c, l, n: l["ADS1299"].__setitem__("52", ("CLK", "input"))), "two outputs joined": ("more than one output", lambda c, l, n: move(n, ("U2", "47"), "DRDY1_N")),
-              "L1 plug resistor is 10k": ("L1", lambda c, l, n: [setv(c, r, "10k") for r in ("R191", "R192", "R193")]), "L1 one resistor bridged at a site": ("L1", lambda c, l, n: setv(c, "R101", "0R")),
-              "L1 bias monitor on its own chain from the skin": ("L1", lambda c, l, n: move(n, ("R205", "1"), "SK_BIAS")), "L3 clamp on the skin side": ("L3", lambda c, l, n: move(n, ("D1", "1"), "SK_FP1")),
-              "L2 second regulator fed by the battery": ("L2", lambda c, l, n: (move(n, ("U4", "1"), "VIN_A"), move(n, ("U4", "3"), "VIN_A"))), "L2 first regulator set too high": ("L2", lambda c, l, n: setv(c, "R5", "28k")),
-              "L2 digital clamp set too high": ("L2", lambda c, l, n: setv(c, "R11", "10k")), "L4 two kit pins mirrored": ("L4", lambda c, l, n: swap(n, ("K1", "28"), ("K1", "25"))),
-              "L5 shield footprint back": ("L5", lambda c, l, n: c.__setitem__("J4", (c["J4"][0], "Module:Arduino_UNO_R3") + c["J4"][2:])), "L6 six volt fuse": ("L6", lambda c, l, n: setm(c, "F1", "1206L050YR")),
-              "L6 no fuse in the lead": ("L6", lambda c, l, n: move(n, ("J2", "1"), "BAT_CELL") or move(n, ("F0", "2"), "BAT_CELL")), "L7 weak pull-down": ("L7", lambda c, l, n: setv(c, "R24", "100k")),
-              "M1 clock pull-down gone": ("M1", lambda c, l, n: setv(c, "R27", "10M")), "W1 small loop capacitor": ("W1", lambda c, l, n: setv(c, "C90", "4.7n")),
-              "W2 bias monitor behind the drive": ("W2", lambda c, l, n: move(n, ("U2", "12"), "BIAS_OUT")), "CAL current sense taken off the bias output": ("CAL", lambda c, l, n: move(n, ("U2", "11"), "REF_BUF")), "W3 USB socket added": ("W3", lambda c, l, n: c.__setitem__("J9", ("USB-C", "x:y", "CONN2", ""))),
+              "L1 bead resistors are 10k": ("L1", lambda c, l, n: [setv(c, r, "10k") for r in ("R391", "R392", "R393")]), "L1 two block resistors bridged at a site": ("L1", lambda c, l, n: (setv(c, "R101", "0R"), setv(c, "R102", "0R"))),
+              "L1 bias monitor on its own chain from the skin": ("L1", lambda c, l, n: move(n, ("R205", "1"), "SK_BIAS")), "L1 bias shares only one resistor": ("L1", lambda c, l, n: setv(c, "R201", "0R")),
+              "L1 tails joined": ("L1", lambda c, l, n: move(n, ("R101", "1"), "MD_F3")), "L3 clamp on the skin side": ("L3", lambda c, l, n: move(n, ("D1", "1"), "SK_FP1")),
+              "B1 battery on the ribbon": ("B1", lambda c, l, n: move(n, ("J4", "1"), "VBAT")), "B2 cut-off bypassed": ("B2", lambda c, l, n: move(n, ("J3", "2"), "VBAT")),
+              "B2 cut-off set too high": ("B2", lambda c, l, n: setv(c, "R11", "30k")), "B2 cut-off set too low": ("B2", lambda c, l, n: setv(c, "R11", "18k")),
+              "B4 gate tied to ground, lid ignored": ("B4", lambda c, l, n: move(n, ("R60", "2"), "GND")), "B4 ribbon header at the lid": ("B4", lambda c, l, n: c.__setitem__("J1", (c["J1"][0], "Connector_IDC:IDC-Header_2x08_P2.54mm_Vertical") + c["J1"][2:])),
+              "B5 push-pull plug": ("B5", lambda c, l, n: setm(c, "P1", "S42MC7-P16MFG0-927S")), "L4 two kit pins mirrored": ("L4", lambda c, l, n: swap(n, ("K1", "28"), ("K1", "25"))),
+              "L5 shield footprint back": ("L5", lambda c, l, n: c.__setitem__("J4", (c["J4"][0], "Module:Arduino_UNO_R3") + c["J4"][2:])), "L6 fuse too weak for wrong cells": ("L6", lambda c, l, n: setm(c, "F1", "1206L050/15YR")),
+              "L6 no fuse in the lead": ("L6", lambda c, l, n: move(n, ("F0", "2"), "BAT_CELL")), "L7 weak pull-down": ("L7", lambda c, l, n: setv(c, "R24", "100k")),
+              "M1 clock pull-down gone": ("M1", lambda c, l, n: setv(c, "R27", "10M")), "W1 bias amplifier joined again": ("W1", lambda c, l, n: move(n, ("U2", "63"), "MID")),
+              "W2 bias monitor behind the drive": ("W2", lambda c, l, n: move(n, ("U2", "12"), "MID")), "CAL current sense taken off the bias output": ("CAL", lambda c, l, n: move(n, ("U2", "11"), "REF_BUF")), "W3 USB socket added": ("W3", lambda c, l, n: c.__setitem__("J9", ("USB-C", "x:y", "CONN2", ""))),
               "W4 ribbon plug on the net": ("W4", lambda c, l, n: setm(c, "P1", "302-S161")), "spare pins straight to the supply": ("spare", lambda c, l, n: setv(c, "R70", "0R")),
-              "M3 gate at full battery": ("M3", lambda c, l, n: setv(c, "R1", "220k")), "M4 ended part": ("M4", lambda c, l, n: setm(c, "C1", "GRM188R71E105KA12D")),
+              "M3 gate at full battery": ("M3", lambda c, l, n: setv(c, "R1", "470k")), "M4 ended part": ("M4", lambda c, l, n: setm(c, "C1", "GRM188R71E105KA12D")),
               "M6 small capacitor off its pin": ("M6", lambda c, l, n: move(n, ("C47", "1"), "DVDD"))}
     missed = 0
     for name, (word, f) in trials.items():

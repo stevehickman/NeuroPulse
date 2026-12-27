@@ -1,8 +1,8 @@
 # EEG amplifier board
 
-**Status:** Schematic draft B, 2026-12-27, after the [desk review](../review.md). Checked by program, not yet by an engineer. **Placement study only; no copper is routed. Do not order.** Not a controlled document.
+**Status:** Schematic draft C, 2026-12-27, after the [second desk review](../review-2.md). Checked by program, not yet by an engineer. **Placement study only; no copper is routed. Do not order.** Not a controlled document.
 
-**Scope:** The amplifier board of the [demonstrator](../demonstrator.md) and the small board in the net plug: files, how they work, evidence, placement and routing plan.
+**Scope:** The amplifier board of the [demonstrator](../demonstrator.md) and the small boards in the net lead: files, how they work, evidence, placement and routing plan.
 
 ## 1. Files
 
@@ -13,20 +13,23 @@
 | `make_schematic.py` | Writes the schematic, symbols and parts list. **Change this, not the drawing** |
 | `np-eeg-demo.net.xml` | Netlist, exported by KiCad |
 | `check_netlist.py` | Connection and safety check (§3) |
-| `place.py`, two `placement.kicad_pcb` files, `placement.svg`, `plug-placement.svg` | Placement studies (§5) |
+| `place.py`, three `placement.kicad_pcb` files, `placement.svg`, `block-placement.svg`, `bead-placement.svg` | Placement studies (§5) |
 | `cap-pins.csv` | Which capacitor serves which converter pin |
 | `bom.csv`, `prices.csv` | Parts, second sources, prices and where each came from |
-| `build.sh` | Runs everything, about 15 seconds |
+| `build.sh` | Runs everything, about 20 seconds |
 
 ## 2. How it works
 
-- **Net plug:** three 100 kΩ resistors in each line, potted. The bias electrode has two shared resistors, then two for the drive and two for the monitor.
+- **Net lead:** six 100 kΩ resistors in each line. Three in a bead, three in the block ([net.md](../net/net.md) §3). The bias electrode has its bead, two shared resistors, then two to mid-supply and two to the monitor.
 - **Site inputs:** clamp, 1 kΩ, converter. A 470 pF capacitor filters against the reference, not against ground. 15 pF to ground balances each site against the reference.
-- **Reference (FCz):** a buffer (OPA376) feeds every negative input. It was chosen for low current noise, which matters at 300 kΩ.
+- **Reference (FCz):** a buffer (OPA376) feeds every negative input. It was chosen for low current noise, which matters at 600 kΩ.
 - **U1, ADS1299:** eight sites, and the clock for both chips.
 - **U2, ADS1299-4:** Oz; the reference line against its buffer, which also shows the board's own noise; the contact-check current, read across R53, R203 and R204; and the bias electrode.
-- **Bias drive:** U2 holds the body near mid-supply. It listens to channel 2 only. Loop capacitor 22 nF.
-- **Power:** three fuses, a reversed-battery switch, then an LP2951 at 5.2 V and an LP2985 at 5.0 V in a row. The kit's 3.3 V feeds the digital side through a clamp.
+- **No bias drive.** Two 10 kΩ resistors and 10 µF make mid-supply (`MID`). It holds the body through 1 kΩ and the bias electrode's own resistors. The second review found that the loop, fed by one input as ours was, cut hum by under 1 dB.
+- **Power:** four AA cells, two fuses, a reversed-battery switch, the panel switch, then the cut-off. An LP2985 makes 5.0 V for the converters. A second one makes 3.3 V for the digital side and the kit.
+- **Cut-off:** a TL431 (D5) watches the cells. Above 7.47 to 7.83 V it turns Q3 on, and Q2 opens. Q2 also opens when the lid is off, as the lid holds its gate link to ground.
+- **Kit supply:** at its 3V3 pin, jumper JP1 off (ST UM3301 §7.1.1). **What the kit's own regulator does with voltage on its output must be checked on the bench.** The battery never enters the ribbon.
+- **Lid:** J1 is a 2 × 8 socket strip and J7 a 1 × 2. The lid board carries the ODU socket and the pins for both. **No ribbon may be used here.**
 - **Kit:** it stands beside the board on a 26-way ribbon, 100 mm long. So nothing covers its antenna, and no socket can be mirrored.
 - **U2's pins 1 to 8:** TI's table is silent and its forum answers differ. Each pair goes to the supply through 100 kΩ. That is right if they are inputs, and passes 0.05 mA if they are grounded inside. **A full ADS1299 fits the same pads** and ends the doubt, for about $41 more a board.
 - **Bench use:** solder jumper JP1 lets an outside clock in at TP6, for the converter noise test (`OI-EMCSMPS-03`, `OI-EMCSMPS-05`).
@@ -37,19 +40,25 @@
 
 | Check | Finding it guards | Result |
 |---|---|---|
-| All 659 pins connected, or listed as open. No two outputs joined | | Pass |
+| All 748 pins connected, or listed as open. No two outputs joined | | Pass |
 | All 64 pins of both converters, against TI's list typed a second time | | Pass |
-| Resistance from every electrode to the whole box, resistors 1 % low | L1 | 297 kΩ. 37.0 µA at 11.0 V |
-| The same with any one resistor shorted | L1 | 198 kΩ. 55.6 µA |
+| Bound at every electrode, resistors 1 % low, 9.73 V | B1, L1 | 594 kΩ. 16.4 µA |
+| The same with any one resistor shorted | B3 | 495 kΩ. 19.7 µA |
+| All beads, or the block, full of water | Task | 297 kΩ. 32.8 µA |
+| One resistor shorted, then the other place floods, both ways round | Task | 198 kΩ. 49.1 µA |
+| Lithium-ion cells with the cut-off dead; then one hidden short | B2 | 31.5 and 37.8 µA |
+| Three resistors on each side of the tail, and nothing else on it | Task | Pass |
 | Nothing but resistors on the skin side | L3 | Pass |
-| Two regulators in a row; first at most 5.45 V; clamp at most 3.8 V | L2 | 5.40 V, 3.73 V |
+| Battery passes the cut-off before anything else. It opens between 7.47 and 7.83 V | B2 | Pass |
+| Lid link in the cut-off's gate; socket strips, not ribbon headers | B4 | Pass |
+| Battery not on the ribbon; break-away plug | B1, B5 | Pass |
 | Each kit pin against ST's table; no shield footprint on the board | L4, L5 | Pass |
-| Each fuse at least 1.2 times the battery; one in the lead | L6 | Pass |
+| Each fuse rated above the wrong cells, 16.8 V; one in the lead | L6, B2 | Pass |
 | Pull-downs hold against 10 µA from each chip | L7, M1 | Pass |
-| Loop capacitor; monitors on their own electrodes; contact current measured across known resistors | W1, W2 | Pass |
+| No bias amplifier joined to anything; monitors on their own electrodes; contact current measured across known resistors | W1, W2 | Pass |
 | No USB anywhere; plug from the agreed family | W3, W4 | Pass |
 | Spare pins, gate divider, ended parts, small capacitors | §11, M3, M4, M6 | Pass |
-| Self-test: 28 faults put in on purpose, each caught by its own rule | | All 28 caught |
+| Self-test: 34 faults put in on purpose, each caught by its own rule | | All 34 caught |
 
 **What it cannot show:** that the values are right, that a part is right for its place, or that a symbol typed wrong twice is wrong. An engineer must still read it, and should open it once in KiCad's own checker.
 
@@ -59,34 +68,39 @@ Decks and logs are in `../sim/`. Run `sim/run.sh`.
 
 | Question | Result | Rests on |
 |---|---|---|
-| Does the input network pass EEG? | -0.045 dB at 100 Hz, -3 dB at 1.0 kHz | Ideal parts |
-| Noise, 0.5 to 100 Hz, inputs joined | 1.00 µV RMS from resistors and buffer. **1.03 with the converter.** Draft A had 0.47 | Converter share scaled from TI's table |
-| Common signal turned into difference, 60 Hz, reference at 10 kΩ | Site at 1, 10, 30, 60 kΩ: -70, -89, -64, -56 dB. With 5 pF of mismatch: -72, -65, -58, -53 | Two resistor chains exactly equal. 1 % apart gives -87 at 10 kΩ |
-| Hum at one site, 120 V nearby, screened | About 12 µV RMS at 10 kΩ, 27 to 36 at 20 kΩ, 75 to 109 at 50 kΩ | **Assumed** couplings and 2 pF of mismatch. For comparison only |
-| Same, no screen can | 21, 36 to 46, 83 to 121 | Same |
-| Is the bias loop stable? | Crossover 23 to 43 Hz. Margin at least 68° with a reference contact up to 1 MΩ, **37.7° in the worst case**. Reference fully open: gain below one, stable | TI's typical bandwidth. Body 50 pF to 1 nF, bias electrode 1 kΩ to 1 MΩ, reference 1 kΩ to open |
-| Does each contact reading follow its own electrode? | Yes: 6 µV for each kΩ, at sites, bias and reference. With the current measured on channel 3, a 10 kΩ contact is known to ±5 kΩ at worst | `contact.cir`, `contact.py`, 6 nA at 7.8 Hz. [demonstrator.md](../demonstrator.md) §6 |
-| Radio bursts reaching the input | 0.3 nV, from 60 mV of battery ripple | Maker's rejection figures only. **It leaves out coupling through copper and air** |
+| Does the input network pass EEG? | -0.17 dB at 100 Hz, -3 dB at 0.51 kHz | Ideal parts |
+| Noise, 0.5 to 100 Hz, inputs joined | 1.41 µV RMS from resistors and buffer. **1.43 with the converter.** Draft B had 1.03, draft A 0.47 | Converter share scaled from TI's table |
+| Noise, 8 to 12 Hz | **0.29 µV RMS** | Same |
+| Common signal turned into difference, 60 Hz, reference at 10 kΩ | Site at 1, 10, 30, 60 kΩ: -69, -85, -65, -56 dB. With 5 pF of mismatch: -62, **-59**, -55, -51 | Two resistor chains exactly equal. 1 % apart gives -80 at 10 kΩ |
+| The same at 10 kΩ and 5 pF, other chains | 300 kΩ: -65. 400: -63. 500: -61. 600: -59 | Same |
+| Hum at one site, 120 V nearby, screened, no filter | About 40 µV RMS at 10 kΩ, 75 at 20, 175 at 50 | **Assumed** couplings and 2 pF of mismatch. For comparison only |
+| Same, no screen can | 42 to 45, 73 to 75, 172 | Same. The can matters less than equal contacts here |
+| Supply from old cells | At 1.25 V a cell with weak cells, 4.79 V at the converters, and 1.2 µV of the kit's bursts at the input. At 1.29 V a cell, 4.95 V and 0.7 µV. From 1.35 V a cell, nothing to see | Cell and dropout resistance are cautious guesses |
+| Cut-off | Four fresh cells pass. At 8.2 V and above it opens in under 0.1 ms. At 9.2 V the board sees at most 7.9 V for that time. At 16.8 V, 0.3 V | Simple models of D5 and Q2 |
+| Does each contact reading follow its own electrode? | Yes: 6 µV for each kΩ, at sites, bias and reference. A 40 kΩ contact is known to ±8 kΩ at worst | `contact.cir`, `contact.py`, 6 nA at 7.8 Hz. [demonstrator.md](../demonstrator.md) §6 |
 | Fault currents | [safety.md](../safety.md) §4 | Worst case, zero ohm body |
 
 **What safety cost:**
 
-- **Noise doubled.** It is mostly the resistors' own noise and cannot be designed away at 300 kΩ.
-- **The bias drive hardly fights hum any more.** At 60 Hz its loop gain is below one. Hum rests on equal, good contacts and on the screen.
-- **High lines pick up hum.** The screen can is needed, not optional.
+- **Noise is three times that of draft A.** It is the resistors' own noise, and cannot be designed away at 600 kΩ.
+- **Hum is the weak side.** It rests on equal, fair contacts, on trimming C28, and on the 60 Hz filter in the app. The filter stays on and labelled. The hum is far inside the input range of ±187 mV, so the filter can take it out.
+- **Stop at 4.8 V on the converters' supply.** Below that their figures do not hold.
 
 ## 5. Placement
 
 ![Placement](placement.svg)
 
-- **116 × 66 mm, four layers.** All 154 parts have a place. None overlap. All are on one side.
-- **Signal runs left to right:** net socket, clamps, converters, digital, ribbon and battery. Battery copper is 51 mm from the nearest electrode line.
+- **116 × 66 mm, four layers.** All 157 parts have a place. None overlap. All are on one side.
+- **Signal runs left to right:** net socket, clamps, converters, digital, ribbon and battery. Battery copper is 31 mm from the nearest electrode line, clock and data 11 mm.
 - **Small capacitors sit 1.8 to 3.2 mm from their pins.** The larger ones sit within 5 mm. `place.py` fails if they move away.
 - **The ribbon goes to the kit past the right edge.** Keep the kit's antenna end clear of the ribbon, the cells and the wearer's body.
 
-![Net plug board](plug-placement.svg)
+![Block board](block-placement.svg)
 
-- **Net plug board, 40 × 40 mm:** skin side left, box side right, 24 mm apart. It can be split into two stacked boards if the plug is too wide.
+![Bead board](bead-placement.svg)
+
+- **Block board, 42 × 40 mm:** tail side left, box side right, 24 mm apart. It does not fit in the plug, so it is a separate block 60 mm behind it.
+- **Bead board, 26 × 5 mm:** skin copper and tail copper are 19 mm apart.
 
 ## 6. Critical routing plan
 
@@ -103,14 +117,15 @@ Decks and logs are in `../sim/`. Run `sim/run.sh`.
 | 7 | `REF_BUF` | Wide trace along pins 1 to 15 of both converters |
 | 8 | `CLK` | From U1 to U2 on the right side only, over ground, 49.9 Ω at each end |
 | 9 | Serial lines and data ready | Right of the converters. Never left of pin 17 or 64 |
-| 10 | Battery, `VIN_A`, `VPRE` | Right third of the board. Keep 10 mm of gap to any input copper |
-| 11 | Net plug board | No copper pour. Slots between the three resistor columns, for the potting |
+| 10 | Battery, `BAT_S`, `VBAT`, `VIN_A` | Right third of the board. Keep 10 mm of gap to any input copper |
+| 11 | Block and bead boards | No copper pour. Slots between the three resistor columns, for the potting |
 
 ## 7. To settle before layout
 
 | Item | Why |
 |---|---|
 | TI's answer on pins 1 to 8, and on the current that pin 55 can give | Neither changes the safety sums now. The first may change a part |
-| ODU's answer on the plug: break-away form, keying, price, dates | It sets the lid and the net plug board |
-| Real height of the lid strip and the screen can | They stand side by side at J1 |
+| ODU's answers ([net.md](../net/net.md) §3) | They set the lid board |
+| Real height of the lid pins, J1 and the screen can | They stand side by side at J1. The pins must enter fully as the lid closes |
+| Life status of the 100 µF part, GRM32ER61A107ME20L | Last seen some time ago. Ask before ordering |
 | Second source for the converters | None exists |

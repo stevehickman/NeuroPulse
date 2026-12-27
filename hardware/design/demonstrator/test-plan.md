@@ -1,6 +1,6 @@
 # EEG demonstrator: test plan
 
-**Status:** Working draft B, 2026-12-27. Nothing has been run. Not a controlled document.
+**Status:** Working draft C, 2026-12-27. Nothing has been run. Not a controlled document.
 
 **Scope:** From a bare board to the first wear of the [demonstrator](demonstrator.md). Pass figures come from its §2. Row numbers are from [bench-matrix.csv](../test/bench-matrix.csv).
 
@@ -10,14 +10,15 @@
 
 | Step | Do | Pass | Gear | Matrix row |
 |---|---|---|---|---|
-| 1 | Look at the board. Measure supply to ground. Buzz out the ribbon, all 26 ways, to the kit's named pins. **Measure all 36 plug resistors before potting, and each chain after** | No short; each way right; 100 kΩ each; 300 kΩ from site lead to pin; 400 kΩ from bias lead to pins 9 and 15; all within 1 % | Magnifier, meter | Demonstrator only |
-| 2 | Power our board alone at 7.5 V, limit 50 mA. Feed 3.3 V to the kit's pin. Then, **on one spare board with no converters fitted,** bridge each regulator in turn at 11 V, and feed 5 V to the 3.3 V side | 5.1 to 5.4 V on TP8, 4.9 to 5.1 V on TP1; under 20 mA. Bridged: never over 5.5 V on TP1, nor 3.8 V on TP2; nothing too hot to touch | Bench supply, meter | Demonstrator only |
-| 3 | Join the kit, jumper JP1 on VIN. Run on cells | Boots; 3.3 V on TP2; total current written down. With no program: TP6 still, START, RESET and PWDN under 0.3 V | Meter | Demonstrator only |
+| 1 | Look at the board. Measure supply to ground. Buzz out the ribbon, all 26 ways, to the kit's named pins. **Measure all 69 resistors of a net before potting, and each chain after** | No short; each way right; 100 kΩ each; 600 kΩ from site lead to pin; 700 kΩ from bias lead to pins 9 and 15; all within 1 % | Magnifier, meter | Demonstrator only |
+| 1b | **Potting sample: one bead and one block.** Soak in salt water for 24 hours, bend each lead entry 100 times, soak again. Measure from lead to lead, and from lead to water. Then cut both open (the figures are judgement) | Chains unchanged within 1 %. Over 100 MΩ to the water. No water, gap or bubble at a jacket | High-ohm meter, small saw | Demonstrator only |
+| 2 | Power our board alone, lid board in, limit 50 mA. Raise it slowly from 4 to 8.5 V, then switch on at 16.8 V. Take the lid board off | 4.9 to 5.1 V on TP1 and 3.2 to 3.4 V on TP8 from 5.4 to 7.3 V. Off between 7.4 and 7.9 V, and at 16.8 V. Off without the lid board | Bench supply, meter | Demonstrator only |
+| 3 | Join the kit, its jumper JP1 off, fed at its 3V3 pin. Run on cells. Feel the kit's own regulator | Boots; 3.3 V on TP2; nothing warm; total current written down. With no program: TP6 still, START, RESET and PWDN under 0.3 V | Meter | Demonstrator only |
 | 4 | Read each converter's identity, set registers, check the clock on U2 | Right identities; 2.048 MHz | Oscilloscope or logic analyser | C6 |
 | 5 | Inside test signal on every channel | Right size and beat; both chips in step | App or log | B15, C6 |
-| 6 | Resistor head at 0 Ω: all electrode leads joined, through a real net plug. Record 10 minutes, cells only, case closed. Then tap the case | Both noise figures of §2. Tap marks written down; if large, change the 100 µF part to tantalum | Resistor head | B15 |
-| 7 | Resistor head (§2 below) | Contact words right for sites, reference **and** bias; common signal cut by 60 dB; no ringing with the reference at 10 kΩ, 1 MΩ and open; bias stops on a poor reference; start refused with one plug resistor bridged | Phantom, signal generator | B15, C7 |
-| 8 | One-hour radio run with counted test data. Walk away, come back. Then a full battery run, once with nickel and once with alkaline cells | Every gap shown; 4 hours with each; contact zero steady | Laptop, logic analyser | Demonstrator only |
+| 6 | Resistor head at 0 Ω: all electrode leads joined, through real beads and a block. Record 10 minutes, cells only, case closed. Then tap the case | Both noise figures of §2. Tap marks written down; if large, change the 100 µF part to tantalum | Resistor head | B15 |
+| 7 | Resistor head (§2 below) | Contact words right for sites, reference **and** bias; common signal cut by 55 dB; hum filter label in view; start refused with one resistor bridged | Phantom, signal generator | B15, C7 |
+| 8 | One-hour radio run with counted test data. Walk away, come back. Then a full battery run, on alkaline cells, down to the stop | Every gap shown; at least 4 hours; clean stop at 4.8 V on TP1; contact zero steady | Laptop, logic analyser | Demonstrator only |
 | 9 | Net alone, on the dummy head: leakage dry and wet, **each pair of neighbours**, over one hour. Pull the plug and the chin buckle with a scale | Leads whole; leakage passes; contacts still good at one hour; plug and buckle let go at 10 to 20 N (judgement) | Meter, high-ohm meter | C1, C2 |
 | 10 | **Independent human safety review** ([safety.md](safety.md) §6) | **Signed** | The reviewer's own | None. It gates step 11 |
 | 11 | First wear: the principal, bought cap, second person present, 10 minutes | Contacts good; blinks and jaw seen; skin looked at after 10 minutes; stop on any discomfort | Cap, salt water, towel | Demonstrator only |
@@ -29,18 +30,20 @@
 
 ## 2. The resistor head
 
-- One small board in a closed metal tin, on the end of **a real net plug with its own potted resistors**. It stands where the head would.
+- One small board in a closed metal tin, on the end of **a real plug with its own beads and block**. It stands where the head would.
 - Eleven 10 kΩ resistors from the leads to one common point, the "body".
-- Each can be switched to 0, 5, 20, 50 kΩ, 1 MΩ or open.
+- Each can be switched to 0, 30, 70, 150 kΩ or open.
 - The tin is joined to the box's ground. For the hum test, feed 10 mV at 60 Hz between the common point and ground, through 100 kΩ.
 - Cost: inside budget line B543.
 
-**Set the contact check to zero first.** The converter's check current is only good to ±20 %, and it passes through our own 300 kΩ. That is ±62 kΩ. So the current is measured each time on channel 3 of U2 ([demonstrator.md](demonstrator.md) §6). Always 7.8 Hz, one electrode at a time:
+**Set the contact check to zero first.** The converter's check current is only good to ±20 %, and it passes through our own 600 kΩ. That is ±120 kΩ. So the current is measured each time on channel 3 of U2 ([demonstrator.md](demonstrator.md) §6). Always 7.8 Hz, one electrode at a time:
 
 1. Measure every site with 0 Ω in the resistor head.
-2. Store the reading divided by channel 3's. It stands for the 300 kΩ measured in step 1.
-3. Work out each contact from the change in that ratio. **Prove it:** 5.0, 10.0 and 20.0 kΩ resistors of 0.1 %, with the plug at 15 and at 35 °C, and 1 nF from the common point to the box's ground. Pass: within ±5 kΩ. Do this once for each pair of board and net plug.
-4. A reading 60 kΩ or more **below** the stored zero means a shorted resistor. The program must refuse to start. The 60 is judgement; a short shows as 100.
+2. Store the reading divided by channel 3's. It stands for the 600 kΩ measured in step 1.
+3. Work out each contact from the change in that ratio. **Prove it:** 20, 40 and 100 kΩ resistors of 0.1 %, with beads and block at 15 and at 35 °C, and 1 nF from the common point to the box's ground. Pass: within ±8 kΩ. Do this once for each pair of board and net.
+4. A reading 60 kΩ or more **below** the stored zero means a shorted resistor. The program must refuse to start. The 60 is judgement; a short shows as 100. **Safety does not rest on this step** ([safety.md](safety.md) §4).
+
+**Between sessions, net off and unplugged:** wipe beads and block with salt water. Measure each chain with a high-ohm meter, and each lead against the wet outside. Pass: chain within 1 % of step 1, over 100 MΩ to the outside (judgement).
 
 ## 3. Traps
 

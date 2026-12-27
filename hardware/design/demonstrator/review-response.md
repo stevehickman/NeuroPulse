@@ -4,6 +4,8 @@
 
 **Scope:** Every finding: fixed, rejected or open, and the evidence. "Fixed" means fixed on paper. **Nothing is built. Nobody wears it before an independent human review.**
 
+**Draft C has replaced this.** The figures below are draft B's. See [review-response-2.md](review-response-2.md).
+
 ## 1. Result
 
 - **Worst single fault: 37.0 µA against 50.** This holds for anything that goes wrong in the box.

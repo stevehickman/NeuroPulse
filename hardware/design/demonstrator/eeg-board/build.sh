@@ -11,6 +11,6 @@ for f in svg/*\ *; do mv "$f" "$(echo "$f" | tr ' ' '-')"; done
 python3 check_netlist.py --selftest
 python3 place.py
 rm -f ./*.kicad_prl
-for b in "" plug-; do
+for b in "" block- bead-; do
   kicad-cli pcb export svg --page-size-mode 2 --exclude-drawing-sheet -l F.Cu,F.SilkS,Edge.Cuts,F.Courtyard -o ${b}placement.svg np-eeg-demo-${b}placement.kicad_pcb > /dev/null
 done

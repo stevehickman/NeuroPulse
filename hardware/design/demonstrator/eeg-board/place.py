@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Placement study: main board and net plug board. Each part gets a target; a small search finds the nearest free
+"""Placement study: main board, block board and one bead. Each part gets a target; a small search finds the nearest free
 spot. Then the rules that the review asked for are measured. No copper is routed.
-Writes np-eeg-demo-placement.kicad_pcb and np-eeg-demo-plug-placement.kicad_pcb."""
+Writes np-eeg-demo-placement.kicad_pcb and np-eeg-demo-block-placement.kicad_pcb and np-eeg-demo-bead-placement.kicad_pcb."""
 import csv
 import math
 import os
@@ -21,7 +21,7 @@ with open(os.path.join(HERE, "cap-pins.csv")) as f:
     for row in csv.DictReader(f):
         CAP[row["Capacitor"]] = (row["Chip"], row["Pin"])
 plug = [r for r in parts if r[0] == "R" and int(r[1:]) > 100]
-skip = {"K1", "X1", "P1", "BT1", "F0"} | {r for r in parts if r[0] == "E"} | set(plug)
+skip = {"K1", "X1", "X2", "X3", "P1", "BT1", "F0"} | {r for r in parts if r[0] == "E"} | set(plug)
 main = [r for r in parts if r not in skip]
 
 
@@ -108,7 +108,7 @@ class Board:
 bad = []
 m = Board(W, H)
 # left to right: net socket strip, clamps, 1k, converters, digital, ribbon and power. Battery parts at the far right.
-m.fixed("J1", 6.5, 23, 0)
+m.fixed("J1", 6.5, 20, 0); m.fixed("J7", 6.5, 44, 0)
 m.fixed("U1", 45, 17); m.fixed("U2", 45, 48)
 m.fixed("J4", 97, 17, 0)
 m.fixed("J2", 110.5, 12, 90); m.fixed("J3", 110.5, 21, 90)
@@ -133,7 +133,7 @@ m.near("U3", x - 10, y - 4); m.near("C28", x - 13, y - 3, "1"); m.near("R49", x 
 x, y = m.pad("U2", "12")
 m.near("C30", x - 4, y, "1"); m.near("R52", x - 14, y, "2")
 x, y = m.pad("U2", "61")
-m.near("C90", x, y - 5, "1"); m.near("R60", x, y - 6, "1"); m.near("R53", 24, 41); m.near("R51", 20, 47)
+m.near("C90", 27, 37); m.near("R64", 27, 33); m.near("R65", 27, 35); m.near("R53", 24, 41); m.near("R51", 20, 47)
 for d, (x, y) in {"D1": (17, 24), "D2": (17, 31), "D3": (17, 38), "D4": (17, 45)}.items():
     m.near(d, x, y)
 for i, r in enumerate(("R70", "R71", "R72", "R73")):
@@ -146,10 +146,11 @@ for i in range(10):
     m.near(f"R{12 + i}", 84, 19 + i * 2.6, None, (0,))
 for i in range(8):
     m.near(f"R{22 + i}", 77, 19 + i * 2.6, None, (0,))
-for r, x, y in (("R10", 88, 14), ("C7", 80, 13), ("D5", 76, 13), ("R11", 76, 9), ("R36", 80, 9), ("R30", 14, 14), ("R31", 14, 17), ("F1", 111, 30), ("Q1", 111, 36), ("R1", 107, 36), ("R2", 107, 38),
-                ("F2", 105, 56), ("R3", 100, 56), ("C1", 96, 56), ("U5", 88, 57), ("R4", 82, 55), ("R5", 82, 58), ("R35", 79, 60), ("C2", 76, 60), ("U4", 70, 58), ("C3", 66, 60), ("C4", 67, 55),
-                ("R8", 104, 9), ("R9", 104, 7), ("C6", 101, 7), ("R6", 88, 50), ("R7", 85, 50), ("C5", 91, 50), ("J5", 78, 4), ("R32", 84, 4), ("R33", 84, 6), ("J6", 90, 4), ("R34", 96, 4),
-                ("TP1", 66, 50), ("TP2", 72, 14), ("TP3", 66, 33), ("TP4", 28, 60), ("TP5", 33, 60), ("TP6", 66, 28), ("TP7", 111, 44), ("TP8", 80, 63)):
+for r, x, y in (("R10", 88, 14), ("C7", 80, 13), ("R30", 14, 14), ("R31", 14, 17), ("F1", 111, 30), ("Q1", 111, 36), ("R1", 107, 36), ("R2", 107, 38), ("Q2", 108, 56),
+                ("Q3", 100, 54), ("D5", 95, 55), ("R11", 91, 53), ("R36", 91, 57), ("R62", 98, 58), ("R63", 95, 59), ("R61", 104, 59), ("R60", 104, 61),
+                ("U5", 84, 55), ("C6", 88, 60), ("C2", 80, 58), ("C5", 80, 53), ("R3", 82, 62), ("C1", 77, 61), ("U4", 71, 58), ("C3", 66, 60), ("C4", 67, 55),
+                ("R8", 104, 9), ("R9", 104, 7), ("C8", 101, 7), ("J5", 78, 4), ("R32", 84, 4), ("R33", 84, 6), ("J6", 90, 4), ("R34", 96, 4),
+                ("TP1", 66, 50), ("TP2", 72, 14), ("TP3", 66, 33), ("TP4", 28, 60), ("TP5", 33, 60), ("TP6", 66, 28), ("TP7", 111, 44), ("TP8", 84, 50)):
     m.near(r, x, y)
 bad += [f"{r} has no place" for r in main if r not in m.fp]
 
@@ -161,7 +162,7 @@ def closest(pred1, pred2):
 
 
 eeg = lambda n: n.startswith(("EEG_", "IN_", "REF_IN", "BIAS_MON"))
-batt = lambda n: n.startswith(("BAT", "VBAT", "VIN_"))
+batt = lambda n: n.startswith(("BAT", "VBAT", "VIN_")) and n != "BAT_SENSE"
 g = closest(eeg, batt)
 print(f"battery copper to any electrode line: {g[0]:.0f} mm at the nearest ({g[1]}, {g[2]})")
 if g[0] < 30:
@@ -175,21 +176,29 @@ for c, d in dist.items():
         bad.append(f"{c} is {d:.1f} mm from {CAP[c]}")
 m.save("np-eeg-demo-placement.kicad_pcb")
 
-# ------------------------------------------------ net plug: skin side left, box side right
-p = Board(40, 40)
+# ------------------------------------------------ block: tails left, box side right. Then one bead
+p = Board(42, 40)
 for i in range(10):
     for k in range(3):
-        p.fixed(f"R{101 + 10 * i + k}", 9.5 + 10.5 * k, 3 + 2.9 * i)
-for r, x, y in (("R201", 9.5, 32), ("R202", 20, 32), ("R203", 30.5, 32), ("R204", 30.5, 34.9), ("R205", 20, 34.9), ("R206", 30.5, 37.4)):
+        p.fixed(f"R{101 + 10 * i + k}", 10.5 + 10.5 * k, 3 + 2.9 * i)
+for r, x, y in (("R201", 10.5, 32), ("R202", 21, 32), ("R203", 31.5, 32), ("R204", 31.5, 34.9), ("R205", 21, 34.9), ("R206", 31.5, 37.4)):
     p.fixed(r, x, y)
-sk = [(ToMM(q.GetPosition().x), ToMM(q.GetPosition().y)) for f in p.fp.values() for q in f.Pads() if q.GetNetname().startswith("SK_")]
-bx = [(ToMM(q.GetPosition().x), ToMM(q.GetPosition().y)) for f in p.fp.values() for q in f.Pads() if q.GetNetname().startswith("EEG_")]
-d = min(math.dist(a, b) for a in sk for b in bx)
-print(f"net plug board 40 x 40 mm: skin copper to box copper {d:.0f} mm at the nearest")
-if d < 15:
-    bad.append("net plug: skin copper too near to box copper")
-p.save("np-eeg-demo-plug-placement.kicad_pcb")
+b = Board(26, 5)
+for k in range(3):
+    b.fixed(f"R{301 + k}", 5 + 8 * k, 2.5)
+
+
+def apart(board, one, two):
+    at = lambda s: [(ToMM(q.GetPosition().x), ToMM(q.GetPosition().y)) for f in board.fp.values() for q in f.Pads() if q.GetNetname().startswith(s)]
+    return min(math.dist(a, c) for a in at(one) for c in at(two))
+
+
+d, e = apart(p, "MD_", "EEG_"), apart(b, "SK_", "MD_")
+print(f"block board 42 x 40 mm: tail copper to box copper {d:.0f} mm at the nearest; bead board 26 x 5 mm: skin copper to tail copper {e:.0f} mm")
+if d < 15 or e < 15:
+    bad.append("copper on the two sides of a sealed place is nearer than 15 mm")
+p.save("np-eeg-demo-block-placement.kicad_pcb"); b.save("np-eeg-demo-bead-placement.kicad_pcb")
 used = sum((q[2] - q[0]) * (q[3] - q[1]) for q in m.taken.values())
-print(f"{len(m.fp)} parts on {W:g} x {H:g} mm, {100 * used / W / H:.0f} % covered; {len(p.fp)} on the net plug board")
+print(f"{len(m.fp)} parts on {W:g} x {H:g} mm, {100 * used / W / H:.0f} % covered; {len(p.fp)} on the block board, 3 on each of 11 beads")
 print("\n".join(sorted(set(bad))) or "All placed, no overlap, nothing outside the boards")
 sys.exit(bool(bad))

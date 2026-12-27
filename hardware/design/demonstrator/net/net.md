@@ -1,6 +1,6 @@
 # Electrode net
 
-**Status:** Working draft B, 2026-12-27. Drawn, not made. Not a controlled document.
+**Status:** Working draft C, 2026-12-27. Drawn, not made. Not a controlled document.
 
 **Scope:** The soft net of the [demonstrator](../demonstrator.md): places, electrode, leads, sizes, how to make it, and the ready-made choice.
 
@@ -29,12 +29,38 @@
 
 ## 3. Leads and plug
 
-- Eleven stranded, fluoropolymer-insulated leads. They run along the straps to the back, then 600 mm in one bundle.
-- **Never a closed loop.** Each site lead runs beside the reference lead where it can, for loops under 2 cm² (`REQ-NET-13`). **No guard wire runs in the bundle.** It would be a second way from the box to the skin side.
-- **Plug:** ODU MEDI-SNAP, 16 contacts, set back and touch-proof by the maker's description. Pin order of [electrical.md](../../interfaces/electrical.md) §4.1. Pins 1 and 16 are joined in the plug, so that the box knows it is home. Pin 15 carries the bias monitor, not an identity (`OI-EEGNET-11`).
-- **It is a family used on medical equipment.** Ask ODU for a keying that no common equipment uses, and look at everything in the room where it is worn. If it were pushed into something else, the 300 kΩ still stand between.
-- **It must pull out** if the bundle catches: 10 to 20 N (judgement). ODU describes a break-away form. **The part number is not confirmed. The priced one is push-pull and does not let go by itself.** Until the right one is in hand, the bundle needs a break-away link that is potted and set back on both sides.
-- **The safety resistors are in the plug:** 36 pieces on a small board, potted in one rigid block that lies over the lid screws ([board.md](../eeg-board/board.md)). Every net and every adapter lead has its own. **There is no plug without resistors, tests included.**
+- Eleven stranded leads with a **PVC or polyurethane jacket**. They run along the straps to the back, then 600 mm in one bundle. Draft B had fluoropolymer jackets, and epoxy does not stick to those. Silicone jackets are ruled out for the same reason.
+- **Never a closed loop.** Each site lead runs beside the reference lead where it can, for loops under 2 cm² (`REQ-NET-13`). **No guard or screen wire runs in the bundle or the tail.** It would be a second way from the box to the skin side.
+
+![From skin to box](../figures/chain.svg)
+
+**The safety resistors sit in two sealed places** ([safety.md](../safety.md) §2):
+
+| Place | What | Sealing |
+|---|---|---|
+| **Beads**, at the lower end of the bundle | Eleven, one in each lead. Three 100 kΩ on a 26 × 5 mm board, in its own tube of about 7 × 30 mm | Epoxy, tube, and a glue-lined sleeve over each lead entry. 19 mm of board between skin copper and tail copper. A leak in one bead cannot reach the next |
+| **Tail**, 150 mm | Eleven leads in one loose bundle that hangs in a loop | Its low point lies below the block. Drops fall off there |
+| **Block**, 60 mm from the plug | 36 resistors on a 42 × 40 mm board, in a plastic shell | Epoxy. Sleeves on all entries. 24 mm between tail copper and box copper. Slots between the columns |
+
+- **Potting: MG Chemicals 832HD, a two-part epoxy.** From search extracts, to be confirmed on the maker's sheet: volume resistivity 1.4 × 10¹³ Ω·cm, 15.8 kV/mm, and the maker claims protection against salt water. **Its water uptake was not found** (0.3 % is seen for the sister 832HT).
+- **Cure without bubbles:** warm the resin, pour in two layers, use a vacuum if there is one. Roughen and clean each jacket where it enters.
+- **Proof comes from a test, not from the sheet:** soak, bend, measure and cut open one bead and one block (test-plan step 1b).
+- **The block is clipped to the clothes.** Its weight then never hangs on the plug.
+- **There is no plug without beads and block, tests included.** Each net and each adapter lead has its own.
+
+**Plug:** ODU MEDI-SNAP A52MC7-016MFG0-0000, 16 contacts, a break-away form. Pin order of [electrical.md](../../interfaces/electrical.md) §4.1. Pins 1 and 16 are joined in the plug, so that the box knows it is home. Pin 15 carries the bias monitor, not an identity (`OI-EEGNET-11`).
+
+| Seen in search extracts | Not known: ask ODU |
+|---|---|
+| Real part, active, $36.52 for one, not kept in stock, 11 weeks | Does it fit G52MC7-P16LFG0-0071 or G42MC7-P16LFG0-0071? Sister sockets are listed for both break-away and push-pull |
+| Size 2, 16 male pins to solder, free-hanging | How deep do the pins sit when it is out? Can a finger or flat metal touch them? |
+| Listed as break-away and as "disposable" | Pull-out force, straight and from the side. How many matings does "disposable" allow? |
+| IP64, and "2 MOPP" (two means of patient protection) | At which voltage, and only when mated? |
+| Keying C, 60 degrees. Eight colour codes exist | Which keying do common medical devices not use? Is it sold in ones? |
+| Socket with solder tails | Can it stand on a board? Cable size, strain relief, price, smallest order, dates |
+
+- **Aim: it lets go at 10 to 20 N** (judgement). If ODU's figure differs, or the parts do not fit, the bundle needs a separate break-away link between beads and block. It must be set back on both sides.
+- **It is a family used on medical equipment.** Look at everything in the room where it is worn.
 - The no-magnetic-metal rule (`REQ-NET-04`) is a helmet need. It does not bind this net.
 
 ## 4. Sizes
@@ -60,7 +86,7 @@ Three sizes for 520 to 620 mm round the head, the project's range. Each covers a
 | 3 | Cast the ring and lead in skin-rated silicone | No metal showing but the face |
 | 4 | Cut 10 mm elastic to the table. Mark on a paper pattern | Within 3 mm |
 | 5 | Sew holders to the strap, then the ear tabs and chin strap. The strap closes with a break-away buckle, as on lanyards | Fits the dummy head. Buckle opens at 10 to 20 N |
-| 6 | Lay in the leads with slack at each crossing. Fit the plug board, measure all 36 resistors, pot it, measure again | 300 kΩ in each line, 400 kΩ from the bias lead to pins 9 and 15, none to another |
+| 6 | Lay in the leads with slack at each crossing. Fit the bead boards and the block board. Measure all 69 resistors, pot, measure again | 600 kΩ in each line, 700 kΩ from the bias lead to pins 9 and 15 by meter, none to another |
 | 7 | Wet, wear on the dummy head, measure leakage | At least 10 MΩ dry, 100 kΩ wet (`REQ-NET-09`) |
 
 **Not known:** whether the chosen silicone, epoxy, sponge and elastic agree with skin. Ask for the makers' skin-contact papers. Choose latex-free elastic.
@@ -76,7 +102,7 @@ Three sizes for 520 to 620 mm round the head, the project's range. Each covers a
 | Proves our net | Yes | No | No |
 | Use | The showing | **First wear.** It shows whether a fault is the board or the net | Spare |
 
-**Recommendation: buy the cap for the first wear, then change to our net.** Its lead ends in our own plug, **with the same potted resistors**. The safety reviewer must check that lead too.
+**Recommendation: buy the cap for the first wear, then change to our net.** Its lead ends in our own plug, **with the same beads and block**. The safety reviewer must check that lead too.
 
 ## 7. Cleaning
 
@@ -86,7 +112,7 @@ Three sizes for 520 to 620 mm round the head, the project's range. Each covers a
 |---|---|
 | Before use | Look for cracks, bare metal and green or white crust. Look at the skin: none broken or sore |
 | Each wearer | **One wearer for each net.** New sponges every time |
-| Straight after use | Unplug first. Throw the sponges away. Rinse rings and holders in clean water, never the plug |
+| Straight after use | Unplug first. Throw the sponges away. Rinse rings and holders in clean water, never the beads, the block or the plug |
 | Then | Mild soap, soft brush, rinse in distilled water. Disinfect only as the ring maker allows. No metal tool on the rings |
 | Dry | In air, plug hanging above the net, so that no water runs into it. Not on a heater |
-| Before the next use | Dry leakage check and the contact zero ([test-plan.md](../test-plan.md) §2). A plug that got wet is not used until its chains are measured again |
+| Before the next use | Dry leakage check and the contact zero ([test-plan.md](../test-plan.md) §2). Beads or a block that got wet are not used until their chains are measured again |

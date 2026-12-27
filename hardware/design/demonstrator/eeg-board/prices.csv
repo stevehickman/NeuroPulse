@@ -3,23 +3,14 @@ ADS1299IPAGR,92.16,"Search extract, distributor price for one (budget line B519)
 ADS1299-4PAGR,51.00,"Search extract: 69.29 Canadian dollars for one at Digi-Key, turned into US dollars at about 0.73",Yes: SBAS499C. Pins 1 to 8 open
 OPA376AIDBVR,1.97,"Search extract, Digi-Key, price for one","Yes: SBOS406G, active"
 LP2985-50DBVR,0.52,"Search extract, TME, price for one","Yes: TI sheet, active"
-LP2951DR,0.60,"Search extract, price seen for one or five","Yes: SLVS582L, active"
 TL431BIDBZR,0.30,Judgement,"Yes: TI sheet, active"
 TPD4E05U06DQAR,0.60,"Search extract, Digi-Key, price for one. Seen on back order there",Yes: TI sheet
 AO3401A,0.45,Judgement,"Yes: distributor, active, gate 12 V"
-1206L050/15YR,0.45,Judgement,"Yes: distributor, 15 V, active"
-1206L012WR,0.45,Judgement,"Yes: maker's page, 30 V, 0.125 A"
 0251001.MXL,2.76,"Search extract, Platt, price for one","Yes: distributor, 125 V, active"
-BH26AAW,2.82,"Search extract, Digi-Key, price for one",Yes: distributor
 NUCLEO-WBA55CG,0.00,"In budget line B410, not counted here",Yes: ST UM3301
-S42MC7-P16MFG0-927S,62.56,"Digi-Key, price for one, 4 in stock","Yes: distributor, active. Break-away form and keying: ask ODU"
-G42MC7-P16LFG0-0071,73.41,"Search extract, X-On, price for one",Yes: distributor. Break-away form and keying: ask ODU
 B2B-PH-K-S(LF)(SN),0.12,"Search extract, price for one","Yes: distributor, active"
-302-S161,0.42,"Search extract, price for one",Yes: distributor
 302-S261,0.40,"Search extract, price for one","Yes: distributor, active"
 RV1206FR-07100KL,0.27,"Search extract, Digi-Key, price for one","Yes: distributor, active. 500 V for the series; check the 1206 row"
-RT0603BRD07100KL,0.30,Judgement,"Family seen, this value not"
-RT0603BRD0730K9L,0.30,Judgement,"Yes: distributor, active"
 RC0603FR-07100KL,0.10,Judgement,"Family seen, this value not"
 RC0603FR-0710KL,0.10,Judgement,"Family seen, this value not"
 RC0603FR-07330RL,0.10,Judgement,"Family seen, this value not"
@@ -30,8 +21,6 @@ RC0603FR-071ML,0.10,Judgement,"Family seen, this value not"
 RC0603FR-07300KL,0.10,Judgement,"Family seen, this value not"
 RC0603FR-0749R9L,0.10,Judgement,"Family seen, this value not"
 RC0603FR-074K7L,0.10,Judgement,"Family seen, this value not"
-RC0603FR-071RL,0.10,Judgement,"Family seen, this value not"
-RC1206FR-0710RL,0.10,Judgement,"Family seen, this value not"
 C0603C229C5GACTU,0.30,Judgement; 0.52 Australian dollars seen,Yes: distributor
 CL10C150JB8NNNC,0.10,Judgement,"Yes: distributor, active"
 CL10C471JB8NNNC,0.10,"Search extract, Digi-Key, price for one","Yes: distributor, active"
@@ -39,5 +28,23 @@ CL10B103KB8NNNC,0.10,Judgement,"Yes: distributor, active"
 CL10B104KB8NNNC,0.08,"Search extract, Digi-Key, price for one","Yes: distributor, active"
 CL10B105KA8NNNC,0.10,"Search extract, 0.14 Canadian dollars for one","Yes: distributor, active"
 GRM21BR61E106KA73L,0.30,Judgement,"Yes: distributor, active"
-GRM3195C1H223JA01D,0.40,"Judgement; 0.09 seen for 1,000",Yes: distributor. Life status seen is old
 GRM32ER61A107ME20L,1.20,Judgement,Yes: distributor. Life status seen is old
+LP2985-33DBVR,0.60,"Search extract, 0.84 Canadian dollars for one","Yes: distributor, active"
+1206L050/24WR,0.45,Judgement,"Yes: maker's page, 24 V, active"
+BC4AAW,2.69,"Search extract, Digi-Key, price for one",Yes: distributor
+A52MC7-016MFG0-0000,36.52,"Search extract, Digi-Key, price for one. Not kept in stock, 11 weeks","Yes: distributor, active. Mate and keying: ask ODU"
+G52MC7-P16LFG0-0071,60.00,"Judgement: 47 seen for the 19-way sister, 73 for the G42 form",Yes: distributor. Mate and keying: ask ODU
+PPPC082LFBN-RC,0.97,"Search extract, price for one","Yes: distributor, active"
+PRPC008DAAN-RC,0.53,"Search extract, Digi-Key, price for one","Yes: distributor, active"
+PPPC021LFBN-RC,0.35,Judgement,"Family seen, this size not"
+PRPC002SAAN-RC,0.15,Judgement,"Family seen, this size not"
+MMBT3906LT1G,0.16,Judgement,"Yes: maker's sheet for pins; distributor, active, on back order"
+RC1206FR-072R2L,0.10,Judgement,Yes: distributor
+RC0603FR-0720K5L,0.10,Judgement,"Family seen, this value not"
+H3AAH-2606G,1.50,"Search extract, 1.27 euros for one",Yes: distributor
+PHR-2,0.60,"Judgement, with contacts and wire",NO: number typed from memory
+832HD-25ML,20.00,Judgement,Yes: distributor. Water uptake not found: ask the maker
+Screen can,5.00,Judgement,Own make
+Lid board,10.00,Judgement,Own make
+Bead board,2.50,Judgement,Own make
+Block board,12.00,Judgement,Own make

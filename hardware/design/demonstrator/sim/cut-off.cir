@@ -1,0 +1,39 @@
+* Battery cut-off: Q2 open above about 7.6 V. Cells switched on at t = 1 ms. How high does the board get?
+* TL431 as a steep sink above 2.495 V with 2 us of delay (its bandwidth is near 1 MHz). Q2 AO3401A: 0.9 V threshold, 0.65 nF at the gate.
+.param VB=16.8
+Vb raw 0 PWL(0 0 1m 0 1.01m {VB})
+Rs raw bat 0.5
+R11 bat ref 20.5k
+R36 ref 0 10k
+Cr rf 0 200p
+Rr ref rf 10k
+Bk k1 0 V=2+(v(b)-2)*(0.5-0.5*tanh((v(rf)-2.495)*300))
+Rk k1 k 20
+Ck k 0 100p
+R63 b k 4.7k
+R62 bat b 4.7k
+Q3 g b bat pnp1
+.model pnp1 PNP(IS=1e-14 BF=150 CJE=8p CJC=5p TF=300p)
+R61 bat g 1meg
+R60 g 0 100k
+M2 out g bat bat p1
+.model p1 PMOS(LEVEL=1 VTO=-0.9 KP=10 CGSO=0 CGDO=0)
+Cgs bat g 0.6n
+Cgd g out 0.08n
+Rl out 0 60
+Cl out 0 30u
+.options method=gear reltol=0.003
+.tran 5u 20m 0 5u
+.control
+set noaskquit
+foreach vb 5.2 7.32 8.2 9.2 16.8
+alterparam VB=$vb
+reset
+run
+echo CASE cells $vb V
+meas tran vomax max v(out) from=0 to=20m
+meas tran voend avg v(out) from=18m to=20m
+end
+quit
+.endc
+.end

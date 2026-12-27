@@ -1,16 +1,16 @@
 # EEG demonstrator: choices and alternatives
 
-**Status:** Working draft B, 2026-12-27. Not a controlled document.
+**Status:** Working draft C, 2026-12-27. Not a controlled document.
 
 **Scope:** What was chosen for the [demonstrator](demonstrator.md), what else was looked at, and why. Decisions for the principal are in its §7.
 
 ## 1. Amplifier chip
 
-Needed: nine sites, sampled together, and a reference and a bias drive.
+Needed: nine sites, sampled together, a reference, and a way to hold the body at mid-supply.
 
 | Choice | For | Against |
 |---|---|---|
-| **ADS1299 plus ADS1299-4 (chosen)** | Twelve channels: nine sites, the reference, the bias electrode, and one that measures the contact-check current. Noise 0.20 µV RMS (SBAS499C). Our driver is written for it. Bias drive inside | One maker (`OI-EEGNET-29`). TI's table is silent on pins 1 to 8. The board is safe either way |
+| **ADS1299 plus ADS1299-4 (chosen)** | Twelve channels: nine sites, the reference, the bias electrode, and one that measures the contact-check current. Noise 0.20 µV RMS (SBAS499C). Our driver is written for it. Its bias drive is not used | One maker (`OI-EEGNET-29`). TI's table is silent on pins 1 to 8. The board is safe either way |
 | Two ADS1299 | Same pads, so it is the fallback | About $41 more a board, four more unused channels |
 | One ADS1299 | Cheapest | Eight sites only. Oz, the best place to see the eyes-closed rhythm, or another site would go |
 | Three Analog Devices MAX30011, four channels each | Newer part | New driver. Noisier figure in `OI-EEGNET-29`. No history with it |
@@ -21,7 +21,7 @@ Needed: nine sites, sampled together, and a reference and a bias drive.
 
 | Choice | For | Against |
 |---|---|---|
-| **NUCLEO-WBA55CG alone (chosen)** | Bluetooth built in, about $65, low power, joins our board by a ribbon, runs from 7 to 12 V | 128 KB of memory is tight. Fit is not measured |
+| **NUCLEO-WBA55CG alone (chosen)** | Bluetooth built in, about $65, low power, joins our board by a ribbon, runs from our 3.3 V | 128 KB of memory is tight. Fit is not measured |
 | STM32N6570-DK alone | The helmet's processor | Our program for it cannot run yet. No radio was found on it. Needs far more power |
 | Both | Closest to the helmet | Both problems, and an extra link to encrypt |
 | Nordic nRF52840 kit | Widely used, 256 KB of memory. **The fallback if memory runs out** | Not the helmet's radio family. New pin code. Its voltage range must be checked first. From general knowledge, no page read |
@@ -40,11 +40,13 @@ The link carries two layers: Bluetooth's own, and our sealed messages. No clear 
 
 | Choice | For | Against |
 |---|---|---|
-| **Six AA cells, rechargeable nickel or alkaline (chosen)** | No fire-prone lithium on a body. Sold everywhere. **They leave the box to be charged, so it cannot charge while worn** | Bulky, about 150 g |
+| **Four alkaline AA cells (chosen)** | At most 7.3 V, so less current in any fault. No fire-prone lithium on a body. Sold everywhere. Nothing to charge | Run down to about 1.28 V each, so half of their charge is left. No nickel cells |
+| Six AA cells (draft B) | Runs the kit from its VIN pin. Nickel cells work | 11 V, and 25 V with lithium-ion cells by mistake |
+| Three cells and a step-up converter | Uses the cells to the end | Switching noise. If its feedback fails, its output has no top of its own |
 | Lithium pack with a protection circuit | Small | Needs a charger, a protection circuit and shipping papers. Charging while worn must then be blocked |
 | USB power bank | Easy | Has a USB socket that someone can plug into a charger |
 
-**Protection:** a fuse in the lead, two resettable fuses, a reversed-battery switch, a panel switch, and a stop at 7.0 V in firmware, because the kit needs 7 V. **No switching converter** is on our board, so it adds no switching noise. The kit has its own supply circuit, which the noise test will show.
+**Protection:** a fuse in the lead, a resettable fuse, a reversed-battery switch, a panel switch, and a hardware cut-off that keeps lithium-ion cells out and turns the box off without its lid. Firmware should stop at 4.8 V on the converters' supply. **No switching converter** is on our board. The kit has its own, which the noise test will show.
 
 ## 5. Storage
 
@@ -55,7 +57,8 @@ The link carries two layers: Bluetooth's own, and our sealed messages. No clear 
 | Subject | Helmet ([electrical.md](../interfaces/electrical.md)) | Here |
 |---|---|---|
 | Guard wire | Driven by the bias output | Driven by the reference buffer through 100 kΩ. On the board and at the socket only. **It does not enter the net,** so it cannot carry a fault to the skin |
-| Series resistors | 1 kΩ in each holder | 300 kΩ, potted in the net plug |
+| Series resistors | 1 kΩ in each holder | 600 kΩ, in two sealed places in the net lead |
+| Body bias | Driven by an amplifier in a loop | Two resistors hold mid-supply. No loop |
 | Net identity pin 15 | Under a privacy question (`OI-EEGNET-11`) | Used for the bias monitor. It carries no identity |
 | Bias electrode | Open | Behind the right ear |
 
@@ -63,7 +66,9 @@ The link carries two layers: Bluetooth's own, and our sealed messages. No clear 
 
 | Choice | For | Against |
 |---|---|---|
-| **300 kΩ in the net plug (chosen)** | Water, a broken chip, the battery and the clamps are all behind it | About 1.0 µV of noise. The leads from plug to box are high in resistance, so they need a screen |
+| **600 kΩ, half in a bead in each lead, half in a block (chosen)** | Under 50 µA by the bound after a hidden short, and with one place flooded | 1.4 µV of noise, and more hum. More work by hand |
+| 300 kΩ in one block (draft B) | 1.0 µV of noise | One spill or crack bridges all of it. One hidden short takes it over the limit |
+| Three resistors inside each electrode holder | Short tail | Stiff lump on the head, wet every session. The long lead then runs at high resistance and picks up hum |
 | 150 kΩ on the board | 0.61 µV | A wet socket or battery line goes round it. The reference stayed too low |
 | 150 kΩ and a trip circuit | Less noise | Safety would rest on a circuit working |
 | Isolated supply for the inputs | Less noise | Does not limit battery or converter faults on the same side |

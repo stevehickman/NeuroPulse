@@ -179,7 +179,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "np-eeg-demo-plug-placement.kicad_pro",
+    "filename": "np-eeg-demo-bead-placement.kicad_pro",
     "version": 1
   },
   "net_settings": {

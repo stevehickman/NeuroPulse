@@ -1,8 +1,9 @@
-* Mains pickup on a battery-worn system, design B. Couplings are ASSUMPTIONS, for comparison only:
+* Mains pickup on a battery-worn system, design C, no bias drive. Couplings are ASSUMPTIONS, for comparison only:
 * mains 120 V rms to body 3 pF, body to earth 300 pF, board to earth 20 pF, mains to board 0.3 pF,
 * mains to each lead CL (electrode side of the resistors), mains to one input behind its resistors CI:
+* mains to each 150 mm tail between bead and block CT, 20 % more at the site than at the reference,
 * 0.0001 pF with the screen can and the short plug, 0.001 pF without. Output: one channel, V rms.
-.param RE=20k CL=0.01p CB=3p CI=0.0001p DC=2p
+.param RE=20k CL=0.01p CB=3p CI=0.0001p DC=2p CT=0.001p
 Vm m 0 AC 120
 Cb1 m body {CB}
 Cb2 body 0 300p
@@ -12,45 +13,50 @@ Rg gnd 0 1e13
 Re1 body e1 {RE}
 Cl1 m e1 {CL}
 Cw1 e1 gnd 50p
-Rs1 e1 p1 301k
+Rs1 e1 t1 300k
+Ct1 m t1 {1.2*CT}
+Cw3 t1 gnd 15p
+Rt1 t1 p1 301k
 Ci1 m p1 {CI}
 Cd p1 rb 470p
 Cp p1 gnd {35p+DC}
 Re2 body er 10k
 Cl2 m er {CL}
 Cw2 er gnd 50p
-Rr er rp 301k
+Rr er t2 300k
+Ct2 m t2 {CT}
+Cw4 t2 gnd 15p
+Rt2 t2 rp 301k
 Cr rp gnd 35p
 Eb rb gnd rp gnd 1
 * the eight other leads load the body
 Co1 body gnd {8*50p}
-Ro body o1 {311k/8}
+Ro body o1 {611k/8}
 Co o1 gnd {8*35p}
 Cshunt body gnd 100p
-* bias drive as bias-loop.cir
-Rin rb inv 165k
-Rf inv o 1meg
-Cf inv o 22n
-Eb1 o gnd gnd inv 1e6
-Rb o b 401k
+* body held at mid-supply through 1k and six resistors; no drive
+Rb gnd b 701k
 Reb b body 10k
 Eout d 0 p1 rb 1
 Ecm cm 0 rb gnd 1
 .control
 set noaskquit
+foreach ct 0.0003p 0.001p 0.003p
 foreach ci 0.0001p 0.001p
 foreach re 10k 20k 50k
- foreach cl 0.003p 0.01p 0.03p
+ foreach cl 0.01p
   alterparam RE=$re
   alterparam CL=$cl
   alterparam CI=$ci
+  alterparam CT=$ct
   reset
   ac lin 1 60 60
   let duv=mag(v(d))*1e6
   let cmmv=mag(v(cm))*1e3
-  echo CASE site-electrode $re lead-coupling $cl input-coupling $ci
+  echo CASE site-electrode $re lead-coupling $cl input-coupling $ci tail-coupling $ct
   print duv cmmv
  end
+end
 end
 end
 quit

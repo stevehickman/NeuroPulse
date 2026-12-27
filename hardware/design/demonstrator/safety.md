@@ -1,43 +1,51 @@
 # EEG demonstrator: electrical safety
 
-**Status:** Working draft B, 2026-12-27, after the [independent desk review](review.md). **An analysis for a reviewer, not a clearance.** Not a controlled document.
+**Status:** Working draft C, 2026-12-27, after two desk reviews ([first](review.md), [second](review-2.md)). **An analysis for a reviewer, not a clearance.** Not a controlled document.
 
 **Scope:** Shock, burn and leakage risks of the [demonstrator](demonstrator.md). It covers this kit only and may not be used for the helmet.
 
 ## 1. The rule
 
-**Nobody wears it until an independent human safety reviewer has signed the checks in §6.** That includes the principal. The review in this folder was made by a program, not by a person.
+**Nobody wears it until an independent human safety reviewer has signed the checks in §7.** That includes the principal. Both reviews in this folder were made by a program, not by a person.
 
 ## 2. What protects the wearer
 
-**One idea carries the design:** three 100 kΩ resistors in a row, potted in the net plug, stand between the box and every electrode. They limit the current whatever fails in the box.
+**One idea carries the design:** six 100 kΩ resistors in a row stand between the box and every electrode. Three are in one sealed place and three in another. They limit the current whatever fails in the box, and no program is needed.
+
+![From skin to box](figures/chain.svg)
 
 | Protection | How | Strength |
 |---|---|---|
-| Current limit at every electrode | 300 kΩ at all nine sites, the reference and the bias electrode. Three separate parts each | One may short. 200 kΩ stays |
-| Low voltage | Six AA cells, 11.0 V at the very most | No part of the box makes more, but for the converter's own inner supply. That one is counted below |
+| Current limit at every electrode | 600 kΩ at all nine sites, the reference and the bias electrode | One resistor may short unseen, or one sealed place may flood, or both together. The bound stays under 50 µA |
+| Two sealed places | A bead in each lead, eleven in all. Then 150 mm of tail that hangs in a loop. Then one block | A spill must break two seals, not one |
+| Low voltage | Four AA cells, 7.3 V at the very most | Nothing in the box makes more, but for the converter's own inner supply, counted as 1.9 V |
+| Wrong cells | A hardware cut-off opens between 7.47 and 7.83 V | Four lithium-ion cells of AA size give 16.8 V. The board stays off. **If the cut-off is dead too, the resistors still hold:** 31.5 µA |
+| Reversed cells | Printed ribs in the holder keep a flat end off the plus contact. Q1 blocks a reversed pack | One reversed cell among four gives too little to run. It may leak |
+| No bias loop | The body is held at mid-supply by two plain resistors. Both chips' bias amplifiers go nowhere | No program error can turn a drive on |
 | No path to the mains | Battery, radio, plastic case, plastic switch, button and light | Main protection |
-| **No USB opening** | The kit's port faces a wall inside the case. The net socket belongs to the lid. See §3 | Mechanical. It can be beaten only by cutting the case |
-| No charging while worn | No charger and no charging socket. Cells come out to charge | Same |
-| Two regulators in a row | If either one shorts, the converters still see at most 5.40 V. Their limit is 5.5 V | One failure cannot break the chips. The margin is 0.1 V |
-| Clamp on the 3.3 V side | At most 3.73 V. The converters' limit is 3.9 V | Covers one failed regulator in the kit, not two |
-| Fuses | 1 A in the battery lead, 0.5 A at the board, 0.125 A before the regulators | Heat, not shock |
-| Dry cells | Their own space behind a sealed wall. Coated input side. 51 mm from battery copper to the nearest electrode line on the board | The resistors hold even if this fails |
+| Lid | It carries the net socket on one rigid board, and it cuts the battery when it comes off. See §3 | Mechanical, and a link in hardware |
+| No charging while worn | No charger and no charging socket | Same |
+| Fuses | 1 A in the battery lead, 0.5 A at the board | Heat, not shock |
 | Off until told | 10 kΩ pull-downs hold both converters off with no firmware | Hardware |
-| Static | Clamps at the socket, behind the plug's resistors | The part's rating is 12 kV contact. **The kit is not tested** |
+| Static | Clamps at the socket, behind the resistors | The part's rating is 12 kV contact. **The kit is not tested** |
+
+**A broken chip or regulator is now a repair, not a danger.** Draft B had two regulators in a row and a clamp to stop that. They are gone, as the bound does not need them.
 
 ## 3. The case
 
 ![Case](figures/case-lid.svg)
 
-- **To reach the USB port the lid must come off.** The net plug lies over the lid screws, so it must come out first.
-- **When the lid is off, the net socket has gone with it.** Nothing in the open box accepts a net.
-- **The static clamps sit behind the resistors,** so they no longer give a rising box voltage an open way to the skin.
+- **The net socket, its pins and the lid link are soldered to one small board, screwed to the lid.** The pins enter a socket strip on the main board as the lid closes.
+- **No wire and no ribbon may join lid and box.** The socket strip takes no ribbon plug. The assembly note must say so too.
+- **Lid off means no socket and no power.** The link opens the cut-off switch by hardware. So the net cannot be worn with the case open, and USB sits inside the case.
+- **To beat it,** someone must cut the case, or join a net to the strip by hand.
 - **It is a drawing, not a part.** The reviewer must try to beat it with real hands and a real cable.
 
 ## 4. Current through the wearer
 
-**Method:** ngspice (`sim/faults.cir`) and a hand sum (`sim/faults.py`). They agree. Body and electrodes count as zero ohms. Resistors are 1 % low in the bound, and exact in the cases.
+**Method:** ngspice (`sim/faults.cir`), a hand sum (`sim/faults.py`), and the netlist itself (`check_netlist.py`, which works out all eleven electrodes). They agree. Body and electrodes count as zero ohms. Resistors are 1 % low.
+
+**The bound** is the highest voltage in the box over one electrode's chain. No mix of box faults can pass it. That voltage is 9.73 V: the most that the cut-off lets pass, plus the converter's inner supply.
 
 **Limits:** IEC 60601-1, patient auxiliary current, types B and BF. Direct: 10 µA in normal use, 50 µA with one fault. Alternating: 100 and 500 µA. **These come from search extracts. Nobody here has read the standard. The reviewer must confirm them.** The kit does not claim to meet that standard.
 
@@ -46,75 +54,87 @@
 | Case | Current, µA | Limit, µA | Result |
 |---|---|---|---|
 | All chip and clamp leakage together, direct | At most 0.13 | 10 | Pass |
-| Bias drive at full swing, alternating | 6.3 | 100 | Pass |
 | Contact check, one electrode at a time, alternating | 0.006 | 100 | Pass |
 
-### 4.2 One fault
+### 4.2 The bound
 
-| Case | Current, µA | Limit, µA | Result |
+| Case | Worst pattern, µA | Bound, µA | Against 50 µA |
 |---|---|---|---|
-| **Bound: anything at all wrong in the box**, water and battery included | **37.0** | 50 | Pass, 26 % margin |
-| Battery on one electrode line, or on all but one (wet box) | 33.7 | 50 | Pass |
-| Regulator shorts and breaks the chips, 7.30 V | 22.4 | 50 | Pass |
-| Converter fails, with its inner supply, 6.95 V, worst pattern | 21.3 | 50 | Pass |
-| One line on the 5 V supply, or the reference buffer shorted | 15.5 | 50 | Pass |
-| Static clamp shorts a line to ground | At most 15.5 | 50 | Pass |
-| Firmware picks the largest contact-check current | 15.5 | 50 | Pass |
-| Bias output stuck at either end | Under 0.2 | 50 | Pass |
-| One plug resistor shorts, all else healthy | No change | 10 | Pass. Found by the contact check, §5 |
-| Net plug pushed into some other equipment | V / 300 kΩ | 50 | Pass up to about 14 V. **The shape must prevent it** |
-| Battery reversed | None. Q1 blocks it | 50 | Pass |
+| Converter fails, regulators sound, 6.95 V | 10.6 | 11.7 | Under |
+| Regulator shorts and breaks the chips, fresh cells, 9.22 V | 14.1 | 15.5 | Under |
+| **Single event: anything at all in the box**, water and battery included, 9.73 V | 14.9 | **16.4** | **Under by 67 %** |
+| **One resistor shorted unseen, then anything in the box** | 17.6 | **19.7** | **Under by 61 %** |
+| **One sealed place full of salt water**, all beads or the whole block, and anything in the box | 29.8 | **32.8** | **Under by 34 %** |
+| One resistor shorted unseen, then the other place floods, and anything in the box | 42.7 | **49.2** | **Under by 2 %.** At the limit |
+| Lithium-ion cells and the cut-off dead, 18.7 V | 28.6 | 31.5 | Under |
+| The same after one hidden short | 33.7 | 37.8 | Under |
 
-### 4.3 Two faults
+- **A single event, or one after one hidden shorted resistor, stays under the limit by the bound.**
+- **The 49.2 counts three things together:** a shorted resistor, a flood and a box fault. It has almost no margin.
+- **A hidden crack in one seal** is no danger alone. The next spill then finds the other seal: 32.8 µA.
 
-| Case | Current, µA | Against 50 µA |
+### 4.3 What is not covered
+
+| Case | Current | Remark |
 |---|---|---|
-| One plug resistor shorted, and the converter fails | 32.1 | Under |
-| Both regulators short and the chips break | 39.5 | Under |
-| One plug resistor shorted, and the battery on a line | 48.3. Bound 55.6 | **At the limit** |
-| **All three resistors of one electrode bridged**, and the converter fails | **238** | **Over** |
-| **All three bridged**, and the battery on a line | **358** | **Over** |
+| **Both sealed places full of salt water**, and a box fault | **No limit left** | Two broken seals. Only good potting, the loop in the tail and the wet test stop this. **Whether that is enough is a human decision** |
+| Lithium-ion cells, cut-off dead, and one place flooded | 63.0 µA | **Over.** Three things wrong |
+| Case cut open, USB in, mains fault on the laptop, 120 V | 0.20 mA at each electrode, 2.2 mA in all | **Not acceptable.** Limit 0.5 mA |
+| Same at 240 V | 0.40 mA each, 4.4 mA in all | **Not acceptable** |
+| Finger on a cell contact while worn | 136 µA through the finger | **Not acceptable.** The cells are behind the lid |
+| Net plug pushed into other equipment, or its pins on live metal | V / 594 kΩ: under 50 µA up to 29 V. At 120 V, 0.20 mA for each pin | **The shape must prevent it.** §7, check 6 |
 
-- **The last two rows are the design's weak point.** A bridge across a whole chain means bad potting or salt water inside the plug. Skin-side copper is 24 mm from box-side copper there, and potted.
-- **The contact check finds it:** §5.
+## 5. Why this design
 
-### 4.4 If the rules are broken
+The second review asked for four cells, and three or four resistors. All were worked out the same way (`sim/faults.py`). Currents are bounds in µA with fresh cells.
 
-| Case | Current | Limit, alternating | Result |
-|---|---|---|---|
-| Case cut open, USB in, mains fault on the laptop, 120 V | 0.40 mA at each electrode, 4.4 mA in all | 0.5 mA | **Not acceptable.** Before: about 120 mA |
-| Same at 240 V | 0.81 mA each, 8.9 mA in all | 0.5 mA | **Not acceptable** |
-| Finger on a battery contact while worn | 407 µA through the finger, direct | 50 µA | **Not acceptable.** The cells are behind the same lid, so the net must be out |
+| Design | Any event | After one hidden short | One seal floods | Floods after a hidden short | Lithium-ion, no cut-off | Noise, 0.5 to 100 Hz |
+|---|---|---|---|---|---|---|
+| Draft B: six cells, 3 in one block | 43.4 | **65.1** | **No limit** | **No limit** | **91** | 1.0 µV |
+| Six cells, 4 as 2 and 2 | 32.5 | 43.4 | **65** | **130** | **68** | 1.2 |
+| Four cells, 3 in one block | 31.0 | 46.6 | **No limit** | **No limit** | **63** | 1.0 |
+| Four cells, 4 as 2 and 2 | 23.3 | 31.0 | 47 | **93** | 47 | 1.2 |
+| Four cells, 5 as 2 and 3 | 18.6 | 23.3 | 47 | **93** | 38 | 1.3 |
+| **C: four cells, 6 as 3 and 3** | **15.5** | **18.6** | **31** | **47** | **31** | **1.4** |
 
-## 5. What the program in the box must do
+- **C is the only one under 50 in every column.** So it was chosen. The price is noise and hum ([board.md](eeg-board/board.md) §4).
+- **The 5 V supply comes from a plain regulator.** Four cells give it 5.16 V or more until near their end. A plain regulator cannot give more than the battery, even when it fails.
+- **Three cells and a step-up converter: rejected.** If its feedback opens, a step-up has no top voltage of its own. It also adds switching noise. The bound would then rest on a second circuit.
+- **A supply split in two halves: rejected.** The total is the same, and so is the current.
+- **Nickel cells give about 4.8 V.** The converters need 4.75 V. The box does not run on them, and this is safe. **Alkaline or lithium primary cells only.**
 
-- **Refuse to start if any contact reading is below its stored zero.** A shorted 100 kΩ shows as 100 kΩ too little. So one failed resistor is found before each session.
-- **Stop if the test current on U2 channel 3 is not about 6 nA.** That finds a wrong current setting.
-- **Stop the bias drive when the reference is poor or off.**
-- **Stop when the first regulator's voltage is wrong** (`VPRE_SENSE`). Then a lost first stage does not stay hidden.
-- None of the figures in §4.1 to §4.3 rests on the program.
+## 6. What the program in the box should do
 
-## 6. What the reviewer must check before first wear
+**No figure in §4 rests on the program.** These steps only help to find a fault early.
+
+- Refuse to start if a contact reading is 60 kΩ or more below its stored zero. A shorted resistor shows as 100 kΩ too little.
+- Stop if the test current on U2 channel 3 is not about 6 nA.
+- Stop when the converters' supply falls under 4.8 V. They can measure it themselves.
+
+## 7. What the reviewer must check before first wear
 
 | No. | Check |
 |---|---|
 | 1 | The limits in §4, read in the current standard, and whether they are the right ones |
-| 2 | Each of the 36 resistors before potting, and each chain after it: 300 kΩ, or 400 kΩ from the bias lead to pin 9 and to pin 15 |
+| 2 | Each of the 69 resistors before potting, and each bead and block line after it: 300 kΩ, or 400 kΩ in the block from the bias tail to pin 9 and to pin 15 |
 | 3 | Current from every electrode to every other, through 1 kΩ, in normal use and in each fault of §4.2, on the real box |
-| 4 | Insulation from the electrodes to anything outside the case, dry and wiped with salt water. The plug too |
-| 5 | The case: try to reach USB, the cells or any contact with the net in |
-| 6 | **The net plug fits nothing else in the room,** and nothing else fits the box. No bare contact on either |
-| 7 | Battery: reversed cells, a shorted holder, heat after ten minutes |
-| 8 | Real voltages with each regulator bridged in turn: under 5.5 V, and under 3.9 V on the 3.3 V side |
+| 4 | **One bead and one block, soaked in salt water, flexed at the lead entries, measured with a high-ohm meter, then cut open** |
+| 5 | The case: try to reach USB, the cells or any contact with the net in. Lift the lid: is the board dead? |
+| 6 | **The net plug fits nothing else in the room,** and nothing else fits the box. How deep its pins sit when it is out |
+| 7 | Battery: reversed cells, lithium-ion cells (board stays off), a shorted holder, heat after ten minutes |
+| 8 | The cut-off opens between 7.4 and 7.9 V, and passes four fresh cells |
 | 9 | The plug pulls free, and the chin strap opens by itself. No loop can tighten round the neck |
 | 10 | Skin materials, pressure and the cleaning steps ([net.md](net/net.md) §7) |
 | 11 | The written rules below, and the wearer's consent |
 
-## 7. Rules in use
+## 8. Rules in use
 
 - Net on last, off first.
+- **Alkaline AA cells only, all four new and of one kind.** Never lithium-ion.
+- **Between sessions:** net off, beads and block wiped wet, each chain measured with a high-ohm meter ([test-plan.md](test-plan.md) §2).
+- **The tail hangs in a loop below the block,** so that drops run away from both.
 - **No oscilloscope, meter, programmer or other instrument on the box while worn.** An oscilloscope is joined to the mains earth.
-- **Never run the box from a bench supply or charger while worn.** Cells only.
+- **Never run the box from a bench supply while worn.** Cells only.
 - Laptop on its own battery. It is linked by radio only, so this is a second layer.
 - Not in a bath, a wet room or a thunderstorm. Not near a stimulator of any kind.
 - Not on broken skin, with an implant, or on anyone but the agreed wearer. Keep the net away from small children.
