@@ -53,9 +53,12 @@ class UploadLinkGateTest {
         }
         /** The bytes written to PROTOCOL_UPLOAD, so a test can read back the descriptor that was sent. */
         val uploadBytes = mutableListOf<ByteArray>()
+        /** What a test has happen as the peer takes a write. */
+        var onWrite: () -> Unit = {}
         override fun write(uuid: UUID, value: ByteArray) {
             writes += uuid
             if (uuid == UUID.fromString(GattUuidStrings.PROTOCOL_UPLOAD_ID)) uploadBytes += value.copyOf()
+            onWrite()
         }
         /** The descriptor of the last upload: the written stream after its 4-byte length (ProtocolChunker). */
         fun lastBlob(from: Int): ByteArray = uploadBytes.drop(from).fold(ByteArray(0)) { a, b -> a + b }.let { it.copyOfRange(4, it.size) }
@@ -324,6 +327,22 @@ class UploadLinkGateTest {
         manager.onConnected("hub")
         manager.onCharacteristicWriteFailed(upload)
         assertFalse(sent.writeRefused, "a refusal on a later link is not of this upload")
+    }
+
+    // The helmet cannot hold a protocol that did not all go out. Taken for a sent one, it would be marked used when no answer came.
+    // @verifies REQ-SW03-31#b SWR-UP-02
+    @Test fun an_upload_the_link_cuts_short_is_not_one_that_was_sent() = runTest {
+        val link = FakeLink()
+        val manager = linked(link, TestScope(testScheduler))
+        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
+        manager.onCharacteristicRead(serial, ByteArray(32))
+        assertIs<ProtocolUploader.Result.Success>(uploader.upload(tdcs()))
+        val whole = link.uploadBytes.size
+        assertTrue(whole > 1, "control: the protocol takes more than one write")
+
+        link.onWrite = { manager.onDisconnected("hub") }
+        assertEquals(ProtocolUploader.Result.LinkNotEncrypted, uploader.upload(tdcs()))
+        assertEquals(whole + 1, link.uploadBytes.size, "one write went out, and nothing after it")
     }
 
     // @verifies REQ-SW03-31#a
