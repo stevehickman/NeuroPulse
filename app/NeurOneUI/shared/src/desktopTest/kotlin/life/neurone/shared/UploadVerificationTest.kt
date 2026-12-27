@@ -57,8 +57,11 @@ class UploadVerificationTest {
         // The characteristic is present on this hub, as it is on one whose firmware publishes it.
         manager.onCharacteristicsDiscovered(setOf(checkId))
         hub.reads = 0
-        return ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { SignatureResult(ByteArray(64), "") }
+        return uploaderOver(manager)
     }
+
+    private fun uploaderOver(manager: NeurOneGattManager) =
+        ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { SignatureResult(ByteArray(64), "") }
 
     private val sent = UploadCheck.hashOf("the exact bytes sent".encodeToByteArray())
     private val other = UploadCheck.hashOf("something else".encodeToByteArray())
@@ -141,11 +144,10 @@ class UploadVerificationTest {
     ): UploadVerdict {
         val radio = Radio()
         val manager = NeurOneGattManager(radio, backgroundScope)
-        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { SignatureResult(ByteArray(64), "") }
         radio.helmet = first
         manager.onAdapterStateChanged(AdapterState.ON)
         val upload = manager.beginProtocolUpload()
-        val answer = async { uploader.verify(sent, upload) }
+        val answer = async { uploaderOver(manager).verify(sent, upload) }
         delay(1_000)
         radio.helmet = next
         if (reported) manager.onDisconnected("helmet") else manager.onDeviceFound("another")
@@ -206,8 +208,7 @@ class UploadVerificationTest {
         val manager = NeurOneGattManager(radio, backgroundScope)
         radio.helmet = Helmet(none, olderReport)
         manager.onAdapterStateChanged(AdapterState.ON)
-        val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }) { SignatureResult(ByteArray(64), "") }
-        assertEquals(other, uploader.verify(sent, manager.beginProtocolUpload()).helmetHash)
+        assertEquals(other, uploaderOver(manager).verify(sent, manager.beginProtocolUpload()).helmetHash)
 
         assertEquals(UploadVerdict.of(null), answerAfterADrop(Helmet(none, null), Helmet(none, olderReport)), "it may be another one")
     }

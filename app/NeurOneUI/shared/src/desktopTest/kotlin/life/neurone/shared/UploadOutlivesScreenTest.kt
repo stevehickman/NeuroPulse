@@ -78,6 +78,8 @@ import kotlin.test.assertTrue
  * The whole app runs over a fake helmet that says nothing until the test has it decide. The clock is held from the send until the screen
  * has gone: the test library lets a screen settle by running its clock until nothing on it waits, which a wait of the screen's own would
  * run out before anything could happen in it.
+ *
+ * What a dropped link does to the wait is covered here too: only the helmet that was sent the protocol may answer for it.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 @Timeout(value = 2, unit = TimeUnit.MINUTES)
@@ -186,7 +188,7 @@ class UploadOutlivesScreenTest {
      * The whole app over [helmet], linked, for a person who has been through setup, consented to treatment and made two protocols of their
      * own. With [gate], behind the presence gate, unlocked.
      */
-    private fun ComposeUiTest.start(helmet: FakeHelmet, gate: Gated? = null, serial: ByteArray = SERIAL): AppServices {
+    private fun ComposeUiTest.start(helmet: FakeHelmet, gate: Gated? = null): AppServices {
         val host = InMemoryKeyValueStore().apply { putBoolean(PersistedKeys.FIRST_SETUP_KEY, true) }
         val device = InMemorySecretKeyStore()
         val services = AppServices(
@@ -213,21 +215,22 @@ class UploadOutlivesScreenTest {
         services.keyValueStore.beenThroughSetup()
         assertTrue(services.treatmentConsentStore.record(all = true, modalities = emptySet()))
         listOf(mine, other).forEach { assertEquals(SaveResult.Saved, services.protocolLibrary.save(it)) }
-        services.join(serial)
+        services.join(SERIAL)
         turnThePhone()
         return services
     }
 
-    /** The app is linked to the helmet with [serial], which has answered the encrypted-only read of it (an upload waits for that, REQ-SW03-31) unless null. */
-    private fun AppServices.join(serial: ByteArray?) = gattManager.run {
+    /** Links the app to the helmet with [serial]. */
+    private fun AppServices.join(serial: ByteArray) = gattManager.run {
         onDeviceFound("helmet")
         onConnected("helmet")
         onCharacteristicsDiscovered(setOf(id(GattUuidStrings.UPLOAD_CHECK_ID)))
-        serial?.let { onCharacteristicRead(id(GattUuidStrings.DEVICE_SERIAL_ID), it) }
+        // The helmet has answered its encrypted-only serial read on this link, which an upload waits for (REQ-SW03-31).
+        onCharacteristicRead(id(GattUuidStrings.DEVICE_SERIAL_ID), serial)
     }
 
     /** The link drops, and the app joins the first helmet its next scan finds: the one with [serial], which has [report] to say of the last upload it took. */
-    private fun ComposeUiTest.dropAndJoin(services: AppServices, helmet: FakeHelmet, serial: ByteArray?, report: FakeHelmet.() -> Unit) {
+    private fun ComposeUiTest.dropAndJoin(services: AppServices, helmet: FakeHelmet, serial: ByteArray, report: FakeHelmet.() -> Unit) {
         helmet.inRange = {
             helmet.report()
             services.join(serial)
