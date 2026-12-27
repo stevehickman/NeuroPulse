@@ -238,6 +238,7 @@ class OwnerHandOverTest {
         app.gattManager.onConnected(SECOND)
         show { WarrantyOwnerScreen(app, onDone = {}) }
         shows(Res.string.warranty_owner_role_missing)
+        shows(Res.string.warranty_owner_role_missing_elsewhere)
         hides(Res.string.warranty_owner_role_take_up)
         click(Res.string.warranty_owner_role_missing_take_up)
         waitFor(Res.string.warranty_owner_take_over_code)
@@ -281,7 +282,7 @@ class OwnerHandOverTest {
         Res.string.warranty_owner_code_make, Res.string.migration_backup_continue, Res.string.warranty_owner_backup_done_body, Res.string.common_back, Res.string.common_close,
         Res.string.warranty_owner_offered_title, Res.string.warranty_owner_first_intro, Res.string.tab_history, Res.string.history_session_history,
         Res.string.warranty_owner_code_title, Res.string.warranty_owner_backup_title, Res.string.warranty_owner_role_missing,
-        Res.string.warranty_owner_role_missing_take_up, Res.string.warranty_owner_role_code_exists,
+        Res.string.warranty_owner_role_missing_take_up, Res.string.warranty_owner_role_missing_elsewhere, Res.string.warranty_owner_role_code_exists,
     )
     private var strings: Map<StringResource, String> = emptyMap()
     private val named = mutableMapOf<String, String>()

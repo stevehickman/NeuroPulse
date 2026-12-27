@@ -104,7 +104,13 @@ internal fun OwnerRoleSection(app: AppServices, hub: String?, settled: Boolean, 
         when {
             handOver.isUnreadable -> Text(stringResource(Res.string.warranty_owner_role_unreadable_elsewhere), style = MaterialTheme.typography.bodyMedium)
             other != null -> Text(stringResource(Res.string.warranty_owner_role_one_owner, app.nameOf(other)), style = MaterialTheme.typography.bodyMedium)
-            handOver.someoneMissing -> MissingHolder(app, me, settled, onTakeOver)
+            handOver.someoneMissing -> {
+                if (hub != null) {
+                    Text(stringResource(Res.string.warranty_owner_role_missing_elsewhere), style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                }
+                MissingHolder(app, me, settled, onTakeOver)
+            }
             hub == null -> Text(stringResource(Res.string.warranty_owner_role_no_helmet), style = MaterialTheme.typography.bodyMedium)
             else -> {
                 Text(stringResource(Res.string.warranty_owner_role_take_up_note), style = MaterialTheme.typography.bodySmall)
