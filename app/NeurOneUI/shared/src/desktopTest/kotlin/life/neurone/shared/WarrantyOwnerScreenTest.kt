@@ -102,7 +102,7 @@ class WarrantyOwnerScreenTest {
 
     // @verifies REQ-SHDR-10#m
     @Test
-    fun theOwnerPageSaysItsChoicesAreKeptOnThisPhoneAndInNoBackup() = runComposeUiTest {
+    fun theOwnerPageSaysItsChoicesAreKeptOnThisPhoneAndInNoPersonsBackup() = runComposeUiTest {
         val app = services(InMemoryKeyValueStore())
         setContent {
             strings = listOf(Res.string.warranty_owner_backup_title, Res.string.warranty_owner_backup_body).associateWith { stringResource(it) }
@@ -111,9 +111,6 @@ class WarrantyOwnerScreenTest {
         waitForIdle()
         onNodeWithText(text(Res.string.warranty_owner_backup_title)).performScrollTo().assertExists()
         onNodeWithText(text(Res.string.warranty_owner_backup_body)).assertExists()
-        // The page offers no backup or restore control: none exists for the owner's data.
-        onAllNodesWithText("Back up", substring = true, ignoreCase = true).assertCountEquals(0)
-        onAllNodesWithText("Restore", substring = true, ignoreCase = true).assertCountEquals(0)
     }
 
     // Which protocols the wearer has run is the wearer's (CLAUDE.md §5.1); the owner may be a clinic.

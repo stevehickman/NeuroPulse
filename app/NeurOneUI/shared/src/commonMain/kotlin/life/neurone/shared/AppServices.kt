@@ -326,7 +326,7 @@ class AppServices(
 
     /**
      * The run that writes the warranty owner's bundle to a place, and the one that restores it (`REQ-SHDR-10` (s)): apart from every user's
-     * backup, and only while the owner is logged in. No screen calls it and no schedule runs it yet.
+     * backup, and only while the owner is logged in. The owner's screens call it (`REQ-SHDR-10` (t)); no schedule runs it yet.
      */
     val ownerBackup = life.neurone.shared.migration.OwnerBackup(
         keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },

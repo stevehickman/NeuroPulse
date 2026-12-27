@@ -354,18 +354,6 @@ class OwnerRecoveryCodeTest {
         assertTrue(onAllNodesWithTag(RECOVERY_CODE_TAG).fetchSemanticsNodes().isEmpty(), "the code is not on the page any more")
     }
 
-    // The code alone saves nothing, so the page goes on saying that no backup of the owner's choices exists.
-    // @verifies REQ-SHDR-10#m
-    @Test
-    fun thePageStillSaysThatNoBackupExistsOnceACodeIsMade() = runComposeUiTest {
-        val app = services()
-        app.ownerRecoveryCode.makeAndSave()
-        setContent { strings = used.associateWith { stringResource(it) }; WarrantyOwnerScreen(app, onDone = {}) }
-        waitForIdle()
-        onNodeWithText(text(Res.string.warranty_owner_backup_body)).assertExists()
-        onNodeWithText(text(Res.string.warranty_owner_code_body)).assertExists()
-    }
-
     // @verifies REQ-SHDR-10#q
     @Test
     fun aRunThatCannotSealDoesNotShowTheSection() = runComposeUiTest {

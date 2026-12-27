@@ -68,9 +68,12 @@ class OwnerBackup(
 ) {
     private val oneAtATime = Mutex()
 
+    /** Whether this device holds no owner's record, for any helmet. The core refuses a restore over one, so none is offered once it does. */
+    val canRestore: Boolean get() = keys.getString(EncryptedKeyValueStore.OWNER_RECORDS_KEY) == null
+
     /**
      * Seal the owner's records and write them to [place], over the bundle this device wrote or restored there. One that another device
-     * wrote may hold helmets this device has never met, so it ends the run with `owner_bundle_present` unless the owner has said to
+     * wrote may hold helmets this device has never met, so it ends the run with [OTHER_DEVICES] unless the owner has said to
      * replace it ([replaceOther]). With no helmet on record the run ends with `nothing_to_back_up`, unless this is the first backup of a new
      * holder of the role ([evenIfEmpty], `REQ-SW03-48` (f)) and nothing stands under its name.
      */
@@ -178,18 +181,21 @@ class OwnerBackup(
         }
     }
 
-    private companion object {
-        const val ID_BYTES = 16
-        const val NO_BUNDLE = "no_bundle"
-        const val CODE_REFUSED = "authentication_failed"
-        const val UNREACHABLE = "route_unavailable"
-        val SAYS_LESS = setOf(NO_BUNDLE, CODE_REFUSED)
+    companion object {
+        /** The reason a backup ends with when the place holds this owner's bundle from another device ([backUp]). */
+        internal const val OTHER_DEVICES = "owner_bundle_present"
+
+        private const val ID_BYTES = 16
+        private const val NO_BUNDLE = "no_bundle"
+        private const val CODE_REFUSED = "authentication_failed"
+        private const val UNREACHABLE = "route_unavailable"
+        private val SAYS_LESS = setOf(NO_BUNDLE, CODE_REFUSED)
 
         /** Every owner's bundle at a place has a name that starts so. */
-        val BUNDLES = MigrationFlow.objectNames()["ownerBundlePrefix"]!!.jsonPrimitive.content
+        private val BUNDLES = MigrationFlow.objectNames()["ownerBundlePrefix"]!!.jsonPrimitive.content
 
         /** What says only that one bundle is not the one looked for, so the next is tried. Any other end is the run's own. */
-        val NOT_THIS_ONE = setOf(CODE_REFUSED, NO_BUNDLE, UNREACHABLE, "malformed", "newer_version", "older_bundle", "unknown_kind", "wrong_kind")
+        private val NOT_THIS_ONE = setOf(CODE_REFUSED, NO_BUNDLE, UNREACHABLE, "malformed", "newer_version", "older_bundle", "unknown_kind", "wrong_kind")
     }
 
     /**

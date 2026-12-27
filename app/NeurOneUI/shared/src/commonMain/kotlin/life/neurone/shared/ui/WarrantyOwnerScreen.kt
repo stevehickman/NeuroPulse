@@ -71,8 +71,34 @@ import org.jetbrains.compose.resources.stringResource
 /** One family of protocols, as the owner sees it: a name, how many versions it has, and whether the owner offers it on this helmet. */
 private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val offered: Boolean)
 
+/** The two screens the owner's page opens in its own place (`REQ-SHDR-10` (t)). */
+private enum class OwnerSubpage { BACKUP, RESTORE }
+
 @Composable
-fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier, first: Boolean = false) {
+fun WarrantyOwnerScreen(
+    app: AppServices,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    first: Boolean = false,
+    /** Told while the backup or restore screen is open, so the app does not put another page in its place. */
+    onBusy: (Boolean) -> Unit = {},
+) {
+    var subpage by remember { mutableStateOf<OwnerSubpage?>(null) }
+    var restored by remember { mutableStateOf(false) }
+    DisposableEffect(subpage != null) {
+        onBusy(subpage != null)
+        onDispose { onBusy(false) }
+    }
+    // The page is not composed under them, so it reads the owner's records afresh after a restore.
+    when (subpage) {
+        OwnerSubpage.BACKUP -> OwnerBackupScreen(app, onDone = { subpage = null }, modifier = modifier)
+        OwnerSubpage.RESTORE -> OwnerRestoreScreen(app, onDone = { subpage = null }, onRestored = { restored = true }, modifier = modifier)
+        null -> OwnerPage(app, onDone, modifier, first && !restored, onOpen = { subpage = it })
+    }
+}
+
+@Composable
+private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, first: Boolean, onOpen: (OwnerSubpage) -> Unit) {
     val library = app.protocolLibrary
     val gatt = app.gattManager
     var version by remember { mutableIntStateOf(0) } // bump to re-read the (non-observable) library
@@ -101,6 +127,13 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
     // SWR-IND-02: the owner's stealth lock, per helmet like the reports choice.
     var stealthAllowed by remember(hub) { mutableStateOf(!app.stealthForbidden(hub)) }
 
+    // A restore is refused once this device holds any owner's choice, so it is offered only before one: read again after each change here.
+    val restorable = remember(version, hub, fleetOn, stealthAllowed, prompt) { app.ownerBackup.canRestore }
+    val codeStep by app.ownerRecoveryCode.step.collectAsState()
+    // Leaving the page destroys a code on show or being set up (`OwnerCodeSection`), so nothing on it leads away until that is settled.
+    val codeSettled = codeStep == OwnerCodeStep.Idle || codeStep == OwnerCodeStep.Failed
+    val restoreFirst = first && app.ownerRecoveryCode.isAvailable && restorable
+
     val offeredLabel = stringResource(Res.string.warranty_owner_offered_switch)
 
     val families = remember(version, hub) {
@@ -118,6 +151,13 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
             // Shown first for a helmet whose owner has not been asked (`REQ-SHDR-10` (o)); leaving the page answers nothing.
             Spacer(Modifier.height(8.dp))
             Text(stringResource(Res.string.warranty_owner_first_intro), style = MaterialTheme.typography.bodyMedium)
+            if (restoreFirst) {
+                // Said before the first choice, because a restore is refused after one (`REQ-SHDR-10` (s), (t)).
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(Res.string.warranty_owner_first_restore), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(enabled = codeSettled, onClick = { onOpen(OwnerSubpage.RESTORE) }) { Text(stringResource(Res.string.warranty_owner_restore_button)) }
+            }
         }
         Spacer(Modifier.height(24.dp))
 
@@ -240,11 +280,15 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         )
 
         Spacer(Modifier.height(24.dp))
-        BackupSection()
-
         if (app.ownerRecoveryCode.isAvailable) {
-            Spacer(Modifier.height(24.dp))
             OwnerCodeSection(app.ownerRecoveryCode)
+            Spacer(Modifier.height(24.dp))
+        }
+        if (!app.platform.holdsStateInMemoryOnly) {
+            Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            BackupSection(app.ownerRecoveryCode, codeSettled, restoreFirst, restorable, onOpen)
         }
 
         Spacer(Modifier.height(24.dp))
@@ -265,19 +309,36 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
 }
 
 /**
- * Says plainly where the owner's choices are kept, while the owner's own backup is not built (`REQ-SHDR-10` (m), `OI-PRIV-20`): on this
- * phone, in no person's backup and in no person's move. It offers no backup or restore, because the app has no driver, route or schedule
- * for the owner's bundle yet. Built so that a clinic does not rely on a backup that is not there.
+ * Opens the owner's backup and restore (`REQ-SHDR-10` (t)). With no recovery code there is nothing to lock a backup with, so none is
+ * offered; where the run cannot keep the owner's values sealed, neither is.
  */
 @Composable
-private fun BackupSection() {
-    Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
+private fun BackupSection(code: OwnerRecoveryCode, settled: Boolean, offeredAbove: Boolean, restorable: Boolean, onOpen: (OwnerSubpage) -> Unit) {
+    val step by code.step.collectAsState()
+    val made = remember(step) { code.isMade }
+    if (!code.isAvailable) {
+        Text(stringResource(Res.string.warranty_owner_backup_unavailable), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Text(
+        stringResource(if (made) Res.string.warranty_owner_backup_manual else Res.string.warranty_owner_backup_needs_code),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (made) {
+        Spacer(Modifier.height(8.dp))
+        Button(enabled = settled, onClick = { onOpen(OwnerSubpage.BACKUP) }) { Text(stringResource(Res.string.warranty_owner_backup_button)) }
+    }
+    if (offeredAbove) return
+    Spacer(Modifier.height(16.dp))
+    Text(stringResource(Res.string.warranty_owner_restore_note), style = MaterialTheme.typography.bodySmall)
+    if (restorable) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(enabled = settled, onClick = { onOpen(OwnerSubpage.RESTORE) }) { Text(stringResource(Res.string.warranty_owner_restore_button)) }
+    }
 }
 
 /**
- * The owner's own recovery code (`REQ-SHDR-10` (q)): made here, behind the owner's login, and shown once. It says that no backup is made
- * yet, since the code alone saves nothing. Leaving the page before the owner says the code is saved destroys it, keeps nothing, and
+ * The owner's own recovery code (`REQ-SHDR-10` (q)): made here, behind the owner's login, and shown once. Leaving the page before the owner says the code is saved destroys it, keeps nothing, and
  * says so the next time the page is drawn.
  */
 @Composable
