@@ -1,0 +1,6346 @@
+{
+ "_status": "PROPOSAL ONLY. Not a controlled socket map; does not replace hardware/np_socket_map_v1.json. The principal has not chosen a layout.",
+ "_generator": "hardware/design/checks/packing/packing.ts --study",
+ "_frame": "mm, frame of hardware/design/cad/skeleton/surface.ts: +x forward, +y right, +z down, z = 0 the plane the helmet stands on. The front and back labels of the scan may be reversed. Head-shaped shells: z = 0 the ear-eye plane, x = 0 midway between the ears.",
+ "layouts": [
+  {
+   "shell": "present",
+   "search": "symmetric",
+   "label": "Present: 43 tiles of 40 mm",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 3,
+     "tiles": [3, 42, 43]
+    },
+    {
+     "id": "P2",
+     "centre": 28,
+     "tiles": [28, 36, 35]
+    },
+    {
+     "id": "P3",
+     "centre": 20,
+     "tiles": [
+      20,
+      5,
+      21,
+      27,
+      22,
+      4
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 39,
+     "tiles": [39, 16, 17]
+    },
+    {
+     "id": "P5",
+     "centre": 1,
+     "tiles": [1, 18, 6]
+    },
+    {
+     "id": "P6",
+     "centre": 2,
+     "tiles": [2, 19, 7]
+    },
+    {
+     "id": "P7",
+     "centre": 24,
+     "tiles": [
+      24,
+      10,
+      25,
+      33,
+      8
+     ]
+    },
+    {
+     "id": "P8",
+     "centre": 23,
+     "tiles": [
+      23,
+      11,
+      26,
+      34,
+      9
+     ]
+    },
+    {
+     "id": "P9",
+     "centre": 29,
+     "tiles": [
+      29,
+      12,
+      14,
+      40,
+      38,
+      32
+     ]
+    },
+    {
+     "id": "P10",
+     "centre": 30,
+     "tiles": [
+      30,
+      13,
+      15,
+      41,
+      37,
+      31
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -95.438,
+     "yMm": 66.036,
+     "zMm": -30.085,
+     "normal": [-0.622125, 0.781154, 0.052531],
+     "flatDirection": [0.67431, 0.568709, -0.471037],
+     "mirrorOf": 2,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -95.438,
+     "yMm": -66.036,
+     "zMm": -30.085,
+     "normal": [-0.622125, -0.781154, 0.052531],
+     "flatDirection": [0.67431, -0.568709, -0.471037],
+     "mirrorOf": 1,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -86.715,
+     "yMm": 0,
+     "zMm": -116.525,
+     "normal": [-0.656993, 0, -0.753897],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 3,
+     "nearestOldSocket": 62,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -102.695,
+     "yMm": 29.285,
+     "zMm": -90.067,
+     "normal": [-0.726945, 0.425151, -0.539256],
+     "flatDirection": [0.682924, 0.529792, -0.502927],
+     "mirrorOf": 5,
+     "nearestOldSocket": 69,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -102.695,
+     "yMm": -29.285,
+     "zMm": -90.067,
+     "normal": [-0.726945, -0.425151, -0.539256],
+     "flatDirection": [0.682924, -0.529792, -0.502927],
+     "mirrorOf": 4,
+     "nearestOldSocket": 68,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -87.563,
+     "yMm": 61.492,
+     "zMm": -69.663,
+     "normal": [-0.599764, 0.703866, -0.3806],
+     "flatDirection": [0.786184, 0.429783, -0.444074],
+     "mirrorOf": 7,
+     "nearestOldSocket": 71,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": -87.563,
+     "yMm": -61.492,
+     "zMm": -69.663,
+     "normal": [-0.599764, -0.703866, -0.3806],
+     "flatDirection": [0.786184, -0.429783, -0.444074],
+     "mirrorOf": 6,
+     "nearestOldSocket": 66,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -71.629,
+     "yMm": 51.492,
+     "zMm": -105.969,
+     "normal": [-0.526348, 0.640083, -0.559688],
+     "flatDirection": [0.848132, 0.348596, -0.398941],
+     "mirrorOf": 9,
+     "nearestOldSocket": 64,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": -71.629,
+     "yMm": -51.492,
+     "zMm": -105.969,
+     "normal": [-0.526348, -0.640083, -0.559688],
+     "flatDirection": [0.848132, -0.348596, -0.398941],
+     "mirrorOf": 8,
+     "nearestOldSocket": 60,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": -20.083,
+     "yMm": 93.166,
+     "zMm": -56.35,
+     "normal": [-0.011648, 0.997625, -0.067881],
+     "flatDirection": [0.590212, 0.061658, 0.80489],
+     "mirrorOf": 11,
+     "nearestOldSocket": 50,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": -20.083,
+     "yMm": -93.166,
+     "zMm": -56.35,
+     "normal": [-0.011648, -0.997625, -0.067881],
+     "flatDirection": [0.590212, -0.061658, 0.80489],
+     "mirrorOf": 10,
+     "nearestOldSocket": 42,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": 22.442,
+     "yMm": 88.859,
+     "zMm": -64.534,
+     "normal": [0.172824, 0.964851, -0.197975],
+     "flatDirection": [0.478856, 0.093339, 0.872917],
+     "mirrorOf": 13,
+     "nearestOldSocket": 24,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": 22.442,
+     "yMm": -88.859,
+     "zMm": -64.534,
+     "normal": [0.172824, -0.964851, -0.197975],
+     "flatDirection": [0.478856, -0.093339, 0.872917],
+     "mirrorOf": 12,
+     "nearestOldSocket": 17,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": 61.269,
+     "yMm": 74.07,
+     "zMm": -65.313,
+     "normal": [0.518475, 0.75664, -0.398345],
+     "flatDirection": [0.427999, 0.173663, 0.886937],
+     "mirrorOf": 15,
+     "nearestOldSocket": 9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": 61.269,
+     "yMm": -74.07,
+     "zMm": -65.313,
+     "normal": [0.518475, -0.75664, -0.398345],
+     "flatDirection": [0.427999, -0.173663, 0.886937],
+     "mirrorOf": 14,
+     "nearestOldSocket": 4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": 90.521,
+     "yMm": 23.443,
+     "zMm": -63.076,
+     "normal": [0.983415, 0.137724, 0.118015],
+     "flatDirection": [-0.122452, 0.024168, 0.99218],
+     "mirrorOf": 17,
+     "nearestOldSocket": 3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 17,
+     "xMm": 90.521,
+     "yMm": -23.443,
+     "zMm": -63.076,
+     "normal": [0.983415, -0.137724, 0.118015],
+     "flatDirection": [-0.122452, -0.024168, 0.99218],
+     "mirrorOf": 16,
+     "nearestOldSocket": 1,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 18,
+     "xMm": -61.254,
+     "yMm": 85.5,
+     "zMm": -45.985,
+     "normal": [-0.37593, 0.925656, -0.042878],
+     "flatDirection": [0.710767, 0.317729, 0.627581],
+     "mirrorOf": 19,
+     "nearestOldSocket": 65,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": -61.254,
+     "yMm": -85.5,
+     "zMm": -45.985,
+     "normal": [-0.37593, -0.925656, -0.042878],
+     "flatDirection": [0.710767, -0.317729, 0.627581],
+     "mirrorOf": 18,
+     "nearestOldSocket": 59,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": -124.436,
+     "yMm": 0,
+     "zMm": -66.614,
+     "normal": [-0.942215, 0, -0.335008],
+     "flatDirection": [0.335008, 0, -0.942215],
+     "mirrorOf": 20,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": -118.827,
+     "yMm": -36.048,
+     "zMm": -46.233,
+     "normal": [-0.874693, -0.469934, -0.11863],
+     "flatDirection": [0.36494, -0.799643, 0.476854],
+     "mirrorOf": 22,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": -118.827,
+     "yMm": 36.048,
+     "zMm": -46.233,
+     "normal": [-0.874693, 0.469934, -0.11863],
+     "flatDirection": [0.36494, 0.799643, 0.476854],
+     "mirrorOf": 21,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 23,
+     "xMm": -49.366,
+     "yMm": -78.162,
+     "zMm": -84.668,
+     "normal": [-0.328943, -0.821827, -0.465185],
+     "flatDirection": [-0.932202, 0.203824, 0.299092],
+     "mirrorOf": 24,
+     "nearestOldSocket": 52,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": -49.366,
+     "yMm": 78.162,
+     "zMm": -84.668,
+     "normal": [-0.328943, 0.821827, -0.465185],
+     "flatDirection": [-0.932202, -0.203824, 0.299092],
+     "mirrorOf": 23,
+     "nearestOldSocket": 57,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": -8.002,
+     "yMm": 81.196,
+     "zMm": -94.337,
+     "normal": [-0.046803, 0.842762, -0.536248],
+     "flatDirection": [0.391781, -0.478335, -0.785941],
+     "mirrorOf": 26,
+     "nearestOldSocket": 40,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": -8.002,
+     "yMm": -81.196,
+     "zMm": -94.337,
+     "normal": [-0.046803, -0.842762, -0.536248],
+     "flatDirection": [0.391781, 0.478335, -0.785941],
+     "mirrorOf": 25,
+     "nearestOldSocket": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": -126.398,
+     "yMm": 0,
+     "zMm": -26.198,
+     "normal": [-0.984546, 0, 0.175129],
+     "flatDirection": [-0.175129, 0, -0.984546],
+     "mirrorOf": 27,
+     "nearestOldSocket": 79,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": 22.563,
+     "yMm": 0,
+     "zMm": -139.671,
+     "normal": [0.317942, 0, -0.94811],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 28,
+     "nearestOldSocket": 29,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": 35.166,
+     "yMm": 66.941,
+     "zMm": -96.488,
+     "normal": [0.423093, 0.691408, -0.585617],
+     "flatDirection": [-0.899208, 0.399881, -0.177536],
+     "mirrorOf": 30,
+     "nearestOldSocket": 23,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": 35.166,
+     "yMm": -66.941,
+     "zMm": -96.488,
+     "normal": [0.423093, -0.691408, -0.585617],
+     "flatDirection": [-0.899208, -0.399881, -0.177536],
+     "mirrorOf": 29,
+     "nearestOldSocket": 18,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": 8.438,
+     "yMm": -54.521,
+     "zMm": -124.758,
+     "normal": [0.197744, -0.653501, -0.730639],
+     "flatDirection": [-0.967778, -0.248691, -0.03949],
+     "mirrorOf": 32,
+     "nearestOldSocket": 27,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": 8.438,
+     "yMm": 54.521,
+     "zMm": -124.758,
+     "normal": [0.197744, 0.653501, -0.730639],
+     "flatDirection": [-0.967778, 0.248691, -0.03949],
+     "mirrorOf": 31,
+     "nearestOldSocket": 31,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": -33.005,
+     "yMm": 58.387,
+     "zMm": -117.193,
+     "normal": [-0.171779, 0.70369, -0.689428],
+     "flatDirection": [-0.982075, -0.0672, 0.176106],
+     "mirrorOf": 34,
+     "nearestOldSocket": 48,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": -33.005,
+     "yMm": -58.387,
+     "zMm": -117.193,
+     "normal": [-0.171779, -0.70369, -0.689428],
+     "flatDirection": [-0.982075, 0.0672, 0.176106],
+     "mirrorOf": 33,
+     "nearestOldSocket": 44,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": -12.629,
+     "yMm": 23.687,
+     "zMm": -143.049,
+     "normal": [-0.079037, 0.264617, -0.961109],
+     "flatDirection": [0.2955, -0.914574, -0.276105],
+     "mirrorOf": 36,
+     "nearestOldSocket": 38,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 36,
+     "xMm": -12.629,
+     "yMm": -23.687,
+     "zMm": -143.049,
+     "normal": [-0.079037, -0.264617, -0.961109],
+     "flatDirection": [0.2955, 0.914574, -0.276105],
+     "mirrorOf": 35,
+     "nearestOldSocket": 37,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 37,
+     "xMm": 44.235,
+     "yMm": -33.297,
+     "zMm": -121.759,
+     "normal": [0.495301, -0.443552, -0.746953],
+     "flatDirection": [-0.842521, -0.454841, -0.28858],
+     "mirrorOf": 38,
+     "nearestOldSocket": 20,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 38,
+     "xMm": 44.235,
+     "yMm": 33.297,
+     "zMm": -121.759,
+     "normal": [0.495301, 0.443552, -0.746953],
+     "flatDirection": [-0.842521, 0.454841, -0.28858],
+     "mirrorOf": 37,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 39,
+     "xMm": 73.345,
+     "yMm": 0,
+     "zMm": -99.942,
+     "normal": [0.755203, 0, -0.65549],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 39,
+     "nearestOldSocket": 13,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 40,
+     "xMm": 71.054,
+     "yMm": 44.042,
+     "zMm": -92.417,
+     "normal": [0.629476, 0.467047, -0.620989],
+     "flatDirection": [0.761891, -0.527934, 0.375244],
+     "mirrorOf": 41,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 41,
+     "xMm": 71.054,
+     "yMm": -44.042,
+     "zMm": -92.417,
+     "normal": [0.629476, -0.467047, -0.620989],
+     "flatDirection": [0.761891, 0.527934, 0.375244],
+     "mirrorOf": 40,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 42,
+     "xMm": -52.563,
+     "yMm": 23.21,
+     "zMm": -133.168,
+     "normal": [-0.322582, 0.248229, -0.913413],
+     "flatDirection": [-0.638069, -0.76981, 0.016138],
+     "mirrorOf": 43,
+     "nearestOldSocket": 55,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 43,
+     "xMm": -52.563,
+     "yMm": -23.21,
+     "zMm": -133.168,
+     "normal": [-0.322582, -0.248229, -0.913413],
+     "flatDirection": [-0.638069, 0.76981, 0.016138],
+     "mirrorOf": 42,
+     "nearestOldSocket": 54,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    }
+   ]
+  },
+  {
+   "shell": "present",
+   "search": "sitesFirst",
+   "label": "Present: 42 tiles of 40 mm, electrode sites first",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 8,
+     "tiles": [8, 7, 6]
+    },
+    {
+     "id": "P2",
+     "centre": 3,
+     "tiles": [3, 36, 37]
+    },
+    {
+     "id": "P3",
+     "centre": 13,
+     "tiles": [
+      13,
+      28,
+      14,
+      40,
+      15,
+      29
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 30,
+     "tiles": [
+      30,
+      35
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 31,
+     "tiles": [
+      31,
+      34
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 1,
+     "tiles": [1, 33, 4]
+    },
+    {
+     "id": "P7",
+     "centre": 2,
+     "tiles": [2, 32, 5]
+    },
+    {
+     "id": "P8",
+     "centre": 20,
+     "tiles": [
+      20,
+      22,
+      42,
+      16,
+      18
+     ]
+    },
+    {
+     "id": "P9",
+     "centre": 21,
+     "tiles": [
+      21,
+      23,
+      41,
+      17,
+      19
+     ]
+    },
+    {
+     "id": "P10",
+     "centre": 38,
+     "tiles": [
+      38,
+      25,
+      11,
+      9,
+      26
+     ]
+    },
+    {
+     "id": "P11",
+     "centre": 39,
+     "tiles": [
+      39,
+      24,
+      12,
+      10,
+      27
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -108.5,
+     "yMm": 46.103,
+     "zMm": -59.357,
+     "normal": [-0.738223, 0.60087, -0.306564],
+     "flatDirection": [0.65541, 0.531406, -0.536698],
+     "mirrorOf": 2,
+     "nearestOldSocket": 75,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -108.5,
+     "yMm": -46.103,
+     "zMm": -59.357,
+     "normal": [-0.738223, -0.60087, -0.306564],
+     "flatDirection": [0.65541, -0.531406, -0.536698],
+     "mirrorOf": 1,
+     "nearestOldSocket": 73,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -124.641,
+     "yMm": 0,
+     "zMm": -66.04,
+     "normal": [-0.945196, 0, -0.326504],
+     "flatDirection": [0.326504, 0, -0.945196],
+     "mirrorOf": 3,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -101.776,
+     "yMm": 22.555,
+     "zMm": -95.717,
+     "normal": [-0.736597, 0.324695, -0.593294],
+     "flatDirection": [0.540846, -0.243927, -0.804976],
+     "mirrorOf": 5,
+     "nearestOldSocket": 69,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -101.776,
+     "yMm": -22.555,
+     "zMm": -95.717,
+     "normal": [-0.736597, -0.324695, -0.593294],
+     "flatDirection": [0.540846, 0.243927, -0.804976],
+     "mirrorOf": 4,
+     "nearestOldSocket": 68,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -71.088,
+     "yMm": 22.072,
+     "zMm": -124.921,
+     "normal": [-0.50514, 0.231285, -0.831469],
+     "flatDirection": [0.761706, -0.333472, -0.555518],
+     "mirrorOf": 7,
+     "nearestOldSocket": 55,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": -71.088,
+     "yMm": -22.072,
+     "zMm": -124.921,
+     "normal": [-0.50514, -0.231285, -0.831469],
+     "flatDirection": [0.761706, 0.333472, -0.555518],
+     "mirrorOf": 6,
+     "nearestOldSocket": 54,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -36.733,
+     "yMm": 0,
+     "zMm": -141.268,
+     "normal": [-0.283117, 0, -0.959086],
+     "flatDirection": [0.959086, 0, -0.283117],
+     "mirrorOf": 8,
+     "nearestOldSocket": 46,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": -3.742,
+     "yMm": 65.874,
+     "zMm": -114.627,
+     "normal": [-0.014679, 0.753221, -0.657604],
+     "flatDirection": [0.931153, 0.249935, 0.265491],
+     "mirrorOf": 10,
+     "nearestOldSocket": 40,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": -3.742,
+     "yMm": -65.874,
+     "zMm": -114.627,
+     "normal": [-0.014679, -0.753221, -0.657604],
+     "flatDirection": [0.931153, -0.249935, 0.265491],
+     "mirrorOf": 9,
+     "nearestOldSocket": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": 6.181,
+     "yMm": 87.206,
+     "zMm": -81.108,
+     "normal": [0.124522, 0.928816, -0.348991],
+     "flatDirection": [0.918666, 0.024972, 0.394246],
+     "mirrorOf": 12,
+     "nearestOldSocket": 32,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": 6.181,
+     "yMm": -87.206,
+     "zMm": -81.108,
+     "normal": [0.124522, -0.928816, -0.348991],
+     "flatDirection": [0.918666, -0.024972, 0.394246],
+     "mirrorOf": 11,
+     "nearestOldSocket": 26,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": 16.144,
+     "yMm": 0,
+     "zMm": -141.742,
+     "normal": [0.293714, 0, -0.955893],
+     "flatDirection": [0.955893, 0, 0.293714],
+     "mirrorOf": 13,
+     "nearestOldSocket": 29,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": 30.751,
+     "yMm": 36.046,
+     "zMm": -128.073,
+     "normal": [0.417622, 0.446456, -0.791371],
+     "flatDirection": [0.887393, -0.013246, 0.460823],
+     "mirrorOf": 15,
+     "nearestOldSocket": 30,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": 30.751,
+     "yMm": -36.046,
+     "zMm": -128.073,
+     "normal": [0.417622, -0.446456, -0.791371],
+     "flatDirection": [0.887393, 0.013246, 0.460823],
+     "mirrorOf": 14,
+     "nearestOldSocket": 28,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": 41.763,
+     "yMm": 61.448,
+     "zMm": -98.09,
+     "normal": [0.42157, 0.675814, -0.60461],
+     "flatDirection": [0.845363, -0.051666, 0.531687],
+     "mirrorOf": 17,
+     "nearestOldSocket": 15,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": 41.763,
+     "yMm": -61.448,
+     "zMm": -98.09,
+     "normal": [0.42157, -0.675814, -0.60461],
+     "flatDirection": [0.845363, 0.051666, 0.531687],
+     "mirrorOf": 16,
+     "nearestOldSocket": 11,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": 42.405,
+     "yMm": 84.388,
+     "zMm": -63.013,
+     "normal": [0.299229, 0.894656, -0.331741],
+     "flatDirection": [0.887469, -0.133231, 0.441189],
+     "mirrorOf": 19,
+     "nearestOldSocket": 16,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": 42.405,
+     "yMm": -84.388,
+     "zMm": -63.013,
+     "normal": [0.299229, -0.894656, -0.331741],
+     "flatDirection": [0.887469, 0.133231, 0.441189],
+     "mirrorOf": 18,
+     "nearestOldSocket": 10,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": 76.532,
+     "yMm": 58.694,
+     "zMm": -67.116,
+     "normal": [0.759039, 0.582735, -0.29031],
+     "flatDirection": [0.551367, -0.338262, 0.762609],
+     "mirrorOf": 21,
+     "nearestOldSocket": 8,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 21,
+     "xMm": 76.532,
+     "yMm": -58.694,
+     "zMm": -67.116,
+     "normal": [0.759039, -0.582735, -0.29031],
+     "flatDirection": [0.551367, 0.338262, 0.762609],
+     "mirrorOf": 20,
+     "nearestOldSocket": 5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 22,
+     "xMm": 91.138,
+     "yMm": 20.62,
+     "zMm": -66.213,
+     "normal": [0.99144, 0.127401, 0.028544],
+     "flatDirection": [0.036035, -0.47716, 0.878077],
+     "mirrorOf": 23,
+     "nearestOldSocket": 7,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 23,
+     "xMm": 91.138,
+     "yMm": -20.62,
+     "zMm": -66.213,
+     "normal": [0.99144, -0.127401, 0.028544],
+     "flatDirection": [0.036035, 0.47716, 0.878077],
+     "mirrorOf": 22,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 24,
+     "xMm": -23.858,
+     "yMm": -93.283,
+     "zMm": -52.649,
+     "normal": [-0.034264, -0.998608, -0.040109],
+     "flatDirection": [-0.253704, 0.047509, -0.966115],
+     "mirrorOf": 25,
+     "nearestOldSocket": 42,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": -23.858,
+     "yMm": 93.283,
+     "zMm": -52.649,
+     "normal": [-0.034264, 0.998608, -0.040109],
+     "flatDirection": [-0.253704, -0.047509, -0.966115],
+     "mirrorOf": 24,
+     "nearestOldSocket": 50,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": -41.948,
+     "yMm": 52.817,
+     "zMm": -120.192,
+     "normal": [-0.203131, 0.650709, -0.731652],
+     "flatDirection": [0.782777, -0.340972, -0.520575],
+     "mirrorOf": 27,
+     "nearestOldSocket": 56,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": -41.948,
+     "yMm": -52.817,
+     "zMm": -120.192,
+     "normal": [-0.203131, -0.650709, -0.731652],
+     "flatDirection": [0.782777, 0.340972, -0.520575],
+     "mirrorOf": 26,
+     "nearestOldSocket": 53,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": -9.632,
+     "yMm": 34.258,
+     "zMm": -139.495,
+     "normal": [-0.055716, 0.405919, -0.912209],
+     "flatDirection": [0.92936, 0.355027, 0.101218],
+     "mirrorOf": 29,
+     "nearestOldSocket": 39,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": -9.632,
+     "yMm": -34.258,
+     "zMm": -139.495,
+     "normal": [-0.055716, -0.405919, -0.912209],
+     "flatDirection": [0.92936, -0.355027, 0.101218],
+     "mirrorOf": 28,
+     "nearestOldSocket": 36,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": -87.924,
+     "yMm": 71.458,
+     "zMm": -30.375,
+     "normal": [-0.542864, 0.836243, 0.077437],
+     "flatDirection": [0.56022, 0.429279, -0.70843],
+     "mirrorOf": 31,
+     "nearestOldSocket": 76,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": -87.924,
+     "yMm": -71.458,
+     "zMm": -30.375,
+     "normal": [-0.542864, -0.836243, 0.077437],
+     "flatDirection": [0.56022, -0.429279, -0.70843],
+     "mirrorOf": 30,
+     "nearestOldSocket": 72,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": -75.271,
+     "yMm": -58.026,
+     "zMm": -93.125,
+     "normal": [-0.561936, -0.696011, -0.446987],
+     "flatDirection": [0.106093, -0.596555, 0.795529],
+     "mirrorOf": 33,
+     "nearestOldSocket": 60,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": -75.271,
+     "yMm": 58.026,
+     "zMm": -93.125,
+     "normal": [-0.561936, 0.696011, -0.446987],
+     "flatDirection": [0.106093, 0.596555, 0.795529],
+     "mirrorOf": 32,
+     "nearestOldSocket": 64,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": -62.62,
+     "yMm": -82.284,
+     "zMm": -60.94,
+     "normal": [-0.43641, -0.862264, -0.256997],
+     "flatDirection": [-0.849643, 0.488926, -0.19763],
+     "mirrorOf": 35,
+     "nearestOldSocket": 59,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": -62.62,
+     "yMm": 82.284,
+     "zMm": -60.94,
+     "normal": [-0.43641, 0.862264, -0.256997],
+     "flatDirection": [-0.849643, -0.488926, -0.19763],
+     "mirrorOf": 34,
+     "nearestOldSocket": 65,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 36,
+     "xMm": -123.341,
+     "yMm": -23.625,
+     "zMm": -26.684,
+     "normal": [-0.955091, -0.261597, 0.13917],
+     "flatDirection": [-0.296266, 0.83468, -0.464258],
+     "mirrorOf": 37,
+     "nearestOldSocket": 78,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 37,
+     "xMm": -123.341,
+     "yMm": 23.625,
+     "zMm": -26.684,
+     "normal": [-0.955091, 0.261597, 0.13917],
+     "flatDirection": [-0.296266, -0.83468, -0.464258],
+     "mirrorOf": 36,
+     "nearestOldSocket": 79,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 38,
+     "xMm": -33.545,
+     "yMm": 79.731,
+     "zMm": -90.309,
+     "normal": [-0.200759, 0.824468, -0.529101],
+     "flatDirection": [-0.762489, 0.207592, 0.612794],
+     "mirrorOf": 39,
+     "nearestOldSocket": 49,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 39,
+     "xMm": -33.545,
+     "yMm": -79.731,
+     "zMm": -90.309,
+     "normal": [-0.200759, -0.824468, -0.529101],
+     "flatDirection": [-0.762489, -0.207592, 0.612794],
+     "mirrorOf": 38,
+     "nearestOldSocket": 43,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 40,
+     "xMm": 52.7,
+     "yMm": 0,
+     "zMm": -124.627,
+     "normal": [0.657767, 0, -0.753221],
+     "flatDirection": [0.753221, 0, 0.657767],
+     "mirrorOf": 40,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 41,
+     "xMm": 70.463,
+     "yMm": -32.533,
+     "zMm": -99.532,
+     "normal": [0.68607, -0.270523, -0.675371],
+     "flatDirection": [-0.719165, -0.111755, -0.685793],
+     "mirrorOf": 42,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 42,
+     "xMm": 70.463,
+     "yMm": 32.533,
+     "zMm": -99.532,
+     "normal": [0.68607, 0.270523, -0.675371],
+     "flatDirection": [-0.719165, 0.111755, -0.685793],
+     "mirrorOf": 41,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    }
+   ]
+  },
+  {
+   "shell": "L104B94",
+   "search": "symmetric",
+   "label": "4 % longer, 6 % narrower: 42 tiles of 40 mm",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 1,
+     "tiles": [1, 36, 35]
+    },
+    {
+     "id": "P2",
+     "centre": 22,
+     "tiles": [
+      22,
+      41,
+      30,
+      29,
+      42
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 6,
+     "tiles": [
+      6,
+      5,
+      4,
+      7,
+      23,
+      24,
+      8
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 9,
+     "tiles": [
+      9,
+      10,
+      12,
+      13,
+      11
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 21,
+     "tiles": [
+      21,
+      37
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 20,
+     "tiles": [
+      20,
+      38
+     ]
+    },
+    {
+     "id": "P7",
+     "centre": 2,
+     "tiles": [2, 31, 33]
+    },
+    {
+     "id": "P8",
+     "centre": 3,
+     "tiles": [3, 32, 34]
+    },
+    {
+     "id": "P9",
+     "centre": 16,
+     "tiles": [
+      16,
+      27,
+      39,
+      15,
+      19,
+      26
+     ]
+    },
+    {
+     "id": "P10",
+     "centre": 17,
+     "tiles": [
+      17,
+      28,
+      40,
+      14,
+      18,
+      25
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -132.24,
+     "yMm": 0,
+     "zMm": -30.855,
+     "normal": [-0.98878, 0, 0.149378],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 1,
+     "nearestOldSocket": 79,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -120.659,
+     "yMm": 39.427,
+     "zMm": -28.082,
+     "normal": [-0.846518, 0.526561, 0.078364],
+     "flatDirection": [0.199051, 0.449591, -0.870774],
+     "mirrorOf": 3,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -120.659,
+     "yMm": -39.427,
+     "zMm": -28.082,
+     "normal": [-0.846518, -0.526561, 0.078364],
+     "flatDirection": [0.199051, -0.449591, -0.870774],
+     "mirrorOf": 2,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -99.975,
+     "yMm": 23.002,
+     "zMm": -101.48,
+     "normal": [-0.699211, 0.355955, -0.62],
+     "flatDirection": [0.693069, 0.550249, -0.465705],
+     "mirrorOf": 5,
+     "nearestOldSocket": 69,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -99.975,
+     "yMm": -23.002,
+     "zMm": -101.48,
+     "normal": [-0.699211, -0.355955, -0.62],
+     "flatDirection": [0.693069, -0.550249, -0.465705],
+     "mirrorOf": 4,
+     "nearestOldSocket": 68,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -75.486,
+     "yMm": 0,
+     "zMm": -126.893,
+     "normal": [-0.499598, 0, -0.866258],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 6,
+     "nearestOldSocket": 62,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": -65.603,
+     "yMm": 41.586,
+     "zMm": -118.818,
+     "normal": [-0.387535, 0.567358, -0.726582],
+     "flatDirection": [0.847344, 0.529657, -0.038358],
+     "mirrorOf": 8,
+     "nearestOldSocket": 63,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -65.603,
+     "yMm": -41.586,
+     "zMm": -118.818,
+     "normal": [-0.387535, -0.567358, -0.726582],
+     "flatDirection": [0.847344, -0.529657, -0.038358],
+     "mirrorOf": 7,
+     "nearestOldSocket": 61,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": 3.264,
+     "yMm": 0,
+     "zMm": -145.043,
+     "normal": [0.173644, 0, -0.984809],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 9,
+     "nearestOldSocket": 37,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": 3.695,
+     "yMm": 40.878,
+     "zMm": -134.09,
+     "normal": [0.126215, 0.543315, -0.829987],
+     "flatDirection": [0.875411, 0.332548, 0.35081],
+     "mirrorOf": 11,
+     "nearestOldSocket": 39,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": 3.695,
+     "yMm": -40.878,
+     "zMm": -134.09,
+     "normal": [0.126215, -0.543315, -0.829987],
+     "flatDirection": [0.875411, -0.332548, 0.35081],
+     "mirrorOf": 10,
+     "nearestOldSocket": 36,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": 40.708,
+     "yMm": 22.145,
+     "zMm": -129.398,
+     "normal": [0.431982, 0.319393, -0.843433],
+     "flatDirection": [0.801495, 0.292837, 0.521395],
+     "mirrorOf": 13,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": 40.708,
+     "yMm": -22.145,
+     "zMm": -129.398,
+     "normal": [0.431982, -0.319393, -0.843433],
+     "flatDirection": [0.801495, -0.292837, 0.521395],
+     "mirrorOf": 12,
+     "nearestOldSocket": 20,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": -28.29,
+     "yMm": -58.249,
+     "zMm": -114.835,
+     "normal": [-0.15219, -0.748921, -0.644946],
+     "flatDirection": [0.792311, 0.297641, -0.53259],
+     "mirrorOf": 15,
+     "nearestOldSocket": 44,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": -28.29,
+     "yMm": 58.249,
+     "zMm": -114.835,
+     "normal": [-0.15219, 0.748921, -0.644946],
+     "flatDirection": [0.792311, -0.297641, -0.53259],
+     "mirrorOf": 14,
+     "nearestOldSocket": 48,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": -22.797,
+     "yMm": 83.194,
+     "zMm": -77.657,
+     "normal": [-0.094678, 0.934559, -0.34298],
+     "flatDirection": [0.240514, 0.355795, 0.903085],
+     "mirrorOf": 17,
+     "nearestOldSocket": 49,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": -22.797,
+     "yMm": -83.194,
+     "zMm": -77.657,
+     "normal": [-0.094678, -0.934559, -0.34298],
+     "flatDirection": [0.240514, -0.355795, 0.903085],
+     "mirrorOf": 16,
+     "nearestOldSocket": 43,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": -59.603,
+     "yMm": -68.278,
+     "zMm": -88.05,
+     "normal": [-0.36893, -0.813885, -0.448868],
+     "flatDirection": [0.6912, 0.082627, -0.717924],
+     "mirrorOf": 19,
+     "nearestOldSocket": 60,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": -59.603,
+     "yMm": 68.278,
+     "zMm": -88.05,
+     "normal": [-0.36893, 0.813885, -0.448868],
+     "flatDirection": [0.6912, -0.082627, -0.717924],
+     "mirrorOf": 18,
+     "nearestOldSocket": 64,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": 57.464,
+     "yMm": -74.116,
+     "zMm": -63.102,
+     "normal": [0.407981, -0.836226, -0.366439],
+     "flatDirection": [0.873318, 0.240413, 0.423694],
+     "mirrorOf": 21,
+     "nearestOldSocket": 4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": 57.464,
+     "yMm": 74.116,
+     "zMm": -63.102,
+     "normal": [0.407981, 0.836226, -0.366439],
+     "flatDirection": [0.873318, -0.240413, 0.423694],
+     "mirrorOf": 20,
+     "nearestOldSocket": 9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": 95.971,
+     "yMm": 0,
+     "zMm": -69.755,
+     "normal": [0.996008, 0, -0.089267],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 22,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 23,
+     "xMm": -32.828,
+     "yMm": 20.396,
+     "zMm": -139.967,
+     "normal": [-0.240343, 0.265131, -0.933778],
+     "flatDirection": [-0.805806, 0.48186, 0.344221],
+     "mirrorOf": 24,
+     "nearestOldSocket": 47,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": -32.828,
+     "yMm": -20.396,
+     "zMm": -139.967,
+     "normal": [-0.240343, -0.265131, -0.933778],
+     "flatDirection": [-0.805806, -0.48186, 0.344221],
+     "mirrorOf": 23,
+     "nearestOldSocket": 45,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": -49.258,
+     "yMm": -84.692,
+     "zMm": -45.927,
+     "normal": [-0.225902, -0.974145, 0.003207],
+     "flatDirection": [0.698298, -0.164227, -0.696713],
+     "mirrorOf": 26,
+     "nearestOldSocket": 51,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": -49.258,
+     "yMm": 84.692,
+     "zMm": -45.927,
+     "normal": [-0.225902, 0.974145, 0.003207],
+     "flatDirection": [0.698298, 0.164227, -0.696713],
+     "mirrorOf": 25,
+     "nearestOldSocket": 58,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": 14.728,
+     "yMm": 85.177,
+     "zMm": -61.09,
+     "normal": [0.106839, 0.988595, -0.106141],
+     "flatDirection": [-0.953171, 0.071459, -0.29387],
+     "mirrorOf": 28,
+     "nearestOldSocket": 24,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": 14.728,
+     "yMm": -85.177,
+     "zMm": -61.09,
+     "normal": [0.106839, -0.988595, -0.106141],
+     "flatDirection": [-0.953171, -0.071459, -0.29387],
+     "mirrorOf": 27,
+     "nearestOldSocket": 17,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": 76.811,
+     "yMm": 21.314,
+     "zMm": -98.599,
+     "normal": [0.720759, 0.111754, -0.684118],
+     "flatDirection": [0.084614, -0.993723, -0.073183],
+     "mirrorOf": 30,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 30,
+     "xMm": 76.811,
+     "yMm": -21.314,
+     "zMm": -98.599,
+     "normal": [0.720759, -0.111754, -0.684118],
+     "flatDirection": [0.084614, 0.993723, -0.073183],
+     "mirrorOf": 29,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 31,
+     "xMm": -88.775,
+     "yMm": 68.812,
+     "zMm": -31.87,
+     "normal": [-0.484789, 0.872377, 0.062755],
+     "flatDirection": [0.841453, 0.445622, 0.305579],
+     "mirrorOf": 32,
+     "nearestOldSocket": 76,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": -88.775,
+     "yMm": -68.812,
+     "zMm": -31.87,
+     "normal": [-0.484789, -0.872377, 0.062755],
+     "flatDirection": [0.841453, -0.445622, 0.305579],
+     "mirrorOf": 31,
+     "nearestOldSocket": 72,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": -97.194,
+     "yMm": 53.161,
+     "zMm": -69.136,
+     "normal": [-0.594267, 0.709791, -0.378212],
+     "flatDirection": [-0.703676, -0.686586, -0.182865],
+     "mirrorOf": 34,
+     "nearestOldSocket": 76,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": -97.194,
+     "yMm": -53.161,
+     "zMm": -69.136,
+     "normal": [-0.594267, -0.709791, -0.378212],
+     "flatDirection": [-0.703676, 0.686586, -0.182865],
+     "mirrorOf": 33,
+     "nearestOldSocket": 72,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": -125.176,
+     "yMm": -21.8,
+     "zMm": -64.83,
+     "normal": [-0.860168, -0.388213, -0.330758],
+     "flatDirection": [-0.455269, 0.292165, 0.841053],
+     "mirrorOf": 36,
+     "nearestOldSocket": 73,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 36,
+     "xMm": -125.176,
+     "yMm": 21.8,
+     "zMm": -64.83,
+     "normal": [-0.860168, 0.388213, -0.330758],
+     "flatDirection": [-0.455269, -0.292165, 0.841053],
+     "mirrorOf": 35,
+     "nearestOldSocket": 75,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 37,
+     "xMm": 48.163,
+     "yMm": 52.59,
+     "zMm": -100.958,
+     "normal": [0.400774, 0.685314, -0.60805],
+     "flatDirection": [0.7486, 0.137666, 0.648572],
+     "mirrorOf": 38,
+     "nearestOldSocket": 22,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 38,
+     "xMm": 48.163,
+     "yMm": -52.59,
+     "zMm": -100.958,
+     "normal": [0.400774, -0.685314, -0.60805],
+     "flatDirection": [0.7486, -0.137666, 0.648572],
+     "mirrorOf": 37,
+     "nearestOldSocket": 19,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 39,
+     "xMm": 10.744,
+     "yMm": 69.803,
+     "zMm": -102.248,
+     "normal": [0.187485, 0.800969, -0.568594],
+     "flatDirection": [-0.114875, 0.592765, 0.797141],
+     "mirrorOf": 40,
+     "nearestOldSocket": 40,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 40,
+     "xMm": 10.744,
+     "yMm": -69.803,
+     "zMm": -102.248,
+     "normal": [0.187485, -0.800969, -0.568594],
+     "flatDirection": [-0.114875, -0.592765, 0.797141],
+     "mirrorOf": 39,
+     "nearestOldSocket": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 41,
+     "xMm": 88.265,
+     "yMm": -42.376,
+     "zMm": -65.034,
+     "normal": [0.902494, -0.419062, -0.099461],
+     "flatDirection": [0.354541, 0.853944, -0.380894],
+     "mirrorOf": 42,
+     "nearestOldSocket": 5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 42,
+     "xMm": 88.265,
+     "yMm": 42.376,
+     "zMm": -65.034,
+     "normal": [0.902494, 0.419062, -0.099461],
+     "flatDirection": [0.354541, -0.853944, -0.380894],
+     "mirrorOf": 41,
+     "nearestOldSocket": 8,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    }
+   ]
+  },
+  {
+   "shell": "L104B94",
+   "search": "sitesFirst",
+   "label": "4 % longer, 6 % narrower: 41 tiles of 40 mm, electrode sites first",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 18,
+     "tiles": [
+      18
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 8,
+     "tiles": [
+      8,
+      37
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 9,
+     "tiles": [
+      9,
+      19,
+      10,
+      12,
+      11,
+      20
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 5,
+     "tiles": [
+      5,
+      1,
+      14,
+      17,
+      13,
+      2
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 15,
+     "tiles": [
+      15,
+      30
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 16,
+     "tiles": [
+      16,
+      29
+     ]
+    },
+    {
+     "id": "P7",
+     "centre": 27,
+     "tiles": [
+      27,
+      32
+     ]
+    },
+    {
+     "id": "P8",
+     "centre": 28,
+     "tiles": [
+      28,
+      31
+     ]
+    },
+    {
+     "id": "P9",
+     "centre": 36,
+     "tiles": [
+      36,
+      39
+     ]
+    },
+    {
+     "id": "P10",
+     "centre": 35,
+     "tiles": [
+      35,
+      38
+     ]
+    },
+    {
+     "id": "P11",
+     "centre": 40,
+     "tiles": [
+      40
+     ]
+    },
+    {
+     "id": "P12",
+     "centre": 41,
+     "tiles": [
+      41
+     ]
+    },
+    {
+     "id": "P13",
+     "centre": 3,
+     "tiles": [3, 6, 21]
+    },
+    {
+     "id": "P14",
+     "centre": 4,
+     "tiles": [4, 7, 22]
+    },
+    {
+     "id": "P15",
+     "centre": 24,
+     "tiles": [24, 26, 34]
+    },
+    {
+     "id": "P16",
+     "centre": 23,
+     "tiles": [23, 25, 33]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -125,
+     "yMm": 30.508,
+     "zMm": -25.189,
+     "normal": [-0.908276, 0.396895, 0.132322],
+     "flatDirection": [-0.107945, 0.083253, -0.990665],
+     "mirrorOf": 2,
+     "nearestOldSocket": 79,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -125,
+     "yMm": -30.508,
+     "zMm": -25.189,
+     "normal": [-0.908276, -0.396895, 0.132322],
+     "flatDirection": [-0.107945, -0.083253, -0.990665],
+     "mirrorOf": 1,
+     "nearestOldSocket": 78,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -98.575,
+     "yMm": 62.672,
+     "zMm": -33.353,
+     "normal": [-0.582894, 0.81254, 0.003654],
+     "flatDirection": [0.130064, 0.097741, -0.986676],
+     "mirrorOf": 4,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -98.575,
+     "yMm": -62.672,
+     "zMm": -33.353,
+     "normal": [-0.582894, -0.81254, 0.003654],
+     "flatDirection": [0.130064, -0.097741, -0.986676],
+     "mirrorOf": 3,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -132.92,
+     "yMm": 0,
+     "zMm": -51.916,
+     "normal": [-0.993616, 0, -0.112813],
+     "flatDirection": [0.112813, 0, -0.993616],
+     "mirrorOf": 5,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -63.541,
+     "yMm": 80.475,
+     "zMm": -44.599,
+     "normal": [-0.338341, 0.940811, -0.020005],
+     "flatDirection": [0.888744, 0.312485, -0.335392],
+     "mirrorOf": 7,
+     "nearestOldSocket": 71,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": -63.541,
+     "yMm": -80.475,
+     "zMm": -44.599,
+     "normal": [-0.338341, -0.940811, -0.020005],
+     "flatDirection": [0.888744, -0.312485, -0.335392],
+     "mirrorOf": 6,
+     "nearestOldSocket": 66,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -35.551,
+     "yMm": 0,
+     "zMm": -142.008,
+     "normal": [-0.263198, 0, -0.964742],
+     "flatDirection": [0.964742, 0, -0.263198],
+     "mirrorOf": 8,
+     "nearestOldSocket": 46,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": 8.263,
+     "yMm": 0,
+     "zMm": -144.018,
+     "normal": [0.225793, 0, -0.974175],
+     "flatDirection": [0.974175, 0, 0.225793],
+     "mirrorOf": 9,
+     "nearestOldSocket": 37,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": 28.49,
+     "yMm": 35.027,
+     "zMm": -129.122,
+     "normal": [0.384545, 0.475456, -0.791244],
+     "flatDirection": [0.919525, -0.121862, 0.373663],
+     "mirrorOf": 11,
+     "nearestOldSocket": 30,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": 28.49,
+     "yMm": -35.027,
+     "zMm": -129.122,
+     "normal": [0.384545, -0.475456, -0.791244],
+     "flatDirection": [0.919525, 0.121862, 0.373663],
+     "mirrorOf": 10,
+     "nearestOldSocket": 28,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": 51.734,
+     "yMm": 0,
+     "zMm": -127.023,
+     "normal": [0.585976, 0, -0.810328],
+     "flatDirection": [0.810328, 0, 0.585976],
+     "mirrorOf": 12,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": -115.68,
+     "yMm": -34.863,
+     "zMm": -68.315,
+     "normal": [-0.734297, -0.563386, -0.378687],
+     "flatDirection": [0.197506, -0.711032, 0.674852],
+     "mirrorOf": 14,
+     "nearestOldSocket": 73,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": -115.68,
+     "yMm": 34.863,
+     "zMm": -68.315,
+     "normal": [-0.734297, 0.563386, -0.378687],
+     "flatDirection": [0.197506, 0.711032, 0.674852],
+     "mirrorOf": 13,
+     "nearestOldSocket": 75,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": -92.702,
+     "yMm": 30.77,
+     "zMm": -104.493,
+     "normal": [-0.663961, 0.450012, -0.597197],
+     "flatDirection": [0.628871, -0.096049, -0.771554],
+     "mirrorOf": 16,
+     "nearestOldSocket": 69,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": -92.702,
+     "yMm": -30.77,
+     "zMm": -104.493,
+     "normal": [-0.663961, -0.450012, -0.597197],
+     "flatDirection": [0.628871, 0.096049, -0.771554],
+     "mirrorOf": 15,
+     "nearestOldSocket": 68,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": -116.6,
+     "yMm": 0,
+     "zMm": -88.915,
+     "normal": [-0.792924, 0, -0.60932],
+     "flatDirection": [0.60932, 0, -0.792924],
+     "mirrorOf": 17,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": 94.105,
+     "yMm": 0,
+     "zMm": -77.256,
+     "normal": [0.925211, 0, -0.379453],
+     "flatDirection": [0.379453, 0, 0.925211],
+     "mirrorOf": 18,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 19,
+     "xMm": -13.127,
+     "yMm": 34.432,
+     "zMm": -138.116,
+     "normal": [-0.095014, 0.466817, -0.879235],
+     "flatDirection": [-0.466433, 0.7594, 0.453598],
+     "mirrorOf": 20,
+     "nearestOldSocket": 47,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": -13.127,
+     "yMm": -34.432,
+     "zMm": -138.116,
+     "normal": [-0.095014, -0.466817, -0.879235],
+     "flatDirection": [-0.466433, -0.7594, 0.453598],
+     "mirrorOf": 19,
+     "nearestOldSocket": 45,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": -84.175,
+     "yMm": 59.372,
+     "zMm": -76.65,
+     "normal": [-0.544882, 0.743324, -0.388036],
+     "flatDirection": [-0.827049, -0.552683, 0.102623],
+     "mirrorOf": 22,
+     "nearestOldSocket": 71,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": -84.175,
+     "yMm": -59.372,
+     "zMm": -76.65,
+     "normal": [-0.544882, -0.743324, -0.388036],
+     "flatDirection": [-0.827049, 0.552683, 0.102623],
+     "mirrorOf": 21,
+     "nearestOldSocket": 66,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 23,
+     "xMm": 16.803,
+     "yMm": -84.035,
+     "zMm": -67.3,
+     "normal": [0.144381, -0.973631, -0.176624],
+     "flatDirection": [-0.982751, -0.161935, 0.089316],
+     "mirrorOf": 24,
+     "nearestOldSocket": 17,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": 16.803,
+     "yMm": 84.035,
+     "zMm": -67.3,
+     "normal": [0.144381, 0.973631, -0.176624],
+     "flatDirection": [-0.982751, 0.161935, 0.089316],
+     "mirrorOf": 23,
+     "nearestOldSocket": 24,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": 59.246,
+     "yMm": -72.921,
+     "zMm": -63.754,
+     "normal": [0.430042, -0.821353, -0.374757],
+     "flatDirection": [-0.686613, -0.567078, 0.454957],
+     "mirrorOf": 26,
+     "nearestOldSocket": 4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": 59.246,
+     "yMm": 72.921,
+     "zMm": -63.754,
+     "normal": [0.430042, 0.821353, -0.374757],
+     "flatDirection": [-0.686613, 0.567078, 0.454957],
+     "mirrorOf": 25,
+     "nearestOldSocket": 9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": 70.979,
+     "yMm": 29.074,
+     "zMm": -102.4,
+     "normal": [0.668951, 0.277339, -0.689629],
+     "flatDirection": [-0.425058, 0.903848, -0.048825],
+     "mirrorOf": 28,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 28,
+     "xMm": 70.979,
+     "yMm": -29.074,
+     "zMm": -102.4,
+     "normal": [0.668951, -0.277339, -0.689629],
+     "flatDirection": [-0.425058, -0.903848, -0.048825],
+     "mirrorOf": 27,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 29,
+     "xMm": -54.275,
+     "yMm": -42.395,
+     "zMm": -123.096,
+     "normal": [-0.268425, -0.576641, -0.771643],
+     "flatDirection": [0.335313, -0.806877, 0.486329],
+     "mirrorOf": 30,
+     "nearestOldSocket": 53,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": -54.275,
+     "yMm": 42.395,
+     "zMm": -123.096,
+     "normal": [-0.268425, 0.576641, -0.771643],
+     "flatDirection": [0.335313, 0.806877, 0.486329],
+     "mirrorOf": 29,
+     "nearestOldSocket": 56,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": 88.853,
+     "yMm": -40.979,
+     "zMm": -65.428,
+     "normal": [0.910742, -0.402274, -0.093408],
+     "flatDirection": [0.363653, 0.673992, 0.643034],
+     "mirrorOf": 32,
+     "nearestOldSocket": 5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 32,
+     "xMm": 88.853,
+     "yMm": 40.979,
+     "zMm": -65.428,
+     "normal": [0.910742, 0.402274, -0.093408],
+     "flatDirection": [0.363653, -0.673992, 0.643034],
+     "mirrorOf": 31,
+     "nearestOldSocket": 8,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": true
+    },
+    {
+     "id": 33,
+     "xMm": 41.684,
+     "yMm": -58.364,
+     "zMm": -98.557,
+     "normal": [0.39872, -0.703451, -0.58837],
+     "flatDirection": [0.626274, 0.677536, -0.38565],
+     "mirrorOf": 34,
+     "nearestOldSocket": 18,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": 41.684,
+     "yMm": 58.364,
+     "zMm": -98.557,
+     "normal": [0.39872, 0.703451, -0.58837],
+     "flatDirection": [0.626274, -0.677536, -0.38565],
+     "mirrorOf": 33,
+     "nearestOldSocket": 23,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": -45.569,
+     "yMm": -70.89,
+     "zMm": -92.468,
+     "normal": [-0.243377, -0.825293, -0.509567],
+     "flatDirection": [0.968944, -0.18317, -0.166121],
+     "mirrorOf": 36,
+     "nearestOldSocket": 52,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 36,
+     "xMm": -45.569,
+     "yMm": 70.89,
+     "zMm": -92.468,
+     "normal": [-0.243377, 0.825293, -0.509567],
+     "flatDirection": [0.968944, 0.18317, -0.166121],
+     "mirrorOf": 35,
+     "nearestOldSocket": 57,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 37,
+     "xMm": -73.689,
+     "yMm": 0,
+     "zMm": -127.904,
+     "normal": [-0.480824, 0, -0.876817],
+     "flatDirection": [0.876817, 0, -0.480824],
+     "mirrorOf": 37,
+     "nearestOldSocket": 62,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 38,
+     "xMm": -5.343,
+     "yMm": -66.113,
+     "zMm": -109.299,
+     "normal": [-0.030758, -0.792175, -0.609518],
+     "flatDirection": [-0.472676, -0.525782, 0.707199],
+     "mirrorOf": 39,
+     "nearestOldSocket": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 39,
+     "xMm": -5.343,
+     "yMm": 66.113,
+     "zMm": -109.299,
+     "normal": [-0.030758, 0.792175, -0.609518],
+     "flatDirection": [-0.472676, 0.525782, 0.707199],
+     "mirrorOf": 38,
+     "nearestOldSocket": 40,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 40,
+     "xMm": -23.528,
+     "yMm": 86.901,
+     "zMm": -62.463,
+     "normal": [-0.045141, 0.989472, -0.137506],
+     "flatDirection": [0.602813, 0.136742, 0.786078],
+     "mirrorOf": 41,
+     "nearestOldSocket": 58,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 41,
+     "xMm": -23.528,
+     "yMm": -86.901,
+     "zMm": -62.463,
+     "normal": [-0.045141, -0.989472, -0.137506],
+     "flatDirection": [0.602813, -0.136742, 0.786078],
+     "mirrorOf": 40,
+     "nearestOldSocket": 51,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    }
+   ]
+  },
+  {
+   "shell": "one99",
+   "search": "symmetric",
+   "label": "Head-shaped, large: 41 tiles of 40 mm",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 12,
+     "tiles": [
+      12,
+      32,
+      13,
+      17,
+      14,
+      33
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 6,
+     "tiles": [
+      6,
+      3,
+      34,
+      31,
+      9,
+      30,
+      35
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 24,
+     "tiles": [
+      24,
+      29
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 18,
+     "tiles": [
+      18
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 19,
+     "tiles": [
+      19
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 7,
+     "tiles": [7, 15, 10]
+    },
+    {
+     "id": "P7",
+     "centre": 8,
+     "tiles": [8, 16, 11]
+    },
+    {
+     "id": "P8",
+     "centre": 4,
+     "tiles": [
+      4,
+      38,
+      41,
+      36
+     ]
+    },
+    {
+     "id": "P9",
+     "centre": 5,
+     "tiles": [
+      5,
+      39,
+      40,
+      37
+     ]
+    },
+    {
+     "id": "P10",
+     "centre": 26,
+     "tiles": [
+      26,
+      20,
+      23,
+      27,
+      1
+     ]
+    },
+    {
+     "id": "P11",
+     "centre": 25,
+     "tiles": [
+      25,
+      21,
+      22,
+      28,
+      2
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -78.864,
+     "yMm": 31.76,
+     "zMm": -106.059,
+     "normal": [-0.696695, 0.32386, -0.640102],
+     "flatDirection": [0.660175, -0.059679, -0.748737],
+     "mirrorOf": 2,
+     "nearestOldSocket": 63,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -78.864,
+     "yMm": -31.76,
+     "zMm": -106.059,
+     "normal": [-0.696695, -0.32386, -0.640102],
+     "flatDirection": [0.660175, 0.059679, -0.748737],
+     "mirrorOf": 1,
+     "nearestOldSocket": 61,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -60.294,
+     "yMm": 0,
+     "zMm": -127.167,
+     "normal": [-0.533725, 0, -0.845658],
+     "flatDirection": [0.845658, 0, -0.533725],
+     "mirrorOf": 3,
+     "nearestOldSocket": 62,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -6.094,
+     "yMm": 81.009,
+     "zMm": -66.682,
+     "normal": [-0.009563, 0.981918, -0.189067],
+     "flatDirection": [0.959865, -0.043986, -0.276991],
+     "mirrorOf": 5,
+     "nearestOldSocket": 41,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -6.094,
+     "yMm": -81.009,
+     "zMm": -66.682,
+     "normal": [-0.009563, -0.981918, -0.189067],
+     "flatDirection": [0.959865, 0.043986, -0.276991],
+     "mirrorOf": 4,
+     "nearestOldSocket": 34,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -20.339,
+     "yMm": 0,
+     "zMm": -142.32,
+     "normal": [-0.167588, 0, -0.985857],
+     "flatDirection": [0.985857, 0, -0.167588],
+     "mirrorOf": 6,
+     "nearestOldSocket": 46,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": 36.446,
+     "yMm": 79.224,
+     "zMm": -64.43,
+     "normal": [0.154292, 0.972193, -0.176168],
+     "flatDirection": [0.972573, -0.180856, -0.14626],
+     "mirrorOf": 8,
+     "nearestOldSocket": 16,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": 36.446,
+     "yMm": -79.224,
+     "zMm": -64.43,
+     "normal": [0.154292, -0.972193, -0.176168],
+     "flatDirection": [0.972573, 0.180856, -0.14626],
+     "mirrorOf": 7,
+     "nearestOldSocket": 10,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": 20.504,
+     "yMm": 0,
+     "zMm": -142.292,
+     "normal": [0.169028, 0, -0.985611],
+     "flatDirection": [0.985611, 0, 0.169028],
+     "mirrorOf": 9,
+     "nearestOldSocket": 29,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": 50.405,
+     "yMm": 62.817,
+     "zMm": -99.173,
+     "normal": [0.302453, 0.806374, -0.508215],
+     "flatDirection": [0.915773, -0.393711, -0.079691],
+     "mirrorOf": 11,
+     "nearestOldSocket": 23,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": 50.405,
+     "yMm": -62.817,
+     "zMm": -99.173,
+     "normal": [0.302453, -0.806374, -0.508215],
+     "flatDirection": [0.915773, 0.393711, -0.079691],
+     "mirrorOf": 10,
+     "nearestOldSocket": 18,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": 68.731,
+     "yMm": 0,
+     "zMm": -121.235,
+     "normal": [0.615408, 0, -0.788209],
+     "flatDirection": [0.788209, 0, 0.615408],
+     "mirrorOf": 12,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": 81.639,
+     "yMm": 36.102,
+     "zMm": -100.325,
+     "normal": [0.716999, 0.385208, -0.580972],
+     "flatDirection": [0.616548, 0.03842, 0.786379],
+     "mirrorOf": 14,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": 81.639,
+     "yMm": -36.102,
+     "zMm": -100.325,
+     "normal": [0.716999, -0.385208, -0.580972],
+     "flatDirection": [0.616548, -0.03842, 0.786379],
+     "mirrorOf": 13,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": 74.829,
+     "yMm": 65.183,
+     "zMm": -65.854,
+     "normal": [0.534011, 0.818154, -0.213204],
+     "flatDirection": [0.555453, -0.149376, 0.818021],
+     "mirrorOf": 16,
+     "nearestOldSocket": 9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": 74.829,
+     "yMm": -65.183,
+     "zMm": -65.854,
+     "normal": [0.534011, -0.818154, -0.213204],
+     "flatDirection": [0.555453, 0.149376, 0.818021],
+     "mirrorOf": 15,
+     "nearestOldSocket": 4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": 96.091,
+     "yMm": 0,
+     "zMm": -88.309,
+     "normal": [0.888832, 0, -0.458233],
+     "flatDirection": [0.458233, 0, 0.888832],
+     "mirrorOf": 17,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": 101.288,
+     "yMm": 31.773,
+     "zMm": -62.623,
+     "normal": [0.933839, 0.295243, -0.201932],
+     "flatDirection": [0.220694, -0.031301, 0.974841],
+     "mirrorOf": 19,
+     "nearestOldSocket": 3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": 101.288,
+     "yMm": -31.773,
+     "zMm": -62.623,
+     "normal": [0.933839, -0.295243, -0.201932],
+     "flatDirection": [0.220694, 0.031301, 0.974841],
+     "mirrorOf": 18,
+     "nearestOldSocket": 1,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": -100.519,
+     "yMm": 31.388,
+     "zMm": -20.659,
+     "normal": [-0.918984, 0.282567, 0.274998],
+     "flatDirection": [-0.284028, 0.009354, -0.95877],
+     "mirrorOf": 21,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": -100.519,
+     "yMm": -31.388,
+     "zMm": -20.659,
+     "normal": [-0.918984, -0.282567, 0.274998],
+     "flatDirection": [-0.284028, -0.009354, -0.95877],
+     "mirrorOf": 20,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": -78.793,
+     "yMm": -65.376,
+     "zMm": -35.351,
+     "normal": [-0.574805, -0.815633, 0.06589],
+     "flatDirection": [0.760615, -0.562251, -0.324559],
+     "mirrorOf": 23,
+     "nearestOldSocket": 72,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 23,
+     "xMm": -78.793,
+     "yMm": 65.376,
+     "zMm": -35.351,
+     "normal": [-0.574805, 0.815633, 0.06589],
+     "flatDirection": [0.760615, 0.562251, -0.324559],
+     "mirrorOf": 22,
+     "nearestOldSocket": 76,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": -96.838,
+     "yMm": 0,
+     "zMm": -86.829,
+     "normal": [-0.896406, 0, -0.443233],
+     "flatDirection": [0.443233, 0, -0.896406],
+     "mirrorOf": 24,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": -99.417,
+     "yMm": -35.634,
+     "zMm": -64.861,
+     "normal": [-0.908477, -0.352786, -0.224079],
+     "flatDirection": [-0.19415, 0.831037, -0.521233],
+     "mirrorOf": 26,
+     "nearestOldSocket": 73,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": -99.417,
+     "yMm": 35.634,
+     "zMm": -64.861,
+     "normal": [-0.908477, 0.352786, -0.224079],
+     "flatDirection": [-0.19415, -0.831037, -0.521233],
+     "mirrorOf": 25,
+     "nearestOldSocket": 75,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": -71.74,
+     "yMm": 63.571,
+     "zMm": -76.896,
+     "normal": [-0.508946, 0.800864, -0.315581],
+     "flatDirection": [-0.294655, 0.182383, 0.938038],
+     "mirrorOf": 28,
+     "nearestOldSocket": 71,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": -71.74,
+     "yMm": -63.571,
+     "zMm": -76.896,
+     "normal": [-0.508946, -0.800864, -0.315581],
+     "flatDirection": [-0.294655, -0.182383, 0.938038],
+     "mirrorOf": 27,
+     "nearestOldSocket": 66,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": -107.092,
+     "yMm": 0,
+     "zMm": -46.761,
+     "normal": [-0.998881, 0, -0.047305],
+     "flatDirection": [0.047305, 0, -0.998881],
+     "mirrorOf": 29,
+     "nearestOldSocket": 79,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": 0.373,
+     "yMm": -34.872,
+     "zMm": -135.214,
+     "normal": [0.000428, -0.476051, -0.879417],
+     "flatDirection": [-0.492468, 0.765284, -0.414508],
+     "mirrorOf": 31,
+     "nearestOldSocket": 36,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": 0.373,
+     "yMm": 34.872,
+     "zMm": -135.214,
+     "normal": [0.000428, 0.476051, -0.879417],
+     "flatDirection": [-0.492468, -0.765284, -0.414508],
+     "mirrorOf": 30,
+     "nearestOldSocket": 39,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": 43.997,
+     "yMm": 32.339,
+     "zMm": -129.612,
+     "normal": [0.333795, 0.393494, -0.856588],
+     "flatDirection": [-0.926155, -0.032328, -0.375754],
+     "mirrorOf": 33,
+     "nearestOldSocket": 30,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": 43.997,
+     "yMm": -32.339,
+     "zMm": -129.612,
+     "normal": [0.333795, -0.393494, -0.856588],
+     "flatDirection": [-0.926155, 0.032328, -0.375754],
+     "mirrorOf": 32,
+     "nearestOldSocket": 28,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": -41.102,
+     "yMm": 38.517,
+     "zMm": -127.417,
+     "normal": [-0.286827, 0.492211, -0.821863],
+     "flatDirection": [-0.594711, -0.764065, -0.250045],
+     "mirrorOf": 35,
+     "nearestOldSocket": 56,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": -41.102,
+     "yMm": -38.517,
+     "zMm": -127.417,
+     "normal": [-0.286827, -0.492211, -0.821863],
+     "flatDirection": [-0.594711, 0.764065, -0.250045],
+     "mirrorOf": 34,
+     "nearestOldSocket": 53,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 36,
+     "xMm": -43.999,
+     "yMm": 79.493,
+     "zMm": -51.533,
+     "normal": [-0.206114, 0.975643, -0.075079],
+     "flatDirection": [-0.934097, -0.173318, 0.312128],
+     "mirrorOf": 37,
+     "nearestOldSocket": 65,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 37,
+     "xMm": -43.999,
+     "yMm": -79.493,
+     "zMm": -51.533,
+     "normal": [-0.206114, -0.975643, -0.075079],
+     "flatDirection": [-0.934097, 0.173318, 0.312128],
+     "mirrorOf": 36,
+     "nearestOldSocket": 59,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 38,
+     "xMm": 6.191,
+     "yMm": 66.951,
+     "zMm": -103.853,
+     "normal": [0.011489, 0.854518, -0.519295],
+     "flatDirection": [0.76276, 0.328321, 0.557137],
+     "mirrorOf": 39,
+     "nearestOldSocket": 40,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 39,
+     "xMm": 6.191,
+     "yMm": -66.951,
+     "zMm": -103.853,
+     "normal": [0.011489, -0.854518, -0.519295],
+     "flatDirection": [0.76276, -0.328321, 0.557137],
+     "mirrorOf": 38,
+     "nearestOldSocket": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 40,
+     "xMm": -34.057,
+     "yMm": -69.051,
+     "zMm": -95.867,
+     "normal": [-0.154955, -0.877272, -0.454294],
+     "flatDirection": [0.188313, 0.425189, -0.885298],
+     "mirrorOf": 41,
+     "nearestOldSocket": 52,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 41,
+     "xMm": -34.057,
+     "yMm": 69.051,
+     "zMm": -95.867,
+     "normal": [-0.154955, 0.877272, -0.454294],
+     "flatDirection": [0.188313, -0.425189, -0.885298],
+     "mirrorOf": 40,
+     "nearestOldSocket": 57,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    }
+   ]
+  },
+  {
+   "shell": "one99",
+   "search": "sitesFirst",
+   "label": "Head-shaped, large: 40 tiles of 40 mm, electrode sites first",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 25,
+     "tiles": [
+      25
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 33,
+     "tiles": [
+      33,
+      38
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 28,
+     "tiles": [
+      28,
+      30,
+      17,
+      16,
+      18,
+      29
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 3,
+     "tiles": [
+      3
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 27,
+     "tiles": [
+      27,
+      35
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 26,
+     "tiles": [
+      26,
+      34
+     ]
+    },
+    {
+     "id": "P7",
+     "centre": 1,
+     "tiles": [1, 6, 4]
+    },
+    {
+     "id": "P8",
+     "centre": 2,
+     "tiles": [2, 7, 5]
+    },
+    {
+     "id": "P9",
+     "centre": 8,
+     "tiles": [8, 37, 40]
+    },
+    {
+     "id": "P10",
+     "centre": 9,
+     "tiles": [9, 36, 39]
+    },
+    {
+     "id": "P11",
+     "centre": 10,
+     "tiles": [10, 14, 12]
+    },
+    {
+     "id": "P12",
+     "centre": 11,
+     "tiles": [11, 15, 13]
+    },
+    {
+     "id": "P13",
+     "centre": 19,
+     "tiles": [
+      19,
+      23,
+      21,
+      32
+     ]
+    },
+    {
+     "id": "P14",
+     "centre": 20,
+     "tiles": [
+      20,
+      24,
+      22,
+      31
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -103.35,
+     "yMm": 20.425,
+     "zMm": -21.913,
+     "normal": [-0.953878, 0.145231, 0.262727],
+     "flatDirection": [-0.159335, 0.496796, -0.853115],
+     "mirrorOf": 2,
+     "nearestOldSocket": 79,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -103.35,
+     "yMm": -20.425,
+     "zMm": -21.913,
+     "normal": [-0.953878, -0.145231, 0.262727],
+     "flatDirection": [-0.159335, -0.496796, -0.853115],
+     "mirrorOf": 1,
+     "nearestOldSocket": 78,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -105.939,
+     "yMm": 0,
+     "zMm": -58.107,
+     "normal": [-0.987819, 0, -0.15561],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 3,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -97.465,
+     "yMm": 40.966,
+     "zMm": -63.181,
+     "normal": [-0.876262, 0.435324, -0.206536],
+     "flatDirection": [0.420485, 0.48157, -0.768949],
+     "mirrorOf": 5,
+     "nearestOldSocket": 75,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -97.465,
+     "yMm": -40.966,
+     "zMm": -63.181,
+     "normal": [-0.876262, -0.435324, -0.206536],
+     "flatDirection": [0.420485, -0.48157, -0.768949],
+     "mirrorOf": 4,
+     "nearestOldSocket": 73,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -85.484,
+     "yMm": 58.754,
+     "zMm": -27.5,
+     "normal": [-0.679733, 0.715386, 0.161823],
+     "flatDirection": [0.733017, 0.654913, 0.183781],
+     "mirrorOf": 7,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": -85.484,
+     "yMm": -58.754,
+     "zMm": -27.5,
+     "normal": [-0.679733, -0.715386, 0.161823],
+     "flatDirection": [0.733017, -0.654913, 0.183781],
+     "mirrorOf": 6,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -88.183,
+     "yMm": 21.721,
+     "zMm": -98.54,
+     "normal": [-0.806111, 0.17526, -0.565216],
+     "flatDirection": [0.572565, 0.47232, -0.670137],
+     "mirrorOf": 9,
+     "nearestOldSocket": 69,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": -88.183,
+     "yMm": -21.721,
+     "zMm": -98.54,
+     "normal": [-0.806111, -0.17526, -0.565216],
+     "flatDirection": [0.572565, -0.47232, -0.670137],
+     "mirrorOf": 8,
+     "nearestOldSocket": 68,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": -50.999,
+     "yMm": 78.046,
+     "zMm": -47.643,
+     "normal": [-0.263152, 0.963657, -0.046003],
+     "flatDirection": [0.942722, 0.246717, -0.224511],
+     "mirrorOf": 11,
+     "nearestOldSocket": 65,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": -50.999,
+     "yMm": -78.046,
+     "zMm": -47.643,
+     "normal": [-0.263152, -0.963657, -0.046003],
+     "flatDirection": [0.942722, -0.246717, -0.224511],
+     "mirrorOf": 10,
+     "nearestOldSocket": 59,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": -28.614,
+     "yMm": 73.401,
+     "zMm": -88.214,
+     "normal": [-0.112893, 0.918886, -0.378026],
+     "flatDirection": [0.956463, 0.203553, 0.20915],
+     "mirrorOf": 13,
+     "nearestOldSocket": 57,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": -28.614,
+     "yMm": -73.401,
+     "zMm": -88.214,
+     "normal": [-0.112893, -0.918886, -0.378026],
+     "flatDirection": [0.956463, -0.203553, 0.20915],
+     "mirrorOf": 12,
+     "nearestOldSocket": 52,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": -7.465,
+     "yMm": 83.033,
+     "zMm": -50.83,
+     "normal": [-0.012865, 0.997698, -0.066577],
+     "flatDirection": [0.893608, 0.041347, 0.44694],
+     "mirrorOf": 15,
+     "nearestOldSocket": 50,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": -7.465,
+     "yMm": -83.033,
+     "zMm": -50.83,
+     "normal": [-0.012865, -0.997698, -0.066577],
+     "flatDirection": [0.893608, -0.041347, 0.44694],
+     "mirrorOf": 14,
+     "nearestOldSocket": 42,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": 58.677,
+     "yMm": 0,
+     "zMm": -128.167,
+     "normal": [0.51823, 0, -0.855241],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 16,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": 35.314,
+     "yMm": 38.335,
+     "zMm": -129.336,
+     "normal": [0.231474, 0.498653, -0.835324],
+     "flatDirection": [0.446187, 0.708591, 0.54664],
+     "mirrorOf": 18,
+     "nearestOldSocket": 30,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": 35.314,
+     "yMm": -38.335,
+     "zMm": -129.336,
+     "normal": [0.231474, -0.498653, -0.835324],
+     "flatDirection": [0.446187, -0.708591, 0.54664],
+     "mirrorOf": 17,
+     "nearestOldSocket": 28,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": 28.336,
+     "yMm": 78.624,
+     "zMm": -72.27,
+     "normal": [0.104973, 0.965504, -0.238293],
+     "flatDirection": [0.941559, -0.01937, 0.336292],
+     "mirrorOf": 20,
+     "nearestOldSocket": 24,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": 28.336,
+     "yMm": -78.624,
+     "zMm": -72.27,
+     "normal": [0.104973, -0.965504, -0.238293],
+     "flatDirection": [0.941559, 0.01937, 0.336292],
+     "mirrorOf": 19,
+     "nearestOldSocket": 17,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": 54.365,
+     "yMm": 60.436,
+     "zMm": -100.334,
+     "normal": [0.346931, 0.775619, -0.527308],
+     "flatDirection": [0.300368, 0.440731, 0.845893],
+     "mirrorOf": 22,
+     "nearestOldSocket": 22,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": 54.365,
+     "yMm": -60.436,
+     "zMm": -100.334,
+     "normal": [0.346931, -0.775619, -0.527308],
+     "flatDirection": [0.300368, -0.440731, 0.845893],
+     "mirrorOf": 21,
+     "nearestOldSocket": 19,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 23,
+     "xMm": 67.467,
+     "yMm": 70.133,
+     "zMm": -62.578,
+     "normal": [0.437541, 0.881614, -0.176957],
+     "flatDirection": [0.687273, -0.454782, -0.566418],
+     "mirrorOf": 24,
+     "nearestOldSocket": 9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": 67.467,
+     "yMm": -70.133,
+     "zMm": -62.578,
+     "normal": [0.437541, -0.881614, -0.176957],
+     "flatDirection": [0.687273, 0.454782, -0.566418],
+     "mirrorOf": 23,
+     "nearestOldSocket": 4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": 100.693,
+     "yMm": 0,
+     "zMm": -77.967,
+     "normal": [0.935422, 0, -0.353533],
+     "flatDirection": [0.353533, 0, 0.935422],
+     "mirrorOf": 25,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": 98.955,
+     "yMm": -38.457,
+     "zMm": -61.781,
+     "normal": [0.898032, -0.395288, -0.193096],
+     "flatDirection": [-0.255533, -0.825978, 0.502458],
+     "mirrorOf": 27,
+     "nearestOldSocket": 1,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": 98.955,
+     "yMm": 38.457,
+     "zMm": -61.781,
+     "normal": [0.898032, 0.395288, -0.193096],
+     "flatDirection": [-0.255533, 0.825978, 0.502458],
+     "mirrorOf": 26,
+     "nearestOldSocket": 3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": 17.05,
+     "yMm": 0,
+     "zMm": -142.831,
+     "normal": [0.139144, 0, -0.990272],
+     "flatDirection": [0.990272, 0, 0.139144],
+     "mirrorOf": 28,
+     "nearestOldSocket": 37,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": -9.788,
+     "yMm": -38.289,
+     "zMm": -133.096,
+     "normal": [-0.033276, -0.520307, -0.853331],
+     "flatDirection": [0.479018, -0.757652, 0.443289],
+     "mirrorOf": 30,
+     "nearestOldSocket": 45,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": -9.788,
+     "yMm": 38.289,
+     "zMm": -133.096,
+     "normal": [-0.033276, 0.520307, -0.853331],
+     "flatDirection": [0.479018, 0.757652, 0.443289],
+     "mirrorOf": 29,
+     "nearestOldSocket": 47,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": 9.612,
+     "yMm": -64.146,
+     "zMm": -108.101,
+     "normal": [0.023209, -0.826128, -0.563004],
+     "flatDirection": [-0.997909, 0.014838, -0.06291],
+     "mirrorOf": 32,
+     "nearestOldSocket": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": 9.612,
+     "yMm": 64.146,
+     "zMm": -108.101,
+     "normal": [0.023209, 0.826128, -0.563004],
+     "flatDirection": [-0.997909, -0.014838, -0.06291],
+     "mirrorOf": 31,
+     "nearestOldSocket": 40,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": -24.208,
+     "yMm": 0,
+     "zMm": -141.594,
+     "normal": [-0.201434, 0, -0.979502],
+     "flatDirection": [0.979502, 0, -0.201434],
+     "mirrorOf": 33,
+     "nearestOldSocket": 46,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": 80.889,
+     "yMm": -27.341,
+     "zMm": -105.806,
+     "normal": [0.725066, -0.25726, -0.638824],
+     "flatDirection": [0.506025, -0.430189, 0.74758],
+     "mirrorOf": 35,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": 80.889,
+     "yMm": 27.341,
+     "zMm": -105.806,
+     "normal": [0.725066, 0.25726, -0.638824],
+     "flatDirection": [0.506025, 0.430189, 0.74758],
+     "mirrorOf": 34,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 36,
+     "xMm": -69.259,
+     "yMm": -58.002,
+     "zMm": -91.223,
+     "normal": [-0.506498, -0.73062, -0.457881],
+     "flatDirection": [-0.571181, 0.682113, -0.45659],
+     "mirrorOf": 37,
+     "nearestOldSocket": 60,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 37,
+     "xMm": -69.259,
+     "yMm": 58.002,
+     "zMm": -91.223,
+     "normal": [-0.506498, 0.73062, -0.457881],
+     "flatDirection": [-0.571181, -0.682113, -0.45659],
+     "mirrorOf": 36,
+     "nearestOldSocket": 64,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 38,
+     "xMm": -64.418,
+     "yMm": 0,
+     "zMm": -124.424,
+     "normal": [-0.573473, 0, -0.819225],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 38,
+     "nearestOldSocket": 62,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 39,
+     "xMm": -50.002,
+     "yMm": -39.988,
+     "zMm": -122.859,
+     "normal": [-0.371623, -0.499058, -0.782839],
+     "flatDirection": [-0.453687, 0.833307, -0.31586],
+     "mirrorOf": 40,
+     "nearestOldSocket": 53,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 40,
+     "xMm": -50.002,
+     "yMm": 39.988,
+     "zMm": -122.859,
+     "normal": [-0.371623, 0.499058, -0.782839],
+     "flatDirection": [-0.453687, -0.833307, -0.31586],
+     "mirrorOf": 39,
+     "nearestOldSocket": 56,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    }
+   ]
+  },
+  {
+   "shell": "small60",
+   "search": "symmetric",
+   "label": "Head-shaped, small: 35 tiles of 40 mm",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 26,
+     "tiles": [
+      26
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 35,
+     "tiles": [
+      35
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 23,
+     "tiles": [23, 18, 17]
+    },
+    {
+     "id": "P4",
+     "centre": 7,
+     "tiles": [
+      7,
+      12
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 20,
+     "tiles": [20, 30, 28]
+    },
+    {
+     "id": "P6",
+     "centre": 19,
+     "tiles": [19, 29, 27]
+    },
+    {
+     "id": "P7",
+     "centre": 22,
+     "tiles": [
+      22,
+      25,
+      1,
+      5,
+      8
+     ]
+    },
+    {
+     "id": "P8",
+     "centre": 21,
+     "tiles": [
+      21,
+      24,
+      2,
+      6,
+      9
+     ]
+    },
+    {
+     "id": "P9",
+     "centre": 4,
+     "tiles": [
+      4,
+      11,
+      15,
+      32,
+      33,
+      14
+     ]
+    },
+    {
+     "id": "P10",
+     "centre": 3,
+     "tiles": [
+      3,
+      10,
+      16,
+      31,
+      34,
+      13
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -66.73,
+     "yMm": 64.523,
+     "zMm": -37.92,
+     "normal": [-0.513748, 0.857933, 0.003729],
+     "flatDirection": [0.807563, 0.485044, -0.335521],
+     "mirrorOf": 2,
+     "nearestOldSocket": 76,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -66.73,
+     "yMm": -64.523,
+     "zMm": -37.92,
+     "normal": [-0.513748, -0.857933, 0.003729],
+     "flatDirection": [0.807563, -0.485044, -0.335521],
+     "mirrorOf": 1,
+     "nearestOldSocket": 72,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -16.093,
+     "yMm": -65.644,
+     "zMm": -89.969,
+     "normal": [-0.057229, -0.884996, -0.462069],
+     "flatDirection": [-0.644671, 0.386157, -0.659759],
+     "mirrorOf": 4,
+     "nearestOldSocket": 44,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -16.093,
+     "yMm": 65.644,
+     "zMm": -89.969,
+     "normal": [-0.057229, 0.884996, -0.462069],
+     "flatDirection": [-0.644671, -0.386157, -0.659759],
+     "mirrorOf": 3,
+     "nearestOldSocket": 48,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -57.966,
+     "yMm": 59.09,
+     "zMm": -81.252,
+     "normal": [-0.439672, 0.796473, -0.415115],
+     "flatDirection": [-0.401178, 0.239364, 0.884173],
+     "mirrorOf": 6,
+     "nearestOldSocket": 64,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -57.966,
+     "yMm": -59.09,
+     "zMm": -81.252,
+     "normal": [-0.439672, -0.796473, -0.415115],
+     "flatDirection": [-0.401178, -0.239364, 0.884173],
+     "mirrorOf": 5,
+     "nearestOldSocket": 60,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": 2.162,
+     "yMm": 0,
+     "zMm": -133.121,
+     "normal": [0.017962, 0, -0.999839],
+     "flatDirection": [0.999839, 0, 0.017962],
+     "mirrorOf": 7,
+     "nearestOldSocket": 37,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -73.963,
+     "yMm": 21.034,
+     "zMm": -98.766,
+     "normal": [-0.743047, 0.186966, -0.642592],
+     "flatDirection": [0.106559, 0.980986, 0.162206],
+     "mirrorOf": 9,
+     "nearestOldSocket": 63,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": -73.963,
+     "yMm": -21.034,
+     "zMm": -98.766,
+     "normal": [-0.743047, -0.186966, -0.642592],
+     "flatDirection": [0.106559, -0.980986, 0.162206],
+     "mirrorOf": 8,
+     "nearestOldSocket": 61,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": -29.588,
+     "yMm": -75.644,
+     "zMm": -52.664,
+     "normal": [-0.131172, -0.984466, -0.116705],
+     "flatDirection": [0.287964, 0.074809, -0.954715],
+     "mirrorOf": 11,
+     "nearestOldSocket": 51,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": -29.588,
+     "yMm": 75.644,
+     "zMm": -52.664,
+     "normal": [-0.131172, 0.984466, -0.116705],
+     "flatDirection": [0.287964, -0.074809, -0.954715],
+     "mirrorOf": 10,
+     "nearestOldSocket": 58,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": -41.727,
+     "yMm": 0,
+     "zMm": -124.578,
+     "normal": [-0.40471, 0, -0.914445],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 12,
+     "nearestOldSocket": 54,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": -40.687,
+     "yMm": -40.534,
+     "zMm": -113.582,
+     "normal": [-0.315421, -0.551474, -0.77226],
+     "flatDirection": [0.943906, -0.26614, -0.195476],
+     "mirrorOf": 14,
+     "nearestOldSocket": 53,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": -40.687,
+     "yMm": 40.534,
+     "zMm": -113.582,
+     "normal": [-0.315421, 0.551474, -0.77226],
+     "flatDirection": [0.943906, 0.26614, -0.195476],
+     "mirrorOf": 13,
+     "nearestOldSocket": 56,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": 12.085,
+     "yMm": 76.916,
+     "zMm": -53.508,
+     "normal": [0.032389, 0.992053, -0.121578],
+     "flatDirection": [-0.634861, -0.073529, -0.76912],
+     "mirrorOf": 16,
+     "nearestOldSocket": 41,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": 12.085,
+     "yMm": -76.916,
+     "zMm": -53.508,
+     "normal": [0.032389, -0.992053, -0.121578],
+     "flatDirection": [-0.634861, 0.073529, -0.76912],
+     "mirrorOf": 15,
+     "nearestOldSocket": 34,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": 39.566,
+     "yMm": 20.861,
+     "zMm": -123.324,
+     "normal": [0.361734, 0.23645, -0.901798],
+     "flatDirection": [0.86241, -0.452287, 0.227345],
+     "mirrorOf": 18,
+     "nearestOldSocket": 30,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": 39.566,
+     "yMm": -20.861,
+     "zMm": -123.324,
+     "normal": [0.361734, -0.23645, -0.901798],
+     "flatDirection": [0.86241, 0.452287, 0.227345],
+     "mirrorOf": 17,
+     "nearestOldSocket": 28,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": 52.264,
+     "yMm": -68.755,
+     "zMm": -61.442,
+     "normal": [0.341373, -0.917124, -0.205785],
+     "flatDirection": [-0.583442, -0.035108, -0.811396],
+     "mirrorOf": 20,
+     "nearestOldSocket": 10,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": 52.264,
+     "yMm": 68.755,
+     "zMm": -61.442,
+     "normal": [0.341373, 0.917124, -0.205785],
+     "flatDirection": [-0.583442, 0.035108, -0.811396],
+     "mirrorOf": 19,
+     "nearestOldSocket": 16,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": -87.535,
+     "yMm": -38.26,
+     "zMm": -62.189,
+     "normal": [-0.871052, -0.426095, -0.244357],
+     "flatDirection": [0.490681, -0.73218, -0.472382],
+     "mirrorOf": 22,
+     "nearestOldSocket": 73,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": -87.535,
+     "yMm": 38.26,
+     "zMm": -62.189,
+     "normal": [-0.871052, 0.426095, -0.244357],
+     "flatDirection": [0.490681, 0.73218, -0.472382],
+     "mirrorOf": 21,
+     "nearestOldSocket": 75,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 23,
+     "xMm": 69.809,
+     "yMm": 0,
+     "zMm": -105.515,
+     "normal": [0.702534, 0, -0.71165],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 23,
+     "nearestOldSocket": 13,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": -91.136,
+     "yMm": -31.203,
+     "zMm": -21.522,
+     "normal": [-0.917675, -0.301363, 0.258944],
+     "flatDirection": [-0.255204, -0.05245, -0.965464],
+     "mirrorOf": 25,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": -91.136,
+     "yMm": 31.203,
+     "zMm": -21.522,
+     "normal": [-0.917675, 0.301363, 0.258944],
+     "flatDirection": [-0.255204, 0.05245, -0.965464],
+     "mirrorOf": 24,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": -96.866,
+     "yMm": 0,
+     "zMm": -48.105,
+     "normal": [-0.995448, 0, -0.095302],
+     "flatDirection": [0.095302, 0, -0.995448],
+     "mirrorOf": 26,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": 64.079,
+     "yMm": -43.887,
+     "zMm": -95.749,
+     "normal": [0.573621, -0.56185, -0.596057],
+     "flatDirection": [0.160002, 0.790517, -0.59117],
+     "mirrorOf": 28,
+     "nearestOldSocket": 19,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": 64.079,
+     "yMm": 43.887,
+     "zMm": -95.749,
+     "normal": [0.573621, 0.56185, -0.596057],
+     "flatDirection": [0.160002, -0.790517, -0.59117],
+     "mirrorOf": 27,
+     "nearestOldSocket": 22,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": 86.473,
+     "yMm": -42.023,
+     "zMm": -58.616,
+     "normal": [0.847979, -0.488589, -0.205457],
+     "flatDirection": [-0.52015, -0.692616, -0.499727],
+     "mirrorOf": 30,
+     "nearestOldSocket": 5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": 86.473,
+     "yMm": 42.023,
+     "zMm": -58.616,
+     "normal": [0.847979, 0.488589, -0.205457],
+     "flatDirection": [-0.52015, 0.692616, -0.499727],
+     "mirrorOf": 29,
+     "nearestOldSocket": 8,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": 24.994,
+     "yMm": -63.911,
+     "zMm": -91.585,
+     "normal": [0.115501, -0.867231, -0.484325],
+     "flatDirection": [0.311367, 0.494623, -0.811417],
+     "mirrorOf": 32,
+     "nearestOldSocket": 27,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": 24.994,
+     "yMm": 63.911,
+     "zMm": -91.585,
+     "normal": [0.115501, 0.867231, -0.484325],
+     "flatDirection": [0.311367, -0.494623, -0.811417],
+     "mirrorOf": 31,
+     "nearestOldSocket": 31,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": 2.915,
+     "yMm": 41.74,
+     "zMm": -119.199,
+     "normal": [0.00554, 0.598025, -0.801458],
+     "flatDirection": [0.720426, 0.553449, 0.417947],
+     "mirrorOf": 34,
+     "nearestOldSocket": 39,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": 2.915,
+     "yMm": -41.74,
+     "zMm": -119.199,
+     "normal": [0.00554, -0.598025, -0.801458],
+     "flatDirection": [0.720426, -0.553449, 0.417947],
+     "mirrorOf": 33,
+     "nearestOldSocket": 36,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 35,
+     "xMm": 94.64,
+     "yMm": 0,
+     "zMm": -61.447,
+     "normal": [0.972221, 0, -0.234063],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 35,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    }
+   ]
+  },
+  {
+   "shell": "small60",
+   "search": "sitesFirst",
+   "label": "Head-shaped, small: 34 tiles of 40 mm, electrode sites first",
+   "tileMm": 40,
+   "clusters": [
+    {
+     "id": "P1",
+     "centre": 5,
+     "tiles": [
+      5,
+      1,
+      6,
+      8,
+      7,
+      2
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 11,
+     "tiles": [
+      11,
+      31,
+      12,
+      14,
+      13,
+      32,
+      30
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 19,
+     "tiles": [
+      19
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 9,
+     "tiles": [
+      9
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 10,
+     "tiles": [
+      10
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 15,
+     "tiles": [
+      15,
+      22,
+      17,
+      20
+     ]
+    },
+    {
+     "id": "P7",
+     "centre": 16,
+     "tiles": [
+      16,
+      23,
+      18,
+      21
+     ]
+    },
+    {
+     "id": "P8",
+     "centre": 29,
+     "tiles": [
+      29,
+      24,
+      27,
+      33,
+      3
+     ]
+    },
+    {
+     "id": "P9",
+     "centre": 28,
+     "tiles": [
+      28,
+      25,
+      26,
+      34,
+      4
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": -90.134,
+     "yMm": 34.405,
+     "zMm": -22.044,
+     "normal": [-0.902644, 0.351092, 0.248934],
+     "flatDirection": [-0.25517, 0.029213, -0.966455],
+     "mirrorOf": 2,
+     "nearestOldSocket": 80,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 2,
+     "xMm": -90.134,
+     "yMm": -34.405,
+     "zMm": -22.044,
+     "normal": [-0.902644, -0.351092, 0.248934],
+     "flatDirection": [-0.25517, -0.029213, -0.966455],
+     "mirrorOf": 1,
+     "nearestOldSocket": 77,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 3,
+     "xMm": -66.451,
+     "yMm": 64.665,
+     "zMm": -40.513,
+     "normal": [-0.510006, 0.859964, -0.018869],
+     "flatDirection": [0.153215, 0.069236, -0.985764],
+     "mirrorOf": 4,
+     "nearestOldSocket": 76,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 4,
+     "xMm": -66.451,
+     "yMm": -64.665,
+     "zMm": -40.513,
+     "normal": [-0.510006, -0.859964, -0.018869],
+     "flatDirection": [0.153215, -0.069236, -0.985764],
+     "mirrorOf": 3,
+     "nearestOldSocket": 72,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 5,
+     "xMm": -97.248,
+     "yMm": 0,
+     "zMm": -42.394,
+     "normal": [-0.999259, 0, -0.03849],
+     "flatDirection": [0.03849, 0, -0.999259],
+     "mirrorOf": 5,
+     "nearestOldSocket": 74,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 6,
+     "xMm": -87.263,
+     "yMm": 37.329,
+     "zMm": -64.613,
+     "normal": [-0.870187, 0.411816, -0.270524],
+     "flatDirection": [0.314196, 0.040851, -0.948479],
+     "mirrorOf": 7,
+     "nearestOldSocket": 70,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 7,
+     "xMm": -87.263,
+     "yMm": -37.329,
+     "zMm": -64.613,
+     "normal": [-0.870187, -0.411816, -0.270524],
+     "flatDirection": [0.314196, -0.040851, -0.948479],
+     "mirrorOf": 6,
+     "nearestOldSocket": 67,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 8,
+     "xMm": -87.078,
+     "yMm": 0,
+     "zMm": -81.933,
+     "normal": [-0.890648, 0, -0.454693],
+     "flatDirection": [0.454693, 0, -0.890648],
+     "mirrorOf": 8,
+     "nearestOldSocket": 68,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 9,
+     "xMm": -63.076,
+     "yMm": 25.238,
+     "zMm": -108.08,
+     "normal": [-0.615126, 0.26245, -0.743465],
+     "flatDirection": [0.643694, -0.377344, -0.665784],
+     "mirrorOf": 10,
+     "nearestOldSocket": 63,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 10,
+     "xMm": -63.076,
+     "yMm": -25.238,
+     "zMm": -108.08,
+     "normal": [-0.615126, -0.26245, -0.743465],
+     "flatDirection": [0.643694, 0.377344, -0.665784],
+     "mirrorOf": 9,
+     "nearestOldSocket": 61,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 11,
+     "xMm": 14.417,
+     "yMm": 0,
+     "zMm": -132.212,
+     "normal": [0.131519, 0, -0.991314],
+     "flatDirection": [0.991314, 0, 0.131519],
+     "mirrorOf": 11,
+     "nearestOldSocket": 37,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 12,
+     "xMm": 33.936,
+     "yMm": 35.826,
+     "zMm": -119.045,
+     "normal": [0.256406, 0.490381, -0.832936],
+     "flatDirection": [0.90443, 0.182271, 0.385725],
+     "mirrorOf": 13,
+     "nearestOldSocket": 30,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 13,
+     "xMm": 33.936,
+     "yMm": -35.826,
+     "zMm": -119.045,
+     "normal": [0.256406, -0.490381, -0.832936],
+     "flatDirection": [0.90443, -0.182271, 0.385725],
+     "mirrorOf": 12,
+     "nearestOldSocket": 28,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 14,
+     "xMm": 54.667,
+     "yMm": 0,
+     "zMm": -117.62,
+     "normal": [0.540192, 0, -0.841542],
+     "flatDirection": [0.841542, 0, 0.540192],
+     "mirrorOf": 14,
+     "nearestOldSocket": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 15,
+     "xMm": 67.704,
+     "yMm": 40.045,
+     "zMm": -95.484,
+     "normal": [0.6307, 0.492432, -0.599773],
+     "flatDirection": [0.716385, -0.072322, 0.693947],
+     "mirrorOf": 16,
+     "nearestOldSocket": 14,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 16,
+     "xMm": 67.704,
+     "yMm": -40.045,
+     "zMm": -95.484,
+     "normal": [0.6307, -0.492432, -0.599773],
+     "flatDirection": [0.716385, 0.072322, 0.693947],
+     "mirrorOf": 15,
+     "nearestOldSocket": 12,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 17,
+     "xMm": 64.042,
+     "yMm": 63.429,
+     "zMm": -60.683,
+     "normal": [0.489027, 0.847078, -0.208116],
+     "flatDirection": [0.689946, -0.229658, 0.686464],
+     "mirrorOf": 18,
+     "nearestOldSocket": 9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 18,
+     "xMm": 64.042,
+     "yMm": -63.429,
+     "zMm": -60.683,
+     "normal": [0.489027, -0.847078, -0.208116],
+     "flatDirection": [0.689946, 0.229658, 0.686464],
+     "mirrorOf": 17,
+     "nearestOldSocket": 4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 19,
+     "xMm": 83.35,
+     "yMm": 0,
+     "zMm": -88.543,
+     "normal": [0.850007, 0, -0.526771],
+     "flatDirection": [0.526771, 0, 0.850007],
+     "mirrorOf": 19,
+     "nearestOldSocket": 13,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 20,
+     "xMm": 91.759,
+     "yMm": 29.412,
+     "zMm": -59.167,
+     "normal": [0.93522, 0.283213, -0.212493],
+     "flatDirection": [0.222017, -0.001572, 0.975041],
+     "mirrorOf": 21,
+     "nearestOldSocket": 7,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 21,
+     "xMm": 91.759,
+     "yMm": -29.412,
+     "zMm": -59.167,
+     "normal": [0.93522, -0.283213, -0.212493],
+     "flatDirection": [0.222017, 0.001572, 0.975041],
+     "mirrorOf": 20,
+     "nearestOldSocket": 6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 22,
+     "xMm": 34.176,
+     "yMm": 63.786,
+     "zMm": -88.897,
+     "normal": [0.187483, 0.865702, -0.464122],
+     "flatDirection": [0.832253, 0.11097, 0.543177],
+     "mirrorOf": 23,
+     "nearestOldSocket": 23,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 23,
+     "xMm": 34.176,
+     "yMm": -63.786,
+     "zMm": -88.897,
+     "normal": [0.187483, -0.865702, -0.464122],
+     "flatDirection": [0.832253, -0.11097, 0.543177],
+     "mirrorOf": 22,
+     "nearestOldSocket": 18,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 24,
+     "xMm": 13.164,
+     "yMm": 76.92,
+     "zMm": -53.133,
+     "normal": [0.03685, 0.992272, -0.118486],
+     "flatDirection": [-0.381035, 0.123561, 0.916267],
+     "mirrorOf": 25,
+     "nearestOldSocket": 24,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 25,
+     "xMm": 13.164,
+     "yMm": -76.92,
+     "zMm": -53.133,
+     "normal": [0.03685, -0.992272, -0.118486],
+     "flatDirection": [-0.381035, -0.123561, 0.916267],
+     "mirrorOf": 24,
+     "nearestOldSocket": 17,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 26,
+     "xMm": -9.689,
+     "yMm": -64.097,
+     "zMm": -93.359,
+     "normal": [-0.026678, -0.868076, -0.495714],
+     "flatDirection": [0.779467, 0.292412, -0.554009],
+     "mirrorOf": 27,
+     "nearestOldSocket": 44,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 27,
+     "xMm": -9.689,
+     "yMm": 64.097,
+     "zMm": -93.359,
+     "normal": [-0.026678, 0.868076, -0.495714],
+     "flatDirection": [0.779467, -0.292412, -0.554009],
+     "mirrorOf": 26,
+     "nearestOldSocket": 48,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 28,
+     "xMm": -29.293,
+     "yMm": -75.601,
+     "zMm": -53.35,
+     "normal": [-0.129231, -0.984014, -0.12254],
+     "flatDirection": [-0.22811, -0.090762, 0.969396],
+     "mirrorOf": 29,
+     "nearestOldSocket": 51,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 29,
+     "xMm": -29.293,
+     "yMm": 75.601,
+     "zMm": -53.35,
+     "normal": [-0.129231, 0.984014, -0.12254],
+     "flatDirection": [-0.22811, 0.090762, 0.969396],
+     "mirrorOf": 28,
+     "nearestOldSocket": 58,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 30,
+     "xMm": -32.505,
+     "yMm": 0,
+     "zMm": -128.112,
+     "normal": [-0.310319, 0, -0.950632],
+     "flatDirection": [0.950632, 0, -0.310319],
+     "mirrorOf": 30,
+     "nearestOldSocket": 46,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 31,
+     "xMm": -8.349,
+     "yMm": 35.436,
+     "zMm": -123.307,
+     "normal": [-0.031114, 0.51097, -0.859035],
+     "flatDirection": [-0.167011, -0.850027, -0.499562],
+     "mirrorOf": 32,
+     "nearestOldSocket": 47,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 32,
+     "xMm": -8.349,
+     "yMm": -35.436,
+     "zMm": -123.307,
+     "normal": [-0.031114, -0.51097, -0.859035],
+     "flatDirection": [-0.167011, 0.850027, -0.499562],
+     "mirrorOf": 31,
+     "nearestOldSocket": 45,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 33,
+     "xMm": -55.039,
+     "yMm": 58.274,
+     "zMm": -85.581,
+     "normal": [-0.410482, 0.788395, -0.45819],
+     "flatDirection": [0.432666, 0.610703, 0.663206],
+     "mirrorOf": 34,
+     "nearestOldSocket": 64,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    },
+    {
+     "id": 34,
+     "xMm": -55.039,
+     "yMm": -58.274,
+     "zMm": -85.581,
+     "normal": [-0.410482, -0.788395, -0.45819],
+     "flatDirection": [0.432666, -0.610703, 0.663206],
+     "mirrorOf": 33,
+     "nearestOldSocket": 60,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "positionUncertain": false
+    }
+   ]
+  }
+ ]
+}
