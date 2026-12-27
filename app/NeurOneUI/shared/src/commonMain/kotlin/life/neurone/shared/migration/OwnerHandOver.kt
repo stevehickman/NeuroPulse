@@ -60,12 +60,28 @@ class OwnerHandOver(
     fun mayBackUp(profile: String?): Boolean = !isAvailable || (!roles.hasUnreadable() && roles.holders().let { it.isEmpty() || profile in it })
 
     /**
-     * The open person says that they own [hub], or act for its owner. The helmet can have no admin pairing yet, since no path adds one
+     * The one the role is with, for some other helmet than the one [profile] would take up, or null. One person here at a time may be its
+     * owner of record: the install keeps one recovery code and one backup for every helmet, so two would share both, and neither could hand
+     * theirs over (`OI-PRIV-20`).
+     */
+    fun otherHolder(profile: String?): String? = (roles.holders() - setOfNotNull(profile)).firstOrNull { it in profiles().orEmpty() }
+
+    /** Whether some helmet's holder is no longer on this install ([takeUpFromMissing]). */
+    val someoneMissing: Boolean get() = isAvailable && profiles()?.let { (roles.holders() - it).isNotEmpty() } == true
+
+    /** Whether who owns some helmet here is not known, so nothing that is of every helmet may be done. */
+    val isUnreadable: Boolean get() = isAvailable && roles.hasUnreadable()
+
+    /**
+     * The open person says that they own [hub], or act for its owner. Not while anyone else holds the role for another helmet
+     * ([otherHolder], [someoneMissing]). The helmet can have no admin pairing yet, since no path adds one
      * (`OI-SIMFW-71`), so the role can be honoured here.
      */
-    fun takeUp(profile: String?, hub: String?): Boolean = profile != null && isAvailable && attempt { roles.takeUp(hub, profile, AdminPairing.NONE) }
+    fun takeUp(profile: String?, hub: String?): Boolean =
+        profile != null && isAvailable && !isUnreadable && (roles.holders() - profile).isEmpty() &&
+            attempt { roles.takeUp(hub, profile, AdminPairing.NONE) }
 
-    /** Whether [profile] may hand the role over: not while another person here owns another helmet, since one backup holds them all. */
+    /** Whether [profile] may hand the role over: only one who holds it for every helmet, since one backup holds them all. */
     fun canHandOver(profile: String?): Boolean = profile != null && roles.holdsAlone(profile)
 
     /** Hand every helmet's role to [to], who must be on this install. The holder's backups never go with it from here. */

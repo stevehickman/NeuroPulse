@@ -305,6 +305,25 @@ class OwnerRoleRecordTests {
 
     // @verifies REQ-SW03-48#h
     @Test
+    fun aHelmetTakenUpWhileTheHandOverWaitsGoesWithItAndASecondHolderStopsIt() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.kv.putString(key, "kept-key")
+        r.roles.handOverAll(clinician, parent)
+        r.roles.accept(otherHelmet, patient, AdminPairing.NONE)
+        assertFalse(r.roles.acceptAllHandOvers(parent), "the kept key is the patient's too")
+        assertEquals("kept-key", r.kv.getString(key))
+        r.roles.giveUp(otherHelmet, patient, FleetUploadStore(r.kv))
+        r.kv.putString(key, "kept-key")
+        r.roles.takeUp(otherHelmet, clinician, AdminPairing.NONE)
+        assertTrue(r.roles.acceptAllHandOvers(parent))
+        for (hub in listOf(helmet, otherHelmet)) assertEquals(OwnerRole(holder = parent, firstBackupOwed = true), r.roles.role(hub))
+        assertNull(r.kv.getString(key))
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
     fun aHandOverIsTakenBackOrTurnedDownAndTheHolderKeepsTheRoleAndTheKey() {
         val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
         for (by in listOf(clinician, parent)) {

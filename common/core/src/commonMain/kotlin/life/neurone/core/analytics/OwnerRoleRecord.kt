@@ -201,13 +201,17 @@ class OwnerRoleRecord(
     /** The holder whose hand-over waits for [profile] to accept it, or `null`: none. */
     fun handedBy(profile: String): String? = every().values.firstOrNull { it.handedTo == profile }?.holder
 
-    /** [profile] accepts every hand-over waiting for it, as [acceptHandOver] does for one helmet. Refused (false) when none waits. */
+    /**
+     * [profile] accepts the hand-over waiting for it, as [acceptHandOver] does for one helmet, for every helmet the holder has by now: one
+     * they took up while it waited goes too, since the key destroyed here is the one for it as well. Refused (false) when none waits, or when
+     * the holder no longer [holdsAlone].
+     */
     fun acceptAllHandOvers(profile: String): Boolean {
-        val waiting = every().values.filter { it.handedTo == profile }
-        if (waiting.isEmpty()) return false
-        val ownBackups = waiting.any { !it.backupsHandedOver }
+        val from = handedBy(profile) ?: return false
+        if (!holdsAlone(from)) return false
+        val ownBackups = every().values.any { it.handedTo == profile && !it.backupsHandedOver }
         if (ownBackups) forgetBackups()
-        replaceWhere({ it.handedTo == profile }) { it.takenOverBy(profile, ownBackups) }
+        replaceWhere({ it.holder == from }) { it.takenOverBy(profile, ownBackups) }
         return true
     }
 

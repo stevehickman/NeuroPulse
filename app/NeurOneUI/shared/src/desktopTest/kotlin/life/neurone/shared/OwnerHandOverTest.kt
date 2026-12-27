@@ -33,6 +33,7 @@ import life.neurone.shared.migration.OwnerStanding
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.OnboardingKeys
+import life.neurone.shared.ui.OwnerTakeOverScreen
 import life.neurone.shared.ui.ProfilesScreen
 import life.neurone.shared.ui.WarrantyOwnerScreen
 import org.jetbrains.compose.resources.StringResource
@@ -107,10 +108,30 @@ class OwnerHandOverTest {
             assertEquals(OwnerStanding.Another(ANN), h.standing(BO, hub))
             assertFalse(h.isOpenTo(BO, hub))
         }
-        assertEquals(OwnerStanding.Nobody, h.standing(BO, SECOND), "another helmet has its own owner")
+        assertEquals(OwnerStanding.Nobody, h.standing(BO, SECOND), "no one owns the other helmet")
         assertFalse(h.mayBackUp(BO), "but the backup is of every helmet, so it is not Bo's")
-        assertTrue(h.takeUp(BO, SECOND))
-        assertFalse(h.canHandOver(ANN) || h.handOver(ANN, BO), "the backup would take Bo's records with Ann's")
+        assertEquals(ANN, h.otherHolder(BO))
+        assertFalse(h.takeUp(BO, SECOND), "two owners would share one code, and neither could hand over")
+        assertTrue(h.takeUp(ANN, SECOND) && h.canHandOver(ANN))
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun anEmptyFirstBackupWrittenButNotRecordedIsNotAskedForForGood() = runBlocking {
+        val folder = place()
+        val app = install(folder)
+        app.ownerHandOver.takeUp(ANN, HELMET)
+        app.ownerHandOver.handOver(ANN, BO)
+        app.ownerHandOver.accept(BO)
+        app.code()
+        assertIs<OwnerBundleResult.Done>(app.ownerBackup.backUp(folder, evenIfEmpty = true)) // and the app stopped here
+        assertTrue(app.ownerHandOver.owesFirstBackup(BO))
+        val model = OwnerBackupModel(
+            app.ownerBackup, folder, null, firstOwed = { app.ownerHandOver.owesFirstBackup(BO) }, onMade = { app.ownerHandOver.firstBackupMade(BO) },
+        )
+        model.toPlace()
+        assertIs<OwnerBackupStep.Done>(model.step.value)
+        assertFalse(app.ownerHandOver.owesFirstBackup(BO))
     }
 
     // @verifies REQ-SW03-48#h
@@ -206,6 +227,50 @@ class OwnerHandOverTest {
         assertTrue(assertNotNull(app.warrantyOwnerStore.record(HELMET)).fleetConsent)
     }
 
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun aMissingHoldersHelmetsAreTakenUpWithoutConnectingThem() = runComposeUiTest {
+        val app = install()
+        app.ownerHandOver.takeUp(ANN, HELMET)
+        app.limitsStore.setActiveProfile(BO)
+        app.limitsStore.deleteProfile(ANN)
+        assertFalse(app.ownerHandOver.takeUp(BO, SECOND), "Ann's helmet would keep Bo from ever handing over")
+        app.gattManager.onConnected(SECOND)
+        show { WarrantyOwnerScreen(app, onDone = {}) }
+        shows(Res.string.warranty_owner_role_missing)
+        hides(Res.string.warranty_owner_role_take_up)
+        click(Res.string.warranty_owner_role_missing_take_up)
+        waitFor(Res.string.warranty_owner_take_over_code)
+        assertEquals(OwnerStanding.Mine, app.ownerHandOver.standing(BO, HELMET))
+        assertTrue(app.ownerHandOver.takeUp(BO, SECOND) && app.ownerHandOver.canHandOver(BO))
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun whoeverTakesTheRoleUpIsToldOfACodeMadeBefore() = runComposeUiTest {
+        val app = install()
+        app.gattManager.onConnected(HELMET)
+        app.code()
+        app.limitsStore.setActiveProfile(BO)
+        show { WarrantyOwnerScreen(app, onDone = {}) }
+        shows(Res.string.warranty_owner_role_code_exists)
+        click(Res.string.warranty_owner_role_take_up)
+        hides(Res.string.warranty_owner_role_code_exists)
+        assertTrue(app.ownerRecoveryCode.isMade, "it may be their own")
+    }
+
+    // @verifies REQ-SW03-48#h
+    @Test
+    fun aTakeOverAnsweredElsewhereClosesAndSaysNothingUntrue() = runComposeUiTest {
+        val app = install()
+        app.ownerHandOver.takeUp(ANN, HELMET)
+        app.limitsStore.setActiveProfile(BO)
+        var closed = false
+        show { OwnerTakeOverScreen(app, onDone = { closed = true }) }
+        assertTrue(closed)
+        hides(Res.string.warranty_owner_take_over_done)
+    }
+
     private val used = listOf(
         Res.string.warranty_owner_role_nobody, Res.string.warranty_owner_role_no_helmet, Res.string.warranty_owner_role_take_up, Res.string.warranty_owner_role_mine,
         Res.string.warranty_owner_role_hand_over, Res.string.warranty_owner_role_take_back, Res.string.warranty_owner_role_no_lock,
@@ -215,7 +280,8 @@ class OwnerHandOverTest {
         Res.string.warranty_owner_take_over_later, Res.string.warranty_owner_take_over_backup, Res.string.warranty_owner_take_over_done,
         Res.string.warranty_owner_code_make, Res.string.migration_backup_continue, Res.string.warranty_owner_backup_done_body, Res.string.common_back, Res.string.common_close,
         Res.string.warranty_owner_offered_title, Res.string.warranty_owner_first_intro, Res.string.tab_history, Res.string.history_session_history,
-        Res.string.warranty_owner_code_title, Res.string.warranty_owner_backup_title,
+        Res.string.warranty_owner_code_title, Res.string.warranty_owner_backup_title, Res.string.warranty_owner_role_missing,
+        Res.string.warranty_owner_role_missing_take_up, Res.string.warranty_owner_role_code_exists,
     )
     private var strings: Map<StringResource, String> = emptyMap()
     private val named = mutableMapOf<String, String>()
@@ -231,6 +297,7 @@ class OwnerHandOverTest {
             strings = used.associateWith { stringResource(it) }
             named["hand to Bo"] = stringResource(Res.string.warranty_owner_hand_over_confirm, "Bo")
             named["waiting"] = stringResource(Res.string.warranty_owner_role_waiting, "Bo")
+            named["one owner"] = stringResource(Res.string.warranty_owner_role_one_owner, "Ann")
             named["closed"] = stringResource(Res.string.warranty_owner_role_closed, "Ann")
             named["offer"] = stringResource(Res.string.warranty_owner_take_over_body, "Ann")
             named["to place"] = stringResource(Res.string.warranty_owner_backup_to_place, "the folder")
@@ -377,6 +444,8 @@ class OwnerHandOverTest {
         shows(Res.string.warranty_owner_offered_title)
         hides(Res.string.warranty_owner_code_title)
         hides(Res.string.warranty_owner_backup_title)
+        hides(Res.string.warranty_owner_role_take_up)
+        onNodeWithText(named.getValue("one owner")).assertExists()
     }
 
     // @verifies REQ-SW03-48#g

@@ -188,6 +188,9 @@ class OwnerBackup(
         /** The reason a backup ends with when the place holds this owner's bundle from another device ([backUp]). */
         internal const val OTHER_DEVICES = "owner_bundle_present"
 
+        /** The reason a backup ends with when the owner's records hold no helmet, and no empty one may be written ([backUp]). */
+        internal const val NOTHING_TO_BACK_UP = "nothing_to_back_up"
+
         private const val ID_BYTES = 16
         private const val NO_BUNDLE = "no_bundle"
         private const val CODE_REFUSED = "authentication_failed"

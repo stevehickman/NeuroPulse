@@ -18,6 +18,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,21 +50,12 @@ internal fun OwnerPageClosed(
     app: AppServices, standing: OwnerStanding, modifier: Modifier, onDone: () -> Unit, onAnswer: () -> Unit, onTakenUp: () -> Unit,
 ) {
     val me by app.openProfile.idFlow.collectAsState()
-    val scope = rememberCoroutineScope()
-    var failed by remember { mutableStateOf(false) }
     OwnerColumn(modifier) {
         Text(stringResource(Res.string.warranty_owner_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         when (standing) {
             is OwnerStanding.Another -> Text(stringResource(Res.string.warranty_owner_role_closed, app.nameOf(standing.holder)))
-            OwnerStanding.Missing -> {
-                Text(stringResource(Res.string.warranty_owner_role_missing))
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = { scope.launch { if (app.ownerHandOver.takeUpFromMissing(me)) onTakenUp() else failed = true } }) {
-                    Text(stringResource(Res.string.warranty_owner_role_missing_take_up))
-                }
-                if (failed) Text(stringResource(Res.string.warranty_owner_take_over_failed), color = MaterialTheme.colorScheme.error)
-            }
+            OwnerStanding.Missing -> MissingHolder(app, me, enabled = true, onTakenUp)
             else -> Text(stringResource(Res.string.warranty_owner_role_unreadable))
         }
         app.ownerHandOver.handedBy(me)?.let { HandedToMe(app.nameOf(it), onAnswer) }
@@ -71,6 +63,22 @@ internal fun OwnerPageClosed(
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
     }
 }
+
+/** The holder's profile is gone from this device: a person here may take the role up for every helmet it was for. */
+@Composable
+private fun MissingHolder(app: AppServices, me: String?, enabled: Boolean, onTakenUp: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var failed by remember { mutableStateOf(false) }
+    Text(stringResource(Res.string.warranty_owner_role_missing))
+    Spacer(Modifier.height(8.dp))
+    Button(enabled = enabled, onClick = { scope.launch { if (app.ownerHandOver.takeUpFromMissing(me)) onTakenUp() else failed = true } }) {
+        Text(stringResource(Res.string.warranty_owner_role_missing_take_up))
+    }
+    if (failed) Failed()
+}
+
+@Composable
+private fun Failed() = Text(stringResource(Res.string.warranty_owner_take_over_failed), color = MaterialTheme.colorScheme.error)
 
 @Composable
 private fun HandedToMe(from: String, onAnswer: () -> Unit) {
@@ -87,18 +95,29 @@ private fun HandedToMe(from: String, onAnswer: () -> Unit) {
 internal fun OwnerRoleSection(app: AppServices, hub: String?, settled: Boolean, onChanged: () -> Unit, onHandOver: () -> Unit, onTakeOver: () -> Unit) {
     val me by app.openProfile.idFlow.collectAsState()
     val handOver = app.ownerHandOver
+    var failed by remember { mutableStateOf(false) }
     Text(stringResource(Res.string.warranty_owner_role_title), style = MaterialTheme.typography.titleMedium)
     if (handOver.standing(me, hub) == OwnerStanding.Nobody) {
         Text(stringResource(Res.string.warranty_owner_role_nobody), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))
-        if (hub == null) {
-            Text(stringResource(Res.string.warranty_owner_role_no_helmet), style = MaterialTheme.typography.bodyMedium)
-        } else {
-            Text(stringResource(Res.string.warranty_owner_role_take_up_note), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(Res.string.warranty_owner_role_no_lock), style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(enabled = settled, onClick = { handOver.takeUp(me, hub); onChanged() }) {
-                Text(stringResource(Res.string.warranty_owner_role_take_up))
+        val other = handOver.otherHolder(me)
+        when {
+            handOver.isUnreadable -> Text(stringResource(Res.string.warranty_owner_role_unreadable_elsewhere), style = MaterialTheme.typography.bodyMedium)
+            other != null -> Text(stringResource(Res.string.warranty_owner_role_one_owner, app.nameOf(other)), style = MaterialTheme.typography.bodyMedium)
+            handOver.someoneMissing -> MissingHolder(app, me, settled, onTakeOver)
+            hub == null -> Text(stringResource(Res.string.warranty_owner_role_no_helmet), style = MaterialTheme.typography.bodyMedium)
+            else -> {
+                Text(stringResource(Res.string.warranty_owner_role_take_up_note), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.warranty_owner_role_no_lock), style = MaterialTheme.typography.bodySmall)
+                // Until now the page was open to everyone, so the code may be another person's.
+                if (settled && app.ownerRecoveryCode.isMade) {
+                    Text(stringResource(Res.string.warranty_owner_role_code_exists), style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(enabled = settled, onClick = { if (handOver.takeUp(me, hub)) onChanged() else failed = true }) {
+                    Text(stringResource(Res.string.warranty_owner_role_take_up))
+                }
+                if (failed) Failed()
             }
         }
         handOver.handedBy(me)?.let { HandedToMe(app.nameOf(it), onTakeOver) }
@@ -121,7 +140,8 @@ internal fun OwnerRoleSection(app: AppServices, hub: String?, settled: Boolean, 
             OutlinedButton(onClick = { handOver.withdraw(me); onChanged() }) { Text(stringResource(Res.string.warranty_owner_role_take_back)) }
         }
         handOver.canHandOver(me) -> OutlinedButton(enabled = settled, onClick = onHandOver) { Text(stringResource(Res.string.warranty_owner_role_hand_over)) }
-        else -> Text(stringResource(Res.string.warranty_owner_role_two_owners), style = MaterialTheme.typography.bodyMedium)
+        // One person owns every helmet here, so all that is left is a line this version cannot read.
+        else -> Text(stringResource(Res.string.warranty_owner_role_unreadable_elsewhere), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -160,7 +180,7 @@ internal fun OwnerHandOverScreen(app: AppServices, onDone: () -> Unit, modifier:
                     Text(stringResource(Res.string.warranty_owner_hand_over_confirm, app.nameOf(to)))
                 }
             }
-            if (failed) Text(stringResource(Res.string.warranty_owner_take_over_failed), color = MaterialTheme.colorScheme.error)
+            if (failed) Failed()
         }
         Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
@@ -192,6 +212,12 @@ internal fun OwnerTakeOverScreen(app: AppServices, onDone: () -> Unit, modifier:
     // hand-over is accepted the code kept here is the earlier holder's.
     val now = if (at == TakeOver.CODE && code == OwnerCodeStep.Idle && app.ownerRecoveryCode.isMade) TakeOver.BACKUP else at
 
+    // Answered, or taken back, since this was opened for it: there is nothing here to say.
+    val nothing = remember { from == null && at == TakeOver.DONE }
+    if (nothing) {
+        LaunchedEffect(Unit) { onDone() }
+        return
+    }
     if (now == TakeOver.BACKUP) {
         OwnerBackupScreen(app, onDone = { if (handOver.owesFirstBackup(me)) onDone() else at = TakeOver.DONE }, modifier, first = true)
         return
@@ -214,7 +240,7 @@ internal fun OwnerTakeOverScreen(app: AppServices, onDone: () -> Unit, modifier:
                         working = false
                     }
                 }) { Text(stringResource(Res.string.warranty_owner_take_over_accept)) }
-                if (failed) Text(stringResource(Res.string.warranty_owner_take_over_failed), color = MaterialTheme.colorScheme.error)
+                if (failed) Failed()
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(enabled = !working, onClick = { handOver.withdraw(me); onDone() }) { Text(stringResource(Res.string.warranty_owner_take_over_decline)) }
                 TextButton(enabled = !working, onClick = onDone) { Text(stringResource(Res.string.warranty_owner_take_over_not_now)) }
