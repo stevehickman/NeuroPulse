@@ -216,7 +216,7 @@ class PerProfileWiringTest {
     }
 
     // The gate can close on a restore under way, which cuts it short: what it wrote cannot be read until the person is back.
-    // @verifies REQ-SW03-47#b
+    // @verifies SWR-MG-10
     @Test
     fun aRestoreTheGateClosedOnIsReadAtTheUnlockWithNoOtherProfileMadeMeanwhile() {
         val app = services(InMemoryKeyValueStore(), Gated())

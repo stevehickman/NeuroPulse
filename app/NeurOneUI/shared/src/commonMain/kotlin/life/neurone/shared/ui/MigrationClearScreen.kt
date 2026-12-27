@@ -114,7 +114,7 @@ internal fun ClearSteps(app: AppServices, model: MigrationClearModel, onDone: ()
             }
         }
 
-        if (step !is ClearStep.Done) {
+        if (!model.begun) {
             Spacer(Modifier.height(24.dp))
             OutlinedButton(onClick = { if (step != ClearStep.Running) onDone() }) { Text(stringResource(Res.string.common_back)) }
         }

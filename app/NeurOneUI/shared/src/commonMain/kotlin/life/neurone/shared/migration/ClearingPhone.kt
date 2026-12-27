@@ -25,7 +25,7 @@ class ClearingPhone(
 ) {
     private val inHand = MutableStateFlow<MigrationClearModel?>(null)
 
-    /** The clear the person confirmed, until they leave one that failed. */
+    /** The clear the person confirmed, until they leave one that was refused. */
     val model: StateFlow<MigrationClearModel?> = inHand.asStateFlow()
 
     private var clearing: Job? = null
@@ -41,9 +41,9 @@ class ClearingPhone(
         }
     }
 
-    /** Back to the app, from a clear that failed. A run that was cleared has nothing to go back to. */
+    /** Back to the app, from a clear that was refused. One that has begun leaves nothing to go back to ([MigrationClearModel.begun]). */
     fun leave() {
-        if (clearing?.isActive == true || inHand.value?.step?.value is ClearStep.Done) return
+        if (clearing?.isActive == true || inHand.value?.begun == true) return
         inHand.value = null
     }
 }

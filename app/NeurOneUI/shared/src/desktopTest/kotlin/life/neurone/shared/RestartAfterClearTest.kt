@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import life.neurone.core.analytics.AnalyticsConfig
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
+import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.UUID
 import life.neurone.core.data.BundleKeyDerivation
 import life.neurone.core.data.BundleSecretResult
@@ -85,8 +86,17 @@ class RestartAfterClearTest {
         Res.string.common_back, Res.string.common_ok,
     )
 
+    /** A store on a disk that can fail when something is to be removed from it. */
+    private class Disk(private val kept: KeyValueStore) : KeyValueStore by kept {
+        var broken = false
+        override fun remove(key: String) {
+            check(!broken) { "the disk is broken" }
+            kept.remove(key)
+        }
+    }
+
     /** The host's own store, which outlives every run. What the app keeps in it is sealed, so there is a key for a clear to destroy. */
-    private val raw = InMemoryKeyValueStore()
+    private val raw = Disk(InMemoryKeyValueStore())
     private val secrets = InMemorySecretKeyStore()
 
     /** Where the backup for the move is kept, and where the new phone says it has restored it. */
@@ -168,7 +178,6 @@ class RestartAfterClearTest {
     }
 
     // @verifies SWR-MG-06
-    // @verifies SWR-MG-17#d
     @Test fun a_cleared_phone_starts_afresh_with_nothing_of_the_last_persons_and_writes_none_of_it_back() = runComposeUiTest {
         annsPhone()
         val old = current
@@ -191,7 +200,6 @@ class RestartAfterClearTest {
     }
 
     // @verifies SWR-MG-06
-    // @verifies SWR-MG-17#d
     @Test fun the_fresh_run_says_the_phone_was_cleared_and_to_remove_the_helmets_pairing_until_that_is_read() = runComposeUiTest {
         annsPhone()
         val old = current
@@ -360,8 +368,60 @@ class RestartAfterClearTest {
         assertEquals(nothing, current.held())
     }
 
+    // The key goes first. What the run still holds is then the last there is of the person's data, and its next save would write it back.
     // @verifies SWR-MG-06
-    // @verifies SWR-MG-17#c
+    // @verifies SWR-MG-08
+    @Test fun a_clear_that_stopped_part_way_has_no_way_back_and_is_finished_by_trying_again() = runComposeUiTest {
+        annsPhone()
+        val old = current
+        theNewPhoneHasIt()
+        showThePhone()
+
+        raw.broken = true
+        clearFromSettings()
+        waitFor(words[Res.string.migration_clear_failed_title])
+        assertSame(old, current)
+        notShown(Res.string.common_back)
+        old.clearing.leave()
+        for (tab in AppTab.entries) {
+            tab(words, tab).performClick()
+            waitForIdle()
+            shown(Res.string.migration_clear_failed_title)
+        }
+
+        raw.broken = false
+        press(words[Res.string.migration_restore_try_again])
+        waitFor(words[Res.string.migration_clear_confirm])
+        notShown(Res.string.common_back)
+        confirmTheClear()
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertNotSame(old, current)
+        assertEquals(nothing, current.held())
+        assertEquals(nothing, atTheNextLaunch())
+    }
+
+    // The first try reads the IDs, and then destroys the key they are sealed under.
+    // @verifies REQ-SW03-19#e
+    @Test fun the_vendor_is_asked_about_the_last_persons_ids_also_when_the_clear_took_two_tries() = runComposeUiTest {
+        val relay = Relay()
+        annsPhoneWithAnAnalyticsId(relay)
+        theNewPhoneHasIt()
+        showThePhone()
+
+        raw.broken = true
+        clearFromSettings()
+        waitFor(words[Res.string.migration_clear_failed_title])
+        assertFalse(relay.asked.isCompleted, "not before the phone is cleared")
+
+        raw.broken = false
+        press(words[Res.string.migration_restore_try_again])
+        confirmTheClear()
+        waitFor("the question to the vendor") { relay.asked.isCompleted }
+        relay.answer.complete(Unit)
+        waitFor(words[Res.string.migration_clear_done_title])
+    }
+
+    // @verifies SWR-MG-06
     @Test fun a_computer_that_was_cleared_says_so_and_offers_only_to_close_the_app() = runComposeUiTest {
         var ended = 0
         val helmet = HelmetInRange()

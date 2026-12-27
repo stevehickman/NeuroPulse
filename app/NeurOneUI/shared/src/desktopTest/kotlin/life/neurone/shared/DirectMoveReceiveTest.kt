@@ -1,10 +1,27 @@
 package life.neurone.shared
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +34,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonPrimitive
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.KeyValueStore
+import life.neurone.core.common.UUID
 import life.neurone.core.migration.LINK_ROUTE
 import life.neurone.core.migration.LinkSendSession
 import life.neurone.core.migration.LinkSendState
@@ -24,6 +42,8 @@ import life.neurone.core.migration.MemoryObjectStore
 import life.neurone.core.migration.MigrationFlow
 import life.neurone.core.migration.ObjectStore
 import life.neurone.core.migration.ObjectStoreRoute
+import life.neurone.core.models.SessionStatus
+import life.neurone.core.protocol.GattUuidStrings
 import life.neurone.core.protocol.NPPBMChannelElement
 import life.neurone.core.protocol.NPValidationText
 import life.neurone.core.protocol.PersistedKeys
@@ -37,6 +57,11 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A small phone's window, and one that is wide and low: a phone on its side, or a computer's. */
+private val UPRIGHT = DpSize(360.dp, 560.dp)
+private val WIDE = DpSize(1000.dp, 330.dp)
 
 /**
  * The phone that receives a direct move goes on running with what it was sent (`SWR-MG-10`), and says what that was (`SWR-MG-03`), as
@@ -55,8 +80,13 @@ class DirectMoveReceiveTest {
         AppTab.SETTINGS.label, AppTab.HISTORY.label, Res.string.settings_link_receive_button, Res.string.settings_restore_button,
         Res.string.migration_link_code_label, Res.string.migration_link_find_button, Res.string.migration_backup_passphrase_label,
         Res.string.migration_restore_button, Res.string.migration_restore_done_title, Res.string.migration_restore_confirmed,
-        Res.string.migration_restore_not_confirmed, Res.string.common_ok, Res.string.age_gate_declaration,
+        Res.string.migration_restore_not_confirmed, Res.string.common_ok, Res.string.age_gate_declaration, Res.string.age_gate_under_16,
+        Res.string.setup_continue_button, Res.string.age_your_brainwave_data, Res.string.bipa_step4_decline_button,
+        Res.string.consent_research_participation, Res.string.consent_skip_button, Res.string.profile_open_required,
+        Res.string.panic_button_description,
     )
+
+    private var window by mutableStateOf(DpSize(1000.dp, 700.dp))
 
     private fun app(host: TestHost) = AppServices(host, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
 
@@ -86,7 +116,7 @@ class DirectMoveReceiveTest {
         services.keyValueStore.putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
         setContent {
             words.Read()
-            NeurOneApp(services)
+            Box(Modifier.size(window)) { NeurOneApp(services) }
         }
         waitForIdle()
         return services
@@ -177,7 +207,7 @@ class DirectMoveReceiveTest {
     // The old phone has the confirmation and may be cleared, and nobody told this one so: the Wi-Fi dropped, or the app there was closed.
     // @verifies SWR-MG-08
     // @verifies SWR-MG-10
-    @Test fun a_move_whose_last_answer_is_lost_is_shown_and_kept_and_says_that_the_old_phone_could_not_be_told() = runComposeUiTest {
+    @Test fun a_move_whose_last_answer_is_lost_is_shown_and_kept_and_says_that_the_old_phone_may_not_have_been_told() = runComposeUiTest {
         val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
         oldPhone(place)
         val confirmed = CompletableDeferred<Unit>()
@@ -218,6 +248,51 @@ class DirectMoveReceiveTest {
         press(words[Res.string.common_ok])
         onNodeWithText(words[Res.string.migration_restore_done_title]).assertDoesNotExist()
         onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
+    }
+
+    /** Where the panic control is, in either window. The button at the [foot] of the page, once it is scrolled to, is clear of it. */
+    private fun ComposeUiTest.panicControl(foot: StringResource? = null) = listOf(UPRIGHT, WIDE).map {
+        window = it
+        waitForIdle()
+        val control = onNode(hasContentDescription(words[Res.string.panic_button_description])).assertIsDisplayed().getBoundsInRoot()
+        if (foot != null) {
+            val button = onNode(hasText(words[foot]) and hasClickAction()).performScrollTo().getBoundsInRoot()
+            assertTrue(button.bottom <= control.top, "in $it \"${words[foot]}\" ends at ${button.bottom}, and the control starts at ${control.top}")
+        }
+        control
+    }
+
+    // The session goes on whoever's profile is open. The person who was moved has their own first pages to go through, and leaving a
+    // profile leads to the choice of one.
+    // @verifies SWR-SS-09
+    @Test fun a_session_that_runs_during_a_move_can_be_halted_from_every_page_that_follows_and_in_the_same_place() = runComposeUiTest {
+        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+        oldPhone(place)
+        val link = LoopbackTransport()
+        val new = newPhone(TestHost(InMemoryKeyValueStore(), linkTransport = link))
+        new.gattManager.onCharacteristicChanged(UUID.fromString(GattUuidStrings.SESSION_STATUS_ID), byteArrayOf(1, SessionStatus.RUNNING.rawValue.toByte()))
+        val inTheApp = panicControl()
+
+        receiveFrom(place, link)
+        assertEquals(inTheApp, panicControl(), "over the report of the move")
+        press(words[Res.string.common_ok])
+
+        onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
+        assertEquals(inTheApp, panicControl(Res.string.age_gate_under_16), "over the age declaration")
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performScrollTo().performClick()
+        press(words[Res.string.setup_continue_button])
+
+        onNodeWithText(words[Res.string.age_your_brainwave_data]).assertExists()
+        assertEquals(inTheApp, panicControl(Res.string.bipa_step4_decline_button), "over the biometric release")
+        press(words[Res.string.bipa_step4_decline_button])
+
+        onNodeWithText(words[Res.string.consent_research_participation]).assertExists()
+        assertEquals(inTheApp, panicControl(Res.string.consent_skip_button), "over the research consent")
+
+        new.limitsStore.setActiveProfile(null)
+        waitForIdle()
+        onNodeWithText(words[Res.string.profile_open_required]).assertExists()
+        assertEquals(inTheApp, panicControl(), "over the choice of a profile")
     }
 
     // @verifies SWR-MG-03

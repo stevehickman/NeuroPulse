@@ -74,7 +74,7 @@ fun PanicControlLayer(services: AppServices, modifier: Modifier = Modifier) {
     val reading = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier.fillMaxSize()) {
-            Box(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            Box(Modifier.align(Alignment.BottomStart).padding(PANIC_CONTROL_GAP)) {
                 CompositionLocalProvider(LocalLayoutDirection provides reading) {
                     val label = stringResource(Res.string.panic_button)
                     val description = stringResource(Res.string.panic_button_description)
@@ -140,6 +140,11 @@ fun PanicControlLayer(services: AppServices, modifier: Modifier = Modifier) {
         )
     }
 }
+
+private val PANIC_CONTROL_GAP = 16.dp
+
+/** What the control takes at the foot of a page: the height of its button (Material's own), with the gap under it and the same above it. */
+internal val PANIC_CONTROL_SPACE = PANIC_CONTROL_GAP + 56.dp + PANIC_CONTROL_GAP
 
 /**
  * Whether Resume is offered for a hold: never for one the helmet's detector made ([HoldCause.isAutomated]), which the hub

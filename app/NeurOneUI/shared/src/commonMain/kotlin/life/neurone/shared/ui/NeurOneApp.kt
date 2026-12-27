@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.ime
@@ -50,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import life.neurone.core.setup.SetupFlow
@@ -228,7 +230,7 @@ private fun Root(services: AppServices) {
     }
     if (id == null) {
         val hub by services.gattManager.hubIdentifier.collectAsState()
-        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform))) {
+        PageBeforeTheApp(services) {
             ProfilesScreen(
                 store = services.limitsStore,
                 onDone = {},
@@ -252,11 +254,9 @@ private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
         mutableStateOf(kv.getBoolean(OnboardingKeys.BIPA_SHOWN) || kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
     var consentShown by remember { mutableStateOf(kv.getBoolean(OnboardingKeys.CONSENT_SHOWN)) }
-    // The onboarding screens have no bottom bar, so they keep clear of the bottom of the safe area, and of the keyboard, themselves.
-    val noBottomBar = Modifier.windowInsetsPadding(bottomInsets(services.platform))
 
     when {
-        !ageConfirmed -> Box(noBottomBar) {
+        !ageConfirmed -> PageBeforeTheApp(services) {
             AgeGateScreen(
                 onConfirmed = {
                     kv.putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
@@ -264,7 +264,7 @@ private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
                 },
             )
         }
-        !bipaAnswered -> Box(noBottomBar) { BipaConsentScreen(
+        !bipaAnswered -> PageBeforeTheApp(services) { BipaConsentScreen(
             onAccepted = {
                 kv.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
                 kv.putBoolean(OnboardingKeys.BIPA_SHOWN, true)
@@ -279,7 +279,7 @@ private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
         ) }
         // Research-consent onboarding (L1–L4) follows biometric consent, before the app proper.
         // All layers are optional.
-        !consentShown -> Box(noBottomBar) {
+        !consentShown -> PageBeforeTheApp(services) {
             ConsentOnboardingScreen(
                 store = services.consentStore,
                 onComplete = {
@@ -289,6 +289,25 @@ private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
             )
         }
         else -> MainScaffold(services, chosen)
+    }
+}
+
+/**
+ * What a page that comes before the app stands in: the choice of a profile, and each person's first ones. It has no destinations, so it
+ * keeps clear of the bottom of the safe area, and of the keyboard, itself.
+ *
+ * A session goes on while such a page shows, for one when a move opens the profile of the person who was moved (`SWR-MG-10`). So the panic
+ * control is over it too, in the place that [Frame] gives it (`SWR-SS-09`), and the page ends above the control meanwhile: what is at its
+ * foot can be the button that declines a consent.
+ */
+@Composable
+private fun PageBeforeTheApp(services: AppServices, page: @Composable () -> Unit) {
+    val session by services.gattManager.session.collectAsState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val bar = if (maxWidth < WIDE_LAYOUT_MIN_WIDTH) BOTTOM_BAR_HEIGHT else 0.dp
+        val control = if (panicControlOffered(session.status)) bar + PANIC_CONTROL_SPACE else 0.dp
+        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform, control))) { page() }
+        PanicControlLayer(services, Modifier.windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Bottom)).padding(bottom = bar))
     }
 }
 
@@ -417,12 +436,18 @@ internal fun safeAreaInsets(): WindowInsets = WindowInsets.systemBars.union(Wind
 internal fun keyboardInsets(platform: PlatformServices): WindowInsets =
     if (platform.movesFocusedFieldAboveKeyboard) NO_INSETS else WindowInsets.ime
 
-/** What a screen with no bottom bar keeps clear of at the bottom: the safe area and [keyboardInsets], whichever reaches higher. */
+/**
+ * What a screen with no bottom bar keeps clear of at the bottom: the safe area with [above] on top of it, or [keyboardInsets], whichever
+ * reaches higher.
+ */
 @Composable
-internal fun bottomInsets(platform: PlatformServices): WindowInsets =
-    safeAreaInsets().union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
+internal fun bottomInsets(platform: PlatformServices, above: Dp = 0.dp): WindowInsets =
+    safeAreaInsets().add(WindowInsets(bottom = above)).union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
 
 private val NO_INSETS = WindowInsets(0, 0, 0, 0)
+
+/** Material's bottom bar, without the part of it that reaches under the safe area. */
+private val BOTTOM_BAR_HEIGHT = 80.dp
 
 /** From this width the destinations move to a side rail (the Material guidance for a medium window). */
 private val WIDE_LAYOUT_MIN_WIDTH = 600.dp

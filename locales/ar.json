@@ -741,7 +741,7 @@
   "MIGRATION_RESTORE_LOOKING": "Looking for a backup...",
   "MIGRATION_RESTORE_MISSING_TITLE": "Not in this backup",
   "MIGRATION_RESTORE_NOT_APPLIED_TITLE": "In the backup, but this phone could not take it yet",
-  "MIGRATION_RESTORE_NOT_CONFIRMED": "The old phone could not be told that this phone has your data, so it cannot be cleared yet. Try again.",
+  "MIGRATION_RESTORE_NOT_CONFIRMED": "This phone has your data, but the old phone may not have been told. If the old phone cannot be cleared, move your data again.",
   "MIGRATION_RESTORE_OMITTED_TITLE": "Not part of this kind of backup",
   "MIGRATION_RESTORE_RESTORED_TITLE": "Restored to this phone",
   "MIGRATION_RESTORE_RUNNING": "Restoring...",
