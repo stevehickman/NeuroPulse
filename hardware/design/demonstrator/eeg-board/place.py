@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Placement study for the EEG amplifier board: loads every footprint and net, sets positions, and checks that
-nothing overlaps or leaves the board. No copper is routed. Writes np-eeg-demo-placement.kicad_pcb."""
+"""Placement study: main board and net plug board. Each part gets a target; a small search finds the nearest free
+spot. Then the rules that the review asked for are measured. No copper is routed.
+Writes np-eeg-demo-placement.kicad_pcb and np-eeg-demo-plug-placement.kicad_pcb."""
+import csv
+import math
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -8,103 +11,185 @@ import pcbnew
 from pcbnew import FromMM, ToMM, VECTOR2I
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-W, H = 118.0, 62.0
+W, H = 116.0, 66.0
+GAP = 0.45                                       # least space between the pads of two parts, mm
 root = ET.parse(os.path.join(HERE, "np-eeg-demo.net.xml")).getroot()
-b = pcbnew.BOARD()
-b.SetCopperLayerCount(4)
-parts = {c.get("ref"): (c.findtext("value"), c.findtext("footprint")) for c in root.find("components")}
-POS = {}
-# signal runs left to right: socket, clamps, resistors, converters, digital, kit
-POS["J1"] = (6, 23, 0)
-for i, d in enumerate(("D1", "D2", "D3")):
-    POS[d] = (15, 24 + i * 8, 0)
-rows = [(26, 27, 6, 7), (28, 29, 8, 9), (30, 31, 10, 11), (32, 33, 12, 13), (34, 35, 14, 15), (36, 37, 16, 17), (38, 39, 18, 19), (40, 41, 20, 21), (42, 43, 22, 23)]
-for i, (r1, r2, c1, c2) in enumerate(rows):
-    y = 4 + i * 4.4
-    POS[f"R{r1}"], POS[f"R{r2}"] = (21.5, y, 0), (26, y, 0)
-    POS[f"C{c1}"], POS[f"C{c2}"] = (30.5, y, 0), (35, y, 0)
-for i, (r1, r2, c1) in enumerate(((44, 45, 24), (48, 49, 26), (50, 51, 27))):
-    y = 44.5 + i * 4.4
-    POS[f"R{r1}"], POS[f"R{r2}"], POS[f"C{c1}"] = (21.5, y, 0), (26, y, 0), (30.5, y, 0)
-POS.update({"R52": (21.5, 57.7, 0), "R53": (26, 57.7, 0), "U3": (36, 45, 0), "R46": (41, 44, 0), "R47": (41, 46.5, 0), "C25": (36, 48.6, 0)})
-POS.update({"U1": (52, 17, 0), "U2": (52, 45, 0)})
+parts = {c.get("ref"): (c.findtext("value"), c.findtext("footprint") or "") for c in root.find("components")}
+NET = {(x.get("ref"), x.get("pin")): n.get("name").lstrip("/") for n in root.find("nets") for x in n.findall("node")}
+CAP = {}
+with open(os.path.join(HERE, "cap-pins.csv")) as f:
+    for row in csv.DictReader(f):
+        CAP[row["Capacitor"]] = (row["Chip"], row["Pin"])
+plug = [r for r in parts if r[0] == "R" and int(r[1:]) > 100]
+skip = {"K1", "X1", "P1", "BT1", "F0"} | {r for r in parts if r[0] == "E"} | set(plug)
+main = [r for r in parts if r not in skip]
 
 
-def ring(cs, x, y):
-    spots = [(-7, -9.4), (-2.6, -9.4), (1.8, -9.4), (6.2, -9.4), (11, -8), (11, -5), (11, -2.4), (11, .2), (11, 2.6), (6.6, 10.4), (2.6, 9.4), (-1.8, 9.4), (-6.2, 9.4), (11, 5)]
-    for n, (dx, dy) in zip(cs, spots):
-        POS[f"C{n}"] = (x + dx, y + dy, 0)
+class Board:
+    def __init__(self, w, h):
+        self.b = pcbnew.BOARD(); self.b.SetCopperLayerCount(4)
+        self.w, self.h, self.fp, self.taken, self.nets = w, h, {}, {}, {}
+        for a, c in (((0, 0), (w, 0)), ((w, 0), (w, h)), ((w, h), (0, h)), ((0, h), (0, 0))):
+            s = pcbnew.PCB_SHAPE(self.b)
+            s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(FromMM(.1))
+            s.SetStart(VECTOR2I(*map(FromMM, a))); s.SetEnd(VECTOR2I(*map(FromMM, c)))
+            self.b.Add(s)
+
+    def load(self, ref):
+        val, fp = parts[ref]
+        d, n = fp.split(":")
+        f = pcbnew.FootprintLoad(f"/usr/share/kicad/footprints/{d}.pretty", n)
+        f.SetReference(ref); f.SetValue(val); f.Value().SetVisible(False)
+        f.Reference().SetTextSize(VECTOR2I(FromMM(.8), FromMM(.8))); f.Reference().SetTextThickness(FromMM(.12))
+        self.b.Add(f)
+        for p in f.Pads():
+            n = NET.get((ref, p.GetNumber()))
+            if n:
+                if n not in self.nets:
+                    self.nets[n] = pcbnew.NETINFO_ITEM(self.b, n); self.b.Add(self.nets[n])
+                p.SetNet(self.nets[n])
+        self.fp[ref] = f
+        return f
+
+    @staticmethod
+    def rect(f):
+        """Pads and body outline together, relative to nothing."""
+        r = [p.GetBoundingBox() for p in f.Pads()]
+        x1, y1, x2, y2 = (min(ToMM(q.GetLeft()) for q in r), min(ToMM(q.GetTop()) for q in r), max(ToMM(q.GetRight()) for q in r), max(ToMM(q.GetBottom()) for q in r))
+        if f.GetReference()[0] == "J":                    # the shroud stands outside the pads
+            y = f.GetBoundingBox(False, False)
+            x1, y1, x2, y2 = min(x1, ToMM(y.GetLeft())), min(y1, ToMM(y.GetTop())), max(x2, ToMM(y.GetRight())), max(y2, ToMM(y.GetBottom()))
+        return x1, y1, x2, y2
+
+    def fits(self, q):
+        return (q[0] > .6 and q[1] > .6 and q[2] < self.w - .6 and q[3] < self.h - .6
+                and all(q[0] > t[2] + GAP or q[2] < t[0] - GAP or q[1] > t[3] + GAP or q[3] < t[1] - GAP for t in self.taken.values()))
+
+    def fixed(self, ref, x, y, a=0):
+        f = self.load(ref); f.SetOrientationDegrees(a); f.SetPosition(VECTOR2I(FromMM(x), FromMM(y)))
+        q = self.rect(f)
+        if not self.fits(q):
+            bad.append(f"{ref} does not fit at {x}, {y}: {[round(v, 1) for v in q]}")
+        self.taken[ref] = q
+
+    def near(self, ref, x, y, pad=None, turns=(0, 90, 180, 270)):
+        """Nearest free place that brings the named pad (or the middle) to x, y."""
+        f = self.load(ref)
+        best = None
+        for a in turns:
+            f.SetOrientationDegrees(a); f.SetPosition(VECTOR2I(0, 0))
+            q = self.rect(f)
+            px, py = (0, 0)
+            if pad:
+                p = next(p for p in f.Pads() if p.GetNumber() == pad).GetPosition(); px, py = ToMM(p.x), ToMM(p.y)
+            for i in range(-60, 61):
+                for j in range(-60, 61):
+                    d = math.hypot(i, j) * .25
+                    if best and d >= best[0]:
+                        continue
+                    cx, cy = x - px + i * .25, y - py + j * .25
+                    if self.fits((q[0] + cx, q[1] + cy, q[2] + cx, q[3] + cy)):
+                        best = (d, cx, cy, a)
+        if not best:
+            bad.append(f"{ref}: no free place"); return 99
+        d, cx, cy, a = best
+        f.SetOrientationDegrees(a); f.SetPosition(VECTOR2I(FromMM(cx), FromMM(cy)))
+        self.taken[ref] = self.rect(f)
+        return d
+
+    def pad(self, ref, n):
+        p = next(p for p in self.fp[ref].Pads() if p.GetNumber() == n).GetPosition()
+        return ToMM(p.x), ToMM(p.y)
+
+    def save(self, name):
+        self.b.BuildConnectivity(); pcbnew.SaveBoard(os.path.join(HERE, name), self.b)
 
 
-# order puts each capacitor on the side of the pins it serves (17 to 32 below, 33 to 48 right, 49 to 64 above)
-o = [2, 1, 11, 3, 5, 6, 12, 4, 10, 9, 13, 7, 0, 8]
-ring([28 + k for k in o], 52, 17)
-ring([42 + k for k in o], 52, 45)
-
-POS.update({"R54": (68.5, 9, 0), "R55": (68.5, 11.5, 0), "R56": (68.5, 14, 0), "JP1": (68.5, 17, 0), "R57": (68.5, 37, 0), "R58": (68.5, 39.5, 0), "R59": (68.5, 42, 0),
-            "R60": (41, 52, 0), "C56": (41, 54.5, 0)})
-POS["J4"] = (75.5, 7.7, 0)
+bad = []
+m = Board(W, H)
+# left to right: net socket strip, clamps, 1k, converters, digital, ribbon and power. Battery parts at the far right.
+m.fixed("J1", 6.5, 23, 0)
+m.fixed("U1", 45, 17); m.fixed("U2", 45, 48)
+m.fixed("J4", 97, 17, 0)
+m.fixed("J2", 110.5, 12, 90); m.fixed("J3", 110.5, 21, 90)
+caps = sorted(CAP, key=lambda c: (float(parts[c][0].split("u")[0]) if "u" in parts[c][0] else 0.1, CAP[c][1] not in ("24", "28", "55")))
+caps.sort(key=lambda c: 0 if "100u" in parts[c][0] else 1 if "100n" in parts[c][0] else 2 if parts[c][0] == "1u" else 3)
+caps.sort(key=lambda c: 0 if parts[c][0] == "100n" else 1)
+dist = {}
+for c in caps:
+    chip, pin = CAP[c]
+    x, y = m.pad(chip, pin)
+    net = NET[(chip, pin)]
+    mine = "1" if NET[(c, "1")] == net else "2"
+    m.near(c, x, y, mine)
+    px, py = m.pad(c, mine)
+    dist[c] = math.hypot(px - x, py - y)
+for i, (r, a, b) in enumerate([(40 + k, 10 + 2 * k, 11 + 2 * k) for k in range(9)]):
+    chip, pin = ("U1", str(16 - 2 * i)) if i < 8 else ("U2", "16")
+    x, y = m.pad(chip, pin)
+    m.near(f"C{b}", x - 4, y, "1"); m.near(f"C{a}", x - 7, y, "1"); m.near(f"R{r}", x - 14, y + (i - 3.5) * .6 if i < 8 else y, "2", (0,))
+x, y = m.pad("U2", "14")
+m.near("U3", x - 10, y - 4); m.near("C28", x - 13, y - 3, "1"); m.near("R49", x - 18, y - 4, "2"); m.near("R50", x - 7, y - 7); m.near("C29", *m.pad("U3", "5"), "1")
+x, y = m.pad("U2", "12")
+m.near("C30", x - 4, y, "1"); m.near("R52", x - 14, y, "2")
+x, y = m.pad("U2", "61")
+m.near("C90", x, y - 5, "1"); m.near("R60", x, y - 6, "1"); m.near("R53", 24, 41); m.near("R51", 20, 47)
+for d, (x, y) in {"D1": (17, 24), "D2": (17, 31), "D3": (17, 38), "D4": (17, 45)}.items():
+    m.near(d, x, y)
+for i, r in enumerate(("R70", "R71", "R72", "R73")):
+    m.near(r, *[v + w for v, w in zip(m.pad("U2", str(8 - 2 * i)), (-4, 0))], "1")
+for chip, rr in (("U1", ("R54", "R55", "R56")), ("U2", ("R57", "R58", "R59"))):
+    for r, pin in zip(rr, ("52", "44", "37")):
+        x, y = m.pad(chip, pin); m.near(r, x + (4 if pin != "52" else 0), y - (4 if pin == "52" else 0), "1")
+m.near("JP1", 60, 6)
 for i in range(10):
-    POS[f"R{3 + i}"] = (100 if i % 2 else 95, 19 + (i // 2) * 2.6, 0)
-for i in range(5):
-    POS[f"R{13 + i}"] = (90 if i % 2 else 85, 19 + (i // 2) * 2.6, 0)
-POS.update({"J2": (74.5, 5, 0), "J3": (74.5, 57, 0), "F1": (83, 5, 0), "Q1": (88.5, 5, 0), "R1": (93, 5, 0), "R2": (80, 11, 0), "C1": (84.8, 11, 0), "U4": (90, 11, 0), "C2": (95, 11, 0),
-            "C3": (99.7, 11, 0), "D4": (106, 8, 90), "R18": (85, 30, 0), "C4": (90, 30, 0), "D5": (97, 31, 0), "R19": (85, 34, 0), "R20": (85, 36.5, 0), "C5": (90, 36, 0),
-            "J5": (76, 47, 0), "R21": (84, 45, 0), "R22": (84, 47.5, 0), "J6": (76, 52, 0), "R23": (84, 50, 0), "R24": (89, 45, 0), "R25": (89, 47.5, 0),
-            "TP1": (80, 18, 0), "TP2": (80, 22, 0), "TP3": (80, 26, 0), "TP4": (41, 40, 0), "TP5": (41, 58, 0), "TP6": (74, 21, 0), "TP7": (102, 5, 0)})
-for r, (x, y, a) in list(POS.items()):       # the kit's two header rows run along y = 7.7 and y = 56
-    if x > 71 and r not in ("J4", "J3", "J5", "J6", "TP5"):
-        POS[r] = (x, y + 7, a)
-POS.update({"J2": (73, 13, 0), "J3": (73, 50, 0), "J5": (73, 41, 0), "J6": (73, 45.5, 0), "TP7": (102, 13, 0), "D5": (105, 42, 0), "R21": (84, 46.5, 0), "R22": (84, 48.6, 0), "R23": (84, 50.7, 0), "R24": (89, 46.5, 0), "R25": (89, 48.6, 0)})
-nets = {}
-for n in root.find("nets"):
-    ni = pcbnew.NETINFO_ITEM(b, n.get("name").lstrip("/"))
-    b.Add(ni)
-    for x in n.findall("node"):
-        nets[(x.get("ref"), x.get("pin"))] = ni
-fps = {}
-for ref, (val, fp) in parts.items():
-    d, n = fp.split(":")
-    f = pcbnew.FootprintLoad(f"/usr/share/kicad/footprints/{d}.pretty", n)
-    f.SetReference(ref); f.SetValue(val)
-    f.Value().SetVisible(False)
-    x, y, a = POS.get(ref, (-20, 0, 0))
-    b.Add(f)
-    f.SetOrientationDegrees(a)
-    f.SetPosition(VECTOR2I(FromMM(x), FromMM(y)))
-    f.Reference().SetTextSize(VECTOR2I(FromMM(.8), FromMM(.8))); f.Reference().SetTextThickness(FromMM(.12))
-    for p in f.Pads():
-        if (ref, p.GetNumber()) in nets:
-            p.SetNet(nets[(ref, p.GetNumber())])
-    fps[ref] = f
-for a, c in (((0, 0), (W, 0)), ((W, 0), (W, H)), ((W, H), (0, H)), ((0, H), (0, 0))):
-    s = pcbnew.PCB_SHAPE(b)
-    s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(FromMM(.1))
-    s.SetStart(VECTOR2I(*map(FromMM, a))); s.SetEnd(VECTOR2I(*map(FromMM, c)))
-    b.Add(s)
+    m.near(f"R{12 + i}", 84, 19 + i * 2.6, None, (0,))
+for i in range(8):
+    m.near(f"R{22 + i}", 77, 19 + i * 2.6, None, (0,))
+for r, x, y in (("R10", 88, 14), ("C7", 80, 13), ("D5", 76, 13), ("R11", 76, 9), ("R36", 80, 9), ("R30", 14, 14), ("R31", 14, 17), ("F1", 111, 30), ("Q1", 111, 36), ("R1", 107, 36), ("R2", 107, 38),
+                ("F2", 105, 56), ("R3", 100, 56), ("C1", 96, 56), ("U5", 88, 57), ("R4", 82, 55), ("R5", 82, 58), ("R35", 79, 60), ("C2", 76, 60), ("U4", 70, 58), ("C3", 66, 60), ("C4", 67, 55),
+                ("R8", 104, 9), ("R9", 104, 7), ("C6", 101, 7), ("R6", 88, 50), ("R7", 85, 50), ("C5", 91, 50), ("J5", 78, 4), ("R32", 84, 4), ("R33", 84, 6), ("J6", 90, 4), ("R34", 96, 4),
+                ("TP1", 66, 50), ("TP2", 72, 14), ("TP3", 66, 33), ("TP4", 28, 60), ("TP5", 33, 60), ("TP6", 66, 28), ("TP7", 111, 44), ("TP8", 80, 63)):
+    m.near(r, x, y)
+bad += [f"{r} has no place" for r in main if r not in m.fp]
 
 
-def pads(f):
-    """Pad rectangles; bodies of the two large parts count as well."""
-    r = [p.GetBoundingBox() for p in f.Pads()]
-    r = [(ToMM(q.GetLeft()), ToMM(q.GetTop()), ToMM(q.GetRight()), ToMM(q.GetBottom())) for q in r]
-    if f.GetReference() in ("J4",):
-        return r
-    return [(min(q[0] for q in r), min(q[1] for q in r), max(q[2] for q in r), max(q[3] for q in r))]
+def closest(pred1, pred2):
+    A = [(p, f.GetReference()) for f in m.fp.values() for p in f.Pads() if pred1(p.GetNetname())]
+    B = [(p, f.GetReference()) for f in m.fp.values() for p in f.Pads() if pred2(p.GetNetname())]
+    return min((math.hypot(ToMM(p.GetPosition().x - q.GetPosition().x), ToMM(p.GetPosition().y - q.GetPosition().y)), a, b) for p, a in A for q, b in B)
 
 
-bad = [f"{r} has no position" for r in parts if r not in POS]
-L = [(r, q) for r, f in fps.items() for q in pads(f)]
-for i, (r, a) in enumerate(L):
-    if a[0] < 0.5 or a[1] < 0.5 or a[2] > W - 0.5 or a[3] > H - 0.5:
-        bad.append(f"{r} leaves the board {tuple(round(v, 1) for v in a)}")
-    for s, c in L[i + 1:]:
-        if r != s and a[0] < c[2] + .3 and c[0] < a[2] + .3 and a[1] < c[3] + .3 and c[1] < a[3] + .3:
-            bad.append(f"{r} and {s} closer than 0.3 mm")
-b.BuildConnectivity()
-out = os.path.join(HERE, "np-eeg-demo-placement.kicad_pcb")
-pcbnew.SaveBoard(out, b)
-used = sum((q[2] - q[0]) * (q[3] - q[1]) for _, q in L)
-print(f"{len(fps)} parts on {W:g} x {H:g} mm; pads and their spans cover {100 * used / W / H:.0f} %")
-print("\n".join(sorted(set(bad))) or "No overlap, nothing outside the board")
+eeg = lambda n: n.startswith(("EEG_", "IN_", "REF_IN", "BIAS_MON"))
+batt = lambda n: n.startswith(("BAT", "VBAT", "VIN_"))
+g = closest(eeg, batt)
+print(f"battery copper to any electrode line: {g[0]:.0f} mm at the nearest ({g[1]}, {g[2]})")
+if g[0] < 30:
+    bad.append("battery copper nearer than 30 mm to an electrode line")
+g = closest(lambda n: n.startswith(("EEG_", "IN_", "REF_IN")), lambda n: n in ("SCLK", "DIN", "DOUT", "CLK") or n.startswith("K_"))
+print(f"clock and data to any electrode line: {g[0]:.0f} mm ({g[1]}, {g[2]})")
+for u in ("U1", "U2"):
+    print(f"{u}, capacitor to pin, mm:", ", ".join(f"{CAP[c][1]} {parts[c][0].split()[0]} {d:.1f}" for c, d in sorted(dist.items(), key=lambda k: int(CAP[k[0]][1])) if CAP[c][0] == u))
+for c, d in dist.items():
+    if d > (5 if "100n" in parts[c][0] else 9):
+        bad.append(f"{c} is {d:.1f} mm from {CAP[c]}")
+m.save("np-eeg-demo-placement.kicad_pcb")
+
+# ------------------------------------------------ net plug: skin side left, box side right
+p = Board(40, 40)
+for i in range(10):
+    for k in range(3):
+        p.fixed(f"R{101 + 10 * i + k}", 9.5 + 10.5 * k, 3 + 2.9 * i)
+for r, x, y in (("R201", 9.5, 32), ("R202", 20, 32), ("R203", 30.5, 32), ("R204", 30.5, 34.9), ("R205", 20, 34.9), ("R206", 30.5, 37.4)):
+    p.fixed(r, x, y)
+sk = [(ToMM(q.GetPosition().x), ToMM(q.GetPosition().y)) for f in p.fp.values() for q in f.Pads() if q.GetNetname().startswith("SK_")]
+bx = [(ToMM(q.GetPosition().x), ToMM(q.GetPosition().y)) for f in p.fp.values() for q in f.Pads() if q.GetNetname().startswith("EEG_")]
+d = min(math.dist(a, b) for a in sk for b in bx)
+print(f"net plug board 40 x 40 mm: skin copper to box copper {d:.0f} mm at the nearest")
+if d < 15:
+    bad.append("net plug: skin copper too near to box copper")
+p.save("np-eeg-demo-plug-placement.kicad_pcb")
+used = sum((q[2] - q[0]) * (q[3] - q[1]) for q in m.taken.values())
+print(f"{len(m.fp)} parts on {W:g} x {H:g} mm, {100 * used / W / H:.0f} % covered; {len(p.fp)} on the net plug board")
+print("\n".join(sorted(set(bad))) or "All placed, no overlap, nothing outside the boards")
 sys.exit(bool(bad))

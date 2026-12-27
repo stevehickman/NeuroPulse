@@ -1,9 +1,8 @@
-* Body bias loop: loop gain and stability.  Sense = 330k||330k from the shorted channel of U2
-* (P and N both at REF_BUF, so its two outputs are the common mode, SBAS499C Figure 38, eq. 11).
-* Bias amplifier: 100 kHz gain-bandwidth (SBAS499C 7.5). Series 2 x 100k to the electrode.
-* Body to board capacitance 100 pF (belt box) to 1 nF (box held in the hand); nine site leads and
-* the reference load the body with their own networks. PGA pole 27 kHz (SBAS499C Table 5).
-.param CF=4.7n CBG=200p REB=10k RER=10k
+* Body bias loop, design B: loop gain and stability, up to an open reference contact.
+* Sense = 330k||330k from channel 2 of U2 (reference against its buffer) (SBAS499C Figure 38, eq. 11). Bias amplifier 100 kHz (7.5).
+* Bias path: 1k, 2 x 100k, node, 2 x 100k, lead 50 pF, electrode REB, body. The monitor hangs on the node by 2 x 100k.
+* Reference path: electrode RER with 5 pF past it, lead 50 pF, 3 x 100k, 35 pF. Body to board 50 pF to 1 nF.
+.param CF=10n CBG=200p REB=10k RER=10k
 * loop broken at the PGA output: drive "in", observe "pga"
 Vin in 0 AC 1
 Rin in inv 165k
@@ -13,34 +12,44 @@ Eamp oi 0 0 inv 1e6
 Ra oi oa 1k
 Ca oa 0 1.5915u
 Eo o 0 oa 0 1
-Rb1 o b 200k
-Cb b 0 100p
+Rb1 o n 201k
+Rm n m 201k
+Cm m 0 35p
+Rb2 n b 200k
+Clb b 0 50p
 Reb b body {REB}
 Cbg body 0 {CBG}
 * nine sites lumped
-Rs body s1 {110k/9}
-Cs s1 0 {9*67p}
-Cl body 0 {9*50p}
-Rr body rp {10k+RER}
-Cr rp 0 390p
+Rs1 body sl {10k/9}
+Csl sl 0 {9*50p}
+Rs2 sl s1 {301k/9}
+Cs s1 0 {9*35p}
+Rr body rl {RER}
+Crp body rl 5p
+Clr rl 0 50p
+Rr2 rl rp 301k
+Cr rp 0 35p
 Eb rb 0 rp 0 1
 Rp rb pga 1k
 Cp pga 0 5.9n
 .control
 set noaskquit
-foreach cf 1.5n 4.7n 10n
- foreach cbg 50p 200p 1n
-  foreach reb 1k 100k
+foreach cf 10n 22n
+ foreach cbg 50p 1n
+  foreach reb 1k 1meg
+   foreach rer 1k 100k 1meg 3meg 10meg 30meg 100meg 1e12
    alterparam CF=$cf
    alterparam CBG=$cbg
    alterparam REB=$reb
+   alterparam RER=$rer
    reset
-   ac dec 100 0.1 1meg
+   ac dec 60 0.1 100k
    let ph=180/pi*cph(v(pga))
-   echo CASE Cf=$cf Cbody=$cbg Rbias-electrode=$reb
+   echo CASE Cf=$cf Cbody=$cbg Rbias-electrode=$reb Rreference=$rer
    meas ac fc when vdb(pga)=0 fall=1
    meas ac phase find ph when vdb(pga)=0 fall=1
    meas ac g60 find vdb(pga) at=60
+   end
   end
  end
 end

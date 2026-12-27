@@ -1,7 +1,8 @@
-* Mains pickup on a battery-worn system. Couplings are assumptions, stated in the results file:
+* Mains pickup on a battery-worn system, design B. Couplings are ASSUMPTIONS, for comparison only:
 * mains 120 V rms to body 3 pF, body to earth 300 pF, board to earth 20 pF, mains to board 0.3 pF,
-* mains to each lead CL (unshielded, grouped leads). Output: difference at one channel, V rms.
-.param RE=20k CL=0.01p CB=3p
+* mains to each lead CL (electrode side of the resistors), mains to one input behind its resistors CI:
+* 0.0001 pF with the screen can and the short plug, 0.001 pF without. Output: one channel, V rms.
+.param RE=20k CL=0.01p CB=3p CI=0.0001p DC=2p
 Vm m 0 AC 120
 Cb1 m body {CB}
 Cb2 body 0 300p
@@ -10,41 +11,47 @@ Cg2 gnd 0 20p
 Rg gnd 0 1e13
 Re1 body e1 {RE}
 Cl1 m e1 {CL}
-Rs1 e1 m1 49.9k
-Rs2 m1 p1 49.9k
-Cd m1 rb 1n
-Cp p1 gnd 67p
+Cw1 e1 gnd 50p
+Rs1 e1 p1 301k
+Ci1 m p1 {CI}
+Cd p1 rb 470p
+Cp p1 gnd {35p+DC}
 Re2 body er 10k
 Cl2 m er {CL}
-Rr er rp 9.98k
-Cr rp gnd 390p
+Cw2 er gnd 50p
+Rr er rp 301k
+Cr rp gnd 35p
 Eb rb gnd rp gnd 1
 * the eight other leads load the body
-Ro body o1 {110k/8}
-Co o1 gnd {8*67p}
+Co1 body gnd {8*50p}
+Ro body o1 {311k/8}
+Co o1 gnd {8*35p}
 Cshunt body gnd 100p
-* bias drive, gain and pole as bias-loop.cir
+* bias drive as bias-loop.cir
 Rin rb inv 165k
 Rf inv o 1meg
-Cf inv o 4.7n
+Cf inv o 22n
 Eb1 o gnd gnd inv 1e6
-Rb o b 200k
+Rb o b 401k
 Reb b body 10k
 Eout d 0 p1 rb 1
 Ecm cm 0 rb gnd 1
 .control
 set noaskquit
+foreach ci 0.0001p 0.001p
 foreach re 10k 20k 50k
  foreach cl 0.003p 0.01p 0.03p
   alterparam RE=$re
   alterparam CL=$cl
+  alterparam CI=$ci
   reset
   ac lin 1 60 60
   let duv=mag(v(d))*1e6
   let cmmv=mag(v(cm))*1e3
-  echo CASE site-electrode $re lead-coupling $cl
+  echo CASE site-electrode $re lead-coupling $cl input-coupling $ci
   print duv cmmv
  end
+end
 end
 quit
 .endc

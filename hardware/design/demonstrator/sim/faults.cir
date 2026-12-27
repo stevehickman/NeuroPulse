@@ -1,41 +1,99 @@
-* Current through the wearer in single faults. Electrode and body resistance taken as ZERO (worst).
-* A = site electrode under fault, B = a second site, BIAS = return electrode. 5.25 V is the top of the
-* supply; 7.07 V is the regulator failed short, held by the clamp (SMAJ5.0A upper breakdown).
-* case 1 one site input shorted to supply, bias output at 0 V
-V1 a1 0 5.25
-R1 a1 z1 99.8k
-R1b z1 0 200k
-* case 2 one converter chip failed: one site at supply, one at 0 V
-V2 a2 0 5.25
-R2 a2 z2 99.8k
-R2b z2 0 99.8k
-* case 3 as 2 with the regulator failed short
-V3 a3 0 7.07
-R3 a3 z3 99.8k
-R3b z3 0 99.8k
-* case 4 chip failed in the worst pattern: seven inputs at supply, one at 0 V
-V4 a4 0 5.25
-R4 a4 z4 {99.8k/7}
-R4b z4 0 99.8k
-* case 5 clamp part shorts a site to ground, bias output at supply
-V5 a5 0 5.25
-R5 a5 0 200k
-* case 6 reference buffer input shorted to supply, bias output at 0 V
-V6 a6 0 5.25
-R6 a6 z6 9.98k
-R6b z6 0 200k
-* case 7 firmware selects 24 uA +20 % on every site: sum limited by the bias resistor
-I7 0 z7 28.8u
-R7 z7 0 1
-* case 8 for contrast: site resistor of 2.2k in place of 99.8k, case 2
-V8 a8 0 5.25
-R8 a8 z8 2.2k
-R8b z8 0 2.2k
+* Written by faults.py. Current in the worst electrode, one circuit per case. Body at zero ohms.
+* case 1: one-input-on-the-supply
+V1 a1 0 5.0500
+Ra1 a1 b1 297000.0
+Rb1 b1 0 29700.0
+* case 2: converter-fails-own-inner-supply
+V2 a2 0 6.9500
+Ra2 a2 b2 297000.0
+Rb2 b2 0 29700.0
+* case 3: second-regulator-shorts-and-chips-break
+V3 a3 0 7.3027
+Ra3 a3 b3 297000.0
+Rb3 b3 0 29700.0
+* case 4: firmware-largest-test-current-held-by-supply
+V4 a4 0 5.0500
+Ra4 a4 b4 297000.0
+Rb4 b4 0 29700.0
+* case 5: battery-on-one-line-all-others-low
+V5 a5 0 11.0000
+Ra5 a5 b5 297000.0
+Rb5 b5 0 29700.0
+* case 6: battery-on-every-line-but-one
+V6 a6 0 11.0000
+Ra6 a6 b6 297000.0
+Rb6 b6 0 29700.0
+* case 7: two-one-resistor-shorted-and-converter-fails
+V7 a7 0 7.3027
+Ra7 a7 b7 198000.0
+Rb7 b7 0 29700.0
+* case 8: two-one-resistor-shorted-and-battery-on-line
+V8 a8 0 11.0000
+Ra8 a8 b8 198000.0
+Rb8 b8 0 29700.0
+* case 9: two-both-regulators-short-and-chips-break
+V9 a9 0 12.9000
+Ra9 a9 b9 297000.0
+Rb9 b9 0 29700.0
+* case 10: two-whole-chain-bypassed-and-converter-fails
+V10 a10 0 7.3027
+Ra10 a10 b10 1000.0
+Rb10 b10 0 29700.0
+* case 11: two-whole-chain-bypassed-and-battery-on-line
+V11 a11 0 11.0000
+Ra11 a11 b11 1000.0
+Rb11 b11 0 29700.0
+* case 12: every branch drawn, site 1 at the battery, all else at zero
+Vf1 f1 0 11.0
+Rf1a f1 g1 99000.0
+Rf1b g1 h1 99000.0
+Rf1c h1 body 99000.0
+Rf2a 0 g2 99000.0
+Rf2b g2 h2 99000.0
+Rf2c h2 body 99000.0
+Rf3a 0 g3 99000.0
+Rf3b g3 h3 99000.0
+Rf3c h3 body 99000.0
+Rf4a 0 g4 99000.0
+Rf4b g4 h4 99000.0
+Rf4c h4 body 99000.0
+Rf5a 0 g5 99000.0
+Rf5b g5 h5 99000.0
+Rf5c h5 body 99000.0
+Rf6a 0 g6 99000.0
+Rf6b g6 h6 99000.0
+Rf6c h6 body 99000.0
+Rf7a 0 g7 99000.0
+Rf7b g7 h7 99000.0
+Rf7c h7 body 99000.0
+Rf8a 0 g8 99000.0
+Rf8b g8 h8 99000.0
+Rf8c h8 body 99000.0
+Rf9a 0 g9 99000.0
+Rf9b g9 h9 99000.0
+Rf9c h9 body 99000.0
+Rf10a 0 g10 99000.0
+Rf10b g10 h10 99000.0
+Rf10c h10 body 99000.0
+Rba 0 y1 99000.0
+Rbb y1 y 99000.0
+Rbc 0 y2 99000.0
+Rbd y2 y 99000.0
+Rbe y y3 99000.0
+Rbf y3 body 99000.0
+* case 13: the bias electrode against the rest, both of its box ends at the battery
+Vk k0 0 11.0
+Rka k0 k1 99000.0
+Rkb k1 k 99000.0
+Rkc k0 k2 99000.0
+Rkd k2 k 99000.0
+Rke k k3 99000.0
+Rkf k3 kb 99000.0
+Rkr kb 0 29700.0
 .op
 .control
 set noaskquit
 op
-echo microamps, cases 1 to 6 and 8
 let c1=-v1#branch*1e6
 print c1
 let c2=-v2#branch*1e6
@@ -48,8 +106,20 @@ let c5=-v5#branch*1e6
 print c5
 let c6=-v6#branch*1e6
 print c6
+let c7=-v7#branch*1e6
+print c7
 let c8=-v8#branch*1e6
 print c8
+let c9=-v9#branch*1e6
+print c9
+let c10=-v10#branch*1e6
+print c10
+let c11=-v11#branch*1e6
+print c11
+let c12=-vf1#branch*1e6
+print c12
+let c13=-vk#branch*1e6
+print c13
 quit
 .endc
 .end

@@ -9,9 +9,11 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, "..", "figures")
 S = {"Fp1": (92, -18), "Fpz": (92, 0), "Fp2": (92, 18), "F3": (60, -39), "F4": (60, 39), "FCz": (23, 0), "Cz": (0, 0), "C3": (46, -90), "C4": (46, 90),
-     "P3": (60, -141), "P4": (60, 141), "Oz": (92, 180), "EarL": (100, -90), "EarR": (100, 90), "Pz": (46, 180)}
+     "P3": (60, -141), "P4": (60, 141), "Oz": (92, 180), "EarL": (100, -90), "EarR": (100, 90), "Pz": (46, 180), "Bias": (104, 114)}
+ELECTRODES = ["Fp1", "Fp2", "F3", "F4", "FCz", "C3", "C4", "P3", "P4", "Oz", "Bias"]      # Fpz, Cz and Pz only join straps
+HOLDER, LEAST_SKIN = 22, 20      # holder width, and least bare skin wanted between two holders, mm
 STRUTS = [("Fpz", "Fp1"), ("Fpz", "FCz"), ("FCz", "Cz"), ("Cz", "Pz"), ("Pz", "Oz"), ("Fp1", "F3"), ("F3", "FCz"), ("F3", "C3"), ("C3", "Cz"), ("C3", "P3"), ("P3", "Pz"),
-          ("P3", "Oz"), ("C3", "EarL"), ("Fp1", "EarL"), ("Oz", "EarL")]
+          ("P3", "Oz"), ("C3", "EarL"), ("Fp1", "EarL"), ("Oz", "EarL"), ("Bias", "EarR")]
 SIZES = [("Small", 520, 551), ("Medium", 551, 585), ("Large", 585, 620)]
 
 
@@ -29,11 +31,15 @@ with open(os.path.join(HERE, "strap-lengths.csv"), "w", newline="") as f:
     w = csv.writer(f, lineterminator="\n")
     w.writerow(["From", "To", "Mirror strap too"] + [f"{n}: cut length between site centres, mm" for n, _, _ in SIZES])
     for a, b in STRUTS:
-        mirror = "yes" if any(x in S and S[x][1] not in (0, 180) for x in (a, b)) else "no"
+        mirror = "yes" if "Bias" not in (a, b) and any(x in S and S[x][1] not in (0, 180) for x in (a, b)) else "no"
         w.writerow([a, b, mirror] + [round(arc(a, b, lo)) for _, lo, _ in SIZES])
 for n, lo, hi in SIZES:
     print(n, lo, hi, f"stretch at the top {100 * (hi / lo - 1):.1f} %")
-print("closest pair, small:", min((round(arc(a, b, 520), 1), a, b) for a in S for b in S if a < b and "Ear" not in a + b and {a, b} != {"Cz", "Pz"}))
+d, a, b = min((arc(a, b, SIZES[0][1]), a, b) for a in ELECTRODES for b in ELECTRODES if a < b)
+print(f"closest electrodes, small size: {a} to {b}, {d:.0f} mm between middles, {d - HOLDER:.0f} mm of skin between holders")
+if d - HOLDER < LEAST_SKIN:
+    raise SystemExit("holders too near each other: a salt-water bridge is likely")
+
 
 STY = '<style>text{font:13px sans-serif;fill:#1b1f24}.s{font-size:11px;fill:#4a5260}.h{font-size:16px;font-weight:bold}</style>'
 
@@ -57,8 +63,10 @@ def flat(n):
 b = T(20, 28, "Electrode net, seen from above and laid flat. Front of the head at the top.", "h")
 b += '<path d="M318 78 L330 60 L342 78" fill="none" stroke="#8a93a0" stroke-width="2"/>' + T(348, 68, "nose", "s")
 b += '<circle cx="330" cy="300" r="216.2" fill="#f4f6f8" stroke="#c4cad2"/>'
-both = STRUTS + [tuple({"Fp1": "Fp2", "F3": "F4", "C3": "C4", "P3": "P4", "EarL": "EarR"}.get(x, x) for x in s) for s in STRUTS]
+both = STRUTS + [tuple({"Fp1": "Fp2", "F3": "F4", "C3": "C4", "P3": "P4", "EarL": "EarR"}.get(x, x) for x in s) for s in STRUTS if "Bias" not in s]
 for a, c in both:
+    if "Bias" in (a, c):
+        continue
     (x1, y1), (x2, y2) = flat(a), flat(c)
     if "Ear" in a + c and ("Fp" in a + c or "Oz" in a + c):
         sw = 1 if ("L" in a + c) == ("Oz" in a + c) else 0
@@ -70,18 +78,18 @@ for a, c in both:
         b += f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="#7aa6c2" stroke-width="7" stroke-linecap="round"/>'
 for n in S:
     x, y = flat(n)
-    if n in ("Cz", "Pz"):
+    if n in ("Cz", "Pz", "Fpz"):
         b += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="6" fill="#7aa6c2"/>'
     elif "Ear" in n:
         b += f'<rect x="{x - 9:.0f}" y="{y - 16:.0f}" width="18" height="32" rx="6" fill="#dfe5ea" stroke="#4a5260"/>'
         b += T(x + (-16 if "L" in n else 16), y + 40, "ear tab", "s", "end" if "L" in n else "start")
     else:
-        k = {"FCz": "#d08a1d", "Fpz": "#7a4fa3"}.get(n, "#1f6f8b")
-        nm = {"FCz": "REF", "Fpz": "BIAS"}.get(n, n)
+        k = {"FCz": "#d08a1d", "Bias": "#7a4fa3"}.get(n, "#1f6f8b")
+        nm = {"FCz": "REF", "Bias": "BIAS"}.get(n, n)
         b += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="19" fill="{k}"/><text x="{x:.0f}" y="{y + 4:.0f}" text-anchor="middle" style="fill:#fff;font-size:12px;font-weight:bold">{nm}</text>'
-b += '<path d="M330 535 C330 575 360 590 400 592" fill="none" stroke="#333" stroke-width="6"/>' + T(408, 597, "one bundle, 600 mm, to the 16-way plug", "s")
+b += '<path d="M330 535 C330 575 360 590 400 592" fill="none" stroke="#333" stroke-width="6"/>' + T(408, 597, "one bundle, 600 mm, to the net plug (resistors inside)", "s")
 x = 640
-for i, (k, t) in enumerate((("#1f6f8b", "Nine recording sites"), ("#d08a1d", "Reference, at FCz"), ("#7a4fa3", "Body bias, at Fpz (forehead, bare skin)"))):
+for i, (k, t) in enumerate((("#1f6f8b", "Nine recording sites"), ("#d08a1d", "Reference, at FCz"), ("#7a4fa3", "Body bias, on bare skin behind the right ear"))):
     b += f'<circle cx="{x}" cy="{110 + i * 28}" r="9" fill="{k}"/>' + T(x + 18, 115 + i * 28, t)
 b += f'<line x1="{x - 9}" y1="198" x2="{x + 9}" y2="198" stroke="#7aa6c2" stroke-width="7"/>' + T(x + 18, 203, "Soft elastic strap, 10 mm")
 b += T(x - 9, 250, "Sizes, head circumference in mm")
@@ -119,21 +127,29 @@ b += f'<line x1="75" x2="75" y1="{cy}" y2="{cy - 4 * k}" stroke="#333"/><line x1
 b += T(20, 325, "Ring sizes are a working choice near the thin rings on sale (3 to 3.8 mm high). Set them from the ring bought, before cutting the mould.", "s")
 svg("electrode.svg", 900, 345, b)
 
-# ------------------------------------------------ case and shutter
-b = T(20, 28, "Case lid: a sliding plate opens one hole at a time", "h")
-for i, (t, usb) in enumerate((("Worn: net in, USB port covered", False), ("On the bench: USB in, net socket covered", True))):
-    x = 30 + i * 440
-    b += T(x, 62, t) + f'<rect x="{x}" y="80" width="400" height="120" rx="10" fill="#eef1f4" stroke="#333"/>'
-    b += f'<rect x="{x + 50}" y="115" width="120" height="50" fill="#fff" stroke="#333"/><rect x="{x + 290}" y="125" width="50" height="28" rx="12" fill="#fff" stroke="#333"/>'
-    px = x + (40 if usb else 230)
-    b += f'<rect x="{px}" y="102" width="150" height="76" fill="#c9732b" fill-opacity="0.85" stroke="#333"/>' + T(px + 75, 145, "plate", "", "middle")
-    if usb:
-        b += f'<rect x="{x + 296}" y="131" width="38" height="16" rx="8" fill="#333"/>' + T(x + 315, 185, "USB cable", "s", "middle")
+# ------------------------------------------------ case, cut from the side
+b = T(20, 28, "Box, cut from the side: no USB opening, and no way to open it with the net in", "h")
+for i, worn in enumerate((True, False)):
+    x = 40 + i * 470
+    up = 0 if worn else 58
+    b += T(x, 58, "Closed. Net in: worn" if worn else "Open for cells or programming: the net socket has left with the lid")
+    b += f'<path d="M{x} 210 V340 H{x + 400} V210" fill="none" stroke="#333" stroke-width="5"/>'
+    b += f'<rect x="{x - 4}" y="{198 - up}" width="408" height="10" fill="#cfd6dc" stroke="#333"/>'
+    b += f'<rect x="{x + 95}" y="{198 - up}" width="50" height="22" fill="#1f6f8b"/><rect x="{x + 105}" y="{220 - up}" width="30" height="34" fill="#8a93a0" stroke="#333"/>'
+    b += f'<rect x="{x + 100}" y="250" width="40" height="22" fill="#555"/><rect x="{x + 20}" y="272" width="185" height="7" fill="#5b8c3a"/>'
+    b += T(x + 25, 297, "our board", "s")
+    b += f'<rect x="{x + 225}" y="272" width="70" height="7" fill="#c9732b"/><rect x="{x + 285}" y="262" width="14" height="10" fill="#333"/>' + T(x + 222, 297, "kit, USB inside", "s")
+    b += f'<line x1="{x + 308}" y1="212" x2="{x + 308}" y2="338" stroke="#333" stroke-width="4"/><rect x="{x + 322}" y="250" width="66" height="60" rx="8" fill="#f0f7ec" stroke="#5b8c3a"/>' + T(x + 355, 285, "6 cells", "s", "middle")
+    for sx in (75, 165):
+        b += f'<rect x="{x + sx - 5}" y="{192 - up}" width="10" height="24" fill="#b5481f"/>'
+    if worn:
+        b += f'<rect x="{x + 55}" y="120" width="130" height="70" rx="6" fill="#7a4fa3" fill-opacity=".85" stroke="#333"/><rect x="{x + 100}" y="186" width="40" height="22" fill="#4b2f69"/>'
+        b += f'<text x="{x + 120}" y="150" text-anchor="middle" style="fill:#fff">net plug</text><text x="{x + 120}" y="168" text-anchor="middle" style="fill:#fff;font-size:11px">resistors, potted</text>'
+        b += f'<path d="M{x + 55} 150 C{x + 20} 150 {x + 10} 120 {x} 84" fill="none" stroke="#333" stroke-width="5"/>' + T(x + 200, 140, "The plug lies over both lid screws.", "s") + T(x + 200, 156, "It must come out before the lid can.", "s")
     else:
-        b += f'<rect x="{x + 58}" y="122" width="104" height="36" fill="#1f6f8b"/>' + T(x + 110, 185, "net plug", "s", "middle")
-b += T(20, 230, "The plug or the cable that is in stops the plate from sliding. The plate is as thick as the plug is deep, so neither can be fitted past it.", "s")
-b += T(20, 250, "Mating faces stand 3 mm below the plate. The plate cannot be taken out without opening the case, and that needs a tool.", "s")
-svg("case-shutter.svg", 900, 270, b)
+        b += T(x + 215, 172, "Net socket and its strip", "s") + T(x + 215, 188, "are fixed in the lid.", "s") + T(x + 150, 236, "Nothing left to plug a net into.", "s")
+b += '<rect x="40" y="360" width="10" height="16" fill="#b5481f"/>' + T(58, 373, "lid screws", "s") + T(150, 373, "The cells have their own dry space behind a wall with a sealing strip. Drawn to explain, not to scale.", "s")
+svg("case-lid.svg", 930, 390, b)
 
 # ------------------------------------------------ block diagram
 def B(x, y, w, h, t, sub=(), f="#eef4f7", st="#1f6f8b"):
@@ -149,12 +165,12 @@ def A(x1, y1, x2, y2, t="", dy=-7, dash="", both=False):
 
 b = '<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>'
 b += T(20, 28, "EEG demonstrator", "h")
-b += f'<rect x="200" y="52" width="620" height="330" rx="12" fill="#fafbfc" stroke="#8a93a0" stroke-dasharray="6 4"/>' + T(212, 72, "Plastic case, worn at the waist or upper back. No socket for a charger.", "s")
-b += B(20, 130, 130, 110, "Soft net", ("9 sites", "reference", "body bias"))
-b += B(225, 95, 150, 180, "Clamps, resistors", ("100 k at each site", "10 k at reference", "200 k at bias", "filters", "", "Our board"))
-b += B(425, 95, 140, 70, "Converter 1", ("8 sites", "makes the clock")) + B(425, 195, 140, 80, "Converter 2", ("Oz, monitors,", "noise check, bias drive"))
+b += f'<rect x="200" y="52" width="620" height="330" rx="12" fill="#fafbfc" stroke="#8a93a0" stroke-dasharray="6 4"/>' + T(212, 72, "Plastic case, worn at the waist or upper back. No opening for a charger or for USB.", "s")
+b += B(20, 115, 130, 140, "Soft net", ("9 sites", "reference", "body bias", "", "PLUG: 300 k", "in every line"))
+b += B(225, 95, 150, 180, "Clamps, filters", ("reference buffer", "guard on the board", "screen can", "", "Our board"))
+b += B(425, 95, 140, 70, "Converter 1", ("8 sites", "makes the clock")) + B(425, 195, 140, 80, "Converter 2", ("Oz, reference, bias,", "test current"))
 b += B(630, 110, 165, 150, "Radio kit", ("NUCLEO-WBA55CG", "reads, numbers,", "encrypts, sends", "", "Bought board"), "#fdf3e7", "#c9732b")
-b += B(225, 310, 150, 56, "6 AA cells", ("charged elsewhere",), "#f0f7ec", "#5b8c3a") + B(425, 310, 140, 56, "Fuse, regulator", ("5 V for the analogue",), "#f0f7ec", "#5b8c3a")
+b += B(225, 310, 150, 56, "6 AA cells", ("charged elsewhere",), "#f0f7ec", "#5b8c3a") + B(425, 310, 140, 56, "3 fuses, 2 regulators", ("in series, 5 V",), "#f0f7ec", "#5b8c3a")
 b += B(900, 110, 170, 150, "Our app", ("Mac laptop on battery", "live trace, contact,", "gaps shown, recording", "sealed on disk"))
 b += A(150, 170, 225, 170) + A(225, 222, 150, 222) + T(187, 162, "in", "s", "middle") + T(187, 238, "bias", "s", "middle")
 b += A(375, 130, 425, 130) + A(375, 225, 425, 225) + A(425, 258, 375, 258) + A(495, 165, 495, 195) + T(502, 184, "clock", "s") + A(565, 130, 630, 150) + A(565, 235, 630, 215)

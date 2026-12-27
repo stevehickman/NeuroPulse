@@ -26,12 +26,21 @@ for u in ("U1", "U2"):
     MUST[(u, "DVDD")] = "DVDD"
 for i, s in enumerate(SITES):
     MUST[("U1", f"IN{i + 1}P")], MUST[("U1", f"IN{i + 1}N")] = f"IN_{s}", "REF_BUF"
-for i, n in enumerate(("IN_OZ", "REF_MON", "BIAS_MON", "REF_BUF", "AVDD", "AVDD", "AVDD", "AVDD")):
-    MUST[("U2", f"IN{i + 1}P")], MUST[("U2", f"IN{i + 1}N")] = n, "REF_BUF" if i < 4 else "AVDD"
+for i, n in enumerate(("IN_OZ", "REF_IN", "BIAS_MON", "BIAS_MON", "SPARE5", "SPARE6", "SPARE7", "SPARE8")):
+    MUST[("U2", f"IN{i + 1}P")], MUST[("U2", f"IN{i + 1}N")] = n, "BIAS_OUT" if i == 2 else "REF_BUF" if i < 4 else n
 CAPS = {"VREFP": 10e-6, "VCAP1": 100e-6, "VCAP2": 1e-6, "VCAP3": 1.1e-6, "VCAP4": 1e-6}   # least total, SBAS499C section 6
-OPEN = {"U1": {"17", "18", "60", "27", "29", "64", "61", "63"}, "U2": {"17", "18", "60", "27", "29", "64"}, "J1": {"15"},
-        "J4": {"1", "2", "3", "5", "14", "24", "15", "16", "17", "18", "30", "31", "32"}, "D1": {"6", "7", "9", "10"}, "D2": {"6", "7", "9", "10"}, "D3": {"6", "7", "9", "10"}}
-SKIN = {f"EEG_{s}": 99.8e3 for s in SITES + ["OZ"]} | {"EEG_REF": 9.98e3, "EEG_BIAS": 99.8e3, "EEG_GUARD": 100e3}
+OPEN = {"U1": {"17", "18", "60", "27", "29", "64", "61", "63"}, "U2": {"17", "18", "60", "27", "29", "64"}, "U5": {"2", "5", "6"},
+        "K1": {"1", "2", "3", "5", "24", "15", "16", "17", "18", "30", "31", "32"}, **{f"D{i}": {"6", "7", "9", "10"} for i in range(1, 5)}}
+# ST UM3301 table 14, typed apart from the symbol: header pin of the kit -> net
+KIT = {"4": "KIT_3V3", "6": "GND", "7": "GND", "8": "VBAT", "9": "BAT_SENSE", "10": "K_DRDY2", "11": "PAIR_BTN", "12": "K_LIGHT", "13": "K_CS2", "14": "VPRE_SENSE",
+       "19": "NET_LOOP", "20": "K_DRDY1", "21": "K_PWDN", "22": "K_RESET", "23": "K_START", "25": "K_CS1", "26": "K_DIN", "27": "K_DOUT", "28": "K_SCLK", "29": "GND"}
+SKIN = [f"SK_{s}" for s in SITES + ["OZ", "REF", "BIAS"]]
+VCELLS = 11.0                   # six fresh lithium cells, rounded up
+LIMIT, AIM = 50.0, 40.0         # microamps: limit with one fault (to be confirmed), and our own ceiling
+FUSE_V = {"0251001.MXL": 125, "1206L050/15YR": 15, "1206L012WR": 30}                     # distributor and maker data
+ENDED = ("GRM188R71E105KA12D", "GRM188R71H104KA93D", "GRM1885C1H391JA01D", "GRM1885C1H471JA01D", "GRM1885C1H150JA01D", "GRM31CR60J107ME39L", "1206L050YRHF", "SI2301CDS", "OPA388IDBVR")
+OFF_BOARD = ("K1", "X1", "P1", "BT1", "F0")
+off_board = lambda r: r in OFF_BOARD or r[0] == "E" or (r[0] == "R" and int(r[1:]) > 100)
 
 
 def number(v):
@@ -41,7 +50,7 @@ def number(v):
 
 def load(path):
     root = ET.parse(path).getroot()
-    comps = {c.get("ref"): (c.findtext("value"), c.findtext("footprint"), c.find("libsource").get("part")) for c in root.find("components")}
+    comps = {c.get("ref"): (c.findtext("value"), c.findtext("footprint") or "", c.find("libsource").get("part"), next((f.text for f in c.iter("field") if f.get("name") == "MPN"), "")) for c in root.find("components")}
     lib = {p.get("part"): {q.get("num"): (q.get("name"), q.get("type")) for q in p.find("pins")} for p in root.find("libparts")}
     nets = {}
     for n in root.find("nets"):
@@ -52,7 +61,7 @@ def load(path):
 def check(comps, lib, nets):
     bad = []
     where = {node: n for n, nodes in nets.items() for node in nodes}
-    pin = {(r, p): v for r, (_, _, part) in comps.items() for p, v in lib[part].items()}
+    pin = {(r, p): v for r, (_, _, part, _) in comps.items() for p, v in lib[part].items()}
     plain = lambda s: re.sub(r"[~{}]", "", s)
     # 1. every pin connected, or meant to be open
     for node in pin:
@@ -96,37 +105,135 @@ def check(comps, lib, nets):
     for n in ("SCLK", "DIN", "DOUT", "START", "RESET_N", "PWDN_N"):
         if {"U1", "U2"} - {r for r, _ in nets.get(n, [])}:
             bad.append(f"net {n} does not reach both converters")
-    # 4. least series resistance from skin to anything that is not a resistor, capacitor or clamp
+    # 4. skin side: what every electrode sees when the whole box is one lump of metal (findings L1, L2, L3)
     ends = {}
     for n, nodes in nets.items():
         for r, p in nodes:
             if comps[r][2] == "R":
                 ends.setdefault(r, []).append(n)
-    for skin, least in SKIN.items():
-        best, todo = {skin: 0.0}, [skin]
-        while todo:
-            n = todo.pop(0)
-            for r, ee in ends.items():
-                if n in ee and len(ee) == 2:
-                    other = ee[0] if ee[1] == n else ee[1]
-                    d = best[n] + number(comps[r][0])
-                    if d < best.get(other, 1e18) and other not in ("GND", "AVDD", "DVDD"):
-                        best[other] = d; todo.append(other)
-        reach = [(d, n, r) for n, d in best.items() for r, _ in nets[n] if comps[r][2] in ("ADS1299", "OPA388", "LP2985", "NUCLEO_ARDUINO")]
-        low = min(reach) if reach else (1e18, "", "")
-        if low[0] < least * 0.999:
-            bad.append(f"{skin}: only {low[0]:.0f} ohm to {low[2]} on {low[1]}, plan {least:.0f}")
-        RESULT[skin] = low
-        if skin in ("GND", "AVDD") or any(comps[r][2] not in ("R", "TPD4E05U06", "NET_SOCKET") for r, _ in nets[skin]):
-            bad.append(f"{skin}: something other than a resistor, clamp or the socket is on the skin side")
+    plug = {r: max(number(comps[r][0]) * 0.99, 1e-3) for r in ends if off_board(r) and r != "F0"}
+    for skin in SKIN:
+        if skin not in nets:
+            bad.append(f"{skin} missing"); continue
+        if sorted(comps[r][2] for r, _ in nets[skin]) != ["ELECTRODE", "R"]:
+            bad.append(f"{skin}: must join one electrode and one resistor, nothing else")
+        whole = to_box(skin, plug, ends)
+        worst = min(to_box(skin, {**plug, r: 1e-3}, ends) for r in plug)
+        ua, ua2 = 1e6 * VCELLS / whole, 1e6 * VCELLS / worst
+        RESULT[skin] = (whole, worst, ua, ua2)
+        if ua > AIM:
+            bad.append(f"L1 {skin}: {whole / 1e3:.0f}k to the box, {ua:.0f} uA at {VCELLS} V, over our {AIM:.0f}")
+        if ua2 > 60:
+            bad.append(f"L1 {skin}: one shorted resistor leaves {worst / 1e3:.0f}k, {ua2:.0f} uA")
+    for r in comps:
+        for n in [n for n, v in nets.items() if any(x[0] == r for x in v)]:
+            if n.startswith("SK_") and not off_board(r):
+                bad.append(f"L3 {r}: a part of the main board touches the skin side, net {n}")
+    # 5. supply: two regulators in series, and a clamp on the digital side (L2)
+    val = lambda r: number(comps[r][0])
+    outs = [r for r, _ in nets.get("AVDD", []) if pin[(r, _)][1] == "power_out"]
+    if outs != ["U4"] or where.get(("U4", "1")) != "VPRE" or where.get(("U5", "1")) != "VPRE" or where.get(("U5", "8")) != "VIN_A":
+        bad.append("L2 AVDD does not come through two regulators in series")
+    if {where.get(("U4", "1")), where.get(("U4", "5"))} & {"VBAT", "VIN_A"}:
+        bad.append("L2 a regulator is bridged to the battery")
+    vpre = 1.272 * (1 + val("R4") * 1.001 / (val("R5") * 0.999)) + 6e-3
+    if vpre >= 5.45:
+        bad.append(f"L2 first regulator can reach {vpre:.2f} V; the converters stand 5.5 V")
+    clamp = 2.495 * 1.005 * (1 + val("R11") * 1.01 / (val("R36") * 0.99)) + 0.02
+    if clamp >= 3.8 or where.get(("D5", "1")) != "DVDD":
+        bad.append(f"L2 digital clamp at {clamp:.2f} V, or not on DVDD; the converters stand 3.9 V")
+    # 6. kit joined by a cable, its own pins right, nothing over its antenna (L4, L5)
+    for p, n in KIT.items():
+        if where.get(("K1", p)) != n:
+            bad.append(f"L4 kit pin {p}: on {where.get(('K1', p))}, should be {n}")
+    if any("Arduino" in v[1] for v in comps.values()) or comps["J4"][1].split(":")[-1] != "IDC-Header_2x13_P2.54mm_Vertical":
+        bad.append("L4 L5 the board plugs onto the kit; it must stand beside it on a cable")
+    # 7. fuses (L6): rating, and one in the lead before the board
+    fused = {r: FUSE_V.get(v[3], 0) for r, v in comps.items() if r[0] == "F"}
+    for r, v in fused.items():
+        if v < VCELLS * 1.2:
+            bad.append(f"L6 {r}: rated {v} V, cells reach {VCELLS} V")
+    if [sorted(ends.get(f, [])) for f in ("F0", "F1", "F2")] != [["BAT_CELL", "BAT_IN"], ["BAT_F", "BAT_IN"], ["VBAT", "VIN_F"]]:
+        bad.append("L6 fuses not in the lead, at the board edge and before the regulators")
+    # 8. pull-downs win against 10 uA from each of two chips (L7, M1)
+    pull = lambda n, to: min([val(r) for r, e in ends.items() if sorted(e) == sorted((n, to))] or [1e12])
+    for n in ("START", "RESET_N", "PWDN_N"):
+        if pull(n, "GND") * 20e-6 > 0.66:
+            bad.append(f"L7 {n}: pull-down {pull(n, 'GND'):.0f} ohm is too weak")
+    for n in ("CLK", "SCLK", "DIN"):
+        if pull(n, "GND") > 100e3:
+            bad.append(f"M1 {n} floats before the kit starts")
+    # 9. bias loop and monitors (W1, W2)
+    loop = sum(val(r) for r, _ in nets.get("BIAS_INV", []) if r[0] == "C")
+    if loop < 20e-9:
+        bad.append(f"W1 loop capacitor {loop:.1e} F; sim/bias-loop.cir needs 22 nF")
+    if where.get(("U2", "14")) != "REF_IN" or where.get(("U3", "3")) != "REF_IN":
+        bad.append("W2 the reference cannot be given test current on its own")
+    if {r for r, _ in nets.get("EEG_BMON", [])} & {r for r, _ in nets.get("EEG_BIAS", [])} - {"P1", "X1", "J1", "D2", "D3"} or where.get(("U2", "12")) != "BIAS_MON":
+        bad.append("W2 the bias monitor listens on the box side of the drive's resistors")
+    if where.get(("U2", "11")) != "BIAS_OUT" or sorted(ends.get("R53", [])) != ["BIAS_OUT", "EEG_BIAS"] or where.get(("U2", "10")) != "BIAS_MON":
+        bad.append("CAL the contact current is not measured across known resistors")
+    # 10. plug and USB (W3, W4)
+    for r in ("P1", "X1"):
+        if "MC7" not in comps[r][3]:
+            bad.append(f"W4 {r}: {comps[r][3]} is not the keyed medical part")
+    if any("USB" in (v[0] + v[1] + v[2] + v[3]).upper() for v in comps.values()) or any("USB" in n or "VBUS" in n for n in nets):
+        bad.append("W3 something for USB is in the design")
+    # 11. spare pins of the four-channel converter, small capacitors, gate, ended parts (section 11, M3, M4, M6)
+    for k in "5678":
+        if not 10e3 <= pull(f"SPARE{k}", "AVDD") <= 100e3:
+            bad.append(f"U2 spare input {k}: not held by a resistor, so only one reading of TI's table is safe")
+    small = {}
+    with open(os.path.join(HERE, "cap-pins.csv")) as f:
+        for line in list(f)[1:]:
+            cc, chip, p = line.strip().split(",")
+            if where.get((chip, p)) not in {where.get((cc, "1")), where.get((cc, "2"))}:
+                bad.append(f"M6 {cc} is not on {chip} pin {p}")
+            elif val(cc) <= 1.01e-7:
+                small.setdefault(chip, set()).add(p)
+    for u in ("U1", "U2"):
+        if not {"54", "56", "59", "55", "24"} <= small.get(u, set()):
+            bad.append(f"M6 {u}: a 100 nF is missing at one of pins 24, 54, 55, 56, 59")
+    if pull("Q1_G", "GND") > 0.6 * pull("Q1_G", "BAT_P"):
+        bad.append("M3 battery switch: gate divider wrong")
+    for r, v in comps.items():
+        if v[3].startswith(ENDED):
+            bad.append(f"M4 {r}: {v[3]} is an ended or wrong part")
     return bad
+
+
+def to_box(skin, res, ends):
+    """Ohms from one skin net to the box, with every contact of the net plug joined to every other."""
+    box = lambda n: not n.startswith("SK_") and not n.startswith("Net-")
+    known = sorted({n for r in res for n in ends[r] if not box(n)})
+    i = {n: k for k, n in enumerate(known)}
+    if box(skin) or skin not in i:
+        return 1e-3
+    a = [[0.0] * (len(known) + 1) for _ in known]
+    for r, ohm in res.items():
+        x, y = ends[r]
+        for p, q in ((x, y), (y, x)):
+            if p in i:
+                a[i[p]][i[p]] += 1 / ohm
+                if q in i:
+                    a[i[p]][i[q]] -= 1 / ohm
+    a[i[skin]][-1] = 1.0
+    for k in range(len(known)):                                   # solve by elimination
+        t = max(range(k, len(known)), key=lambda m: abs(a[m][k])); a[k], a[t] = a[t], a[k]
+        for m in range(len(known)):
+            if m != k and a[m][k]:
+                f = a[m][k] / a[k][k]
+                a[m] = [u - f * v for u, v in zip(a[m], a[k])]
+    return a[i[skin]][-1] / a[i[skin]][i[skin]]
 
 
 def footprints(comps, lib):
     """Every symbol pin has a pad of the same number."""
     import pcbnew
     bad = []
-    for r, (_, fp, part) in comps.items():
+    for r, (_, fp, part, _) in comps.items():
+        if off_board(r):
+            continue
         d, n = fp.split(":")
         f = pcbnew.FootprintLoad(f"/usr/share/kicad/footprints/{d}.pretty", n)
         if f is None:
@@ -142,8 +249,9 @@ RESULT = {}
 data = load(os.path.join(HERE, "np-eeg-demo.net.xml"))
 bad = check(*data) + footprints(data[0], data[1])
 print(f"{len(data[0])} parts, {sum(len(v) > 1 for v in data[2].values())} nets, {sum(len(v) for v in data[2].values())} pins read")
-for k, (d, n, r) in RESULT.items():
-    print(f"  {k}: {d / 1000:.2f} k to {r}")
+print("electrode to box, resistors 1 % low; current with 11.0 V anywhere in the box; the same with one resistor shorted")
+for k, (whole, worst, ua, ua2) in RESULT.items():
+    print(f"  {k}: {whole / 1000:.0f}k, {ua:.1f} uA; {worst / 1000:.0f}k, {ua2:.1f} uA")
 print("\n".join("FAULT " + b for b in bad) or "No fault found")
 if "--selftest" in sys.argv:
     def move(nets, node, to):
@@ -151,15 +259,30 @@ if "--selftest" in sys.argv:
             if node in v:
                 v.remove(node)
         nets.setdefault(to, []).append(node)
-    trials = {"supply pin on ground": lambda c, l, n: move(n, ("U1", "19"), "GND"), "select lines joined": lambda c, l, n: move(n, ("U2", "39"), "CS1_N"),
-              "site resistor bridged": lambda c, l, n: c.__setitem__("R26", ("0R",) + c["R26"][1:]), "bias pin straight to skin": lambda c, l, n: move(n, ("U2", "63"), "EEG_BIAS"),
-              "input left open": lambda c, l, n: move(n, ("U1", "16"), "x"), "two sites swapped": lambda c, l, n: (move(n, ("U1", "16"), "IN_F3"), move(n, ("U1", "14"), "IN_FP1")),
-              "wrong pin name": lambda c, l, n: l["ADS1299"].__setitem__("52", ("CLK", "input")), "two outputs joined": lambda c, l, n: move(n, ("U2", "47"), "DRDY1_N")}
+    setv = lambda c, r, v: c.__setitem__(r, (v,) + c[r][1:])
+    setm = lambda c, r, m: c.__setitem__(r, c[r][:3] + (m,))
+    def swap(n, x, y):
+        nx, ny = (next(k for k, v in n.items() if z in v) for z in (x, y))
+        move(n, x, ny); move(n, y, nx)
+    trials = {"supply pin on ground": ("AVDD", lambda c, l, n: move(n, ("U1", "19"), "GND")), "select lines joined": ("CS2_N", lambda c, l, n: move(n, ("U2", "39"), "CS1_N")),
+              "input left open": ("open", lambda c, l, n: move(n, ("U1", "16"), "x")), "two sites swapped": ("IN_F", lambda c, l, n: swap(n, ("U1", "16"), ("U1", "14"))),
+              "wrong pin name": ("TI says", lambda c, l, n: l["ADS1299"].__setitem__("52", ("CLK", "input"))), "two outputs joined": ("more than one output", lambda c, l, n: move(n, ("U2", "47"), "DRDY1_N")),
+              "L1 plug resistor is 10k": ("L1", lambda c, l, n: [setv(c, r, "10k") for r in ("R191", "R192", "R193")]), "L1 one resistor bridged at a site": ("L1", lambda c, l, n: setv(c, "R101", "0R")),
+              "L1 bias monitor on its own chain from the skin": ("L1", lambda c, l, n: move(n, ("R205", "1"), "SK_BIAS")), "L3 clamp on the skin side": ("L3", lambda c, l, n: move(n, ("D1", "1"), "SK_FP1")),
+              "L2 second regulator fed by the battery": ("L2", lambda c, l, n: (move(n, ("U4", "1"), "VIN_A"), move(n, ("U4", "3"), "VIN_A"))), "L2 first regulator set too high": ("L2", lambda c, l, n: setv(c, "R5", "28k")),
+              "L2 digital clamp set too high": ("L2", lambda c, l, n: setv(c, "R11", "10k")), "L4 two kit pins mirrored": ("L4", lambda c, l, n: swap(n, ("K1", "28"), ("K1", "25"))),
+              "L5 shield footprint back": ("L5", lambda c, l, n: c.__setitem__("J4", (c["J4"][0], "Module:Arduino_UNO_R3") + c["J4"][2:])), "L6 six volt fuse": ("L6", lambda c, l, n: setm(c, "F1", "1206L050YR")),
+              "L6 no fuse in the lead": ("L6", lambda c, l, n: move(n, ("J2", "1"), "BAT_CELL") or move(n, ("F0", "2"), "BAT_CELL")), "L7 weak pull-down": ("L7", lambda c, l, n: setv(c, "R24", "100k")),
+              "M1 clock pull-down gone": ("M1", lambda c, l, n: setv(c, "R27", "10M")), "W1 small loop capacitor": ("W1", lambda c, l, n: setv(c, "C90", "4.7n")),
+              "W2 bias monitor behind the drive": ("W2", lambda c, l, n: move(n, ("U2", "12"), "BIAS_OUT")), "CAL current sense taken off the bias output": ("CAL", lambda c, l, n: move(n, ("U2", "11"), "REF_BUF")), "W3 USB socket added": ("W3", lambda c, l, n: c.__setitem__("J9", ("USB-C", "x:y", "CONN2", ""))),
+              "W4 ribbon plug on the net": ("W4", lambda c, l, n: setm(c, "P1", "302-S161")), "spare pins straight to the supply": ("spare", lambda c, l, n: setv(c, "R70", "0R")),
+              "M3 gate at full battery": ("M3", lambda c, l, n: setv(c, "R1", "220k")), "M4 ended part": ("M4", lambda c, l, n: setm(c, "C1", "GRM188R71E105KA12D")),
+              "M6 small capacitor off its pin": ("M6", lambda c, l, n: move(n, ("C47", "1"), "DVDD"))}
     missed = 0
-    for name, f in trials.items():
+    for name, (word, f) in trials.items():
         c, l, n = copy.deepcopy(data)
         f(c, l, n)
-        found = check(c, l, n)
+        found = any(word in x for x in check(c, l, n))          # caught by the right rule, not by any rule
         missed += not found
         print(f"  self-test, {name}: {'caught' if found else 'MISSED'}")
     bad += ["self-test"] * missed

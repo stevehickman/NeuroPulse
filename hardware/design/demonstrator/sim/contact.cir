@@ -1,0 +1,84 @@
+* Contact check, design B. 6 nA into one place at a time, bias loop running.
+* The same current goes home through R203, R204 and R53 (201k), so U2 channel 3 measures it: sense.
+* I1 into site 1: site 1 reads its electrode (site), U2 channel 4 reads the bias electrode (bias).
+* I2 into the reference pin: site 2 reads the reference electrode (ref). Values in microvolts, zero not taken off.
+.param RS1=1 RRE=1 RBI=1 CBG=200p
+I1 0 p1 AC 6n
+I2 0 rp AC 0
+Rs1 p1 l1 301k
+Re1 l1 body {RS1}
+Cl1 l1 0 50p
+Cp1 p1 0 35p
+Cd1 p1 rb 470p
+Rs2 p2 l2 301k
+Re2 l2 body 5k
+Cl2 l2 0 50p
+Cp2 p2 0 35p
+Cd2 p2 rb 470p
+Rrr rp lr 301k
+Rre lr body {RRE}
+Clr lr 0 50p
+Cr rp 0 35p
+Eb rb 0 rp 0 1
+Cbody body 0 {CBG}
+Rin rb inv 165k
+Rf inv o 1meg
+Cf inv o 22n
+Eb1 o 0 0 inv 1e4
+Rb1 o n 201k
+Rm n m 201k
+Cm m 0 55p
+Cdm m rb 470p
+Rb2 n lb 200k
+Clb lb 0 50p
+Reb lb body {RBI}
+.control
+set noaskquit
+foreach f 7.8125 31.25
+ foreach cbg 50p 1n
+  foreach z 1 5k 10k 20k 100k 1meg
+   alterparam RS1=1
+   alterparam RBI=1
+   alterparam RRE=1
+   alterparam CBG=$cbg
+   alterparam RS1=$z
+   reset
+   ac lin 1 $f $f
+   let site=mag(v(p1)-v(rb))*1e6
+   let sense=mag(v(m)-v(o))*1e6
+   echo CASE site electrode $z ohm, $f Hz, body $cbg
+   print site sense
+  end
+  foreach z 1 5k 10k 20k 100k 1meg
+   alterparam RS1=1
+   alterparam RBI=1
+   alterparam RRE=1
+   alterparam CBG=$cbg
+   alterparam RBI=$z
+   reset
+   ac lin 1 $f $f
+   let bias=mag(v(m)-v(rb))*1e6
+   let sense=mag(v(m)-v(o))*1e6
+   echo CASE bias electrode $z ohm, $f Hz, body $cbg
+   print bias sense
+  end
+  foreach z 1 5k 10k 20k 100k 1meg
+   alterparam RS1=1
+   alterparam RBI=1
+   alterparam RRE=1
+   alterparam CBG=$cbg
+   alterparam RRE=$z
+   reset
+   alter i1 ac=0
+   alter i2 ac=6n
+   ac lin 1 $f $f
+   let ref=mag(v(p2)-v(rb))*1e6
+   let sense=mag(v(m)-v(o))*1e6
+   echo CASE ref electrode $z ohm, $f Hz, body $cbg
+   print ref sense
+  end
+ end
+end
+quit
+.endc
+.end
