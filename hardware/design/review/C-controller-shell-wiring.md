@@ -1,6 +1,9 @@
 # C: Cluster controllers, tails and shell wiring (review notes)
 
-**Read at commit:** `b24d0dc0c`. **Status:** complete. All nine headings are filled; what the sources do not give is under heading 9.
+**Read at commit:** `b24d0dc0c`.
+
+**Status:** complete. All nine headings are filled; what the sources do not give is under heading 9.
+
 **Scope:** the 18 cluster-controller boards, their 12-pin tails, and the wiring laminated into the inner bowl (L1). Read-only extraction. It decides nothing.
 
 **Superseded 2026-12-26 (the principal, `OI-HUB-C25`): a 13th tail conductor carries `PBM_CRANIAL_PERMIT`, so the tail is 13 pins, 234 at the hub and 260 at 20 positions; the 12 → 11 reduction is closed, not taken. Every 12-pin, 216 and 240 figure in these notes predates that.**

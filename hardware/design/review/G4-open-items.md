@@ -406,13 +406,13 @@ Partly closed items stay in section 2, and their status says which part is open.
 
 ### 3.2 Drafted, never merged
 
-`OI-SHELL2-16`, `OI-SINK-11` and `OI-SINK-12` are **drafted, not open**. None is on `main`.
+Three items were **drafted, not raised**. None is on `main`, so they have no item ID and are cited by their finding number in note G1 §7.
 
-| ID | Finding | What it would block |
+| G1 finding | Finding | What it would block |
 |---|---|---|
-| `OI-SHELL2-16` | How the shield, the EEG bias output and system ground connect. Must be answered before `OI-FWHUB-73` | Bias circuit, latch contacts, boss pins |
-| `OI-SINK-11` | The heat film named in the documents does not meet its own conductivity requirement | Film choice |
-| `OI-SINK-12` | The heat via has no mass budget, no joint that comes apart, and no way through the shield | Via, socket, both bowls |
+| G1-01 | How the shield, the EEG bias output and system ground connect. Must be answered before `OI-FWHUB-73` | Bias circuit, latch contacts, boss pins |
+| G1-02 | The heat film named in the documents does not meet its own conductivity requirement | Film choice |
+| G1-06 | The heat via has no mass budget, no joint that comes apart, and no way through the shield | Via, socket, both bowls |
 
 **The drafts look lost.** The branch `claude/emf-thermal-open-items` points at a commit already on `main` and has none of its own. Its working folder no longer exists. A search of `docs/` in every local branch's history, the stashes and the remaining worktrees, and of the shared notes folder, found nothing. Note G1 (§3.4, §5.2, §5.3, §7 and §8) still holds the findings, so they can be drafted again.
 
