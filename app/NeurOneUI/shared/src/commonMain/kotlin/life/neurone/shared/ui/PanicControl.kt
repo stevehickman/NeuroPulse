@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -144,7 +145,14 @@ fun PanicControlLayer(services: AppServices, modifier: Modifier = Modifier) {
 private val PANIC_CONTROL_GAP = 16.dp
 
 /** What the control takes at the foot of a page: the height of its button (Material's own), with the gap under it and the same above it. */
-internal val PANIC_CONTROL_SPACE = PANIC_CONTROL_GAP + 56.dp + PANIC_CONTROL_GAP
+private val PANIC_CONTROL_SPACE = PANIC_CONTROL_GAP + 56.dp + PANIC_CONTROL_GAP
+
+/** The room for the control at the foot of a page that must not have a button of its own under it: none while the control is not offered. */
+@Composable
+internal fun roomForPanicControl(services: AppServices): Dp {
+    val session by services.gattManager.session.collectAsState()
+    return if (panicControlOffered(session.status)) PANIC_CONTROL_SPACE else 0.dp
+}
 
 /**
  * Whether Resume is offered for a hold: never for one the helmet's detector made ([HoldCause.isAutomated]), which the hub

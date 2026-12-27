@@ -32,6 +32,7 @@ import life.neurone.core.data.BundleSecretResult
 import life.neurone.core.migration.LinkReceiveSession
 import life.neurone.core.migration.LinkTransport
 import life.neurone.core.migration.MemoryObjectStore
+import life.neurone.core.migration.ObjectStore
 import life.neurone.core.migration.ObjectStoreRoute
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpResponse
@@ -50,6 +51,7 @@ import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.RECOVERY_CODE_TAG
 import org.jetbrains.compose.resources.StringResource
 import org.junit.jupiter.api.Timeout
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -99,8 +101,21 @@ class RestartAfterClearTest {
     private val raw = Disk(InMemoryKeyValueStore())
     private val secrets = InMemorySecretKeyStore()
 
+    /** A drive with the backup on it, which can be taken out: every call to it fails then. */
+    private class Drive(private val kept: ObjectStore) : ObjectStore {
+        var isOut = false
+        private fun there() = if (isOut) throw IOException("the drive is not there") else kept
+        override suspend fun get(name: String) = there().get(name)
+        override suspend fun put(name: String, bytes: ByteArray) = there().put(name, bytes)
+        override suspend fun createIfAbsent(name: String, bytes: ByteArray) = there().createIfAbsent(name, bytes)
+        override suspend fun delete(name: String) = there().delete(name)
+        override suspend fun list(prefix: String) = there().list(prefix)
+        override suspend fun freeSpace() = there().freeSpace()
+    }
+
     /** Where the backup for the move is kept, and where the new phone says it has restored it. */
-    private val place = MigrationPlace("a folder", MemoryObjectStore(), ObjectStoreRoute("test", atomicClaim = true))
+    private val drive = Drive(MemoryObjectStore())
+    private val place = MigrationPlace("a folder", drive, ObjectStoreRoute("test", atomicClaim = true))
 
     private val nothing = Held(setOf(""), emptySet(), emptySet(), emptySet())
 
@@ -369,9 +384,10 @@ class RestartAfterClearTest {
     }
 
     // The key goes first. What the run still holds is then the last there is of the person's data, and its next save would write it back.
+    // To finish, the clear needs nothing of the backup, which may be on a drive that is no longer there.
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
-    @Test fun a_clear_that_stopped_part_way_has_no_way_back_and_is_finished_by_trying_again() = runComposeUiTest {
+    @Test fun a_clear_that_stopped_part_way_has_no_way_back_and_is_finished_by_trying_again_even_without_the_backup() = runComposeUiTest {
         annsPhone()
         val old = current
         theNewPhoneHasIt()
@@ -390,6 +406,7 @@ class RestartAfterClearTest {
         }
 
         raw.broken = false
+        drive.isOut = true
         press(words[Res.string.migration_restore_try_again])
         waitFor(words[Res.string.migration_clear_confirm])
         notShown(Res.string.common_back)

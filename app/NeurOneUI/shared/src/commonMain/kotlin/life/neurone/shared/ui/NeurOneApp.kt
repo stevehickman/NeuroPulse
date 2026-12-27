@@ -50,8 +50,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import life.neurone.core.setup.SetupFlow
@@ -302,12 +303,20 @@ private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
  */
 @Composable
 private fun PageBeforeTheApp(services: AppServices, page: @Composable () -> Unit) {
-    val session by services.gattManager.session.collectAsState()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val bar = if (maxWidth < WIDE_LAYOUT_MIN_WIDTH) BOTTOM_BAR_HEIGHT else 0.dp
-        val control = if (panicControlOffered(session.status)) bar + PANIC_CONTROL_SPACE else 0.dp
-        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform, control))) { page() }
-        PanicControlLayer(services, Modifier.windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Bottom)).padding(bottom = bar))
+    val room = roomForPanicControl(services)
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val window = constraints.copy(minWidth = 0, minHeight = 0)
+        val wide = window.maxWidth.toDp() >= WIDE_LAYOUT_MIN_WIDTH
+        // The app's bar is measured and not placed, so it does not show: how high it is depends on the size of the text.
+        val bar = if (wide || room == 0.dp) null else subcompose("bar") {
+            Box(Modifier.clearAndSetSemantics {}) { BottomBar(AppTab.SETTINGS, onSelect = null) }
+        }.single().measure(window).height.toDp()
+        val shown = subcompose("page") {
+            val foot = if (bar == null) safeAreaInsets() else WindowInsets(bottom = bar)
+            Box(Modifier.windowInsetsPadding(bottomInsets(services.platform, foot.add(WindowInsets(bottom = room))))) { page() }
+            PanicControlLayer(services, Modifier.windowInsetsPadding(foot.only(WindowInsetsSides.Bottom)))
+        }.map { it.measure(window) }
+        layout(constraints.maxWidth, constraints.maxHeight) { shown.forEach { it.place(0, 0) } }
     }
 }
 
@@ -354,32 +363,20 @@ private fun MainScaffold(services: AppServices, chosen: MutableState<AppTab?>) {
 
 /**
  * What a page past onboarding stands in: the destinations, the messages, and the panic control over every screen, always in the same place
- * (`SWR-SS-09`). With no [onSelect] there is no other page to go to until this one is finished with: the destinations show and do nothing.
+ * (`SWR-SS-09`). With no [onSelect] there is no other page to go to until this one is finished with: the destinations show and do nothing,
+ * and the page ends above the control, which could otherwise lie over the one button that leads on.
  */
 @Composable
 private fun Frame(services: AppServices, selected: AppTab, onSelect: ((AppTab) -> Unit)?, content: @Composable (Modifier) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
+    val room = if (onSelect == null) roomForPanicControl(services) else 0.dp
     // A wide window (a tablet, a desktop window) puts the destinations in a rail at the side and keeps the content to a readable width;
     // a narrow one (a phone) keeps the bottom bar and the full width. The screens are the same either way.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= WIDE_LAYOUT_MIN_WIDTH
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = {
-                if (!wide) {
-                    NavigationBar {
-                        AppTab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = selected == tab,
-                                onClick = { onSelect?.invoke(tab) },
-                                enabled = onSelect != null,
-                                icon = { Icon(tab.icon, contentDescription = null) },
-                                label = { Text(stringResource(tab.label)) },
-                            )
-                        }
-                    }
-                }
-            },
+            bottomBar = { if (!wide) BottomBar(selected, onSelect) },
         ) { padding ->
             // The panic control is laid over the content (not beside it), so it takes no width from the screens. The padding is
             // consumed, so the rail and the screens inside do not keep out of the same insets a second time.
@@ -402,7 +399,7 @@ private fun Frame(services: AppServices, selected: AppTab, onSelect: ((AppTab) -
                 // the wide layout (the Scaffold's padding is consumed above, so only the rest is added). The bar and the panic control
                 // stay where they are, under the keyboard while it is up: the control's place is fixed (SWR-SS-09).
                 Column(
-                    Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)),
+                    Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)).padding(bottom = room),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
@@ -413,6 +410,22 @@ private fun Frame(services: AppServices, selected: AppTab, onSelect: ((AppTab) -
             // SWR-SS-09: the panic control, over every screen, in the lower left corner.
             PanicControlLayer(services)
             }
+        }
+    }
+}
+
+/** The destinations along the foot of a narrow window. With no [onSelect] they show and do nothing. */
+@Composable
+private fun BottomBar(selected: AppTab, onSelect: ((AppTab) -> Unit)?) {
+    NavigationBar {
+        AppTab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = selected == tab,
+                onClick = { onSelect?.invoke(tab) },
+                enabled = onSelect != null,
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label)) },
+            )
         }
     }
 }
@@ -437,17 +450,14 @@ internal fun keyboardInsets(platform: PlatformServices): WindowInsets =
     if (platform.movesFocusedFieldAboveKeyboard) NO_INSETS else WindowInsets.ime
 
 /**
- * What a screen with no bottom bar keeps clear of at the bottom: the safe area with [above] on top of it, or [keyboardInsets], whichever
+ * What a screen with no bottom bar keeps clear of at the bottom: [foot], the safe area unless there is more, or [keyboardInsets], whichever
  * reaches higher.
  */
 @Composable
-internal fun bottomInsets(platform: PlatformServices, above: Dp = 0.dp): WindowInsets =
-    safeAreaInsets().add(WindowInsets(bottom = above)).union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
+internal fun bottomInsets(platform: PlatformServices, foot: WindowInsets = safeAreaInsets()): WindowInsets =
+    foot.union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
 
 private val NO_INSETS = WindowInsets(0, 0, 0, 0)
-
-/** Material's bottom bar, without the part of it that reaches under the safe area. */
-private val BOTTOM_BAR_HEIGHT = 80.dp
 
 /** From this width the destinations move to a side rail (the Material guidance for a medium window). */
 private val WIDE_LAYOUT_MIN_WIDTH = 600.dp

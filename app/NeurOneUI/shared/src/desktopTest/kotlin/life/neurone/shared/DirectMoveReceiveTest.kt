@@ -2,10 +2,12 @@ package life.neurone.shared
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -20,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
@@ -33,6 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonPrimitive
 import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.UUID
 import life.neurone.core.migration.LINK_ROUTE
@@ -59,9 +64,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** A small phone's window, and one that is wide and low: a phone on its side, or a computer's. */
-private val UPRIGHT = DpSize(360.dp, 560.dp)
-private val WIDE = DpSize(1000.dp, 330.dp)
+/** What the app is shown in, and how large the person has the text. */
+private data class Window(val size: DpSize, val text: Float = 1f)
+
+/** A small phone, the same with its text at twice the size, and a window that is wide and low: a phone on its side, or a computer's. */
+private val WINDOWS = listOf(Window(DpSize(360.dp, 560.dp)), Window(DpSize(360.dp, 560.dp), text = 2f), Window(DpSize(1000.dp, 330.dp)))
 
 /**
  * The phone that receives a direct move goes on running with what it was sent (`SWR-MG-10`), and says what that was (`SWR-MG-03`), as
@@ -86,7 +93,7 @@ class DirectMoveReceiveTest {
         Res.string.panic_button_description, Res.string.panic_stop,
     )
 
-    private var window by mutableStateOf(DpSize(1000.dp, 700.dp))
+    private var window by mutableStateOf(Window(DpSize(1000.dp, 700.dp)))
 
     private fun app(host: TestHost) = AppServices(host, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
 
@@ -116,7 +123,9 @@ class DirectMoveReceiveTest {
         services.keyValueStore.putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
         setContent {
             words.Read()
-            Box(Modifier.size(window)) { NeurOneApp(services) }
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, window.text)) {
+                Box(Modifier.size(window.size)) { NeurOneApp(services) }
+            }
         }
         waitForIdle()
         return services
@@ -251,22 +260,28 @@ class DirectMoveReceiveTest {
     }
 
     /**
-     * Where the panic control is, in either window. Pressed there, it asks its question, and the button at the [foot] of the page, once it
+     * Where the panic control is, in each window. Pressed there, it asks its question, and the button at the [foot] of the page, once it
      * is scrolled to, is clear of it.
      */
-    private fun ComposeUiTest.panicControl(foot: StringResource? = null) = listOf(UPRIGHT, WIDE).map {
-        window = it
-        waitForIdle()
-        val control = onNode(hasContentDescription(words[Res.string.panic_button_description])).assertIsDisplayed()
-        val place = control.getBoundsInRoot()
-        if (foot != null) {
-            val button = onNode(hasText(words[foot]) and hasClickAction()).performScrollTo().getBoundsInRoot()
-            assertTrue(button.bottom <= place.top, "in $it \"${words[foot]}\" ends at ${button.bottom}, and the control starts at ${place.top}")
+    private fun ComposeUiTest.panicControl(foot: StringResource? = null): List<DpRect> {
+        val before = window
+        return WINDOWS.map {
+            window = it
+            waitForIdle()
+            val control = onNode(hasContentDescription(words[Res.string.panic_button_description])).assertIsDisplayed()
+            val place = control.getBoundsInRoot()
+            if (foot != null) {
+                val button = onNode(hasText(words[foot]) and hasClickAction()).performScrollTo().getBoundsInRoot()
+                assertTrue(button.bottom <= place.top, "in $it \"${words[foot]}\" ends at ${button.bottom}, and the control starts at ${place.top}")
+            }
+            control.performClick()
+            onNodeWithText(words[Res.string.panic_stop]).performClick()
+            waitForIdle()
+            place
+        }.also {
+            window = before
+            waitForIdle()
         }
-        control.performClick()
-        onNodeWithText(words[Res.string.panic_stop]).performClick()
-        waitForIdle()
-        place
     }
 
     // The session goes on whoever's profile is open. The person who was moved has their own first pages to go through, and leaving a
@@ -276,17 +291,18 @@ class DirectMoveReceiveTest {
         val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
         oldPhone(place)
         val link = LoopbackTransport()
-        val new = newPhone(TestHost(InMemoryKeyValueStore(), linkTransport = link))
+        val new = newPhone(TestHost(InMemoryKeyValueStore(), InMemorySecretKeyStore(), link))
         new.gattManager.onCharacteristicChanged(UUID.fromString(GattUuidStrings.SESSION_STATUS_ID), byteArrayOf(1, SessionStatus.RUNNING.rawValue.toByte()))
         val inTheApp = panicControl()
 
         receiveFrom(place, link)
-        assertEquals(inTheApp, panicControl(), "over the report of the move")
+        assertEquals(inTheApp, panicControl(Res.string.common_ok), "over the report of the move")
         press(words[Res.string.common_ok])
 
         onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
-        assertEquals(inTheApp, panicControl(Res.string.age_gate_under_16), "over the age declaration")
+        // Ticked first: what the person has done on a page stays when the window changes under it.
         onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performScrollTo().performClick()
+        assertEquals(inTheApp, panicControl(Res.string.age_gate_under_16), "over the age declaration")
         press(words[Res.string.setup_continue_button])
 
         onNodeWithText(words[Res.string.age_your_brainwave_data]).assertExists()

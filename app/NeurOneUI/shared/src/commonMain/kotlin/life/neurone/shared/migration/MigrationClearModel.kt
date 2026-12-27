@@ -70,6 +70,8 @@ class MigrationClearModel(
     suspend fun look() {
         val place = place ?: return
         if (actions == null) return
+        // One that has begun needs nothing more of the backup, which may be on a drive that is no longer there (SWR-MG-08).
+        info?.takeIf { begun }?.let { state.value = ClearStep.Confirm(it); return }
         state.value = ClearStep.Looking
         state.value = when (val r = inspectBundle(place, keys, random)) {
             is Inspected.Found -> { info = r.info; ClearStep.Confirm(r.info) }
