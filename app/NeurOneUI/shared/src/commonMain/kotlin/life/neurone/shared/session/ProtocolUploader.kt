@@ -6,8 +6,10 @@ import life.neurone.core.protocol.NPModalityType
 import life.neurone.core.protocol.NPLimitsSet
 import life.neurone.core.protocol.NPCompositeProtocol
 import life.neurone.core.protocol.NPProtocolDefinition
+import life.neurone.core.protocol.NPProtocolEntry
 import life.neurone.core.protocol.NPProtocolValidator
 import life.neurone.core.protocol.NPZoneCaution
+import life.neurone.core.protocol.familyKey
 import life.neurone.core.session.ProtocolChunker
 import life.neurone.core.session.ProtocolSigner
 import life.neurone.core.session.HubDescriptorCompiler
@@ -30,14 +32,23 @@ class ProtocolUploader internal constructor(
      * `NP-SW-001` `SWR-TC-04`). Required, so the app cannot be wired without the consent check.
      */
     private val treatmentConsentMissing: (Collection<NPModalityType>) -> List<NPModalityType>,
+    /**
+     * Called with the family of what is sent, right before its first byte goes out (`NPProtocolLibrary.uploadStarting`, `SWR-UP-02`). If it
+     * throws, nothing is sent.
+     */
+    private val sending: (family: String) -> Unit = {},
+    /** Called after [sending] when not every byte went out, so the helmet does not hold it (`NPProtocolLibrary.uploadFailed`). */
+    private val notSent: (family: String) -> Unit = {},
 ) {
     constructor(
         gatt: NeurOneGattManager,
         /** The wavelength rules in force, read at each upload; null keeps the shipped defaults. */
         wavelengthRules: () -> life.neurone.core.protocol.NPWavelengthRules? = { null },
         treatmentConsentMissing: (Collection<NPModalityType>) -> List<NPModalityType>,
+        sending: (family: String) -> Unit = {},
+        notSent: (family: String) -> Unit = {},
         signer: ProtocolSigner,
-    ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules), treatmentConsentMissing)
+    ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules), treatmentConsentMissing, sending, notSent)
 
     sealed interface Result {
         /**
@@ -114,7 +125,7 @@ class ProtocolUploader internal constructor(
                 autonomous = autonomous,
                 uploadChallenge = challenge,
             )
-            if (!send(blob.blob)) return Result.LinkNotEncrypted
+            if (!send(blob.blob, NPProtocolEntry.Single(definition).familyKey())) return Result.LinkNotEncrypted
             Result.Success(UploadCheck.hashOf(blob.blob), blob.warnings)
         } catch (e: Exception) {
             Result.Failure(e.message ?: "Protocol upload failed.")
@@ -145,7 +156,7 @@ class ProtocolUploader internal constructor(
                 hardwareVersion = gatt.hardwareVersion.value,
                 uploadChallenge = challenge,
             )
-            if (!send(blob.blob)) return Result.LinkNotEncrypted
+            if (!send(blob.blob, NPProtocolEntry.Composite(composite).familyKey())) return Result.LinkNotEncrypted
             Result.Success(UploadCheck.hashOf(blob.blob), blob.warnings)
         } catch (e: Exception) {
             Result.Failure(e.message ?: "Protocol upload failed.")
@@ -170,9 +181,16 @@ class ProtocolUploader internal constructor(
     }
 
     /** Writes the stream in order. False as soon as the manager refuses a chunk (the link dropped mid-upload), and no later chunk is written. */
-    private fun send(blob: ByteArray): Boolean {
-        gatt.beginProtocolUpload()
-        return ProtocolChunker.chunk(blob, gatt.writeLength).all { gatt.writeProtocolChunk(it) }
+    private fun send(blob: ByteArray, family: String): Boolean {
+        sending(family)
+        var sent = false
+        try {
+            gatt.beginProtocolUpload()
+            sent = ProtocolChunker.chunk(blob, gatt.writeLength).all { gatt.writeProtocolChunk(it) }
+            return sent
+        } finally {
+            if (!sent) notSent(family)
+        }
     }
 
     /**
