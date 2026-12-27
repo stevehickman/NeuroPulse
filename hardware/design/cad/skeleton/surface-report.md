@@ -228,7 +228,7 @@ These test the fitting and area code. They do not test the ray casting, the edge
 ## 10. Not done
 
 - No document, map or script outside this folder was changed.
-- The [A] values above are in `docs/status/unjustified-choices.md` (`UC-462`).
+- The [A] values above are in `docs/status/unjustified-choices.md` (`UC-463`).
 - The fit does not cover the front panel below the ledge.
 
 ## 11. Files

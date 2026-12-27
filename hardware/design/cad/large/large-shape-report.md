@@ -99,7 +99,7 @@ The other way out is a pocket in the shell at each site, but the sites move betw
 | Outside size | Uses the existing stack thickness, not a design |
 
 Values with no source: ear-top height, skull-back position, side taper, the 97 % and 95 % targets, the 75 %-within-12 mm test, and the three spare-room figures.
-They are `UC-460` and `UC-461` in `docs/status/unjustified-choices.md`.
+They are `UC-461` and `UC-462` in `docs/status/unjustified-choices.md`.
 
 **Best next check:** print [large-trial-shell.stl](large-trial-shell.stl) and try it on people. Its inside is the designed face; the 3 mm wall is only for the trial. It measures 222 × 176 × 150 mm.
 

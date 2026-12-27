@@ -223,7 +223,7 @@ Present shell, 40 people per group. Percent, pooled unless marked.
 - Ears, jaw, glasses, neck and comfort pressure are not tested.
 - The populations are working adults and soldiers in three countries. Older adults, and Africa, South Asia, Latin America and Europe, are not covered.
 
-Assumed values with no source are the inion position, the side taper, the ear-top height, the two correlations, and the T2b and T4 limits. They are `UC-460` in `docs/status/unjustified-choices.md`.
+Assumed values with no source are the inion position, the side taper, the ear-top height, the two correlations, and the T2b and T4 limits. They are `UC-461` in `docs/status/unjustified-choices.md`.
 
 ## 7. Sources
 

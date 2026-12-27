@@ -213,7 +213,7 @@ The safety processor keeps every enable line in every build. The net carries sig
 - **"Worn 5 mm high" is a harsh test.** The best seating for the electrodes is often at the edge of their reach, so a small shift loses a site.
 - **The net is counted as working** on any head from 52 to 62 cm that goes in. That is an assumption, not a result.
 - **Light.** Scalp reflectance (52 %) is a model value for 1064 nm (`NP-OPT-PSF-001` §4.2). Tile-face reflectance (40 %), beam width and PD2's field of view are not specified anywhere. T2 and T5 show how much they matter.
-- **Values without a source** are listed under `ASSUMED` in [coupling.ts](coupling.ts). They are listed together as `UC-462` in the unjustified-choices register; any that enters a controlled document needs its own row.
+- **Values without a source** are listed under `ASSUMED` in [coupling.ts](coupling.ts). They are listed together as `UC-463` in the unjustified-choices register; any that enters a controlled document needs its own row.
 - **Sources marked "search excerpt only"** were not opened; "abstract" means only the abstract was read. The Vasconcelos and Henderson figures come from a page summary.
 
 ## Appendix. Calculated tables
