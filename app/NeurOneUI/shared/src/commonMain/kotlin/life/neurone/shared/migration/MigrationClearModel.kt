@@ -34,7 +34,7 @@ sealed interface ClearStep {
     data object Running : ClearStep
 
     /** The clear finished. [removeBluetoothBond] is true when the person must also remove the pairing in the system settings. */
-    class Done(val removeBluetoothBond: Boolean) : ClearStep
+    class Done(val removeBluetoothBond: Boolean) : ClearStep, Wiped
 
     /** The core's reason code (`no_confirmation`, `other_bundle`, `step_failed`, ...); a clear that stopped part way carries on at the next try. */
     class Failed(val reason: String) : ClearStep
@@ -49,7 +49,7 @@ class MigrationClearModel(
     private val random: RandomSource = SystemRandomSource,
     /** Read before the clear, with no side effect: the analytics IDs this install holds events under (`OI-ANALYTICS-01` (5c)). */
     private val idsBeforeClear: (() -> List<String>)? = null,
-    /** Run only once the core has accepted the clear, with the IDs read before it; best effort, never fails the clear. */
+    /** Run only once the core has accepted the clear, with the IDs read before it (often none); best effort, never fails the clear. */
     private val afterClear: (suspend (List<String>) -> Unit)? = null,
 ) {
     private val state = MutableStateFlow<ClearStep>(if (place == null || actions == null) ClearStep.NotAvailable else ClearStep.Looking)
@@ -57,9 +57,21 @@ class MigrationClearModel(
 
     private var info: BundleInfo? = null
 
+    /**
+     * Whether the clear got past what the core refuses it for. The first thing it deletes is the key, so all that the run still has of the
+     * last person's is what it holds in memory, and going back to the app would write that down again.
+     */
+    var begun = false
+        private set
+
+    /** What [idsBeforeClear] gave at each try. A later one cannot read them: they were sealed under the key. */
+    private var ids = emptyList<String>()
+
     suspend fun look() {
         val place = place ?: return
         if (actions == null) return
+        // One that has begun needs nothing more of the backup, which may be on a drive that is no longer there (SWR-MG-08).
+        info?.takeIf { begun }?.let { state.value = ClearStep.Confirm(it); return }
         state.value = ClearStep.Looking
         state.value = when (val r = inspectBundle(place, keys, random)) {
             is Inspected.Found -> { info = r.info; ClearStep.Confirm(r.info) }
@@ -73,16 +85,24 @@ class MigrationClearModel(
         val actions = actions ?: return
         val shown = (state.value as? ClearStep.Confirm)?.info ?: info ?: return
         state.value = ClearStep.Running
-        val ids = try { idsBeforeClear?.invoke().orEmpty() } catch (ignored: Exception) { emptyList() }
+        ids = (ids + try { idsBeforeClear?.invoke().orEmpty() } catch (ignored: Exception) { emptyList() }).distinct()
         val host = StandardMigrationHost(items, null, actions)
         val params = buildJsonObject {
             put("bundleHash", shown.bundleHash)
             put("canRemoveOsBond", false)
         }
-        val done = MigrationFlow.run("clear", params, host, null, keys, place.store, files, random = random)
+        val done = try {
+            MigrationFlow.run("clear", params, host, null, keys, place.store, files, random = random)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            // The key-value store itself failed (a full disk): a step that was not done, as one of the files' is.
+            buildJsonObject { put("ok", false); put("reason", STEP_FAILED) }
+        }
         val ok = done["ok"]!!.jsonPrimitive.boolean
+        if (ok || done["reason"]!!.jsonPrimitive.content == STEP_FAILED) begun = true
         // Only an accepted clear asks the vendor: a refused one leaves this phone's data, and its ID, as they were.
-        if (ok && ids.isNotEmpty()) {
+        if (ok) {
             try { afterClear?.invoke(ids) } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (ignored: Exception) { }
         }
         state.value = if (ok) {
@@ -94,4 +114,9 @@ class MigrationClearModel(
 
     /** After a failure the person may look again; a clear that stopped part way resumes at the step it reached (SWR-MG-08). */
     suspend fun retry() = look()
+
+    private companion object {
+        /** The core's reason for a clear that stopped part way. Every other one is a refusal, given before anything is deleted. */
+        const val STEP_FAILED = "step_failed"
+    }
 }

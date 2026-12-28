@@ -155,6 +155,18 @@ private fun ReleaseClaim(genuine: Boolean, onRelease: () -> Unit) {
     }
 }
 
+/** What a restore did, on a page of its own until it is read ([AppServices.restoreReport]). */
+@Composable
+internal fun RestoredPage(report: RestoreReport, onRead: () -> Unit, modifier: Modifier = Modifier) {
+    // Kept out of screenshots, screen recording and the app switcher while on show, as the screen it was made on is (REQ-SW03-36 (b)).
+    KeepOffScreenCapture()
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+        RestoreReportView(report)
+        Spacer(Modifier.height(24.dp))
+        Button(onClick = onRead) { Text(stringResource(Res.string.common_ok)) }
+    }
+}
+
 /** What a finished restore did, shared by the restore from a backup and from another phone. */
 @Composable
 internal fun RestoreReportView(r: RestoreReport) {

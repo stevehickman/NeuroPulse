@@ -68,7 +68,8 @@ objects; a provider implements only these (`SWR-MG-11`):
 | `objectList(prefix)` | names under a prefix |
 | `objectSpace()` | free bytes, or null when the provider cannot say |
 
-Any call may return `{failed: true}`; a flow then ends `route_unavailable`. The core fixes the object names
+Any call may return `{failed: true}`; a flow then ends `route_unavailable`, except that a call that fails at
+the confirmation of a restore counts as a confirmation that did not land (`SWR-MG-08`). The core fixes the object names
 (`np-migration-bundle.npbk`, `np-owner-bundle-<id>.npbk` for a [warranty owner](GLOSSARY.md#warranty-owner)'s bundle, with a random id of 32 hex digits for each owner, `np-migration-claim.json`, `np-migration-confirmation.json`, probe prefix `np-probe-`) and
 holds the claim, read-back and probe logic. The Kotlin, Swift, C# and TypeScript `ObjectStore` drivers are named; **no
 provider is implemented in any of them.**

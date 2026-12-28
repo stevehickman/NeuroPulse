@@ -119,7 +119,8 @@ class NeurOneApplication : Application() {
             appInForeground = foreground.inForeground,
             screenCaptureBlocker = screenCapture,
             qrScanner = AndroidQrScanner(),
-            // After the erase the run is dropped and built again from the same platform (SWR-MG-17 (d)).
+            // After the erase (SWR-MG-17 (d)), or the clear that follows a move (SWR-MG-06), the run is dropped and built again from the
+            // same platform.
             restartAfterErase = { done -> restartable.restart(done) },
             // Firmware travels inside the app release (REQ-SW03-74, OI-OTA-01): read from the assets, never fetched.
             firmwareSource = life.neurone.core.ota.BundledFirmwareSource(AndroidAssetFiles(assets)),
