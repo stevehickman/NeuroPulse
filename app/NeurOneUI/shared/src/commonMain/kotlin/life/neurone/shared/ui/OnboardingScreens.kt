@@ -31,16 +31,16 @@ import life.neurone.shared.resources.*
  * Minimum age gate — parity with AgeGateView.swift of the retired SwiftUI app (NP-PRIV-001 Rev B
  * MEDIUM-03). Must appear before ANY screen that collects or displays
  * personal data. Checkbox is never pre-ticked; Continue is disabled until
- * checked. OI-PA-01 (legal counsel confirmation of the 16-year threshold)
- * remains open.
+ * checked. The minimum age is 18 (the principal, 2026-12-27), the same as the treatment consent screen and the
+ * intended users in NP-RM-001 §6.1. OI-PA-01 (legal counsel confirms it) remains open.
  */
 @Composable
 fun AgeGateScreen(onConfirmed: () -> Unit) {
     var checked by remember { mutableStateOf(false) }
-    var showUnder16 by remember { mutableStateOf(false) }
+    var showUnderMinimum by remember { mutableStateOf(false) }
 
-    if (showUnder16) {
-        Under16Screen(onBack = { showUnder16 = false })
+    if (showUnderMinimum) {
+        UnderMinimumAgeScreen(onBack = { showUnderMinimum = false })
         return
     }
 
@@ -51,7 +51,7 @@ fun AgeGateScreen(onConfirmed: () -> Unit) {
         Text(stringResource(Res.string.setup_title_welcome), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
         Text(
-            stringResource(Res.string.age_neurone_is_designed_for_users_16_years_of_ag) +
+            stringResource(Res.string.age_neurone_is_designed_for_adults) +
                 stringResource(Res.string.age_please_confirm_your_age_to_continue),
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -65,17 +65,17 @@ fun AgeGateScreen(onConfirmed: () -> Unit) {
             Text(stringResource(Res.string.setup_continue_button))
         }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = { showUnder16 = true }) { Text(stringResource(Res.string.age_gate_under_16)) }
+        TextButton(onClick = { showUnderMinimum = true }) { Text(stringResource(Res.string.age_gate_under_minimum)) }
     }
 }
 
 /**
- * Shown when a user indicates they are under 16 — parity with Under16View of the retired SwiftUI app. NeurOne
- * onboarding does not proceed for under-16 users; the age threshold (OI-PA-01) is pending
- * legal confirmation.
+ * Shown when a user indicates they are under 18 — parity with Under16View of the retired SwiftUI app. NeurOne
+ * onboarding does not proceed for users under 18; legal confirmation of the
+ * age threshold is OI-PA-01.
  */
 @Composable
-fun Under16Screen(onBack: () -> Unit) {
+fun UnderMinimumAgeScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
@@ -83,7 +83,7 @@ fun Under16Screen(onBack: () -> Unit) {
         Text(stringResource(Res.string.age_thanks_for_your_interest), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
         Text(
-            stringResource(Res.string.age_neurone_is_intended_for_users_16_years_of_ag) +
+            stringResource(Res.string.age_neurone_is_intended_for_adults) +
                 stringResource(Res.string.age_up_a_device_for_younger_users_at_this_time_i) +
                 stringResource(Res.string.age_back_and_confirm_your_age),
             style = MaterialTheme.typography.bodyLarge,
