@@ -58,6 +58,8 @@ allprojects {
     }
     tasks.withType<Test>().configureEach {
         systemProperty("junit.platform.discovery.issue.severity.critical", "warning")
+        // The report names the test only in its message, which the console leaves out by default.
+        testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
 
