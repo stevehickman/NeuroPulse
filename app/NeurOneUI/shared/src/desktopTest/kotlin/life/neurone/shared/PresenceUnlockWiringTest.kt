@@ -185,7 +185,7 @@ class PresenceUnlockWiringTest {
     // were on is not drawn while locked.
     // @verifies REQ-PRES-01#d
     // @verifies SWR-MG-10
-    @Test fun a_lock_ends_a_move_to_another_phone_and_its_codes_and_what_was_sent_before_it_can_still_be_cleared() = runBlocking {
+    @Test fun a_lock_ends_a_move_to_another_phone_and_its_codes_and_what_was_sent_before_it_can_still_be_cleared() = runBlocking<Unit> {
         val app = launch(Item(), Recorder())
         app.unlock()
         app.sending.begin()
