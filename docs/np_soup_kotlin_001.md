@@ -66,7 +66,7 @@ The version in the third column is what a `build.gradle.kts` declares; the resol
 | androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view | `:app` | 1.4.1 | The camera that reads a colleague's creator key code (`AndroidQrScanner`, `REQ-NPPS-44`): it opens the camera, shows the preview and hands over brightness frames. The reading is the Rust core's (`qrDecode`), and no frame is kept, saved or sent |
 | org.openpnp:openpnp-capture-java | `:desktop` | 0.0.28-0 | The computer's camera, for reading a colleague's creator key code (`DesktopQrScanner`, `REQ-NPPS-44` (h)): opens the first camera and hands over frames, which are converted to brightness and read by the Rust core. Native capture library for macOS (arm64, x64), Windows x64 and Linux (x64, arm64) inside the jar; brings JNA 5.13.0; MIT |
 | Removed in Rev 2 | `:app` | — | `org.signal:argon2` 13.1 (GPLv3, unused), `androidx.security:security-crypto` 1.1.0-alpha06, `androidx.biometric:biometric` 1.2.0-alpha05, `androidx.navigation:navigation-compose`, `androidx.lifecycle:lifecycle-viewmodel-compose` and `lifecycle-runtime-compose`, `androidx.compose.ui:ui-tooling-preview`, `androidx.compose.material3:material3` |
-| Test only: kotlin-test, kotlinx-coroutines-test 1.9.0, junit 4.13.2, junit-jupiter 5.10.2, compose.uiTest, compose.desktop.currentOs | tests | as stated | Not shipped |
+| Test only: kotlin-test, kotlinx-coroutines-test 1.9.0, junit 4.13.2, junit-jupiter 5.14.5 with junit-platform 1.14.5 (set for every module in `app/android/build.gradle.kts`, where a test JUnit would skip is made to fail the run), compose.uiTest, compose.desktop.currentOs | tests | as stated | Not shipped |
 
 ## 2a. Selection rules
 

@@ -39,6 +39,28 @@ allprojects {
     }
 }
 
+// JUnit 5, once, for every module that runs its tests on it. JUnit ignores a `@Test` function that returns a value (in Kotlin,
+// `fun x() = runBlocking { … }` returns what its last line returns), is private, or is a `suspend` function. Up to 5.12 it said
+// nothing, so two tests never ran while the build was green and scripts/req-trace.ts counted them. Since 5.13 it reports each as a
+// warning when it looks for tests, and the property below makes a warning fail the run. Both halves are here and not in the modules,
+// so a module added later has them, whatever version it or kotlin-test names. SkippedTestGuardTests (:core) fails if either is lost.
+// JUnit 4 (:app) refuses such a class itself. Not JUnit 6: it needs Kotlin 2.2.
+val junitJupiterVersion = "5.14.5"
+val junitPlatformVersion = "1.14.5"
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            when (requested.group) {
+                "org.junit", "org.junit.jupiter" -> useVersion(junitJupiterVersion)
+                "org.junit.platform" -> useVersion(junitPlatformVersion)
+            }
+        }
+    }
+    tasks.withType<Test>().configureEach {
+        systemProperty("junit.platform.discovery.issue.severity.critical", "warning")
+    }
+}
+
 // The user documents (docs/external-facing and the controlled documents it lists), staged once for every package that ships them:
 // the APK's assets, the desktop installers' resources, the browser bundle and (by its own script phase) the iOS app.
 // scripts/stage-user-docs.ts decides what is included: every document the README lists ships, a draft included.
