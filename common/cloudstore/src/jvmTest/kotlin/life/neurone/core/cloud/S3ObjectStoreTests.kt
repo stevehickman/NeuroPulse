@@ -224,7 +224,7 @@ class S3ObjectStoreTests {
 
     // @verifies SWR-MG-11#calls
     @Test
-    fun aTruncatedListWithNoTokenThrowsInsteadOfStoppingEarly() = runBlocking {
+    fun aTruncatedListWithNoTokenThrowsInsteadOfStoppingEarly() = runBlocking<Unit> {
         val broken = object : HttpTransport {
             override suspend fun post(request: HttpRequest): HttpResponse? =
                 HttpResponse(200, emptyMap(), "<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>a</Key></Contents></ListBucketResult>".encodeToByteArray())

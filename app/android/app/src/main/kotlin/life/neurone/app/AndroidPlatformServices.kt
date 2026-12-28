@@ -7,7 +7,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import life.neurone.core.analytics.AnalyticsBackend
 import life.neurone.core.common.KeyValueStore
@@ -73,11 +72,16 @@ class AndroidPlatformServices(
     /** Removing an Android app deletes its data and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
     override val removalRunsNoCode: Boolean = true
 
-    /** A backup is a file the person saves and later opens, through the system's own dialogs (SAF). */
+    private var files: AndroidFileTransfer? = null
+
+    /**
+     * A backup is a file the person saves and later opens, through the system's own dialogs (SAF). One for the whole run: a phone that is
+     * turned while a dialog is open gives its answer to the activity that was built since.
+     */
     @Composable
     override fun rememberFileTransfer(): FileTransfer {
         val context = LocalContext.current
-        val transfer = remember(context) { AndroidFileTransfer(context) }
+        val transfer = files ?: AndroidFileTransfer(context.applicationContext).also { files = it }
         val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
             transfer.onPicked(it)
         }
