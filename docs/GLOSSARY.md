@@ -1258,7 +1258,7 @@ Forms: `helmet commitment`, `Helmet commitment` · Source: [NP-FW-EMMC-002 §A.7
 
 ### helmet ID
 
-**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). Its storage and its field in the SHDR record are not yet designed (`OI-PRIV-119`).
+**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). 128 random bits, read on the hub by the admin pairing alone; its storage and its field in the SHDR record are designed and not built (`OI-PRIV-119`, `NP-FW-HUB-001` §6.13).
 
 Forms: `helmet ID`, `unprinted helmet ID` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
 
