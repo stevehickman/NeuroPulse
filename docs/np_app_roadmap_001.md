@@ -233,13 +233,14 @@ Any future proposal to transmit HealthKit data to NeurOne servers or any third p
 
 The app consent flow must include a minimum age declaration **before** any personal data is collected or any consent is presented:
 
-> ☐ **I confirm I am 16 years of age or older.** *(Required)*
+> ☐ **I confirm I am 18 years of age or older.** *(Required)*
 
 Implementation requirements:
 - The checkbox is not pre-ticked (GDPR dark patterns prohibition)
 - The flow cannot proceed past this screen if the checkbox is unchecked
 - No age verification beyond a declaration is required — the declaration creates a terms-of-service record
-- Add OI-PA-01: legal counsel confirms 16 is the correct threshold (covers [COPPA](GLOSSARY.md#coppa) 13, most EU GDPR member states 16, [BIPA](GLOSSARY.md#bipa) adults-only requirement)
+- The minimum age is **18** (the principal, 2026-12-27; it was 16). It matches the intended users, adults 18 and over (`NP-RM-001` §6.1; `NP-IFU-001` IFU-33, IFU-34), and the treatment consent screen (`NP-SW-001` §6.3.10)
+- OI-PA-01: legal counsel confirms 18 is the correct threshold (covers [COPPA](GLOSSARY.md#coppa) 13, most EU GDPR member states 16, [BIPA](GLOSSARY.md#bipa) adults-only requirement)
 - For T2 clinical minor patients: a separate "Authorised Guardian" pathway is required (OI-PA-02)
 
 ### 9.3 Biometric (EEG) written release — ALL users (NP-PRIV-001 HIGH-01)
@@ -293,7 +294,7 @@ No analytics or crash reporting [SDK](GLOSSARY.md#sdk) may initialise before the
 
 | ID | Requirement | What fails if it is not met | Traced to | Verification |
 |---|---|---|---|---|
-| **`REQ-ONBOARD-01`** | **The age declaration comes first and cannot be skipped.** (a) The consent flow presents "I confirm I am 16 years of age or older" before any personal data is collected or any consent is presented. (b) The checkbox is not pre-ticked. (c) The flow cannot proceed while it is unchecked. (d) No verification beyond the declaration is required | A pre-ticked box is a GDPR dark pattern; consent collected from a user who has not declared the age threshold is consent the app cannot rely on | §9.2; `NP-PRIV-001` Rev 2 MEDIUM-03 | Test |
+| **`REQ-ONBOARD-01`** | **The age declaration comes first and cannot be skipped.** (a) The consent flow presents "I confirm I am 18 years of age or older" before any personal data is collected or any consent is presented. (b) The checkbox is not pre-ticked. (c) The flow cannot proceed while it is unchecked. (d) No verification beyond the declaration is required | A pre-ticked box is a GDPR dark pattern; consent collected from a user who has not declared the age threshold is consent the app cannot rely on | §9.2; `NP-PRIV-001` Rev 2 MEDIUM-03 | Test |
 | **`REQ-ONBOARD-02`** | **The biometric written release is its own screen and is shown to every user.** (a) It is a separate screen, not bundled with general consent. (b) It is shown to every user regardless of location, with no IP, locale or state detection | BIPA 740 ILCS 14/15(b)(1)–(3) requires a written release for biometric information. Detecting a user's state to decide whether to show it fails the user the detection misjudges, and the control also serves GDPR Art. 9 and WA MHMD | §9.3; `NP-PRIV-001` HIGH-01; OI-PA-03 (resolved) | Test; inspection that no location detection remains |
 | **`REQ-ONBOARD-03`** | **The release states what it collects and what NeurOne will not do.** The copy gives the purpose, the retention, the destruction method, that NeurOne will not sell, lease or profit from brainwave data, and that it will not share it with third parties without separate consent except as required by law. Its text lives in the locale files | BIPA 15(b) requires the purpose and length of retention to be disclosed in writing; a release without them is not informed | §9.3; CLAUDE.md §17 | Test that every localization key exists; inspection of the copy |
 | **`REQ-ONBOARD-04`** | **The onboarding order is age gate, biometric release, then research consent, as four distinct steps.** Research consent (L1 to L4) is not presented until the biometric release has been answered | The release is a precondition for collecting EEG; research consent presented before it asks the user to share data the app has not yet been authorised to collect | §9.2, §9.3; `NP-HFE-001` CT-06 | Test |
@@ -321,7 +322,7 @@ No analytics or crash reporting [SDK](GLOSSARY.md#sdk) may initialise before the
 | OI-WA-04 | SUPERSEDED (2026-07-13) — `CHHapticEngine` does not exist on watchOS; there is no 40Hz Core Haptics frequency to verify on any Apple Watch model. (40Hz verification applies only to the iPhone Core Haptics path and the mastoid LRA pad, tracked elsewhere.) | SW Engineering | Not blocking |
 | OI-WA-05 | RETIRED (2026-10-21, the Watch app is retired) — App Store review pre-submission check for the Phase 3 haptic cue — confirm the low-rate `WKInterfaceDevice.play` cue and its in-app copy carry no therapeutic/40Hz claim (rescoped from Core Haptics 40Hz continuous use) | SW/Regulatory | Phase 3 |
 | OI-WA-06 | RETIRED (2026-10-21, the HealthKit read is retired) — HealthKit permission review + privacy nutrition label sign-off before App Store submission | Privacy Lead | Phase 1 App Store submission |
-| OI-PA-01 | Legal counsel confirms 16 as correct minimum age threshold for age gate | Legal Counsel | Age gate implementation |
+| OI-PA-01 | Legal counsel confirms 18 as correct minimum age threshold for age gate (18 set by the principal, 2026-12-27; it was 16) | Legal Counsel | Age gate implementation |
 | OI-PA-02 | Design and implement Authorised Guardian consent pathway for T2 minor patients | SW Engineering + Legal | T2 clinical launch |
 | OI-PA-03 | RESOLVED — biometric release screen shown to ALL users (locale gate removed); BIPA counsel copy review is advisory, non-gating | Legal Counsel | Advisory (non-gating) |
 | OI-PA-04 | Privacy Lead sign-off on plain-language adaptive trigger enum copy | Privacy Lead | Adaptive Adjustments card ship |

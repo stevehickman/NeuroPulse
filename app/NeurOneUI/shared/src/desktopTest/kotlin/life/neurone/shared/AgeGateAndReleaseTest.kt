@@ -23,6 +23,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertContains
 
 /**
  * The age declaration and the biometric written release, one rule at a time (`REQ-ONBOARD-01`,
@@ -39,6 +40,8 @@ class AgeGateAndReleaseTest {
         Res.string.setup_title_welcome, Res.string.setup_continue_button,
         Res.string.age_your_brainwave_data, Res.string.age_agree_and_continue,
         Res.string.consent_research_participation,
+        Res.string.age_gate_declaration, Res.string.age_gate_under_minimum,
+        Res.string.age_neurone_is_intended_for_adults,
     )
 
     private var strings: Map<StringResource, String> = emptyMap()
@@ -68,6 +71,19 @@ class AgeGateAndReleaseTest {
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()
         onNodeWithText(text(Res.string.age_your_brainwave_data)).assertDoesNotExist()
         onNodeWithText(text(Res.string.consent_research_participation)).assertDoesNotExist()
+    }
+
+    // @verifies REQ-ONBOARD-01#a
+    @Test
+    fun theDeclarationAsksForEighteen_andSoDoesTheScreenForAnyoneYounger() = runComposeUiTest {
+        showFresh()
+        assertContains(text(Res.string.age_gate_declaration), "18")
+        onNodeWithText(text(Res.string.age_gate_declaration)).assertExists()
+        assertContains(text(Res.string.age_gate_under_minimum), "18")
+        onNodeWithText(text(Res.string.age_gate_under_minimum)).performClick()
+        assertContains(text(Res.string.age_neurone_is_intended_for_adults), "18")
+        onNodeWithText(text(Res.string.age_neurone_is_intended_for_adults), substring = true).assertExists()
+        onNodeWithText(text(Res.string.setup_continue_button)).assertDoesNotExist()
     }
 
     // @verifies REQ-ONBOARD-01#b

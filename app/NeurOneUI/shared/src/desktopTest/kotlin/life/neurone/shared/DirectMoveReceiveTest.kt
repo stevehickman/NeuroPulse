@@ -87,7 +87,7 @@ class DirectMoveReceiveTest {
         AppTab.SETTINGS.label, AppTab.HISTORY.label, Res.string.settings_link_receive_button, Res.string.settings_restore_button,
         Res.string.migration_link_code_label, Res.string.migration_link_find_button, Res.string.migration_backup_passphrase_label,
         Res.string.migration_restore_button, Res.string.migration_restore_done_title, Res.string.migration_restore_confirmed,
-        Res.string.migration_restore_not_confirmed, Res.string.common_ok, Res.string.age_gate_declaration, Res.string.age_gate_under_16,
+        Res.string.migration_restore_not_confirmed, Res.string.common_ok, Res.string.age_gate_declaration, Res.string.age_gate_under_minimum,
         Res.string.setup_continue_button, Res.string.age_your_brainwave_data, Res.string.bipa_step4_decline_button,
         Res.string.consent_research_participation, Res.string.consent_skip_button, Res.string.profile_open_required,
         Res.string.panic_button_description, Res.string.panic_stop,
@@ -302,7 +302,7 @@ class DirectMoveReceiveTest {
         onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
         // Ticked first: what the person has done on a page stays when the window changes under it.
         onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performScrollTo().performClick()
-        assertEquals(inTheApp, panicControl(Res.string.age_gate_under_16), "over the age declaration")
+        assertEquals(inTheApp, panicControl(Res.string.age_gate_under_minimum), "over the age declaration")
         press(words[Res.string.setup_continue_button])
 
         onNodeWithText(words[Res.string.age_your_brainwave_data]).assertExists()
