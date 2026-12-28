@@ -65,6 +65,8 @@ fun SettingsScreen(
     /** True until hardware setup has finished once: the wizard opens at once and Session is blocked. */
     setupRequired: Boolean = false,
     onSetupFinished: () -> Unit = {},
+    /** Told while the owner's backup or restore screen is open ([WarrantyOwnerScreen]). */
+    onOwnerBusy: (Boolean) -> Unit = {},
 ) {
     var showBipa by remember { mutableStateOf(false) }
     var showTreatmentConsent by remember { mutableStateOf(false) }
@@ -125,6 +127,7 @@ fun SettingsScreen(
             app = app,
             onDone = { showOwner = false },
             modifier = modifier,
+            onBusy = onOwnerBusy,
         )
         showProfiles -> {
             val hub by app.gattManager.hubIdentifier.collectAsState()

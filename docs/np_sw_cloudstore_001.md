@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 41
+**Revision:** 42
 
-**Date:** 2026-12-26
+**Date:** 2026-12-28
 
 **Status:** DRAFT
 
@@ -68,7 +68,8 @@ objects; a provider implements only these (`SWR-MG-11`):
 | `objectList(prefix)` | names under a prefix |
 | `objectSpace()` | free bytes, or null when the provider cannot say |
 
-Any call may return `{failed: true}`; a flow then ends `route_unavailable`. The core fixes the object names
+Any call may return `{failed: true}`; a flow then ends `route_unavailable`, except that a call that fails at
+the confirmation of a restore counts as a confirmation that did not land (`SWR-MG-08`). The core fixes the object names
 (`np-migration-bundle.npbk`, `np-owner-bundle-<id>.npbk` for a [warranty owner](GLOSSARY.md#warranty-owner)'s bundle, with a random id of 32 hex digits for each owner, `np-migration-claim.json`, `np-migration-confirmation.json`, probe prefix `np-probe-`) and
 holds the claim, read-back and probe logic. The Kotlin, Swift, C# and TypeScript `ObjectStore` drivers are named; **no
 provider is implemented in any of them.**
@@ -1265,3 +1266,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 39 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 40 | 2026-12-15 | NeurOne Software Engineering | **§4c.1 and §4c.10: the Azure sign-in asks for the one storage account the person names, and its backup place for the container only. New §4c.20, with the Microsoft pages read on 2026-12-11: what the one-account scope narrows and what it does not (the refresh token), that it has not been tried against Azure, and the `https`-only check in the Android and iOS transports, each test failing with its check taken out. The two questions left in §4c.19 are marked answered (`OI-PRIV-15` (vii), (ix), (xi)).** |
 | 41 | 2026-12-26 | NeurOne Software Engineering | **The list of object names the core fixes gains `np-owner-bundle-<id>.npbk`, a warranty owner's bundle, with a random id for each owner (`REQ-SHDR-10` (s)).** |
+| 42 | 2026-12-28 | NeurOne Software Engineering | **§2: a call that fails at the confirmation of a restore counts as a confirmation that did not land, and no longer ends the flow `route_unavailable` (`SWR-MG-08`).** |
