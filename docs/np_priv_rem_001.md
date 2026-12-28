@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-REM-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-15
+**Date:** 2026-12-27
 
 **Status:** ACTIVE
 
@@ -1143,3 +1143,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the engine is implemented in `common/npps-core`, not `firmware/anon/`, and the performer is a software engineer for the Rust core (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2). The step's tasks, its reviewer and its gate are unchanged.** |
 | 13 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the hub's firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07 closed), no longer only retired; the step's tasks are unchanged.** |
 | 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 15 | 2026-12-27 | NeurOne Software Engineering | **STEP-36: the declaration text and the privacy-notice line say 18, not 16 (the principal, 2026-12-27).** |
