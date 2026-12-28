@@ -193,7 +193,24 @@ registers and its critical section, and `cortex-m-rt` 0.7.7, the start-up code a
 They bring `bare-metal` 0.2.5, `bitfield` 0.13.2, `cortex-m-macros` 0.7.8, `cortex-m-rt-macros` 0.7.7, `critical-section` 1.2.0,
 `embedded-hal` 0.2.7 and 1.0.0, `nb` 0.1.3 and 1.1.0, `rustc_version` 0.2.3, `semver` 0.9.0, `semver-parser` 0.7.0, `vcell` 0.1.3,
 `volatile-register` 0.2.2 (all MIT OR Apache-2.0) and `void` 1.0.2 (MIT). A fault in them stops the program or never lets it start; the kit has no stimulation. **Not checked:** the RustSec
-database for these crates, and their issue trackers. ST's [Bluetooth](GLOSSARY.md#bluetooth) library is not part of this program yet (`OI-FWHUB-74`).
+database for these crates, and their issue trackers. 
+
+**ST's [Bluetooth](GLOSSARY.md#bluetooth) library: proprietary software of unknown content.** A build with the radio also links files that are
+in no lock file and not in this repository. `build.rs` pins them by commit:
+
+| Part of STM32CubeWBA V1.11.0 (`da8c6fe9667bdff57c2adb8bf7a76757846f3cbd`) | Commit | Licence | What is linked |
+|---|---|---|---|
+| `Middlewares/ST/STM32_WPAN`, V2.11.0 | `fbcadc7651628c0999afac2defc420eb270774a1` | SLA0044 Rev 6 | Compiled only: `stm32wba_ble_stack_full.a` and `LinkLayer_BLE_Peripheral_Only_V3_0.a`. As source, compiled where it lies: ST's thin calls into the two |
+| `Projects/NUCLEO-WBA55CG/Applications` | the package's | SLA0044 Rev 6 | One table of transmit powers for this board |
+| `Drivers/CMSIS/Device/ST/STM32WBAxx`, V1.11.0, and the package's [CMSIS](GLOSSARY.md#cmsis) core | `dd23cde71fa3c6a104908922d5efe6bee770cc10` | Apache-2.0 | Register names only |
+
+- **The licence** allows use on ST's own processors only and forbids putting open-source terms on ST's files. The principal accepted it on 2026-12-28 for this
+  demonstrator only. The same program holds MIT and Apache-2.0 crates; a lawyer reads the two together before anything is sold. ST leaves it to the user to
+  find out whether the library is fit, safe and secure.
+- **Nobody here can read the compiled code**, and none of it was taken apart. It has all the kit's memory within reach: nothing separates it from the keys.
+  What protects the [EEG](GLOSSARY.md#eeg) is that only sealed bytes are handed to it (`REQ-FWEEG-07` (b)), and that holds only while the library is not hostile.
+- **A fault in it** stops the program, loses the link or loses messages, which the app sees as gaps. The kit has no stimulation.
+- **Not checked:** ST's list of known faults for this version, and published security notices.
 
 `common/npps-kit-test`, a test that runs this program against the core, has a lock file too. It names no crate or version that the two
 lock files do not, and nothing links it.

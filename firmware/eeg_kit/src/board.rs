@@ -70,8 +70,10 @@ pub trait Board {
     fn bench_code(&mut self) -> Option<[u8; 8]>;
     fn erase_bench_code(&mut self) -> Result<(), Broken>;
 
-    /// Start the radio. An error leaves the kit with no way to be reached, and it says so with its light.
+    /// Start the radio, silent. An error leaves the kit with no way to be reached, and it says so with its light.
     fn radio_start(&mut self) -> Result<(), Broken>;
+    /// Whether the kit may be found. While somebody is connected it never is.
+    fn radio_visible(&mut self, visible: bool);
     fn radio_event(&mut self, buffer: &mut [u8]) -> Option<Event>;
     /// The longest message the radio would take now. 0: its queue is full, or nobody is connected.
     fn radio_room(&self) -> usize;

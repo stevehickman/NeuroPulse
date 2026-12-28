@@ -5,8 +5,11 @@
 //!
 //! Registers are named by hand, because the program uses few and a register crate would bring more code to review than this file has.
 //!
-//! **Left for the real board:** the crystal's trim (`RCC_ECSCR1`), which the radio needs; flash writes while the radio runs, which ST's
-//! library wants to schedule itself; the lock against debuggers (read-out protection), set by a programmer and not from here.
+//! **The interrupts:** the radio in the middle of an exchange (level 0), then the converters' data-ready lines (4), then everything else of
+//! the radio's (5 and 15; `radio/port.c`). The loop reads the converters, so a pass of the library's own work must stay under the 2 ms of a sample.
+//!
+//! **Left for the real board:** how long the library holds the loop and the data-ready lines; the lock against debuggers (read-out
+//! protection), set by a programmer and not from here.
 
 use core::alloc::{GlobalAlloc, Layout};
 use core::cell::{Cell, UnsafeCell};
@@ -35,6 +38,8 @@ const PWR: usize = 0x4602_0800;
 const RCC: usize = 0x4602_0C00;
 const ADC4: usize = 0x4602_1000;
 const EXTI: usize = 0x4602_2000;
+/// The 512 bytes the maker writes once.
+const OTP: usize = 0x0BF9_0000;
 
 fn read(address: usize) -> u32 {
     // SAFETY: only this file calls it, with the word-aligned register addresses above, all present on this chip.
@@ -136,6 +141,9 @@ const CODE_PAGE: usize = 125;
 const IMAGE_PAGES: [usize; 2] = [126, 127];
 const PAGE_LEN: usize = 8192;
 
+/// Steps of 16 bytes in one quiet moment of 1.1 ms: each takes 0.12 ms (DS14127, flash memory programming, typical).
+const STEPS: usize = 5;
+
 fn page(number: usize) -> usize {
     0x0800_0000 + number * PAGE_LEN
 }
@@ -178,6 +186,7 @@ fn clocks() -> Result<(), Broken> {
     change(PWR + 0x0C, 0, 1 << 16);
     until(|| read(PWR + 0x0C) & 1 << 15 != 0)?;
     change(FLASH, 0xF, 3 | 1 << 8);
+    change(RCC + 0x210, 0x3F << 16, crystal_trim() << 16);
     change(RCC, 0, 1 << 16);
     until(|| read(RCC) & 1 << 17 != 0)?;
     // 32 MHz / 2 x 25 / 4. The radio's bus gets a quarter of it.
@@ -200,6 +209,19 @@ fn clocks() -> Result<(), Broken> {
     write(TIM2 + 0x14, 1);
     write(TIM2, 1);
     Ok(())
+}
+
+/// The load the crystal needs to be exact, which the radio does. ST measures it for each board and writes it once, in the last record numbered 0:
+/// 16 bytes, the number last and the trim before it. A board without one gets ST's usual value. The rest of the record holds the board's
+/// own address, and is not read.
+fn crystal_trim() -> u32 {
+    (0..32)
+        .rev()
+        .map(|i| read(OTP + 16 * i + 12) >> 16)
+        .find(|end| end >> 8 == 0)
+        .map(|end| end & 0xFF)
+        .filter(|trim| *trim < 0x40)
+        .unwrap_or(0x0C)
 }
 
 const INPUT: u32 = 0;
@@ -313,6 +335,46 @@ fn exchange(bytes: &mut [u8]) -> Result<(), Broken> {
     ended.and(if got == bytes.len() { Ok(()) } else { Err(Broken) })
 }
 
+/// The radio's interrupts draw from the same source, so each word is taken whole.
+fn random(out: &mut [u8]) -> Result<(), Broken> {
+    for chunk in out.chunks_mut(4) {
+        let word = Cell::new(0);
+        until(|| {
+            free(|_| {
+                let ready = read(RNG + 0x04) & 1 != 0;
+                if ready {
+                    word.set(read(RNG + 0x08));
+                }
+                ready
+            })
+        })?;
+        // A failed health check, now or just before; or the 0 that RM0493 §24.3.5 says not to take.
+        if read(RNG + 0x04) & (1 << 1 | 1 << 2 | 1 << 5 | 1 << 6) != 0 || word.get() == 0 {
+            return Err(Broken);
+        }
+        chunk.copy_from_slice(&word.get().to_be_bytes()[..chunk.len()]);
+    }
+    Ok(())
+}
+
+/// Do one change of the flash. The processor stands still meanwhile, so once the radio runs the link layer is asked for the time first, as ST
+/// does it, and a change it finds no time for is not made. `micros` is ST's own time for the change, and a tenth of a millisecond over.
+fn in_quiet(micros: u32, change: impl FnOnce() -> Result<(), Broken>) -> Result<(), Broken> {
+    #[cfg(feature = "st-radio")]
+    if st::STARTED.load(Ordering::Relaxed) {
+        // SAFETY: called from the one loop, and outside the library.
+        if unsafe { st::np_kit_radio_quiet(micros) } != 0 {
+            return Err(Broken);
+        }
+        let done = change();
+        // SAFETY: the quiet moment was given just above.
+        unsafe { st::np_kit_radio_quiet_end() };
+        return done;
+    }
+    let _ = micros;
+    change()
+}
+
 fn flash_unlock() {
     if read(FLASH + 0x28) & 1 << 31 != 0 {
         write(FLASH + 0x08, 0x4567_0123);
@@ -335,9 +397,11 @@ fn flash_done() -> Result<(), Broken> {
 fn flash_erase(number: usize) -> Result<(), Broken> {
     flash_unlock();
     let _ = flash_done();
-    write(FLASH + 0x28, 1 << 1 | (number as u32) << 3);
-    change(FLASH + 0x28, 0, 1 << 16);
-    let done = flash_done();
+    let done = in_quiet(4_100, || {
+        write(FLASH + 0x28, 1 << 1 | (number as u32) << 3);
+        change(FLASH + 0x28, 0, 1 << 16);
+        flash_done()
+    });
     write(FLASH + 0x28, 1 << 31);
     forget_cached();
     done
@@ -399,16 +463,7 @@ impl Board for Wba55 {
     }
 
     fn random(&mut self, out: &mut [u8]) -> Result<(), Broken> {
-        for chunk in out.chunks_mut(4) {
-            until(|| read(RNG + 0x04) & 1 != 0)?;
-            let word = read(RNG + 0x08);
-            // A failed health check, now or just before; or the 0 that RM0493 §24.3.5 says not to take.
-            if read(RNG + 0x04) & (1 << 1 | 1 << 2 | 1 << 5 | 1 << 6) != 0 || word == 0 {
-                return Err(Broken);
-            }
-            chunk.copy_from_slice(&word.to_be_bytes()[..chunk.len()]);
-        }
-        Ok(())
+        random(out)
     }
 
     /// Two fixed blocks, wrapped by the secure AES engine under the chip's own hardware key (DHUK), which no program can read
@@ -452,14 +507,22 @@ impl Board for Wba55 {
         flash_unlock();
         write(FLASH + 0x28, 1);
         let mut done = Ok(());
-        for (i, four) in image.chunks_exact(16).enumerate() {
-            // The four words of one step must not be parted.
-            free(|_| {
-                for (j, w) in four.chunks_exact(4).enumerate() {
-                    write(page(number) + 16 * i + 4 * j, u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
-                }
+        for (part, bytes) in image.chunks(16 * STEPS).enumerate() {
+            done = done.and_then(|()| {
+                in_quiet(1_100, || {
+                    let mut done = Ok(());
+                    for (i, four) in bytes.chunks_exact(16).enumerate() {
+                        // The four words of one step must not be parted.
+                        free(|_| {
+                            for (j, w) in four.chunks_exact(4).enumerate() {
+                                write(page(number) + 16 * (part * STEPS + i) + 4 * j, u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
+                            }
+                        });
+                        done = done.and(flash_done());
+                    }
+                    done
+                })
             });
-            done = done.and(flash_done());
         }
         write(FLASH + 0x28, 1 << 31);
         forget_cached();
@@ -480,12 +543,19 @@ impl Board for Wba55 {
 
     #[cfg(feature = "st-radio")]
     fn radio_start(&mut self) -> Result<(), Broken> {
+        random(&mut [0; 4])?;
         // SAFETY: called once, from the one loop, as include/np_kit_radio.h asks.
-        if unsafe { st::np_kit_radio_start() } == 0 {
-            Ok(())
-        } else {
-            Err(Broken)
+        if unsafe { st::np_kit_radio_start() } != 0 {
+            return Err(Broken);
         }
+        st::STARTED.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    #[cfg(feature = "st-radio")]
+    fn radio_visible(&mut self, visible: bool) {
+        // SAFETY: it takes and keeps nothing but the number.
+        unsafe { st::np_kit_radio_visible(visible as u8) }
     }
 
     #[cfg(feature = "st-radio")]
@@ -531,6 +601,8 @@ impl Board for Wba55 {
         Err(Broken)
     }
     #[cfg(not(feature = "st-radio"))]
+    fn radio_visible(&mut self, _: bool) {}
+    #[cfg(not(feature = "st-radio"))]
     fn radio_event(&mut self, _: &mut [u8]) -> Option<Event> {
         None
     }
@@ -548,11 +620,50 @@ impl Board for Wba55 {
     }
 }
 
-/// `include/np_kit_radio.h`. Its other side is not written.
+/// `include/np_kit_radio.h`: what the radio side in C (`radio/`) offers, and what it asks of the program.
 #[cfg(feature = "st-radio")]
 mod st {
+    use core::sync::atomic::AtomicBool;
+
+    use aes::cipher::{generic_array::GenericArray, BlockEncrypt, KeyInit};
+
+    pub static STARTED: AtomicBool = AtomicBool::new(false);
+
+    /// Never less than was asked for: a source that fails starts the kit again, and the start then finds it and says so with the light.
+    #[no_mangle]
+    unsafe extern "C" fn np_kit_random(out: *mut u8, length: u32) {
+        // SAFETY: the C side gives a buffer of this length.
+        let out = unsafe { core::slice::from_raw_parts_mut(out, length as usize) };
+        if super::random(out).is_err() {
+            np_kit_restart();
+        }
+    }
+
+    #[no_mangle]
+    unsafe extern "C" fn np_kit_aes128(key: *const [u8; 16], block: *const [u8; 16], out: *mut [u8; 16]) {
+        // SAFETY: the C side gives three live arrays of 16 bytes.
+        unsafe {
+            let mut b = GenericArray::from(*block);
+            aes::Aes128::new(GenericArray::from_slice(&*key)).encrypt_block(&mut b);
+            *out = b.into();
+        }
+    }
+
+    #[no_mangle]
+    extern "C" fn np_kit_millis() -> u32 {
+        (cortex_m::interrupt::free(super::micros) / 1000) as u32
+    }
+
+    #[no_mangle]
+    extern "C" fn np_kit_restart() {
+        cortex_m::peripheral::SCB::sys_reset();
+    }
+
     extern "C" {
         pub fn np_kit_radio_start() -> i32;
+        pub fn np_kit_radio_visible(wanted: u8);
+        pub fn np_kit_radio_quiet(micros: u32) -> i32;
+        pub fn np_kit_radio_quiet_end();
         pub fn np_kit_radio_run();
         pub fn np_kit_radio_room() -> u16;
         pub fn np_kit_radio_limit() -> u16;

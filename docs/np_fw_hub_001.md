@@ -3182,8 +3182,9 @@ chip. It uses the app's own secure channel (`common/npps-channel`), and the two 
 | `contact.rs` | The contact check (`REQ-FWEEG-06`, `-09`) | Yes, against a simulated head |
 | `link.rs`, `store.rs`, `queue.rs` | Pairing, sessions, sealing, the sealed record, waiting samples (`REQ-FWEEG-04`, `-07`, `-09`) | Yes, against the app's own channel code |
 | `kit.rs` | The order of it all (`REQ-FWEEG-05`, `-08`, `-09`) | Yes |
-| `wba55.rs`, `main.rs` | The chip's registers, behind the `Board` interface | **No.** They compile, and nothing else is known |
-| `include/np_kit_radio.h` | What the program needs from ST's Bluetooth library | **The other side is not written** (`OI-FWHUB-74`) |
+| `wba55.rs`, `main.rs` | The chip's registers, behind the `Board` interface | **No.** They compile and link, and nothing else is known |
+| `radio/radio.c` (C) | The Bluetooth service over ST's library, behind `include/np_kit_radio.h` (`REQ-FWEEG-10`) | Yes, against a pretend library (`tests/radio.rs`). What ST's own does is known from its manual only |
+| `radio/port.c` (C) | The radio's clocks, interrupts and quiet moments, for ST's link layer | **No.** It compiles and links, and nothing else is known |
 
 **The contact check starts by itself** when a session starts. The app can ask for it again (`NP-SIM-FW-001` §40). For each electrode the kit sends
 which one carries the current, the current and the resistor, the raw samples, and then the figures, the voltage in its two parts. The app finds
@@ -3203,14 +3204,24 @@ the word (`OI-SIMFW-89`).
   enough, and ends the session. The app clears its own mark on the same check, from the figures it saw itself (`NP-SW-001` `REQ-SW03-88` (i)).
 - **When nothing may be shown,** the kit waits two seconds for a request that it may grant, with no current and no samples, then says why and stops.
 
-**The radio library is not in this repository.** ST gives it only as compiled files under its licence SLA0044 (Rev 6 read): for ST's own
-processors only, with no open-source terms put on it. Downloading it accepts the licence, so a person has to decide that
-(`OI-FWHUB-74`). Without it the program has no radio, and its light shows a fault.
+**The radio library is not in this repository.** ST gives it only as compiled files under its licence SLA0044 (Rev 6): for ST's own
+processors only, with no open-source terms put on it. The principal accepted it on 2026-12-28 for this kit and nothing else
+(`OI-FWHUB-74`). A build with the radio (`--features st-radio`) takes the folder of a copy of STM32CubeWBA from `NP_STM32CUBEWBA`. It stops
+when the copy is missing, changed or at another commit than `build.rs` names. No build job has a copy, so none proves that the radio side links.
+Without the library the program has no radio, and its light shows a fault.
 
-**Memory.** Built for `thumbv8m.main-none-eabihf`, release, with the radio's calls left empty: about 70 KB of [flash](GLOSSARY.md#flash)
-and 28.7 KB of fixed RAM, 24.6 KB of it waiting samples. The deepest stack seen is 8.3 KB, at a session start, in an emulator
-without interrupts. ST's published example for its library takes about 82 KB of RAM. The three together come to 119 KB of 128 KB. **That is tight**, and only
-the linked program can settle it.
+**The radio beside the converters.**
+
+- *Interrupts:* the radio in the middle of an exchange goes first, then the converters' data-ready lines, then all other radio work.
+- *The loop* reads the converters and does the library's background work in turn. A pass must stay under the 2 ms of a sample. Only a real board shows whether it does.
+- *Flash:* a change of the flash stops the processor, so the kit first asks the link layer for time without radio work, as ST does. If none comes
+  in half a second, the change is not made and the step that needed it is refused.
+- *Sleep:* none. The kit's battery feeds the converters all the time in any case.
+
+**Memory, from the linked program** (release, 2026-12-28): 187 KB of [flash](GLOSSARY.md#flash) of 1,000 KB, and 48.5 KB of fixed RAM of 128 KB. Of that RAM,
+24.6 KB are waiting samples, 4 KB the heap and about 20 KB the radio. The deepest stack seen is 8.3 KB, at a session start, in an emulator without interrupts or radio.
+ST's own example reserves 4 KB of stack for its library. **About 67 KB are left.** ST's smallest link-layer library is used; the next larger one adds 15 KB of flash
+and 0.4 KB of RAM.
 
 ### 8.3 Stimulation — `np_mod_stim.c` (BES/tACS + tDCS)
 
@@ -3674,6 +3685,7 @@ this line.
 | `REQ-FWEEG-07` | **(Rev {NP-FW-HUB-001 to})** **The kit talks only to a paired app, and only in sealed messages.** (a) Pairing is open only for a short time after its button is pressed. (b) Nothing leaves but the steps of a pairing or a session start and sealed messages. There is no other mode, for tests or bench included. (c) Its key, code, pairings and count of failed tries are kept only sealed under a key made by the chip. They survive a write cut short, and a power cut does not give new tries. (d) Waiting samples and session keys are wiped when a session ends, the link drops, a fault stops it or the kit starts. No signal is stored or printed. *Fails without it:* a person near the wearer reads their EEG, which is [UHDR](GLOSSARY.md#uhdr), or guesses the code by cutting the power. **Traceable to:** `CLAUDE.md` §5.1, §23; `REQ-SIMFW-43`, `REQ-SIMFW-44`. (c) holds only on a locked chip (`OI-FWHUB-74` (c)) | §8.2a; `firmware/eeg_kit/tests/kit.rs`; `common/npps-channel/tests/kit_record.rs` |
 | `REQ-FWEEG-08` | **(Rev {NP-FW-HUB-001 to})** **The kit says what state it is in.** (a) Its state, its stop reasons and the app's requests are sealed messages of one fixed length each, and an unknown one is refused. (b) A battery that runs low is told while the trace still runs. (c) The light shows a fault, an open pairing window, a session and a low battery, each in its own way. *Fails without it:* a stopped or failing kit looks to the user like a lost radio link. **Traceable to:** `hardware/design/demonstrator/software/software-plan.md` package 8; `demonstrator.md` §5 | §8.2a; `firmware/eeg_kit/tests/kit.rs`; `common/npps-channel/tests/kit_message.rs` |
 | `REQ-FWEEG-09` | **(Rev {NP-FW-HUB-001 to})** **The kit itself gives no electrode session that its own readings speak against, whichever app asks.** (a) A possible shorted resistor (`REQ-FWEEG-06` (c)) is written to flash before the app is told. It holds across restart, pairing and every app, and only the bench's re-check clears it, when all eleven places are good enough at 0 ohm by the app's own rule. (b) A damaged or missing record counts as that mark. (c) With no saved zeros the kit refuses electrode sessions, because it could not see a short. (d) With a net plugged in, the contact check comes before any other signal, the converters' test signal included. With none it gives the test signal alone, named as that. *Fails without it:* a net that one app was told not to use is put on again with another app, or after a restart, as the kit would start; or it is worn with a short that nothing looked for. **This protects nobody: the resistors do.** **Traceable to:** `hardware/design/demonstrator/safety.md` §4, §6 (refuse to start); `test-plan.md` §2 (the zero reading); `NP-SW-001` `REQ-SW03-88` (i); `NP-CONV-001` §7.1. The two-second wait is `UC-494` | §8.2a; `firmware/eeg_kit/tests/kit.rs`; `common/npps-kit-test/tests/firmware.rs` |
+| `REQ-FWEEG-10` | **(Rev {NP-FW-HUB-001 to})** **The kit's radio side gives nothing away, takes what the phone offers, and never passes on half a message.** (a) The kit can be found only while it is paired with an app or its window is open, and nobody is connected. What it sends then is the service the apps look for, under a private address that changes. Its name is the same for every kit, and no number of the chip's is used. Bluetooth's own pairing is refused. A start with a failed step is no radio. (b) On each link it asks once for the fast rate, long packets, a larger message and a shorter interval. A phone may refuse any of them, and the link goes on. (c) One message waits at a time, and while it waits no other is taken, so a slow radio becomes a counted gap (`REQ-FWEEG-04` (c)). A message goes, or comes, whole or not at all. (d) A lost link takes every waiting byte with it, and the program hears of the loss before it hears of the next link. An error in sending ends the link, and a library that reports itself broken restarts the kit. *Fails without it:* a stranger follows a wearer by the kit's address or name; a phone without the fast rate gets nothing; or a piece of one phone's message reaches the next. **Traceable to:** `CLAUDE.md` §5.1, §23; `REQ-FWEEG-04`, `REQ-FWEEG-07`; `hardware/design/demonstrator/software/software-plan.md` package 4; Bluetooth Core Specification Vol 3 Part C §10.7 (private addresses). The figures are `UC-495` | §8.2a; `firmware/eeg_kit/tests/radio.rs`, `tests/kit.rs` |
 
 ### 10.2 Requirements the code does NOT currently meet
 

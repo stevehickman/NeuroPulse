@@ -25,6 +25,28 @@ fn only_a_press_opens_the_pairing_window_and_only_for_a_while() {
     assert!(t.pair(&mut App::new(8), "31415926").is_none(), "one press, one pairing");
 }
 
+/// @verifies REQ-FWEEG-10#a
+#[test]
+fn it_can_be_found_only_when_somebody_could_use_it() {
+    let mut t = Test::new();
+    let seen = |t: &mut Test| {
+        t.run(0.01, None);
+        t.bench.look().visible
+    };
+    assert!(!seen(&mut t), "paired with nobody");
+    t.press();
+    assert!(seen(&mut t), "its window is open");
+    t.run(61.0, None);
+    assert!(!seen(&mut t), "its window is shut");
+    let (t, _) = Test::in_session();
+    assert!(seen(&mut t.power_cycle()), "paired");
+    let bench = Bench::new();
+    bench.world().bench_code = None;
+    let mut t = Test::on(bench);
+    t.press();
+    assert!(!seen(&mut t), "no identity");
+}
+
 /// @verifies REQ-FWEEG-07#a
 #[test]
 fn a_button_that_is_stuck_opens_nothing() {

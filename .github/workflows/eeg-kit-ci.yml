@@ -1,8 +1,9 @@
 name: EEG Kit CI (demonstrator firmware, tests and cross-build)
 
-# The demonstrator's EEG kit program (NP-FW-HUB-001 §8.2a, REQ-FWEEG-03 to REQ-FWEEG-08): its tests against simulated
-# converters and the app's own secure channel, and a build for its chip, which nothing has ever run. ST's Bluetooth
-# library is not in the repository (OI-FWHUB-74), so the build is the one without a radio.
+# The demonstrator's EEG kit program (NP-FW-HUB-001 §8.2a, REQ-FWEEG-03 to REQ-FWEEG-10): its tests against simulated
+# converters, a pretend radio library and the app's own secure channel, and a build for its chip, which nothing has ever
+# run. ST's Bluetooth library is not in the repository and must not be fetched here (its licence, OI-FWHUB-74), so the
+# build is the one without a radio.
 on:
   # Push only validates the default branch after a merge. A PR branch is covered by
   # pull_request, so it no longer triggers two runs of the same commit.

@@ -204,6 +204,9 @@ impl<'q, B: Board> Kit<'q, B> {
         }
         let now = self.board.micros();
         self.button(now);
+        // Nobody could do anything with a kit that is paired with no app and has its window shut, so it says nothing (`REQ-FWEEG-10`).
+        let of_use = self.record.as_ref().is_ok_and(|r| r.has_apps() || self.link.window_is_open(now));
+        self.board.radio_visible(of_use);
         self.waiting(now);
         self.sample();
         self.watch_supplies(now);

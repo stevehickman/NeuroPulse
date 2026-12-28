@@ -41,7 +41,7 @@ Paths starting `U/` are under `app/NeurOneUI/shared/src/commonMain/kotlin/life/n
 | Filters for display | **Missing** | No filter for EEG found. The driver stores the mains-filter choice and does nothing with it: `np_mod_eeg.c`, `s_notch` | Remove slow drift and 60 Hz hum, on screen only | Artefact removal |
 | Loose, flat or overloaded channel | **Exists, tested, not fed by anything** | `firmware/hub_control/src/np_ppx_detect.c`, `np_ppx_channel_trusted()`. Its limits are provisional | Re-use the idea, on nine channels | Validated limits |
 | Lost data | **Bench version only** | `hardware/bench/ads1299/frames.py:35-60` | Show a gap as a gap | Refilling a gap |
-| Bluetooth, kit side | **Rules exist, tested. No radio code** | `firmware/hub_control/src/np_gatt_server.c` refuses reads on an unencrypted link. The radio functions halt: `np_platform_stub.c:747-754`. Largest message is 84 bytes: `np_gatt_server.h:81` | A radio kit's Bluetooth stack and two new data channels | Everything else in the hub's table |
+| Bluetooth, kit side | **Written for this kit with ST's library, and it links. Never run on a chip** (`firmware/eeg_kit/radio/`). In the hub: rules exist, tested, no radio code | `firmware/hub_control/src/np_gatt_server.c` refuses reads on an unencrypted link. The radio functions halt: `np_platform_stub.c:747-754`. Largest message is 84 bytes: `np_gatt_server.h:81` | A radio kit's Bluetooth stack and two new data channels | Everything else in the hub's table |
 | Bluetooth, app side | **Exists, never tried with a real device** | `U/ble/BleCentral.kt`; "None has been run on a device yet": `app/NeurOneUI/README.md:57` | One platform working | The rest |
 | Pairing with a printed code | **Exists, tested, called by nothing** | `common/npps-core/src/hub_pairing.rs:40-45`; 12 public tests and 7 internal ones pass | Wire it to both ends | Owner and user roles |
 | Encrypted session and messages | **Missing** | Same lines: "Nothing on any wire runs this yet"; `OI-SIMFW-71` | All of it | Changing keys during a session |
@@ -113,7 +113,7 @@ All five apps share one set of screens. The choice is only about radio, storage 
 | Bias and reference wiring stated on the drawing | `OI-FWHUB-73`. Software must match it |
 | Bluetooth 5 with long packets, 2 Mbit/s if possible, and messages of 182 bytes or more | Section 4 |
 | Radio chip: hardware random numbers, a direct-memory SPI port, a few settings kept without power | Encryption keys, steady sampling, the pairing record |
-| At least 27 KB of free memory **after** the radio code is loaded | Two seconds of samples. The STM32WBA55CG has 128 KB in all ([board page](https://docs.zephyrproject.org/latest/boards/st/nucleo_wba55cg/doc/nucleo_wba55cg.html)). **Not yet measured** |
+| At least 27 KB of free memory **after** the radio code is loaded | Two seconds of samples. The STM32WBA55CG has 128 KB in all ([board page](https://docs.zephyrproject.org/latest/boards/st/nucleo_wba55cg/doc/nucleo_wba55cg.html)). **The linked program leaves about 67 KB, samples already counted. Not measured on a chip** |
 | A pairing button, a status light, and a label with an 8-digit code | The code proves that the app has reached the right kit |
 | **No USB cable while anyone wears the net** | It could join the wearer to the mains. Data goes by radio only. A case that covers the USB socket makes this certain |
 | Battery level readable by the chip | To warn before it stops |
@@ -124,7 +124,7 @@ All five apps share one set of screens. The choice is only about radio, storage 
 
 `CLAUDE.md` §23 says that nothing crosses in the clear, not even in a test. §22 says that this code is written once, in Rust.
 
-1. **Bluetooth's own encryption** stays on as a second layer. It is not proof of who is at the other end.
+1. **Bluetooth's own encryption is not used in this kit** (`OI-FWHUB-74` (f), the principal's to confirm). It needs a stored key by which a phone would recognise the kit, and it is not proof of who is at the other end. The sealed channel below protects everything that is sent.
 2. **Pairing:** the person types the code from the label. This part is written (`hub_pairing.rs`).
 3. **Session start:** both ends prove their keys and make new ones. To write. Two libraries passed the project's checks on 2026-12-11 (NP-SIM-FW-001 §38.4). `clatter` needs less memory and is the first to try.
 4. **Messages:** each one is sealed and numbered. A changed, repeated or old message is refused. A missing number is a gap. The number is sent openly, so that one lost message does not end the session.

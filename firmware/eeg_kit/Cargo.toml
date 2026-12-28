@@ -14,9 +14,10 @@ path = "src/main.rs"
 test = false
 
 [features]
-# Join ST's Bluetooth LE library through include/np_kit_radio.h. The library is not in this repository and is not fetched: its licence
-# (ST SLA0044) allows it on ST's own chips only. Without the feature the program has no radio and says so with its light.
-st-radio = []
+# Join ST's Bluetooth LE libraries through radio/ and include/np_kit_radio.h. They are not in this repository and nothing fetches them: ST's
+# licence (SLA0044) allows them on ST's own chips only. `build.rs` says where it looks for them. Without the feature the program has no
+# radio and says so with its light.
+st-radio = ["dep:aes"]
 
 [dependencies]
 # The secure channel, the EEG message and the kit's messages: the same code the apps run. First-party.
@@ -24,6 +25,7 @@ neurone-npps-channel = { path = "../../common/npps-channel" }
 # Both already in the channel's own tree; the same versions.
 rand_core = { version = "0.6", default-features = false }
 zeroize = { version = "1", default-features = false }
+aes = { version = "0.8", default-features = false, optional = true }
 
 [target.'cfg(target_os = "none")'.dependencies]
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }

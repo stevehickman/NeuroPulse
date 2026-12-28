@@ -168,6 +168,11 @@ impl Record {
         Some(r)
     }
 
+    /// Whether any app is paired.
+    pub fn has_apps(&self) -> bool {
+        self.apps.iter().any(|a| *a != [0; KEY_LEN])
+    }
+
     pub fn knows(&self, app: &[u8; KEY_LEN]) -> bool {
         // An empty place holds zeros, which no app's key is.
         *app != [0; KEY_LEN] && self.apps.contains(app)

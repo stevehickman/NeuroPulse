@@ -169,6 +169,7 @@ pub struct World {
     pub random_works: bool,
     drawn: u64,
     pub radio_works: bool,
+    pub visible: bool,
     pub connected: bool,
     pub limit: usize,
     pub jammed: bool,
@@ -214,6 +215,7 @@ impl World {
             random_works: true,
             drawn: 0,
             radio_works: true,
+            visible: false,
             connected: false,
             limit: 244,
             jammed: false,
@@ -444,6 +446,9 @@ impl Board for Bench {
     }
     fn radio_start(&mut self) -> Result<(), Broken> {
         self.look().radio_works.then_some(()).ok_or(Broken)
+    }
+    fn radio_visible(&mut self, visible: bool) {
+        self.world().visible = visible;
     }
     fn radio_event(&mut self, buffer: &mut [u8]) -> Option<Event> {
         let mut w = self.world();

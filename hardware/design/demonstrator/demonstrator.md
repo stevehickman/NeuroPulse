@@ -60,7 +60,7 @@ The full list is in [claims.md](../../funding/claims.md). The weaker wording win
 |---|---|---|
 | Two converters, one clock, one start line, separate selects | Yes | U1 makes the clock for U2. Nets `CLK`, `START`, `CS1_N`, `CS2_N` |
 | One radio kit alone | Yes | NUCLEO-WBA55CG: Arm Cortex-M33, 1 MB flash, 128 KB memory |
-| 27 KB free after the radio code | **Expected, not measured** | One published example uses about 82 KB, leaving about 46 KB before our own code. Encryption and program stack must come out of the 19 KB between |
+| Room for the samples beside the radio code | **Yes, in the linked program. Not measured on a chip** | 48.5 KB of fixed memory of 128, sample queue included, and about 12 KB allowed for stacks. About 67 KB is left |
 | Reads both converters at 500 a second | Yes, by the sum | 27 + 27 bytes at 2 MHz takes 0.22 ms of every 2 ms. The four-channel part should send 15 bytes, not 27; confirm on the bench |
 | Pairing button and status light | Yes | J5 and J6 on the board, to the case. Kit pins A2 and A3 |
 | Label with an 8-digit code | Yes | On the case, under a flap |
