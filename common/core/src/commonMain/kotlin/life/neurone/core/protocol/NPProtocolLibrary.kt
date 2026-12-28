@@ -1181,7 +1181,8 @@ class NPProtocolLibrary(
     /**
      * Record how an upload that was sent ended. Confirmed and unknown mark [entry]'s family used; a confirmed failure, a
      * refusal before sending and a helmet refusal for hardware version, unmodified clone or tier do not (SWR-UP-02).
-     * [helmetStatus] is the hub's `UPLOAD_CHECK` verdict, `"accepted"` or `"refused"`, or null when it never answered.
+     * [helmetStatus] is the hub's `UPLOAD_CHECK` verdict, `"accepted"` or `"refused"`, or null when it never answered. It is
+     * `"refused"` with no [helmetHash] when the link refused a write of the upload, which the helmet then does not hold.
      * A failure ends one [uploadStarting]; any other outcome ends all of the family's, because it is then used. A refusal before sending ends
      * none, because nothing was begun.
      */

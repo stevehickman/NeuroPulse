@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -53,6 +54,7 @@ import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.AdapterState
 import life.neurone.shared.ble.BleCentral
 import life.neurone.shared.ble.BleCentralListener
+import life.neurone.shared.ble.ConnectionState
 import life.neurone.shared.migration.EraseStep
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.AppTab
@@ -80,6 +82,8 @@ import kotlin.test.assertTrue
  * The whole app runs over a fake helmet that says nothing until the test has it decide. The clock is held from the send until the screen
  * has gone: the test library lets a screen settle by running its clock until nothing on it waits, which a wait of the screen's own would
  * run out before anything could happen in it.
+ *
+ * What a dropped link does to the wait is covered here too: only the helmet that was sent the protocol may answer for it.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 @Timeout(value = 2, unit = TimeUnit.MINUTES)
@@ -93,12 +97,15 @@ class UploadOutlivesScreenTest {
         var report: ByteArray? = null
         /** How often the report was asked for and given. */
         var reportsGiven = 0
+        /** What the app's next scan finds. */
+        var inRange: () -> Unit = {}
+
         /** What a test has happen when the first byte of an upload arrives. */
         var onFirstByte: () -> Unit = {}
         private var stream = ByteArray(0)
         private var listener: BleCentralListener? = null
         override fun setListener(listener: BleCentralListener) { this.listener = listener }
-        override fun startScan(serviceUuid: UUID) {}
+        override fun startScan(serviceUuid: UUID) = inRange()
         override fun stopScan() {}
         override fun connect(deviceId: String) {}
         override fun disconnect() {}
@@ -125,6 +132,10 @@ class UploadOutlivesScreenTest {
 
         fun accepts() { report = frame(1, 0, received.last()) }
         fun refuses(reason: Int, upload: ByteArray = received.last()) { report = frame(2, reason, upload) }
+        /** It accepted a protocol before this one, and has received nothing whole since. */
+        fun holdsAnother() { report = frame(1, 0, ByteArray(64) { 5 }) }
+        /** It has received nothing since it was switched on. */
+        fun holdsNothing() { report = ByteArray(34) }
 
         private fun frame(status: Int, reason: Int, bytes: ByteArray): ByteArray {
             val hash = UploadCheck.hashOf(bytes)
@@ -217,15 +228,30 @@ class UploadOutlivesScreenTest {
         services.keyValueStore.beenThroughSetup()
         assertTrue(services.treatmentConsentStore.record(all = true, modalities = emptySet()))
         listOf(mine, other).forEach { assertEquals(SaveResult.Saved, services.protocolLibrary.save(it)) }
-        services.gattManager.run {
-            onDeviceFound("helmet")
-            onConnected("helmet")
-            onCharacteristicsDiscovered(setOf(id(GattUuidStrings.UPLOAD_CHECK_ID)))
-            // The helmet has answered its encrypted-only serial read on this link, which the upload waits for (REQ-SW03-31).
-            onCharacteristicRead(id(GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32))
-        }
+        services.join(SERIAL)
         turnThePhone()
         return services
+    }
+
+    /** Links the app to the helmet with [serial]. */
+    private fun AppServices.join(serial: ByteArray) = gattManager.run {
+        onDeviceFound("helmet")
+        onConnected("helmet")
+        onCharacteristicsDiscovered(setOf(id(GattUuidStrings.UPLOAD_CHECK_ID)))
+        // The helmet has answered its encrypted-only serial read on this link, which an upload waits for (REQ-SW03-31).
+        onCharacteristicRead(id(GattUuidStrings.DEVICE_SERIAL_ID), serial)
+    }
+
+    /** The link drops, and the app joins the first helmet its next scan finds: the one with [serial], which has [report] to say of the last upload it took. */
+    private fun ComposeUiTest.dropAndJoin(services: AppServices, helmet: FakeHelmet, serial: ByteArray, report: FakeHelmet.() -> Unit) {
+        helmet.inRange = {
+            helmet.report()
+            services.join(serial)
+        }
+        services.gattManager.onDisconnected("helmet")
+        assertEquals(ConnectionState.DISCONNECTED, services.gattManager.connectionState.value)
+        pass(3_000)
+        assertEquals(ConnectionState.CONNECTED, services.gattManager.connectionState.value)
     }
 
     /** Moves the app's clock and the screens' on together, by about [millis]. */
@@ -303,14 +329,18 @@ class UploadOutlivesScreenTest {
         settle()
     }
 
-    /** Whether [words] come on the screen within [millis]. */
-    private fun ComposeUiTest.says(words: String, millis: Long = 20_000): Boolean {
+    /** Whether any of [words] comes on the screen within [millis]. */
+    private fun ComposeUiTest.says(vararg words: String, millis: Long = 20_000): Boolean {
+        val said = SemanticsMatcher("says any of the words") { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text in words } }
         repeat((millis / SETTLE).toInt()) {
-            if (onAllNodesWithText(words).fetchSemanticsNodes().isNotEmpty()) return true
+            if (onAllNodes(said).fetchSemanticsNodes().isNotEmpty()) return true
             pass(SETTLE)
         }
         return false
     }
+
+    /** Whether the app says, before the wait is over and for a while after, that the upload failed, whatever the reason it gives. */
+    private fun ComposeUiTest.saysItFailed() = says(*refusals.values.toTypedArray())
 
     private fun AppServices.used(protocol: NPProtocolEntry) = protocolLibrary.isUsed(protocol)
 
@@ -482,6 +512,8 @@ class UploadOutlivesScreenTest {
         assertTrue(helmet.received.isEmpty(), "control: the rest did not")
         assertNull(host.getString(PENDING))
         assertEquals(SaveResult.Saved, services.edit())
+        pass(30_000)
+        assertFalse(services.used(mine), "nor once the time for an answer has passed")
         assertFalse(run(FakeHelmet(), host).used(mine), "nor after a restart")
     }
 
@@ -545,6 +577,17 @@ class UploadOutlivesScreenTest {
         assertTrue(services.used(mine), "the flag is never cleared")
     }
 
+    // @verifies SWR-UP-02 REQ-SW03-31#a
+    @Test fun an_erase_given_up_after_a_refused_write_leaves_the_upload_not_used() = runComposeUiTest {
+        val services = start(FakeHelmet())
+        send(mine)
+        services.gattManager.onCharacteristicWriteFailed(id(GattUuidStrings.PROTOCOL_UPLOAD_ID))
+        services.uploadRecorder.settle()
+        assertTrue(says(refusals.getValue(HelmetRefusalCause.OTHER)))
+        assertFalse(services.used(mine), "the person is told the helmet does not have it")
+        assertEquals(SaveResult.Saved, services.edit(), "and it can be changed again")
+    }
+
     // Another protocol is sent before the first is answered. The helmet keeps one report, of the last bytes it received.
 
     /** Sends both protocols, one after the other, and has the helmet [decide] while the app waits for both. */
@@ -576,6 +619,81 @@ class UploadOutlivesScreenTest {
         assertFalse(says(refused()))
         assertFalse(it.used(mine), "refused")
     }
+
+    // The link drops after the send, and the app joins the first helmet it finds. Only the helmet that was sent the protocol may answer for it.
+
+    /** Sends the person's own protocol, and drops the link before the helmet has decided. The app joins the helmet with [serial], which has [report] to say. */
+    private fun afterTheLinkDrops(serial: ByteArray, report: FakeHelmet.() -> Unit, then: ComposeUiTest.(AppServices) -> Unit) = runComposeUiTest {
+        val helmet = FakeHelmet()
+        val services = start(helmet)
+        send(mine)
+        assertEquals(1, helmet.received.size)
+        pass(1_000)
+        dropAndJoin(services, helmet, serial, report)
+        then(services)
+        assertTrue(helmet.reportsGiven > 0, "the app asked the helmet it joined")
+    }
+
+    // @verifies SWR-UP-02
+    @Test fun another_helmet_does_not_answer_for_the_one_that_was_sent_the_protocol() = afterTheLinkDrops(ANOTHER_SERIAL, { holdsAnother() }) {
+        val toldItFailed = saysItFailed()
+        assertTrue(it.used(mine), "the helmet that was sent the protocol may hold it")
+        assertFalse(toldItFailed, "that helmet has not answered")
+    }
+
+    // @verifies SWR-UP-02
+    @Test fun the_same_helmet_back_with_the_sent_hash_confirms_the_upload() = afterTheLinkDrops(SERIAL, { accepts() }) {
+        assertFalse(saysItFailed())
+        assertTrue(it.used(mine))
+    }
+
+    // The upload was cut short, so the helmet still reports the protocol it took before.
+    // @verifies SWR-UP-02
+    @Test fun the_same_helmet_back_with_another_hash_is_a_failed_upload() = afterTheLinkDrops(SERIAL, { holdsAnother() }) {
+        assertTrue(says(refusals.getValue(HelmetRefusalCause.UNMATCHED)))
+        assertFalse(it.used(mine))
+        assertEquals(SaveResult.Saved, it.edit(), "and it can be changed again")
+    }
+
+    // @verifies SWR-UP-02
+    @Test fun the_same_helmet_back_with_nothing_received_is_no_answer() = afterTheLinkDrops(SERIAL, { holdsNothing() }) {
+        assertFalse(saysItFailed())
+        assertTrue(it.used(mine), "it may have run the protocol before it was switched off")
+    }
+
+    // Bluetooth refused a write of the upload, and the helmet has nothing to report.
+    // @verifies SWR-UP-02 REQ-SW03-31#a
+    @Test fun an_upload_the_link_refused_is_said_to_have_failed_and_is_not_used() = runComposeUiTest {
+        val host = InMemoryKeyValueStore()
+        val services = start(FakeHelmet(), host = host)
+        send(mine)
+        services.gattManager.onCharacteristicWriteFailed(id(GattUuidStrings.PROTOCOL_UPLOAD_ID))
+        assertTrue(says(refusals.getValue(HelmetRefusalCause.OTHER)))
+        assertFalse(services.used(mine), "the person is told the helmet does not have it")
+        assertEquals(SaveResult.Saved, services.edit(), "and it can be changed again")
+        assertNull(host.getString(PENDING), "nor is it used after a restart")
+    }
+
+    /** Sends both protocols, one after the other, to a helmet that answers neither. Bluetooth refuses a write of the first or of the second. */
+    private fun afterSendingBothWithOneRefused(refuseFirst: Boolean) = runComposeUiTest {
+        val services = start(FakeHelmet())
+        val refuse = { services.gattManager.onCharacteristicWriteFailed(id(GattUuidStrings.PROTOCOL_UPLOAD_ID)) }
+        send(mine)
+        if (refuseFirst) refuse()
+        pass(1_000)
+        release()
+        send(other)
+        if (!refuseFirst) refuse()
+        pass(30_000)
+        assertEquals(!refuseFirst, services.used(mine))
+        assertEquals(refuseFirst, services.used(other))
+    }
+
+    // @verifies SWR-UP-02 REQ-SW03-31#a
+    @Test fun a_refused_write_of_the_first_upload_does_not_fail_the_second() = afterSendingBothWithOneRefused(refuseFirst = true)
+
+    // @verifies SWR-UP-02 REQ-SW03-31#a
+    @Test fun a_refused_write_of_the_second_upload_does_not_fail_the_first() = afterSendingBothWithOneRefused(refuseFirst = false)
 
     // What the helmet decided is said on the Session tab.
 
@@ -708,7 +826,7 @@ class UploadOutlivesScreenTest {
         handOver(services)
         open(AppTab.SESSION)
         hold()
-        services.uploadRecorder.follow(mine, sentHash = "0".repeat(64), autonomous = true, sender)
+        services.uploadRecorder.follow(mine, sentHash = "0".repeat(64), services.gattManager.beginProtocolUpload(), autonomous = true, sender)
         assertFalse(says(stored()))
         assertTrue(services.used(mine), "no answer, so used all the same")
     }
@@ -728,7 +846,7 @@ class UploadOutlivesScreenTest {
         val helmet = FakeHelmet()
         val services = start(helmet)
         refusedOnAnotherTab(helmet, services)
-        services.uploadRecorder.follow(other, sentHash = "0".repeat(64), autonomous = false, sender = services.openProfile.id)
+        services.uploadRecorder.follow(other, sentHash = "0".repeat(64), services.gattManager.beginProtocolUpload(), autonomous = false, services.openProfile.id)
         assertNull(services.uploadRecorder.notice.value)
     }
 
@@ -750,6 +868,10 @@ class UploadOutlivesScreenTest {
 
         /** `NP_HUB_ERR_HW_VERSION_MISMATCH`: the protocol was compiled for another hardware version. */
         const val ANOTHER_HARDWARE_VERSION = 27
+
+        /** The device serial of the helmet the protocol is sent to, and of another one. */
+        val SERIAL = ByteArray(32) { 7 }
+        val ANOTHER_SERIAL = ByteArray(32) { 9 }
 
         fun id(uuid: String): UUID = UUID.fromString(uuid)
     }
