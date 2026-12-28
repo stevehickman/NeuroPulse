@@ -45,7 +45,7 @@ fun AgeGateScreen(onConfirmed: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(stringResource(Res.string.setup_title_welcome), style = MaterialTheme.typography.headlineMedium)
@@ -77,7 +77,7 @@ fun AgeGateScreen(onConfirmed: () -> Unit) {
 @Composable
 fun Under16Screen(onBack: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(stringResource(Res.string.age_thanks_for_your_interest), style = MaterialTheme.typography.headlineMedium)

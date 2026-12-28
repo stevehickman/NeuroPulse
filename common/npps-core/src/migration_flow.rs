@@ -2396,6 +2396,60 @@ mod tests {
         }
     }
 
+    // Everything is restored and read back before the confirmation is written, so a route that fails at that point undoes none of it.
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-11
+    #[test]
+    fn a_route_that_fails_at_the_confirmation_leaves_a_restore_that_was_not_confirmed() {
+        let (mut route, mut old, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 50));
+        fill(&mut old);
+        let b = run("backup", object_params(&old, json!({ "kind": "migrate", "method": "passphrase" })), &mut route, &mut old, SECRET);
+        // The confirmation is all that a restore puts: its claim is created.
+        route.fail_object = Some("objectPut".into());
+        let r = run("restore", object_params(&fresh, json!({})), &mut route, &mut fresh, SECRET);
+        assert_eq!((r["ok"].clone(), r["confirmed"].clone()), (json!(true), json!(false)), "{r}");
+        assert_eq!(fresh.kv, carried(&old));
+
+        // The clear reads the same object, and a route that fails there is still said as that.
+        route.fail_object = Some("objectGet".into());
+        let c = run("clear", object_params(&old, json!({ "bundleHash": b["bundleHash"], "canRemoveOsBond": true })), &mut route, &mut old, SECRET);
+        assert_eq!((c["ok"].clone(), c["reason"].clone()), (json!(false), json!("route_unavailable")));
+        assert!(old.ran.is_empty());
+    }
+
+    // The old phone may be cleared from the moment it holds the confirmation. The answer to it can be lost, and a new phone that called the
+    // restore a failure then would not have its running app read what it now holds the only copy of.
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-10
+    #[test]
+    fn wherever_a_link_breaks_a_new_phone_whose_confirmation_arrived_says_it_has_everything() {
+        let confirmation = ask(json!({ "op": "objectNames" }))["confirmation"].as_str().unwrap().to_string();
+        let (mut not_told, mut not_confirmed) = (0, 0);
+        // Two frames are the pairing's. The link breaks one answer later each time, until it holds to the end.
+        for cut_after in 3.. {
+            let (mut store, mut old, mut srv, mut fresh) = (Route::default(), phone(&ADAPTER, 1), phone(&ADAPTER, 3), phone(&ADAPTER, 50));
+            fill(&mut old);
+            run("backup", object_params(&old, json!({ "kind": "migrate", "method": "passphrase" })), &mut store, &mut old, SECRET);
+            let mut client = Peer::start("restore", link_params(&fresh));
+            let mut server = Peer::start("serve", serve_params(NOW + 120, 3));
+            over_link_cut(&mut client, &mut fresh, &mut server, &mut store, &mut srv, 64, cut_after, json!({ "chunk": null }));
+            let d = client.done.clone().unwrap();
+            if d["confirmed"] == true {
+                break;
+            }
+            if store.objects.contains_key(&confirmation) {
+                not_confirmed += 1;
+                assert_eq!(d["ok"], true, "the old phone was told, and after frame {cut_after} the new one says {d}");
+                assert_eq!(fresh.kv, carried(&old));
+            } else {
+                not_told += 1;
+                assert_eq!((d["ok"].clone(), d["reason"].clone()), (json!(false), json!("route_unavailable")));
+                assert!(fresh.kv.is_empty() || holds_only_the_epoch(&fresh), "nothing is applied when the route fails");
+            }
+        }
+        assert!(not_told > 0 && not_confirmed > 0, "{not_told} {not_confirmed}");
+    }
+
     // @verifies SWR-MG-11
     #[test]
     fn a_link_that_closes_or_breaks_during_a_restore_ends_it_with_the_route_unavailable() {
