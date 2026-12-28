@@ -1,44 +1,17 @@
 //! The app's end of the EEG kit's channel as the bindings reach it (`eeg_kit.rs`), against the kit's end of the same crate.
 
-use std::sync::{Mutex, MutexGuard};
-
-use neurone_npps_core::api::{migration_json, migration_secret_json};
-use neurone_npps_core::eeg_message::{self, Description, Sample, Site, Source, CHANNELS};
+use neurone_npps_core::api::migration_json;
+use neurone_npps_core::eeg_message::{self, Sample, Source, CHANNELS};
 use neurone_npps_core::hub_pairing::{self, AttemptStore, StoreError};
 use neurone_npps_core::hub_session::{self, Content, Session, MAX_SEALED_LEN};
-use rand_core::{CryptoRng, RngCore};
+use neurone_npps_core::kit_message::{self, Ask, KitMessage, Place, Reading, Status, Step, Stop};
 use serde_json::{json, Value};
 
 const CODE: &str = "31415926";
-const APP: [u8; 32] = [7; 32];
-const HUB: [u8; 32] = [9; 32];
 
-/// The core holds a few kits for the whole process, so the tests take turns.
-fn turn() -> MutexGuard<'static, ()> {
-    static TURN: Mutex<()> = Mutex::new(());
-    TURN.lock().unwrap_or_else(|p| p.into_inner())
-}
-
-struct Bytes(u8);
-impl RngCore for Bytes {
-    fn next_u32(&mut self) -> u32 {
-        rand_core::impls::next_u32_via_fill(self)
-    }
-    fn next_u64(&mut self) -> u64 {
-        rand_core::impls::next_u64_via_fill(self)
-    }
-    fn fill_bytes(&mut self, out: &mut [u8]) {
-        for b in out {
-            self.0 = self.0.wrapping_mul(29).wrapping_add(41);
-            *b = self.0;
-        }
-    }
-    fn try_fill_bytes(&mut self, out: &mut [u8]) -> Result<(), rand_core::Error> {
-        self.fill_bytes(out);
-        Ok(())
-    }
-}
-impl CryptoRng for Bytes {}
+#[path = "support/eeg_session.rs"]
+mod eeg_session;
+use eeg_session::*;
 
 struct Count(u32);
 impl AttemptStore for Count {
@@ -51,62 +24,14 @@ impl AttemptStore for Count {
     }
 }
 
-fn ask(mut req: Value, secrets: &[(&str, &[u8])]) -> Result<Value, String> {
-    let mut framed = vec![];
-    for (i, (field, bytes)) in secrets.iter().enumerate() {
-        req[*field] = json!({ "$secret": i });
-        framed.extend_from_slice(&(bytes.len() as u32).to_be_bytes());
-        framed.extend_from_slice(bytes);
-    }
-    migration_secret_json(&req.to_string(), &framed).map(|(a, _)| serde_json::from_str(&a).unwrap())
-}
-
-fn unhex(v: &Value) -> Vec<u8> {
-    let s = v.as_str().unwrap();
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
-}
-
-fn random(n: usize) -> Vec<u8> {
-    let mut out = vec![0; n];
-    Bytes(3).fill_bytes(&mut out);
-    out
-}
-
-fn description() -> Description {
-    let site = |n: &str| Site::new(n).unwrap();
-    Description::new(4_500_000, 24, 500, site("FCz"), ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz"].map(site)).unwrap()
-}
-
-/// A session between the app's end, by its handle, and the kit's.
-fn session(contact: Value) -> (Value, Session) {
-    let hub = hub_pairing::x25519_public(&HUB);
-    let hub: String = hub.iter().map(|b| format!("{b:02x}")).collect();
-    let started = ask(json!({ "op": "eegKitStart", "hub": hub, "mainsHz": 60, "contact": contact }), &[("secret", &APP), ("random", &random(32))]).unwrap();
-    let app = hub_pairing::x25519_public(&APP);
-    let (starting, answer) = hub_session::hub_answer(&unhex(&started["message"]), &HUB, |k| *k == app, &mut Bytes(5)).unwrap();
-    let kit = started["kit"].clone();
-    let confirmed = ask(json!({ "op": "eegKitAnswer", "kit": kit }), &[("message", &answer)]).unwrap();
-    (kit, starting.confirmed(&unhex(&confirmed["message"])).unwrap())
-}
-
 fn open(kit: &Value, message: &[u8]) -> Value {
     ask(json!({ "op": "eegKitOpen", "kit": kit }), &[("message", message)]).unwrap()
-}
-
-fn sealed(s: &mut Session, content: Content, plain: &[u8]) -> Vec<u8> {
-    let mut out = [0; MAX_SEALED_LEN];
-    let n = s.seal(content, plain, &mut out).unwrap();
-    out[..n].to_vec()
 }
 
 fn eeg(first: u32, source: Source, samples: &[Sample]) -> Vec<u8> {
     let mut out = [0; MAX_SEALED_LEN];
     let n = eeg_message::write(first, source, None, samples, &mut out).unwrap();
     out[..n].to_vec()
-}
-
-fn release(kit: &Value) {
-    assert_eq!(ask(json!({ "op": "eegKitRelease", "kit": kit }), &[]).unwrap()["released"], true);
 }
 
 // @verifies REQ-SIMFW-40
@@ -181,39 +106,83 @@ fn only_a_sealed_message_of_the_session_gives_a_picture() {
     assert!(ask(json!({ "op": "eegKitOpen", "kit": kit }), &[("message", &plain)]).is_err());
 }
 
+fn say(kit: &Value, hub: &mut Session, m: KitMessage) -> Value {
+    let mut plain = [0; kit_message::MAX_LEN];
+    let len = m.write(&mut plain);
+    open(kit, &sealed(hub, Content::Command, &plain[..len]))
+}
+
+/// The kit's figures for an electrode of `kohm`, with a current of `nanoamps` and what was built in before it.
+fn reading(place: Place, kohm: f64, nanoamps: f64) -> Reading {
+    let nanovolts = |k: f64| (nanoamps * k * 1000.0) as u32;
+    Reading { place, overloaded: false, nanovolts: nanovolts(601.0 + kohm), doubt: 0, sense_nanovolts: nanovolts(201.0), sense_doubt: 0, sense_ohm: 201_000, zero: Some(2_990_050) }
+}
+
 // @verifies REQ-SIMFW-52#c
 #[test]
-fn the_app_judges_contact_from_the_raw_samples_of_the_check() {
+fn each_electrode_is_judged_alone_from_the_kits_own_figures() {
     let _turn = turn();
-    let settings = json!({ "samplesPerCycle": 16, "beforeKohm": 100.0, "nanoamps": 6.0, "tolerance": 0.01 });
-    let kohm = [2.0, 1.0, 20.0, 60.0, 1000.0, 2.0, 2.0, 2.0, 2.0];
-    let sample = |n: u32| -> Sample {
-        let sign = if n % 16 < 8 { 1.0 } else { -1.0 };
-        std::array::from_fn(|c| (sign * 6.0 * (100.0 + kohm[c]) / description().microvolts(1)) as i32)
-    };
-    let words = |settings: Value, source: Source, lose: Option<u32>| {
-        let (kit, mut hub) = session(settings);
-        open(&kit, &sealed(&mut hub, Content::Description, &description().write()));
-        let mut words = vec![];
-        for m in 0..130u32 {
-            let samples: Vec<Sample> = (m * 4..m * 4 + 4).map(sample).collect();
-            let message = sealed(&mut hub, Content::Eeg, &eeg(m * 4, source, &samples));
-            if lose != Some(m) {
-                let contact = open(&kit, &message)["eeg"]["contact"].clone();
-                if !contact.is_null() {
-                    words.push(contact);
-                }
-            }
+    let (kit, mut hub) = session(Value::Null);
+    let step = |c: u8| KitMessage::Step(Step { driven: Place::Channel(c), first: 0, picoamperes: 6000, samples_per_cycle: 64, before_ohm: 601_000 });
+    assert_eq!(say(&kit, &mut hub, step(3)), json!({ "ok": true, "missing": 0, "what": "step", "place": 3 }));
+    // The bench's three resistors, whatever the current is within its 20 %.
+    for nanoamps in [4.8, 6.0, 7.2] {
+        for (kohm, word) in [(0.0, "goodEnough"), (30.0, "goodEnough"), (70.0, "usable"), (150.0, "poor")] {
+            let found = say(&kit, &mut hub, KitMessage::Reading(reading(Place::Channel(3), kohm, nanoamps)));
+            assert_eq!((&found["what"], &found["place"], &found["found"]["word"], &found["why"]), (&json!("contact"), &json!(3), &json!(word), &Value::Null), "{kohm}");
+            assert!(found["found"]["kohm"].as_f64().unwrap() >= kohm.max(7.8));
         }
-        release(&kit);
-        words
+    }
+    let r = reading(Place::Bias, 10.0, 6.0);
+    let mut why = |r: Reading| {
+        let found = say(&kit, &mut hub, KitMessage::Reading(r));
+        assert_eq!(found["place"], 10);
+        (found["found"]["word"].clone(), found["why"].clone())
     };
-    assert_eq!(words(settings.clone(), Source::ContactCheck, None), [json!(["good", "good", "poor", "poor", "off", "good", "good", "good", "good"])]);
-    // A lost message breaks the cycles, so the check starts again and 520 samples are too few.
-    assert!(words(settings.clone(), Source::ContactCheck, Some(60)).is_empty());
-    // Never from the wearer's signal, and never without the kit's figures.
-    assert!(words(settings, Source::Electrodes, None).is_empty());
-    assert!(words(Value::Null, Source::ContactCheck, None).is_empty());
+    assert_eq!(why(Reading { overloaded: true, ..r }), (json!("off"), Value::Null));
+    assert_eq!(why(Reading { sense_nanovolts: 40, sense_doubt: 50, ..r }), (Value::Null, json!("noCurrent")));
+    assert_eq!(why(Reading { zero: None, ..r }), (Value::Null, json!("noZero")), "without the net's zero there is nothing to compare with");
+    assert_eq!(why(reading(Place::Bias, -5.0, 6.0)).0, json!("goodEnough"), "inside the zero's own error");
+    assert_eq!(why(reading(Place::Bias, -20.0, 6.0)), (Value::Null, json!("belowZero")));
+    release(&kit);
+    // Where the words change is the app's to set.
+    let (kit, mut hub) = session(json!({ "goodEnoughKohm": 10.0, "usableKohm": 20.0 }));
+    assert_eq!(say(&kit, &mut hub, KitMessage::Reading(reading(Place::Channel(0), 30.0, 6.0)))["found"]["word"], "poor");
+    release(&kit);
+}
+
+// @verifies REQ-SIMFW-52#d
+#[test]
+fn the_kits_state_and_why_it_stopped_reach_the_app_and_nothing_unknown_does() {
+    let _turn = turn();
+    let (kit, mut hub) = session(Value::Null);
+    let status = Status { next: 1, micros: 2, battery_millivolts: 5300, supply_millivolts: 5000, battery_low: true, lost: 0, dropped: 0 };
+    assert_eq!(say(&kit, &mut hub, KitMessage::Status(status)), json!({ "ok": true, "missing": 0, "what": "status", "batteryLow": true }));
+    for why in Stop::ALL {
+        assert_eq!(say(&kit, &mut hub, KitMessage::Stopped(why)), json!({ "ok": true, "missing": 0, "what": "stopped", "why": format!("{why:?}") }));
+    }
+    for bad in [&[9u8, 1][..], &[4, 99], &[]] {
+        assert_eq!(open(&kit, &sealed(&mut hub, Content::Command, bad)), json!({ "ok": false, "refusal": "Command" }));
+    }
+    assert_eq!(say(&kit, &mut hub, KitMessage::Ask(Ask::Stop))["refusal"], "Command", "a kit asks for nothing");
+    release(&kit);
+}
+
+// @verifies REQ-SIMFW-52#d
+#[test]
+fn a_request_leaves_the_app_sealed_and_the_kit_reads_it() {
+    let _turn = turn();
+    let (kit, mut hub) = session(Value::Null);
+    let request = |name: &str| ask(json!({ "op": "eegKitAsk", "kit": kit, "ask": name }), &[]);
+    for (name, what) in [("checkContact", Ask::CheckContact), ("electrodes", Ask::Electrodes), ("testSignal", Ask::TestSignal), ("storeZeros", Ask::StoreZeros), ("stop", Ask::Stop)] {
+        let message = unhex(&request(name).unwrap()["message"]);
+        let mut plain = [0; MAX_SEALED_LEN];
+        let hub_session::What::Message(Content::Command, len) = hub.open(&message, &mut plain).unwrap().what else { panic!("a command") };
+        assert_eq!(KitMessage::read(&plain[..len]), Ok(KitMessage::Ask(what)));
+    }
+    assert!(request("driveBias").is_err());
+    release(&kit);
+    assert!(request("stop").is_err(), "and none without a session");
 }
 
 // @verifies REQ-SIMFW-52#b

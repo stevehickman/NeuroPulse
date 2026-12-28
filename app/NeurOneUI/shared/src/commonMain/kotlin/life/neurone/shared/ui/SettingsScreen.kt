@@ -293,13 +293,14 @@ private fun SettingsContent(
             }
         }
 
-        // The EEG kit's live picture. Not over a linked helmet, whose Stop has to stay in reach (SWR-SS-09).
+        // The EEG kit's live picture, and the recordings of it, which stay in reach after the consent is withdrawn (the live view
+        // itself asks for the consent). Not over a linked helmet, whose Stop has to stay in reach (SWR-SS-09).
         val helmetLinked by app.gattManager.allCharacteristicsResolved.collectAsState()
         Spacer(Modifier.height(24.dp))
         Text(stringResource(Res.string.eeg_kit_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(Res.string.eeg_kit_body), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { app.eegLive.open.value = true }, enabled = eegGranted && !helmetLinked) { Text(stringResource(Res.string.eeg_kit_open)) }
+        OutlinedButton(onClick = { app.eegLive.open.value = true }, enabled = !helmetLinked) { Text(stringResource(Res.string.eeg_kit_open)) }
 
         // EEG recordings: deleting them is its own act, apart from the consent above (REQ-SW03-37 (b), OI-PRIV-80). Offered on a host
         // that keeps recordings, whether or not consent is given.

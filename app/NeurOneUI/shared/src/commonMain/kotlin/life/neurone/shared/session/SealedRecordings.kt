@@ -113,6 +113,21 @@ class SealedUhdrFolder(
 ) : UhdrFolder {
     override val store: ObjectStore = Store()
 
+    /** Whether this run seals what it keeps here. False where the run's UHDR is in the clear, and where it has no key. */
+    val seals: Boolean get() = !plainAllowed && key != null
+
+    /** [seals], and the key opens now. */
+    suspend fun canSealNow(): Boolean = seals && key?.open()?.also { it.destroy() } != null
+
+    /**
+     * Keep [bytes] sealed as [name], or throw [RecordingNotSealedException]: for a recording the app makes itself (`REQ-SW03-91`), which is
+     * never kept in the clear, on any run.
+     */
+    suspend fun putSealed(name: String, bytes: ByteArray) {
+        if (!seals) throw RecordingNotSealedException()
+        store.put(name, bytes)
+    }
+
     override fun protect(name: String) {
         host.protect(sealedName(name))
         host.protect(name)

@@ -24,11 +24,12 @@ pub mod constants {
 pub mod current_device;
 pub mod eeg;
 mod eeg_kit;
+mod eeg_recording;
 pub mod error;
 pub mod identity;
 pub mod held;
 /// The app-to-hub secure channel, in its own `no_std` crate so that a small processor links the same code (`OI-SIMFW-71`).
-pub use neurone_npps_channel::{eeg_contact, eeg_message, eeg_signal, eyes_closed, hub_pairing, hub_session};
+pub use neurone_npps_channel::{eeg_contact, eeg_message, eeg_signal, eyes_closed, hub_pairing, hub_session, kit_message};
 pub mod js;
 pub mod lexer;
 pub mod library;

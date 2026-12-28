@@ -181,6 +181,23 @@ cargo itself, is deleted (`OI-UI-KMP-05`, 2026-11-24): the Windows app is the sh
 
 Four server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`), the [SHDR](GLOSSARY.md#shdr) fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`), the warranty registry service (`infra/warranty/registry/Cargo.lock`, `OI-PRIV-109`) and the study request delivery service (`infra/portal/delivery/Cargo.lock`, `OI-PRIV-68`). Each adds `serde_json` only, so none brings a crate this record does not list (the crates of §2c joined all four on 2026-12-27); the gateway's TLS crates are §2a's. The [PostgreSQL](GLOSSARY.md#postgresql) client the ingest and the registry use is NeurOne's own code on the standard library, a crate of its own with no dependency (`infra/pg`, moved out of the ingest when the registry needed it), because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). The registry's Ed25519, SHA-256 and signed forms are the core's (`warranty_registry.rs`, on the `ed25519-dalek` and `sha2` already listed), and so are the delivery service's Oblivious HTTP and its check of a superseded notice (`ohttp.rs`, `current_device.rs`); its lock file holds a subset of the gateway's crates, at the gateway's versions. `fleet-infra-ci.yml` builds and tests the gateway and the ingest, `warranty-nojoin-ci.yml` the registry and `portal-infra-ci.yml` the delivery service, each with `--locked`.
 
+### 4a. The EEG kit's program, `firmware/eeg_kit`
+
+> **Rev {NP-SOUP-RUST-001 to} ({date}) — new.** **It has never run on a chip, and its cryptography is `neurone-npps-channel`'s
+> (§2c), prototype grade pending outside review.**
+
+The program (NP-FW-HUB-001 §8.2a) has a lock file of its own (`firmware/eeg_kit/Cargo.lock`), with the versions of
+`common/Cargo.lock` for every crate in both. For the chip only it names two more: `cortex-m` 0.7.10, the processor's own
+registers and its critical section, and `cortex-m-rt` 0.7.7, the start-up code and vector table. Both are MIT OR Apache-2.0.
+
+They bring `bare-metal` 0.2.5, `bitfield` 0.13.2, `cortex-m-macros` 0.7.8, `cortex-m-rt-macros` 0.7.7, `critical-section` 1.2.0,
+`embedded-hal` 0.2.7 and 1.0.0, `nb` 0.1.3 and 1.1.0, `rustc_version` 0.2.3, `semver` 0.9.0, `semver-parser` 0.7.0, `vcell` 0.1.3,
+`volatile-register` 0.2.2 (all MIT OR Apache-2.0) and `void` 1.0.2 (MIT). A fault in them stops the program or never lets it start; the kit has no stimulation. **Not checked:** the RustSec
+database for these crates, and their issue trackers. ST's [Bluetooth](GLOSSARY.md#bluetooth) library is not part of this program yet (`OI-FWHUB-74`).
+
+`common/npps-kit-test`, a test that runs this program against the core, has a lock file too. It names no crate or version that the two
+lock files do not, and nothing links it.
+
 ## 5. Transitive inventory
 
 Every crate in `common/Cargo.lock` reachable from `neurone-npps-core` through normal and build dependencies, over all

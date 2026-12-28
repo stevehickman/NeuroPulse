@@ -39,6 +39,10 @@ impl EegLive {
         self.description_value(plain).map(|v| v.to_string())
     }
 
+    pub(crate) fn filter(&self) -> DisplayFilter {
+        self.filter
+    }
+
     pub(crate) fn has_description(&self) -> bool {
         self.session.is_some()
     }
@@ -123,7 +127,7 @@ impl EegLive {
 
 /// See `api::eeg_json`. The operations:
 /// - `contact`: `{"microvolts":[…], "samplesPerCycle":16, "overloadMicrovolts", "beforeKohm", "current": {"nanoamps", "tolerance"} |
-///   {"microvolts":[…], "kohm", "tolerance"}, "goodKohm"?, "offKohm"?, "phaseDeg"?}` gives `{"contact": "good"|"poor"|"off"|null}`.
+///   {"microvolts":[…], "kohm", "tolerance"}, "goodEnoughKohm"?, "usableKohm"?, "phaseDeg"?}` gives `{"contact": "goodEnough"|"usable"|"poor"|"off"|null, "kohm"}`.
 ///   `current` is the data sheet's, or the same check through a known resistance. `null` is "not judged", never good.
 /// - `eyesClosedCheck`: `{"microvolts":[…], "rateHz"}` gives `{"band", "neighbours", "seconds"}` or `null`. For the bench alone: it
 ///   says nothing about the wearer.
@@ -148,14 +152,13 @@ pub fn eeg_json(request: &str) -> Result<String, String> {
             };
             let or = |v: &Value, default: f64| if v.is_null() { Ok(default) } else { number(v) };
             let d = ContactLimits::DEMONSTRATOR;
-            let limits = ContactLimits { good_kohm: or(&req["goodKohm"], d.good_kohm)?, off_kohm: or(&req["offKohm"], d.off_kohm)?, phase_deg: or(&req["phaseDeg"], d.phase_deg)? };
+            let limits = ContactLimits { good_enough_kohm: or(&req["goodEnoughKohm"], d.good_enough_kohm)?, usable_kohm: or(&req["usableKohm"], d.usable_kohm)?, phase_deg: or(&req["phaseDeg"], d.phase_deg)? };
             let (v, before) = (voltage(&req)?, number(&req["beforeKohm"])?);
             let contact = match current {
                 Some(current) => eeg_contact::judge(v, before, current, limits).map_err(|_| BAD_CHECK)?,
                 None => None,
             };
-            Ok(json!({ "contact": contact.map(contact_name) })
-            .to_string())
+            Ok(json!({ "contact": contact.map(|j| contact_name(j.contact)), "kohm": contact.and_then(|j| j.kohm) }).to_string())
         }
         Some("eyesClosedCheck") => {
             let rate = req["rateHz"].as_u64().and_then(|n| u16::try_from(n).ok()).unwrap_or(0);
@@ -170,7 +173,8 @@ pub fn eeg_json(request: &str) -> Result<String, String> {
 /// The word for a contact, as every answer spells it.
 pub(crate) fn contact_name(c: Contact) -> &'static str {
     match c {
-        Contact::Good => "good",
+        Contact::GoodEnough => "goodEnough",
+        Contact::Usable => "usable",
         Contact::Poor => "poor",
         Contact::Off => "off",
     }

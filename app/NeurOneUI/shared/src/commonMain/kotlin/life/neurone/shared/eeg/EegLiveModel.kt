@@ -1,7 +1,13 @@
 package life.neurone.shared.eeg
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -11,8 +17,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,14 +33,34 @@ import life.neurone.core.platform.secureRandomBytes
 /** What a frame of the picture says it is. **Every frame has one**, so a picture cannot be drawn without saying so (`REQ-SW03-88`). */
 enum class EegLabel { LIVE, SIMULATED, TEST_SIGNAL, CONTACT_CHECK, RECORDED, NO_SIGNAL }
 
-/** What is known of an electrode's contact. [NOT_CHECKED] is said, and never taken for good. */
-enum class EegContact { GOOD, POOR, OFF, NOT_CHECKED }
+/** What is known of an electrode's contact. [NOT_CHECKED] is said, and never taken for good. The words are `hardware/design/demonstrator/demonstrator.md` §6's: a choice for a showing, not a clinical limit. */
+enum class EegContact { GOOD_ENOUGH, USABLE, POOR, OFF, NOT_CHECKED, CHECKING }
 
 /** Why the last thing asked did not happen. Each has its own sentence on the screen. */
-enum class EegProblem { NO_CONSENT, CONSENT_WITHDRAWN, BAD_CODE, WRONG_CODE, WINDOW_CLOSED, LIMIT_REACHED, KIT_REFUSED, NOT_PAIRED, LINK_TOO_SMALL, NOT_KEPT, FAILED }
+enum class EegProblem {
+    NO_CONSENT, CONSENT_WITHDRAWN, BAD_CODE, WRONG_CODE, WINDOW_CLOSED, LIMIT_REACHED, KIT_REFUSED, NOT_PAIRED, LINK_TOO_SMALL, NOT_KEPT, FAILED,
+    /** The kit stopped by itself, and why (`REQ-SW03-88` (h)). */
+    KIT_BATTERY, KIT_SELF_CHECK, KIT_SIGNAL, KIT_CURRENT, KIT_RESISTOR, KIT_ZERO, KIT_NET_OUT,
+    RECORDING_NOT_SEALED, RECORDING_NOT_SAVED, RECORDING_LINK_LOST, RECORDING_SOURCE_CHANGED, RECORDING_LIMIT,
+}
 
-/** The kit's current and the resistor before each electrode, as built, for the contact check (`OI-SIMFW-89`). */
-class ContactSettings(val samplesPerCycle: Int, val beforeKohm: Double, val nanoamps: Double, val tolerance: Double)
+/** Where the contact's words change, in kilohms. The kit's own figures say the rest. The core's own are 40 and 100 (`UC-479`). */
+class ContactSettings(val goodEnoughKohm: Double, val usableKohm: Double)
+
+/** What the app may ask of the kit in a session (`common/npps-channel/src/kit_message.rs`). Its Stop needs none: it ends the session. */
+enum class EegAsk(internal val core: String, internal val sends: String? = null) {
+    CHECK_CONTACT("checkContact", "contactCheck"), ELECTRODES("electrodes", "electrodes"), TEST_SIGNAL("testSignal", "testSignal"),
+
+    /** Bench only: with 0 ohm at every electrode, measure and keep the zeros of this kit and this net. */
+    STORE_ZEROS("storeZeros"),
+}
+
+/** The filters the picture was made with, as the core states them. [mainsHz] is null when the hum filter is off. */
+class EegFilters(val driftHz: Double, val mainsHz: Int?) {
+    companion object {
+        internal fun read(o: JsonObject) = EegFilters(o.getValue("driftHz").jsonPrimitive.double, o["mainsHz"]?.jsonPrimitive?.doubleOrNull?.toInt())
+    }
+}
 
 /** One frame: what to draw, and what to call it. The trace is null when there is nothing to draw. */
 class EegFrame(
@@ -47,8 +76,33 @@ class EegFrame(
     /** Seconds since the kit's first sample of this session, by the kit's own count. */
     val seconds: Long = 0,
     val contacts: List<EegContact> = emptyList(),
+    /** What each electrode may be at worst, in kilohms, beside its word. */
+    val kohms: List<Int?> = emptyList(),
     val lost: Long = 0,
+    val filters: EegFilters? = null,
+    /** Seconds recorded so far, while a recording is being made: the picture then carries the recording mark. */
+    val recording: Long? = null,
+    /** What a recorded signal came from, when it was not a person's electrodes. */
+    val origin: EegLabel? = null,
+    /** The reference and the bias electrode. A poor reference spoils every channel. */
+    val referenceContact: EegContact = EegContact.NOT_CHECKED,
+    val referenceKohm: Int? = null,
+    val biasContact: EegContact = EegContact.NOT_CHECKED,
+    val biasKohm: Int? = null,
+    val batteryLow: Boolean = false,
+    /** The kit has no zeros for its net, so no contact can be judged. */
+    val noZeros: Boolean = false,
 )
+
+internal fun contactWord(found: JsonElement): EegContact = when ((found as? JsonObject)?.get("word")?.jsonPrimitive?.contentOrNull) {
+    "goodEnough" -> EegContact.GOOD_ENOUGH
+    "usable" -> EegContact.USABLE
+    "poor" -> EegContact.POOR
+    "off" -> EegContact.OFF
+    else -> EegContact.NOT_CHECKED
+}
+
+internal fun contactKohm(found: JsonElement): Int? = (found as? JsonObject)?.get("kohm")?.jsonPrimitive?.intOrNull
 
 /**
  * The EEG kit as the app sees it: pairing with the code printed on the kit, the session, and the live picture (`REQ-SW03-88` to
@@ -56,7 +110,8 @@ class EegFrame(
  *
  * - **Only a sealed message of a session with the paired kit gives a sample.** There is no other way into [trace].
  * - **Nothing without the person's EEG consent**, their profile open and their data unlocked, asked again at every message.
- * - **Nothing is kept.** The last seconds are in memory for the picture. Nothing here writes, uploads or logs.
+ * - **Nothing is kept unless the person records.** The last seconds are in memory for the picture. A recording ([startRecording]) is sealed
+ *   part by part on this device ([EegRecordings]) and ends with whatever ends the view. Nothing here uploads or logs.
  *
  * Used from the app's main thread alone, as the link is.
  */
@@ -68,9 +123,15 @@ class EegLiveModel(
     /** Whether a person's profile is open and their data can be read, now. */
     private val personPresent: () -> Boolean,
     private val nowMs: () -> Long,
-    /** Null until a kit states its current and resistor: the words are then "not checked", and never a guess. */
+    /** Null: the core's own limits. */
     private val contactSettings: ContactSettings? = null,
     private val randomBytes: (Int) -> ByteArray = ::secureRandomBytes,
+    /** Where recordings go. Null: this app cannot record. */
+    val recordings: EegRecordings? = null,
+    /** Runs the sealing of a recording's parts, on the app's main thread but for the work itself. */
+    private val scope: CoroutineScope? = null,
+    /** Days from 1970-01-01. */
+    private val today: () -> Int = { Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays() },
 ) {
     enum class Step { IDLE, PAIRING, STARTING, RUNNING }
 
@@ -89,8 +150,19 @@ class EegLiveModel(
     /** Whether the live screen is asked for. */
     val open = MutableStateFlow(false)
 
-    /** The mains hum to take out of the picture: 50, 60, or null for none. Used from the next session. */
-    val mainsHz = MutableStateFlow<Int?>(null)
+    /** The mains hum to take out of the picture: 50, 60, or null for none. Used from the next session. `UC-477`: 60 at first. */
+    val mainsHz = MutableStateFlow<Int?>(60)
+
+    private val _recording = MutableStateFlow<Long?>(null)
+
+    /** Seconds recorded so far, or null when nothing is being recorded. */
+    val recording: StateFlow<Long?> = _recording
+    private val _recordingNotice = MutableStateFlow<EegProblem?>(null)
+
+    /** Why a recording did not start, or ended without the person's Stop. It stays until the next one, whatever the view does. */
+    val recordingNotice: StateFlow<EegProblem?> = _recordingNotice
+    private var place: EegRecordings.Place? = null
+    private var beginning = false
 
     /** The core's name for the pairing or session under way. */
     private var kit: Long? = null
@@ -106,7 +178,29 @@ class EegLiveModel(
     private var reference = ""
     private var source: String? = null
     private var lastArrival: Long? = null
-    private var checked = emptyList<EegContact>()
+
+    /** What the kit's check found, by place: the channels, the reference, the bias. A place it has not reached is not here. */
+    private val checked = mutableMapOf<Int, Pair<EegContact, Int?>>()
+
+    /** The electrode the kit is measuring now. */
+    private var driven: Int? = null
+    private var batteryLow = false
+    private var noZeros = false
+
+    private val _source = MutableStateFlow<EegAsk?>(null)
+
+    /** What the kit sends now, as the request it answers. */
+    val sending: StateFlow<EegAsk?> = _source
+
+    /** Saving the net's zeros: asked for by the person, then sent, then begun by the kit. */
+    private enum class Zeros { WANTED, SENT, BEGUN }
+
+    private var zeros: Zeros? = null
+    private val _zerosSaved = MutableStateFlow(false)
+
+    /** The kit measured the zeros the person asked for, and kept them. */
+    val zerosSaved: StateFlow<Boolean> = _zerosSaved
+    private var filters: EegFilters? = null
     private var off = emptySet<Int>()
 
     init {
@@ -132,21 +226,24 @@ class EegLiveModel(
         random.fill(0)
     }
 
-    /** Start the live view. The link's return starts it again until [stop]. */
-    fun start() {
+    /**
+     * Start the live view. The link's return starts it again until [stop]. With [saveZeros] the kit is asked, once, to measure and keep
+     * its zeros: for the bench, with 0 ohm at every electrode.
+     */
+    fun start(saveZeros: Boolean = false) {
         close()
+        _zerosSaved.value = false
         if (!mayShow()) return fail(EegProblem.NO_CONSENT)
         val mine = keys.load() ?: return fail(EegProblem.NOT_PAIRED).also { refresh() }
         _viewing.value = true
+        if (saveZeros) zeros = Zeros.WANTED
         retryAt = nowMs() + RETRY_MS
         val random = randomBytes(START_RANDOM_BYTES)
         val answer = ask("eegKitStart", "secret" to mine.secret, "random" to random) {
             put("hub", mine.hub)
             put("mainsHz", mainsHz.value)
             put("contact", contactSettings?.let {
-                buildJsonObject {
-                    put("samplesPerCycle", it.samplesPerCycle); put("beforeKohm", it.beforeKohm); put("nanoamps", it.nanoamps); put("tolerance", it.tolerance)
-                }
+                buildJsonObject { put("goodEnoughKohm", it.goodEnoughKohm); put("usableKohm", it.usableKohm) }
             } ?: JsonNull)
         }
         mine.clear()
@@ -167,6 +264,13 @@ class EegLiveModel(
         if (was) _problem.value = EegProblem.CONSENT_WITHDRAWN
     }
 
+    /** Send the kit a request, sealed. It is answered by what the kit then sends, and the picture's label follows that. */
+    fun ask(what: EegAsk) {
+        if (_step.value != Step.RUNNING) return
+        if (!mayShow()) return consentWithdrawn()
+        ask("eegKitAsk") { put("ask", what.core) }?.get("message")?.jsonPrimitive?.content?.let { link.send(it.hexToBytes()) }
+    }
+
     fun forgetKit() {
         close()
         keys.forget()
@@ -179,10 +283,79 @@ class EegLiveModel(
         trace?.clear()
     }
 
+    // ── Recording ───────────────────────────────────────────────────────
+
+    /** The person's own act: keep the signal from here on, as the kit sends it, sealed on this device (`REQ-SW03-91`). */
+    fun startRecording() {
+        if (_step.value != Step.RUNNING || trace == null || place != null || beginning) return
+        if (!mayShow()) return consentWithdrawn()
+        _recordingNotice.value = null
+        val into = recordings
+        val run = scope
+        if (into == null || run == null || !into.possible) {
+            _recordingNotice.value = EegProblem.RECORDING_NOT_SEALED
+            return
+        }
+        beginning = true
+        val session = kit
+        run.launch(start = CoroutineStart.UNDISPATCHED) {
+            val found = into.begin()
+            beginning = false
+            // The view ended meanwhile, or another began: that is not the signal the person asked to keep.
+            if (kit != session || _step.value != Step.RUNNING) return@launch
+            val started = found != null && ask("eegKitRecordStart") { put("simulated", link.simulated); put("day", today()) }?.ok == true
+            if (!started) {
+                _recordingNotice.value = EegProblem.RECORDING_NOT_SEALED
+                return@launch
+            }
+            place = found
+            _recording.value = 0
+        }
+    }
+
+    /** The person's stop. What was recorded is kept until they delete it. */
+    fun stopRecording() = endRecording(null)
+
+    private fun endRecording(why: EegProblem?) {
+        if (place == null) return
+        // First, because the sealing may answer at once, and what it says about the last part is the later news.
+        _recordingNotice.value = why
+        keepPart(last = true)
+    }
+
+    /** Take what the core has kept since the last part, and seal it. The parts are sealed in the order they are taken. */
+    private fun keepPart(last: Boolean) {
+        val into = place ?: return
+        val taken = askWhole("eegKitRecordPart", arrayOf()) { put("last", last) }
+        if (last) {
+            place = null
+            _recording.value = null
+        }
+        taken?.secrets?.firstOrNull()?.let { seal(into, it) }
+    }
+
+    private fun seal(into: EegRecordings.Place, bytes: ByteArray) {
+        scope?.launch(start = CoroutineStart.UNDISPATCHED) {
+            val kept = try {
+                into.save(bytes)
+            } finally {
+                bytes.fill(0)
+            }
+            if (kept) return@launch
+            if (place === into) {
+                askWhole("eegKitRecordPart", arrayOf()) { put("last", true) }?.clear()
+                place = null
+                _recording.value = null
+            }
+            _recordingNotice.value = EegProblem.RECORDING_NOT_SAVED
+        }
+    }
+
     /** The link came up or went. */
     private fun linkChanged(present: Boolean) {
         val again = _viewing.value
         if (!present) {
+            if (place != null) endRecording(EegProblem.RECORDING_LINK_LOST)
             // No end can be sent. The picture goes with the session: the next one numbers from its own start.
             release()
             _viewing.value = again
@@ -203,13 +376,20 @@ class EegLiveModel(
             else -> EegLabel.TEST_SIGNAL
         }
         val shown = trace?.takeIf { !_blanked.value && it.end >= 0 }
-            ?: return EegFrame(label, arriving, _blanked.value, lost = trace?.lost ?: 0)
+            ?: return EegFrame(label, arriving, _blanked.value, lost = trace?.lost ?: 0, filters = filters, recording = _recording.value, batteryLow = batteryLow, noZeros = noZeros)
         // Up to a message's jitter the edge is the newest sample; past it, silence moves the edge on.
         val silent = (since ?: 0).coerceAtMost(EegTrace.SECONDS * 1000L).takeIf { it > QUIET_MS } ?: 0
-        val words = channels.indices.map { if (it in off) EegContact.OFF else checked.getOrElse(it) { EegContact.NOT_CHECKED } }
+        val words = channels.indices.map { if (it in off) EegContact.OFF else word(it) }
+        val ohms = channels.indices.map { if (it in off) null else checked[it]?.second }
+        val (ref, bias) = channels.size to channels.size + 1
         val edge = shown.end + silent * shown.rate / 1000
-        return EegFrame(label, arriving, false, shown, edge, channels, reference, edge / shown.rate, words, shown.lost)
+        return EegFrame(
+            label, arriving, false, shown, edge, channels, reference, edge / shown.rate, words, ohms, shown.lost, filters, _recording.value,
+            referenceContact = word(ref), referenceKohm = checked[ref]?.second, biasContact = word(bias), biasKohm = checked[bias]?.second, batteryLow = batteryLow, noZeros = noZeros,
+        )
     }
+
+    private fun word(place: Int): EegContact = if (place == driven) EegContact.CHECKING else checked[place]?.first ?: EegContact.NOT_CHECKED
 
     // ── The kit's messages ──────────────────────────────────────────────
 
@@ -249,7 +429,8 @@ class EegLiveModel(
 
     private fun opened(message: ByteArray) {
         // A message the session refuses changes nothing: not the picture, not the time of the last arrival.
-        val answer = ask("eegKitOpen", "message" to message) ?: return
+        val whole = askWhole("eegKitOpen", arrayOf("message" to message)) {} ?: return
+        val answer = whole.answer
         if (!answer.ok) {
             // The description was lost on the way: only a new session brings it for certain.
             if (answer["refusal"]?.jsonPrimitive?.contentOrNull == "NoDescription" && nowMs() >= retryAt) start()
@@ -258,14 +439,60 @@ class EegLiveModel(
         when (answer["what"]?.jsonPrimitive?.contentOrNull) {
             "description" -> described(answer.getValue("description").jsonObject)
             "eeg" -> drawn(answer.getValue("eeg").jsonObject)
-            "end" -> { kit = null; close() }
+            "step" -> measuring(answer.getValue("place").jsonPrimitive.int)
+            "contact" -> {
+                val place = answer.getValue("place").jsonPrimitive.int
+                val found = answer.getValue("found")
+                if (place == driven) driven = null
+                checked[place] = contactWord(found) to contactKohm(found)
+                noZeros = noZeros || answer["why"]?.jsonPrimitive?.contentOrNull == "noZero"
+            }
+            "status" -> batteryLow = answer.getValue("batteryLow").jsonPrimitive.boolean
+            "stopped" -> {
+                val why = answer.getValue("why").jsonPrimitive.content
+                close()
+                _problem.value = stopped(why)
+            }
+            "end" -> {
+                kit = null
+                place?.let { into -> whole.secrets.firstOrNull()?.let { seal(into, it) } }
+                place = null
+                close()
+            }
         }
+    }
+
+    /** The kit now measures [place]. Its first one is a new check, and what an earlier one found says nothing about the net now. */
+    private fun measuring(place: Int) {
+        driven = place
+        if (place != 0) return
+        checked.clear()
+        noZeros = false
+        // Asked only once the check the kit starts by itself has begun, so the next one is known to be the one that keeps the zeros.
+        when (zeros) {
+            Zeros.WANTED -> { zeros = Zeros.SENT; ask(EegAsk.STORE_ZEROS) }
+            Zeros.SENT -> zeros = Zeros.BEGUN
+            else -> {}
+        }
+    }
+
+    private fun stopped(why: String): EegProblem? = when (why) {
+        "Asked" -> null
+        "SupplyLow" -> EegProblem.KIT_BATTERY
+        "Setup", "TestSignal" -> EegProblem.KIT_SELF_CHECK
+        "TestCurrent" -> EegProblem.KIT_CURRENT
+        "ResistorShort" -> EegProblem.KIT_RESISTOR
+        "Zero" -> EegProblem.KIT_ZERO
+        "NetOut" -> EegProblem.KIT_NET_OUT
+        "LinkTooSmall" -> EegProblem.LINK_TOO_SMALL
+        else -> EegProblem.KIT_SIGNAL
     }
 
     private fun described(d: JsonObject) {
         if (trace != null) return
         channels = d.getValue("channels").jsonArray.map { it.jsonPrimitive.content }
         reference = d.getValue("reference").jsonPrimitive.content
+        filters = EegFilters.read(d.getValue("filters").jsonObject)
         trace = EegTrace(channels.size, d.getValue("rateHz").jsonPrimitive.int)
     }
 
@@ -275,9 +502,23 @@ class EegLiveModel(
         // One picture never holds two kinds of signal, so its label is true of all of it.
         if (from != source) into.clear()
         source = from
+        _source.value = EegAsk.entries.find { it.sends == from }
+        if (from != "contactCheck") driven = null
+        if (from == "electrodes" && zeros == Zeros.BEGUN) {
+            zeros = null
+            _zerosSaved.value = true
+        }
         lastArrival = nowMs()
         m["gap"]?.takeIf { it is JsonObject }?.let { into.lost += it.jsonObject.getValue("missing").jsonPrimitive.long }
-        (m["contact"] as? JsonArray)?.let { checked = it.map(::contact) }
+        // Whatever the screen hides: the person asked for the recording, and its mark stays on show.
+        (m["recording"] as? JsonObject)?.let { r ->
+            _recording.value = r.getValue("seconds").jsonPrimitive.long
+            when (r.getValue("closed").jsonPrimitive.contentOrNull) {
+                "source" -> endRecording(EegProblem.RECORDING_SOURCE_CHANGED)
+                "limit" -> endRecording(EegProblem.RECORDING_LIMIT)
+                else -> if (r.getValue("full").jsonPrimitive.boolean) keepPart(last = false)
+            }
+        }
         val loose = (m["loose"] as? JsonArray)?.map { it.jsonPrimitive.int }.orEmpty()
         val overloaded = m.getValue("overloaded").jsonArray.map { it.jsonPrimitive.int }
         // A loose reference takes every channel with it.
@@ -288,17 +529,10 @@ class EegLiveModel(
         m.getValue("microvolts").jsonArray.forEachIndexed { i, row ->
             // An electrode that is off shows no line, rather than one that looks like a signal.
             val sample = FloatArray(channels.size) { c ->
-                if (c in off || (from == "electrodes" && checked.getOrNull(c) == EegContact.OFF)) Float.NaN else row.jsonArray[c].jsonPrimitive.float
+                if (c in off || (from == "electrodes" && checked[c]?.first == EegContact.OFF)) Float.NaN else row.jsonArray[c].jsonPrimitive.float
             }
             into.put(first + i, sample, unsettled = i < settling)
         }
-    }
-
-    private fun contact(word: JsonElement) = when ((word as? JsonPrimitive)?.contentOrNull) {
-        "good" -> EegContact.GOOD
-        "poor" -> EegContact.POOR
-        "off" -> EegContact.OFF
-        else -> EegContact.NOT_CHECKED
     }
 
     // ── Asking the core ─────────────────────────────────────────────────
@@ -309,7 +543,10 @@ class EegLiveModel(
     private val JsonObject.ok: Boolean get() = this["ok"]?.jsonPrimitive?.boolean == true
 
     /** Ask the core, each of [bytes] beside the request. Null when it could not be done at all; what was asked is in no message. */
-    private fun ask(op: String, vararg bytes: Pair<String, ByteArray>, more: JsonObjectBuilder.() -> Unit = {}): JsonObject? = runCatching {
+    private fun ask(op: String, vararg bytes: Pair<String, ByteArray>, more: JsonObjectBuilder.() -> Unit = {}): JsonObject? = askWhole(op, bytes, more)?.answer
+
+    /** [ask], with the bytes beside the answer. */
+    private fun askWhole(op: String, bytes: Array<out Pair<String, ByteArray>>, more: JsonObjectBuilder.() -> Unit): NppsCore.SecretAnswer? = runCatching {
         NppsCore.migrationSecret(
             buildJsonObject {
                 put("op", op)
@@ -318,7 +555,7 @@ class EegLiveModel(
                 more()
             },
             bytes.map { it.second },
-        ).answer
+        )
     }.getOrNull()
 
     /** The next message of a pairing or a session start goes out, or it is over and says why. */
@@ -355,6 +592,7 @@ class EegLiveModel(
 
     /** End what is under way, telling the kit where there is a session to end, and wipe the picture. */
     private fun close() {
+        endRecording(null)
         if (_step.value == Step.RUNNING && kit != null) {
             ask("eegKitEnd")?.get("message")?.jsonPrimitive?.content?.let { link.send(it.hexToBytes()) }
             kit = null
@@ -375,8 +613,16 @@ class EegLiveModel(
         reference = ""
         source = null
         lastArrival = null
-        checked = emptyList()
+        _source.value = null
+        checked.clear()
+        driven = null
+        batteryLow = false
+        noZeros = false
+        zeros = null
+        filters = null
         off = emptySet()
+        place = null
+        _recording.value = null
         _step.value = Step.IDLE
     }
 

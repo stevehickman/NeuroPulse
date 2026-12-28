@@ -2,6 +2,11 @@ package life.neurone.shared
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import life.neurone.core.common.UUID
+import life.neurone.core.protocol.GattUuidStrings
+import life.neurone.shared.ble.AdapterState
+import life.neurone.shared.ble.BleCentral
+import life.neurone.shared.ble.BleCentralListener
 import life.neurone.shared.eeg.EegKitLink
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -24,6 +29,9 @@ class PretendEegKit(override var simulated: Boolean = true) : EegKitLink, AutoCl
 
     /** What the kit refused, in its own words. */
     val refused = mutableListOf<String>()
+
+    /** What the app asked the kit for, in the firmware's own names. */
+    val asked = mutableListOf<String>()
 
     /** What the app sent, and what the kit sent that has not been delivered. */
     val sent = mutableListOf<ByteArray>()
@@ -53,6 +61,7 @@ class PretendEegKit(override var simulated: Boolean = true) : EegKitLink, AutoCl
             val bytes = ByteArray(input.readUnsignedShort()).also(input::readFully)
             when (answer) {
                 'm' -> waiting += bytes
+                'a' -> asked += bytes.decodeToString()
                 'x' -> refused += bytes.decodeToString()
                 else -> return
             }
@@ -60,8 +69,8 @@ class PretendEegKit(override var simulated: Boolean = true) : EegKitLink, AutoCl
     }
 
     /** Hand over what is waiting, and what that brings. */
-    fun deliver() {
-        while (waiting.isNotEmpty()) message(waiting.removeFirst())
+    fun deliver(most: Int = Int.MAX_VALUE) {
+        repeat(most) { if (waiting.isEmpty()) return else message(waiting.removeFirst()) }
     }
 
     fun inject(bytes: ByteArray) = message(bytes)
@@ -74,6 +83,19 @@ class PretendEegKit(override var simulated: Boolean = true) : EegKitLink, AutoCl
         command('s', byteArrayOf(source.toByte(), 0, 50))
         deliver()
     }
+
+    /** A whole contact check, one electrode after another, as the kit itself does it. */
+    fun checkContact() {
+        now += 100
+        command('t')
+        deliver()
+    }
+
+    fun forgetZeros() = command('z')
+    fun batteryLow() = command('b').also { deliver() }
+
+    /** The kit stops, for the [why] of its own number (`Stop` in `kit_message.rs`). */
+    fun stops(why: Int) = command('q', byteArrayOf(why.toByte())).also { deliver() }
 
     /** [samples] the kit measured and the radio lost. */
     fun lose(samples: Int) {
@@ -96,9 +118,40 @@ class PretendEegKit(override var simulated: Boolean = true) : EegKitLink, AutoCl
     }
 
     companion object {
+        const val REFERENCE = 9
+        const val BIAS = 10
+
+        /** What the app asked for last. */
+        const val ASKED = 0
         const val CODE = "3141 5926"
         const val ELECTRODES = 1
         const val TEST_SIGNAL = 2
         const val CONTACT_CHECK = 3
+    }
+}
+
+/** A central whose peripheral is the pretend kit. */
+class KitCentral(private val kit: PretendEegKit) : BleCentral {
+    lateinit var app: BleCentralListener
+    val notified = mutableListOf<UUID>()
+    override val adapterState = AdapterState.ON
+    override val writeLength = 244
+    override fun setListener(listener: BleCentralListener) {
+        app = listener
+        kit.listen({ app.onCharacteristicChanged(NOTIFY, it) }, {})
+    }
+    override fun startScan(serviceUuid: UUID) {}
+    override fun stopScan() {}
+    override fun connect(deviceId: String) = app.onConnected(deviceId)
+    override fun disconnect() {}
+    override fun discoverCharacteristics(serviceUuid: UUID, uuids: List<UUID>) =
+        app.onCharacteristicsDiscovered(uuids.filter { it == WRITE || it == NOTIFY }.toSet())
+    override fun enableNotifications(uuid: UUID) { notified += uuid }
+    override fun read(uuid: UUID) {}
+    override fun write(uuid: UUID, value: ByteArray) { if (uuid == WRITE) kit.send(value) }
+
+    companion object {
+        val WRITE: UUID = UUID.fromString(GattUuidStrings.EEG_KIT_WRITE_ID)
+        val NOTIFY: UUID = UUID.fromString(GattUuidStrings.EEG_KIT_NOTIFY_ID)
     }
 }

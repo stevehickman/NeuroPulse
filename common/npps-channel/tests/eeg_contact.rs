@@ -1,6 +1,7 @@
 //! The contact check's arithmetic (`REQ-SIMFW-50`; NP-SIM-FW-001 §39.7) against made-up electrodes of known resistance.
 
 use neurone_npps_channel::eeg_contact::*;
+use neurone_npps_channel::kit_message::{Place, Reading};
 use std::f64::consts::PI;
 
 const OVERLOAD_UV: f64 = 150_000.0;
@@ -173,4 +174,37 @@ fn a_setting_that_cannot_work_is_refused() {
     }
     assert!(Current::nominal(6.0, 1.0).is_err());
     assert!(judge(v, BEFORE, current, ContactLimits { good_enough_kohm: 100.0, ..L }).is_err());
+}
+
+/// The kit's own figures: what stands before the electrode is taken out by the zero, and what the current is by measuring it.
+// @verifies REQ-SIMFW-50#a
+// @verifies REQ-SIMFW-50#b
+// @verifies REQ-SIMFW-50#c
+#[test]
+fn the_kits_figures_are_judged_against_its_zero_and_no_better_than_its_error() {
+    const K: ContactLimits = ContactLimits::KIT;
+    let r = |ohm: f64, phase: f64, nanoamps: f64| {
+        let (im, re) = (ohm * phase.to_radians().sin(), ohm * phase.to_radians().cos());
+        let nanovolts = |ohm: f64| (nanoamps * ohm) as u32;
+        // Ohms and nanoamperes: nanovolts.
+        Reading { place: Place::Channel(0), overloaded: false, nanovolts: nanovolts((601_000.0 + re).hypot(im)), doubt: 500, sense_nanovolts: nanovolts(201_000.0), sense_doubt: 300, sense_ohm: 201_000, zero: Some(2_990_049) }
+    };
+    for nanoamps in [4.8, 6.0, 7.2] {
+        for kohm in [0.0, 3.0, 20.0, 39.0, 41.0, 70.0, 99.0, 101.0, 400.0] {
+            for phase in [0.0, 15.0, 30.0] {
+                let j = judge_reading(&r(kohm * 1000.0, phase, nanoamps), K).unwrap().unwrap();
+                assert!(j.kohm.unwrap() >= kohm.max(READING_ERROR_KOHM) * 0.999, "{kohm} kohm at {phase} shown as {:?}", j.kohm);
+                assert!(!(kohm > 40.0 && j.contact == Contact::GoodEnough) && !(kohm > 100.0 && j.contact == Contact::Usable));
+            }
+        }
+        // The three resistors of the kit's bench test.
+        assert_eq!([30e3, 70e3, 150e3].map(|ohm| word(judge_reading(&r(ohm, 0.0, nanoamps), K))), [Contact::GoodEnough, Contact::Usable, Contact::Poor].map(Some));
+    }
+    let good = r(10e3, 0.0, 6.0);
+    assert_eq!(word(judge_reading(&Reading { zero: None, ..good }, K)), None);
+    assert_eq!(word(judge_reading(&Reading { sense_nanovolts: 200, ..good }, K)), None, "no current, no word");
+    assert_eq!(word(judge_reading(&Reading { sense_ohm: 0, ..good }, K).or(Ok(None))), None);
+    assert_eq!(word(judge_reading(&Reading { overloaded: true, zero: None, ..good }, K)), Some(Contact::Off));
+    assert_eq!(judge_reading(&r(-6e3, 0.0, 6.0), K).unwrap(), Some(Judged { contact: Contact::GoodEnough, kohm: Some(READING_ERROR_KOHM) }));
+    assert_eq!(word(judge_reading(&r(-15e3, 0.0, 6.0), K)), None, "too far under the zero to be its error");
 }

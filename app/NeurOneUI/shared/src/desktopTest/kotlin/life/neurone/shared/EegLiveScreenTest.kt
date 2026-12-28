@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -28,13 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import life.neurone.core.common.InMemoryKeyValueStore
-import life.neurone.core.common.UUID
-import life.neurone.core.protocol.GattUuidStrings
 import life.neurone.core.session.Ed25519ProtocolSigner
-import life.neurone.shared.ble.AdapterState
-import life.neurone.shared.ble.BleCentral
-import life.neurone.shared.ble.BleCentralListener
-import life.neurone.shared.eeg.ContactSettings
 import life.neurone.shared.eeg.EegFrame
 import life.neurone.shared.eeg.EegKitKeys
 import life.neurone.shared.eeg.EegLabel
@@ -43,6 +39,7 @@ import life.neurone.shared.eeg.EegProblem
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.EEG_LIVE_BAND_TAG
 import life.neurone.shared.ui.EEG_LIVE_PICTURE_TAG
+import life.neurone.shared.ui.EEG_RECORDING_MARK_TAG
 import life.neurone.shared.ui.EegLiveScreen
 import life.neurone.shared.ui.EegPicture
 import life.neurone.shared.ui.OnboardingKeys
@@ -65,21 +62,24 @@ class EegLiveScreenTest {
     private val kit = PretendEegKit()
     private var consent = true
     private val store = InMemoryKeyValueStore()
-    private val model = EegLiveModel(kit, EegKitKeys(store, null), { consent }, { true }, { kit.now }, ContactSettings(16, 100.0, 6.0, 0.01))
+    private val model = EegLiveModel(kit, EegKitKeys(store, null), { consent }, { true }, { kit.now })
 
     // The resources can be read only inside a composition where there is no display, as in CI.
     private val used = listOf(
         Res.string.eeg_live_live, Res.string.eeg_live_simulated, Res.string.eeg_live_test_signal, Res.string.eeg_live_contact_check, Res.string.eeg_live_recorded,
-        Res.string.eeg_live_no_signal, Res.string.eeg_live_contact_poor, Res.string.eeg_live_contact_off, Res.string.eeg_live_contact_not_checked, Res.string.eeg_live_blanked,
+        Res.string.eeg_live_no_signal, Res.string.eeg_live_contact_poor, Res.string.eeg_live_contact_usable, Res.string.eeg_live_contact_off, Res.string.eeg_live_contact_not_checked, Res.string.eeg_live_battery_low, Res.string.eeg_kit_check_contact,
+        Res.string.eeg_kit_show_test_signal, Res.string.eeg_kit_show_electrodes, Res.string.eeg_kit_zeros_button, Res.string.eeg_kit_zeros_body, Res.string.eeg_kit_zeros_confirm, Res.string.eeg_kit_stopped_resistor, Res.string.eeg_live_blanked,
         Res.string.eeg_live_blank, Res.string.eeg_live_scale, Res.string.eeg_kit_stop, Res.string.eeg_kit_problem_consent_withdrawn, Res.string.dashboard_revoke_button,
         Res.string.eeg_live_microvolts, Res.string.eeg_live_time, Res.string.eeg_live_lost, Res.string.eeg_live_reference,
+        Res.string.eeg_live_filter, Res.string.eeg_live_filter_no_hum, Res.string.eeg_live_cut, Res.string.eeg_rec_start, Res.string.eeg_rec_stop, Res.string.eeg_rec_mark,
+        Res.string.eeg_rec_not_possible, Res.string.eeg_rec_play, Res.string.edf_export_button, Res.string.edf_export_confirm, Res.string.eeg_rec_export_body, Res.string.eeg_rec_problem_link_lost,
     )
     private var strings: Map<StringResource, String> = emptyMap()
 
     @Composable
     private fun ReadStrings() { strings = used.associateWith { stringResource(it) } }
 
-    private fun text(r: StringResource, with: Any = "") = strings.getValue(r).replace(Regex("%1\\$[sd]|\\{0\\}"), with.toString())
+    private fun text(r: StringResource, with: Any = "") = strings.getValue(r).replace(Regex("%1\\$[sd]|\\{0\\}"), with.toString()).replace(Regex("%2\\$[sd]|\\{1\\}"), "60")
 
     private var others = mutableListOf<EegLiveModel>()
 
@@ -143,11 +143,13 @@ class EegLiveScreenTest {
         onNodeWithText(text(Res.string.eeg_live_lost, "600")).assertExists()
         picture("3-gap")
 
-        kit.resistance(3, 40)
-        kit.resistance(8, 5000)
-        kit.signal(1.2, PretendEegKit.CONTACT_CHECK)
+        kit.resistance(3, 60)
+        kit.resistance(5, 300)
+        kit.resistance(8, 28_000)
+        kit.checkContact()
         kit.signal(6.0)
         settle()
+        onNodeWithText(text(Res.string.eeg_live_contact_usable)).assertExists()
         onNodeWithText(text(Res.string.eeg_live_contact_poor)).assertExists()
         onNodeWithText(text(Res.string.eeg_live_contact_off)).assertExists()
         picture("4-contact-poor-and-off")
@@ -195,6 +197,184 @@ class EegLiveScreenTest {
         }
     }
 
+    /** The picture's pixels that are the colour of a cut peak, by the row they are in. */
+    private fun ComposeUiTest.cutRows(): Set<Int> {
+        val image = onNodeWithTag(EEG_LIVE_PICTURE_TAG).captureToImage()
+        val pixels = image.toPixelMap()
+        return (0 until image.height).filter { y -> (0 until image.width).any { x -> pixels[x, y].let { it.red > 0.8f && it.green in 0.25f..0.45f && it.blue < 0.2f } } }.toSet()
+    }
+
+    // @verifies REQ-SW03-88#f
+    @Test
+    fun a_peak_taller_than_its_strip_is_cut_and_marked_there_and_leaves_the_others_alone() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val trace = life.neurone.shared.eeg.EegTrace(9, 500)
+        // Every channel still, but the first and the fifth, whose peaks are far past their strips.
+        for (n in 0L until 4000) trace.put(n, FloatArray(9) { c -> if ((c == 0 || c == 4) && n in 2000..2020) 900f else 0f }, unsettled = false)
+        var microvolts by androidx.compose.runtime.mutableStateOf(100)
+        val frame = EegFrame(EegLabel.LIVE, arriving = true, blanked = false, trace = trace, edge = 4000, channels = List(9) { "C$it" }, contacts = List(9) { life.neurone.shared.eeg.EegContact.NOT_CHECKED })
+        setContent { ReadStrings(); MaterialTheme { Box(Modifier.size(1000.dp, 720.dp).testTag("window")) { EegPicture(frame, microvolts) } } }
+        settle()
+        val rows = cutRows().toList()
+        val apart = rows.zipWithNext().count { (a, b) -> b - a > 1 } + 1
+        assertEquals(2, apart, "one mark for each cut trace, the top one's inside the picture: $rows")
+        picture("8-tall-peaks-cut-and-marked")
+        microvolts = 2000
+        settle()
+        assertTrue(cutRows().isEmpty(), "none where the peak has room")
+    }
+
+    // @verifies REQ-SW03-88#g
+    @Test
+    fun the_filters_of_the_picture_are_always_named() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show()
+        start()
+        kit.signal(1.0)
+        settle()
+        onNodeWithText(text(Res.string.eeg_live_filter, "0.5")).assertExists()
+        model.stop()
+        model.mainsHz.value = null
+        model.start()
+        kit.deliver()
+        kit.signal(1.0)
+        settle()
+        onNodeWithText(text(Res.string.eeg_live_filter_no_hum, "0.5")).assertExists()
+    }
+
+    // @verifies REQ-SW03-91#a
+    // @verifies REQ-SW03-91#g
+    // @verifies REQ-SW03-92#a
+    @Test
+    fun recording_shows_its_mark_and_the_recording_plays_under_the_recorded_band() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val sealing = life.neurone.core.common.EncryptedKeyValueStore(store, life.neurone.core.common.InMemorySecretKeyStore(), setOf(life.neurone.shared.session.RecordingKey.KEY))
+        val folder = life.neurone.shared.session.SealedUhdrFolder(EegRecordingTest.Host(), life.neurone.shared.session.RecordingKey(sealing, sealing))
+        val recordings = life.neurone.shared.eeg.EegRecordings(folder, sealing, { "ann" }, scope)
+        val live = EegLiveModel(kit, EegKitKeys(store, null), { consent }, { true }, { kit.now }, recordings = recordings, scope = scope, today = { 20_815 }).also { others += it }
+        val player = life.neurone.shared.eeg.EegPlayback(recordings, { kit.now }, scope)
+        var saved: ByteArray? = null
+        val transfer = object : life.neurone.shared.migration.FileTransfer {
+            override suspend fun save(name: String, bytes: ByteArray) = true.also { saved = bytes.copyOf() }
+            override suspend fun open(): ByteArray? = null
+        }
+        fun soon(what: String, done: () -> Boolean) {
+            repeat(300) { settle(); if (done()) return else Thread.sleep(10) }
+            error("never: $what")
+        }
+        setContent { ReadStrings(); MaterialTheme { Box(Modifier.size(1000.dp, 720.dp).testTag("window")) { EegLiveScreen(live, player, transfer) {} } } }
+        settle()
+        kit.pressPairing()
+        live.pair(PretendEegKit.CODE)
+        kit.deliver()
+        live.start()
+        kit.deliver()
+        kit.checkContact()
+        kit.signal(6.0)
+        settle()
+        onNodeWithTag(EEG_RECORDING_MARK_TAG).assertDoesNotExist()
+        onNodeWithText(text(Res.string.eeg_rec_start)).performClick()
+        soon("recording") { live.recording.value != null }
+        kit.signal(12.0)
+        settle()
+        onNodeWithText(text(Res.string.eeg_rec_mark, "00:12")).assertExists()
+        picture("9-recording")
+        live.blank(true)
+        settle()
+        onNodeWithTag(EEG_RECORDING_MARK_TAG).assertExists()
+        live.blank(false)
+        onNodeWithText(text(Res.string.eeg_rec_stop)).performClick()
+        settle()
+        onNodeWithTag(EEG_RECORDING_MARK_TAG).assertDoesNotExist()
+        onNodeWithText(text(Res.string.eeg_kit_stop)).performClick()
+        soon("listed") { onAllNodesWithText(text(Res.string.eeg_rec_play)).fetchSemanticsNodes().size == 1 }
+        picture("10-list")
+
+        // The warning comes first, and nothing leaves before the person has answered it.
+        onNodeWithText(text(Res.string.edf_export_button)).performScrollTo().performClick()
+        settle()
+        onNodeWithText(text(Res.string.eeg_rec_export_body)).assertExists()
+        assertNull(saved)
+        onNodeWithText(text(Res.string.edf_export_confirm)).performClick()
+        soon("exported") { saved != null }
+
+        onNodeWithText(text(Res.string.eeg_rec_play)).performScrollTo().performClick()
+        kit.now += 10
+        soon("open") { kit.now += 10; player.frame().trace != null }
+        kit.now += 9_000
+        settle()
+        assertEquals(listOf(text(Res.string.eeg_live_recorded), text(Res.string.eeg_live_simulated)), bands())
+        assertEquals(1000.dp, with(density) { onAllNodesWithTag(EEG_LIVE_BAND_TAG).fetchSemanticsNodes().first().size.width.toDp() }, "the whole width")
+        picture("11-playback")
+        onNodeWithText(text(Res.string.eeg_kit_stop)).performClick()
+        settle()
+        assertNull(player.playing.value)
+    }
+
+    // @verifies REQ-SW03-88#h
+    @Test
+    fun the_screen_asks_the_kit_and_shows_its_battery_and_why_it_stopped() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        show()
+        start()
+        kit.signal(4.0)
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_show_test_signal)).performClick()
+        kit.signal(0.5, PretendEegKit.ASKED)
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_show_electrodes)).performClick()
+        kit.signal(6.0, PretendEegKit.ASKED)
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_check_contact)).performClick()
+        kit.deliver(5)
+        settle()
+        picture("12-contact-check")
+        kit.deliver()
+        kit.signal(6.0)
+        kit.batteryLow()
+        settle()
+        assertEquals(listOf("TestSignal", "Electrodes", "CheckContact"), kit.asked)
+        onNodeWithText(text(Res.string.eeg_live_battery_low)).assertExists()
+        picture("13-battery-low")
+        kit.stops(9)
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_stopped_resistor)).assertExists()
+        picture("14-stopped")
+
+        // The zeros are measured only once the person has read what that is for.
+        onNodeWithText(text(Res.string.eeg_kit_zeros_button)).performScrollTo().performClick()
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_zeros_body)).assertExists()
+        assertEquals(EegLiveModel.Step.IDLE, model.step.value)
+        onNodeWithText(text(Res.string.eeg_kit_zeros_confirm)).performClick()
+        kit.deliver()
+        kit.command('t')
+        kit.deliver()
+        assertEquals("StoreZeros", kit.asked.last())
+    }
+
+    // @verifies REQ-SW03-91#b
+    @Test
+    fun a_run_that_cannot_seal_offers_no_recording_and_says_why() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val none = life.neurone.shared.eeg.EegRecordings(null, store, { "ann" }, scope)
+        val live = EegLiveModel(kit, EegKitKeys(store, null), { consent }, { true }, { kit.now }, recordings = none, scope = scope).also { others += it }
+        setContent { ReadStrings(); MaterialTheme { Box(Modifier.size(1000.dp, 720.dp)) { EegLiveScreen(live) {} } } }
+        settle()
+        onNodeWithText(text(Res.string.eeg_rec_not_possible)).assertExists()
+        kit.pressPairing()
+        live.pair(PretendEegKit.CODE)
+        kit.deliver()
+        live.start()
+        kit.deliver()
+        kit.signal(1.0)
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_stop)).assertExists()
+        onNodeWithText(text(Res.string.eeg_rec_start)).assertDoesNotExist()
+    }
+
     // @verifies REQ-SW03-88#e
     @Test
     fun the_live_screen_has_no_words_but_its_own() = runComposeUiTest {
@@ -204,10 +384,10 @@ class EegLiveScreenTest {
         kit.signal(1.0)
         settle()
         val own = listOf(
-            Res.string.eeg_live_simulated, Res.string.eeg_live_contact_not_checked, Res.string.eeg_live_blank, Res.string.eeg_kit_stop, Res.string.eeg_live_scale,
+            Res.string.eeg_live_simulated, Res.string.eeg_live_contact_not_checked, Res.string.eeg_live_blank, Res.string.eeg_kit_stop, Res.string.eeg_live_scale, Res.string.eeg_live_cut, Res.string.eeg_kit_check_contact, Res.string.eeg_kit_show_test_signal,
         ).map { text(it) } + listOf(20, 50, 100, 200).map { text(Res.string.eeg_live_microvolts, it) } +
             listOf("Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz") +
-            listOf(text(Res.string.eeg_live_time, "00:01"), text(Res.string.eeg_live_lost, "0"), text(Res.string.eeg_live_reference, "FCz"))
+            listOf(text(Res.string.eeg_live_time, "00:01"), text(Res.string.eeg_live_lost, "0"), text(Res.string.eeg_live_reference, "FCz"), text(Res.string.eeg_live_filter, "0.5"))
         val shown = onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true)
             .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.map { it.text }.toSet()
         // Any other word here would be a name, a score or a reading of the signal.
@@ -236,25 +416,6 @@ class EegLiveScreenTest {
         assertEquals(false, guard.blocked)
     }
 
-    /** A central whose peripheral is the pretend kit. */
-    private class KitCentral(private val kit: PretendEegKit) : BleCentral {
-        lateinit var app: BleCentralListener
-        val notified = mutableListOf<UUID>()
-        override val adapterState = AdapterState.ON
-        override val writeLength = 244
-        override fun setListener(listener: BleCentralListener) { app = listener }
-        override fun startScan(serviceUuid: UUID) {}
-        override fun stopScan() {}
-        override fun connect(deviceId: String) = app.onConnected(deviceId)
-        override fun disconnect() {}
-        override fun discoverCharacteristics(serviceUuid: UUID, uuids: List<UUID>) =
-            app.onCharacteristicsDiscovered(uuids.filter { it == WRITE || it == NOTIFY }.toSet())
-        override fun enableNotifications(uuid: UUID) { notified += uuid }
-        override fun read(uuid: UUID) {}
-        override fun write(uuid: UUID, value: ByteArray) { if (uuid == WRITE) kit.send(value) }
-        fun deliver() { while (kit.waiting.isNotEmpty()) app.onCharacteristicChanged(NOTIFY, kit.waiting.removeFirst()) }
-    }
-
     // @verifies REQ-SW03-89#a
     // @verifies REQ-SW03-90#a
     @Test
@@ -276,14 +437,14 @@ class EegLiveScreenTest {
         central.app.onDeviceFound("kit")
         val live = app.eegLive.also { others += it }
         assertTrue(live.linked.value)
-        assertTrue(NOTIFY in central.notified)
+        assertTrue(KitCentral.NOTIFY in central.notified)
         kit.pressPairing()
         live.pair(PretendEegKit.CODE)
-        central.deliver()
+        kit.deliver()
         live.start()
-        central.deliver()
+        kit.deliver()
         kit.command('s', byteArrayOf(1, 0, 70))
-        central.deliver()
+        kit.deliver()
         assertEquals(EegLabel.LIVE, live.frame().label, "${live.problem.value} ${kit.refused}")
 
         setContent { ReadStrings(); MaterialTheme { SettingsScreen(app) } }
@@ -297,7 +458,7 @@ class EegLiveScreenTest {
         // Another person's profile: the view stops, though the consent is asked of them anew.
         app.setEegConsent(true)
         live.start()
-        central.deliver()
+        kit.deliver()
         assertEquals(EegLiveModel.Step.RUNNING, live.step.value)
         app.openProfile.select(null)
         assertEquals(EegLiveModel.Step.IDLE, live.step.value)
@@ -305,10 +466,5 @@ class EegLiveScreenTest {
         central.app.onDisconnected("kit")
         assertEquals(false, live.linked.value)
         assertEquals(true, app.keyValueStore.getBoolean(OnboardingKeys.BIPA_ACCEPTED).not(), "no profile open, so no consent is read")
-    }
-
-    private companion object {
-        val WRITE: UUID = UUID.fromString(GattUuidStrings.EEG_KIT_WRITE_ID)
-        val NOTIFY: UUID = UUID.fromString(GattUuidStrings.EEG_KIT_NOTIFY_ID)
     }
 }

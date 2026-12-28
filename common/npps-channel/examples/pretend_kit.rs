@@ -12,21 +12,30 @@
 //! | `r` | 32 random bytes | the kit's random source, which must come first; it makes the kit's own key |
 //! | `w` | none | opens the pairing window (the kit's button) |
 //! | `m` | a message from the app | answers with the kit's `m`, if it has one |
-//! | `s` | source (1 to 3), then a two-byte count | sends that many samples, `PER_MESSAGE` in each message |
+//! | `s` | source (1 to 3, or 0 for the one the app asked for last), then a two-byte count | sends that many samples, `PER_MESSAGE` in each message |
 //! | `l` | a two-byte count | makes that many samples and loses their messages on the way |
 //! | `o` | channel | that electrode comes off: its input swings far past the range |
 //! | `c` | channel, then two bytes of kohm | that electrode's resistance in the contact check |
+//! | `t` | none | a contact check, as the kit's own: for each electrode the step, some samples and the figures |
+//! | `z` | none | forgets the net's zeros |
+//! | `b` | none | says that the battery is low |
+//! | `q` | a reason, `Stop`'s own number | says why it stopped, and ends the session |
 //! | `d` | none | sends the description again |
 //! | `e` | none | ends the session |
 //!
-//! It answers `m` with a message to the app, `x` with why it refused one, and `k` when a command is done.
+//! What it says beside the EEG, and the requests it takes, are `kit_message.rs`'s, the code the kit's firmware runs, so the two cannot
+//! differ in form. That the firmware also does them in this order is shown by `common/npps-kit-test`. Unlike the firmware it starts
+//! no contact check by itself when a session starts, so a test can ask for one thing at a time.
+//!
+//! It answers `m` with a message to the app, `a` with what the app asked for, `x` with why it refused one, and `k` when a command is done.
 
 use std::f64::consts::PI;
 use std::io::{self, Read, Write};
 
 use neurone_npps_channel::eeg_message::{self, Description, Sample, Site, Source, CHANNELS, FIELDS_LEN, SAMPLE_LEN};
 use neurone_npps_channel::hub_pairing::{self, AttemptStore, HubAwaitingKeys, StoreError, STATUS_PAIRED};
-use neurone_npps_channel::hub_session::{self, Content, HubStarting, Session, MAX_SEALED_LEN};
+use neurone_npps_channel::hub_session::{self, Content, HubStarting, Session, What, MAX_SEALED_LEN};
+use neurone_npps_channel::kit_message::{Ask, KitMessage, Place, Reading, Status, Step, Stop, MAX_LEN, PLACES};
 use rand_core::{CryptoRng, RngCore};
 use sha2::{Digest, Sha256};
 
@@ -34,9 +43,14 @@ const CODE: &str = "3141 5926";
 /// What a Bluetooth message of 244 bytes carries.
 const PER_MESSAGE: usize = 7;
 const RATE: u16 = 500;
-/// The resistor before each electrode, and the current of the contact check (nanoamperes), as the app's test states them.
-const BEFORE_KOHM: f64 = 100.0;
-const NANOAMPS: f64 = 6.0;
+/// The contact check as built: ohms before an electrode and before the bias, the known resistor, and the current in nanoamperes, here 10 % over
+/// what the kit states.
+const BEFORE_OHM: [f64; 2] = [601e3, 500e3];
+const SENSE_OHM: f64 = 201e3;
+const NANOAMPS: f64 = 6.6;
+const CYCLE: u16 = 64;
+/// Past this the amplifier is at the end of its range.
+const RANGE_NANOVOLTS: f64 = 187.5e6;
 
 /// SHA-256 of a seed and a count: enough for a test, and not for a kit.
 #[derive(Default)]
@@ -88,7 +102,12 @@ struct Kit {
     session: Option<Session>,
     next: u32,
     off: [bool; CHANNELS],
-    kohm: [f64; CHANNELS],
+    /// The channels, the reference and the bias.
+    kohm: [f64; PLACES],
+    /// The electrode that carries the check's current.
+    driven: usize,
+    no_zeros: bool,
+    asked: Option<Source>,
 }
 
 fn send(letter: u8, bytes: &[u8]) {
@@ -142,7 +161,10 @@ impl Kit {
             _ => {
                 let mut out = [0u8; MAX_SEALED_LEN];
                 let session = self.session.as_mut().ok_or("NoSession")?;
-                session.open(m, &mut out).map_err(|e| name(&e))?;
+                let what = session.open(m, &mut out).map_err(|e| name(&e))?.what;
+                if let What::Message(Content::Command, len) = what {
+                    return self.asked(KitMessage::read(&out[..len]).map_err(|e| name(&e))?);
+                }
                 if session.has_ended() {
                     self.session = None;
                     send(b'x', b"Ended");
@@ -152,6 +174,70 @@ impl Kit {
         Ok(())
     }
 
+    fn say(&mut self, m: KitMessage) {
+        let mut plain = [0; MAX_LEN];
+        let len = m.write(&mut plain);
+        self.seal(Content::Command, &plain[..len], false);
+    }
+
+    fn asked(&mut self, m: KitMessage) -> Result<(), String> {
+        let KitMessage::Ask(ask) = m else { return Err("NotARequest".into()) };
+        send(b'a', format!("{ask:?}").as_bytes());
+        match ask {
+            Ask::Electrodes => self.asked = Some(Source::Electrodes),
+            Ask::TestSignal => self.asked = Some(Source::TestSignal),
+            Ask::CheckContact => self.check(false),
+            // With anything at an electrode it is no zero, and the kit says so.
+            Ask::StoreZeros if self.kohm.iter().any(|k| *k > 50.0) => self.stop(Stop::Zero),
+            Ask::StoreZeros => self.check(true),
+            Ask::Stop => self.stop(Stop::Asked),
+        }
+        Ok(())
+    }
+
+    fn check(&mut self, keep_zeros: bool) {
+        for driven in 0..PLACES - 1 {
+            self.driven = driven;
+            let place = Place::at(driven).expect("an electrode");
+            self.say(KitMessage::Step(Step { driven: place, first: self.next, picoamperes: 6000, samples_per_cycle: CYCLE, before_ohm: BEFORE_OHM[0] as u32 }));
+            self.samples(Source::ContactCheck, PER_MESSAGE, false);
+            self.say(KitMessage::Reading(self.reading(place, keep_zeros)));
+            if driven == 0 {
+                self.say(KitMessage::Reading(self.reading(Place::Bias, keep_zeros)));
+            }
+        }
+        self.no_zeros &= !keep_zeros;
+        self.asked = Some(Source::Electrodes);
+    }
+
+    fn reading(&self, place: Place, no_zero: bool) -> Reading {
+        let before = BEFORE_OHM[(place == Place::Bias) as usize];
+        // The sine part of a switched current is 4/pi of it. A nanoampere through an ohm is a nanovolt.
+        let nanovolts = |ohm: f64| NANOAMPS * 4.0 / PI * ohm;
+        let at = nanovolts(before + self.kohm[place.index()] * 1000.0);
+        Reading {
+            place,
+            overloaded: at > RANGE_NANOVOLTS,
+            nanovolts: at as u32,
+            doubt: 600,
+            sense_nanovolts: nanovolts(SENSE_OHM) as u32,
+            sense_doubt: 300,
+            sense_ohm: SENSE_OHM as u32,
+            zero: (!no_zero && !self.no_zeros).then_some((before / SENSE_OHM * 1e6) as u32),
+        }
+    }
+
+    fn stop(&mut self, why: Stop) {
+        self.say(KitMessage::Stopped(why));
+        self.end();
+    }
+
+    fn end(&mut self) {
+        if let Some(Ok(end)) = self.session.take().map(|mut s| s.end()) {
+            send(b'm', &end);
+        }
+    }
+
     /// One channel in microvolts: slow waves, a ten-a-second rhythm that comes and goes, noise, and a blink at the front every four seconds.
     fn microvolts(&mut self, source: Source, channel: usize) -> f64 {
         let t = self.next as f64 / RATE as f64;
@@ -159,8 +245,10 @@ impl Kit {
         let sine = |hz: f64, phase: f64| (2.0 * PI * hz * t + phase).sin();
         match source {
             Source::ContactCheck => {
-                let current = if self.next % 16 < 8 { NANOAMPS } else { -NANOAMPS };
-                current * (BEFORE_KOHM + self.kohm[channel])
+                // A microvolt is a nanoampere through a kilohm. Through the one electrode, and at every site when it is the reference's.
+                let on = self.driven == channel || self.driven == CHANNELS;
+                let current = if self.next % CYCLE as u32 >= CYCLE as u32 / 2 { -NANOAMPS } else { NANOAMPS };
+                if on { (current * (BEFORE_OHM[0] / 1000.0 + self.kohm[self.driven])).clamp(-187_000.0, 187_000.0) } else { 0.0 }
             }
             // The amplifier's own: a square wave, one a second.
             Source::TestSignal => 100.0 * if t.fract() < 0.5 { 1.0 } else { -1.0 },
@@ -194,7 +282,7 @@ impl Kit {
 }
 
 fn main() {
-    let mut kit = Kit { kohm: [2.0; CHANNELS], ..Kit::default() };
+    let mut kit = Kit { kohm: [2.0; PLACES], ..Kit::default() };
     let mut head = [0u8; 3];
     // The end of the test closes the pipe.
     while io::stdin().read_exact(&mut head).is_ok() {
@@ -213,18 +301,18 @@ fn main() {
                 }
             }
             b's' => {
-                let source = [Source::Electrodes, Source::TestSignal, Source::ContactCheck][body[0] as usize - 1];
+                let source = [kit.asked.unwrap_or(Source::Electrodes), Source::Electrodes, Source::TestSignal, Source::ContactCheck][body[0] as usize];
                 kit.samples(source, two(1) as usize, false);
             }
             b'l' => kit.samples(Source::Electrodes, two(0) as usize, true),
             b'o' => kit.off[body[0] as usize] = true,
             b'c' => kit.kohm[body[0] as usize] = two(1) as f64,
             b'd' => kit.seal(Content::Description, &description().write(), false),
-            b'e' => {
-                if let Some(Ok(end)) = kit.session.take().map(|mut s| s.end()) {
-                    send(b'm', &end);
-                }
-            }
+            b'e' => kit.end(),
+            b't' => kit.check(false),
+            b'z' => kit.no_zeros = true,
+            b'b' => kit.say(KitMessage::Status(Status { next: kit.next, micros: kit.next as u64 * 2000, battery_millivolts: 5300, supply_millivolts: 5000, battery_low: true, lost: 0, dropped: 0 })),
+            b'q' => kit.stop(Stop::ALL.into_iter().find(|s| *s as u8 == body[0]).expect("a reason")),
             _ => send(b'x', b"UnknownCommand"),
         }
         send(b'k', &[]);

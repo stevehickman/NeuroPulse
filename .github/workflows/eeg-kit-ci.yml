@@ -48,6 +48,19 @@ jobs:
         common/npps-channel/**
         !common/npps-channel/tests/**
         common/Cargo.toml
+        # The test of the program against the apps' core (common/npps-kit-test), and what the core's build reads.
+        common/npps-kit-test/**
+        common/npps-core/**
+        !common/npps-core/tests/**
+        !common/npps-core/README.md
+        common/npps-boot/**
+        !common/npps-boot/tests/**
+        common/npps/constants.json
+        common/npps/fields.json
+        common/npps/wavelength-rules-register.json
+        protocols/predefined/00-pulse-shapes.npps
+        hardware/profiles/**
+        hardware/np_socket_map_v1.json
         .github/workflows/eeg-kit-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -127,6 +140,8 @@ jobs:
           rust-targets: thumbv8m.main-none-eabihf
       - name: Tests on the host
         run: cargo test --locked --manifest-path firmware/eeg_kit/Cargo.toml
+      - name: The kit's program and the apps' end of the channel against each other (REQ-SIMFW-52)
+        run: cargo test --locked --manifest-path common/npps-kit-test/Cargo.toml
       - name: Build for the STM32WBA55 (no radio library)
         run: cargo build --release --locked --manifest-path firmware/eeg_kit/Cargo.toml --target thumbv8m.main-none-eabihf
 

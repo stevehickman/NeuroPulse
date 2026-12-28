@@ -3185,7 +3185,7 @@ chip. It uses the app's own secure channel (`common/npps-channel`), and the two 
 | `wba55.rs`, `main.rs` | The chip's registers, behind the `Board` interface | **No.** They compile, and nothing else is known |
 | `include/np_kit_radio.h` | What the program needs from ST's Bluetooth library | **The other side is not written** (`OI-FWHUB-74`) |
 
-**The contact check starts by itself** when a session starts, because the app cannot yet send a request. For each electrode the kit sends
+**The contact check starts by itself** when a session starts. The app can ask for it again (`NP-SIM-FW-001` §40). For each electrode the kit sends
 which one carries the current, the current and the resistor, the raw samples, and then the figures. The app finds the word
 (`OI-SIMFW-89`).
 

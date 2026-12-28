@@ -89,8 +89,8 @@ fn an_app_gets_the_contact_word_or_none() {
         serde_json::from_str::<Value>(&eeg_json(&req.to_string()).unwrap()).unwrap()["contact"].clone()
     };
     let measured = json!({ "microvolts": wave(99.8), "kohm": 99.8, "tolerance": 0.01 });
-    assert_eq!([104.8, 119.8, 1000.0].map(|k| ask(k, measured.clone())), [json!("good"), json!("poor"), json!("off")]);
-    assert_eq!(ask(99.8, json!({ "nanoamps": 6, "tolerance": 0.2 })), json!("poor"));
+    assert_eq!([104.8, 119.8, 1000.0].map(|k| ask(k, measured.clone())), [json!("goodEnough"), json!("goodEnough"), json!("poor")]);
+    assert_eq!(ask(99.8, json!({ "nanoamps": 6, "tolerance": 0.2 })), json!("goodEnough"));
     assert_eq!(ask(0.0, json!({ "nanoamps": 6, "tolerance": 0.2 })), Value::Null);
     assert_eq!(ask(104.8, json!({ "microvolts": wave(0.0), "kohm": 99.8, "tolerance": 0.01 })), Value::Null);
 }

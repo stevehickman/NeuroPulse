@@ -14,9 +14,13 @@
 //! | `eegKitPairStart` | `code`, `secret` (the app's X25519 key), `random` (96 bytes) | `{kit, message}` |
 //! | `eegKitPairReply` | `kit`, `message` | `{ok, message}` |
 //! | `eegKitPairResult` | `kit`, `message` | `{ok, hub}`: the kit's public key, which the app keeps |
-//! | `eegKitStart` | `secret`, `hub`, `random` (32 bytes), `mainsHz` (50, 60 or null), `contact` (below, or null) | `{kit, message}` |
+//! | `eegKitStart` | `secret`, `hub`, `random` (32 bytes), `mainsHz` (50, 60 or null), `contact` (`{goodEnoughKohm, usableKohm}`, or null for the kit's own) | `{kit, message}` |
 //! | `eegKitAnswer` | `kit`, `message` | `{ok, message}`: the session is open once the message is sent |
-//! | `eegKitOpen` | `kit`, `message` | `{ok, missing, what}`, what is `description`, `eeg`, `command` or `end`; the first two have their content under that name |
+//! | `eegKitOpen` | `kit`, `message` | `{ok, missing, what}`, what is `description`, `eeg` (each with its content under that name), `step`, `contact`, `status`, `stopped` (below) or `end`. `end` has `part`, the last of a recording under way, or null |
+//! | `eegKitAsk` | `kit`, `ask` (`checkContact`, `electrodes`, `testSignal`, `storeZeros` or `stop`) | `{message}`: the request, sealed |
+//! | `eegKitRecordStart` | `kit`, `simulated`, `day` (days from 1970-01-01) | `{ok}`: every EEG message opened from now on is kept, as the kit sealed it (`eeg_recording.rs`) |
+//! | `eegKitRecordPart` | `kit`, `last` | `{part}`: what was kept since the part before, as bytes beside the answer, or null when nothing was. `last` ends the recording |
+//! | `eegPlay` | `part`, `kit` (none for the first) | `{kit, …}`: a recording's next part, for a picture that says "recorded" |
 //! | `eegKitEnd` | `kit` | `{message}`: the sealed end; the keys are wiped |
 //! | `eegKitRelease` | `kit` | `{released}`: wiped without an end (the link dropped) |
 //!
@@ -24,25 +28,31 @@
 //! session start that is refused is over, and its `kit` is gone, but for `NotThisStep`, a message of another kind, which changes nothing; a message `eegKitOpen` refuses changes nothing. `kit` is a count that
 //! is never reused.
 //!
-//! **The contact check** (`OI-SIMFW-89`; the choice made for the kit, not yet the principal's): the app judges, from the raw samples of
-//! messages whose source is the contact check. `contact` is `{samplesPerCycle, beforeKohm, nanoamps, tolerance}`: the kit's current and the
-//! resistor it passes, as built. With `null` nothing is judged. An `eeg` answer then has `contact`, a word for each channel
-//! (`good`, `poor`, `off`, or null for not judged), each time a check is complete, and null otherwise. `overloaded`
-//! is the channels past the amplifier's range in this message, without waiting for the window the checks judge.
+//! **What the kit says beside the EEG** (`common/npps-channel/src/kit_message.rs`). `step`: `place`, the electrode that carries the check's current
+//! from now on. `contact`: `place`, `found`, a `{word, kohm}` (`goodEnough`, `usable`, `poor`, `off`) or null for not judged, and then
+//! `why` (`noCurrent`, `noZero`, `belowZero`). `status`: `batteryLow`. `stopped`: `why`, the kit's own name for it. A `place` is a channel's index, then the
+//! reference, then the bias. **The kit measures and the app judges** (`OI-SIMFW-89`): one electrode at a time, from the figures the kit
+//! measured in that step, never from the EEG.
+//!
+//! In an `eeg` answer, `overloaded`
+//! is the channels past the amplifier's range in this message, without waiting for the window the checks judge. `recording` is null, or
+//! `{seconds, full, closed}`: `full` asks for `eegKitRecordPart`, and `closed` (`source` or `limit`) says that no more is kept.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
 
-use crate::eeg::{contact_name, EegLive};
-use crate::eeg_contact::{self, ContactLimits, ContactTone, Current, CYCLES};
-use crate::eeg_message::{EegMessage, Source, CHANNELS};
+use crate::eeg::EegLive;
+use crate::eeg_contact::{self, ContactLimits};
+use crate::eeg_message::{EegMessage, CHANNELS};
+use crate::eeg_recording::{self, found_json, Found, Playing, Recorder};
 use crate::hub_pairing::{self, AppAwaitingResult, AppStart, KEY_LEN, ROLE_USER};
 use crate::hub_session::{self, AppStarting, Content, Session, What, MAX_SEALED_LEN};
+use crate::kit_message::{self, Ask, KitMessage, Place};
 use crate::link::Given;
 use crate::migration::{hex, unhex};
-use crate::secret_io::{secret, secret_text};
+use crate::secret_io::{answer_secret, secret, secret_text};
 
 type R<T> = Result<T, String>;
 
@@ -51,7 +61,10 @@ const MOST: usize = 4;
 
 struct Watching {
     live: EegLive,
-    contact: Option<Contact>,
+    limits: ContactLimits,
+    /// What the last whole contact check found.
+    found: [Found; CHANNELS],
+    recorder: Option<Recorder>,
 }
 
 enum Kit {
@@ -59,6 +72,8 @@ enum Kit {
     PairAwaiting(Box<AppAwaitingResult>),
     Starting(Box<AppStarting>, Box<Watching>),
     Open(Box<Session>, Box<Watching>),
+    /// A recording being shown again. No key and no kit.
+    Playing(Box<Playing>),
 }
 
 struct Table {
@@ -117,66 +132,71 @@ enum NotShown {
     Description,
     NoDescription,
     Eeg,
+    Command,
 }
 
 fn key(bytes: &[u8], field: &str) -> R<zeroize::Zeroizing<[u8; KEY_LEN]>> {
     <[u8; KEY_LEN]>::try_from(bytes).map(zeroize::Zeroizing::new).map_err(|_| format!("{field} is 32 bytes"))
 }
 
-/// The contact check of one kit: its current, its resistor, and the check in progress on each channel.
-struct Contact {
-    samples_per_cycle: u16,
-    before_kohm: f64,
-    current: Current,
-    running: Option<([ContactTone; CHANNELS], u64)>,
+/// Where the contact's words change: the kit's own, or the caller's.
+fn limits(v: &Value) -> R<ContactLimits> {
+    let d = ContactLimits::KIT;
+    let or = |k: &str, default: f64| if v[k].is_null() { Ok(default) } else { v[k].as_f64().ok_or("a contact limit is a number") };
+    let l = ContactLimits { good_enough_kohm: or("goodEnoughKohm", d.good_enough_kohm)?, usable_kohm: or("usableKohm", d.usable_kohm)?, ..d };
+    (l.good_enough_kohm > 0.0 && l.good_enough_kohm < l.usable_kohm).then_some(l).ok_or_else(|| "the contact limits cannot work".into())
 }
 
-const BAD_CONTACT: &str = "the contact check's settings cannot work";
-
-impl Contact {
-    fn new(v: &Value) -> R<Option<Contact>> {
-        if v.is_null() {
-            return Ok(None);
+/// What the kit says beside the EEG (`kit_message.rs`), as a screen needs it. The figures themselves stay here.
+fn beside(watching: &mut Watching, plain: &[u8]) -> Option<Value> {
+    Some(match KitMessage::read(plain).ok()? {
+        KitMessage::Step(s) => {
+            if s.driven.index() == 0 {
+                // A check begins: what the one before found is about a net that may have been wetted or moved since.
+                watching.found = [None; CHANNELS];
+            }
+            json!({ "what": "step", "place": s.driven.index() })
         }
-        let number = |k: &str| v[k].as_f64().ok_or(BAD_CONTACT);
-        let current = Current::nominal(number("nanoamps")?, number("tolerance")?).map_err(|_| BAD_CONTACT)?;
-        let samples_per_cycle = v["samplesPerCycle"].as_u64().and_then(|n| u16::try_from(n).ok()).unwrap_or(0);
-        ContactTone::new(samples_per_cycle, CYCLES, 1.0).map_err(|_| BAD_CONTACT)?;
-        let before_kohm = number("beforeKohm")?;
-        if !(before_kohm >= 0.0 && before_kohm.is_finite()) {
-            return Err(BAD_CONTACT.into());
-        }
-        Ok(Some(Contact { samples_per_cycle, before_kohm, current, running: None }))
-    }
-
-    /// Take the raw samples of a contact-check message; the words, when a check completes in it.
-    fn take(&mut self, m: &EegMessage, live: &EegLive) -> R<Option<Value>> {
-        let description = live.described().ok_or("no EEG description yet, so these readings have no scale")?;
-        let mut words = None;
-        for (number, readings) in m.samples() {
-            let number = number as u64;
-            let (mut tones, next) = match self.running.take() {
-                // A gap, or a new check: the cycles no longer line up.
-                Some((tones, next)) if next == number => (tones, next),
-                _ => ([ContactTone::new(self.samples_per_cycle, CYCLES, live.overload_microvolts().unwrap_or(0.0)).map_err(|_| BAD_CONTACT)?; CHANNELS], number),
+        KitMessage::Reading(r) => {
+            // Rounded up, so the number on the screen is never the better side of the word's limit.
+            let found = eeg_contact::judge_reading(&r, watching.limits).ok()?.map(|j| (j.contact, j.kohm.map(|k| k.ceil().min(u16::MAX as f64 - 1.0) as u16)));
+            if let Place::Channel(c) = r.place {
+                watching.found[c as usize] = found;
+            }
+            let why = match found {
+                Some(_) => None,
+                None if !r.current_seen() => Some("noCurrent"),
+                None if r.zero.is_none() => Some("noZero"),
+                None => Some("belowZero"),
             };
-            let mut full = false;
-            for (tone, reading) in tones.iter_mut().zip(readings) {
-                full = tone.push(description.microvolts(reading));
-            }
-            if full {
-                let mut judged = Vec::with_capacity(CHANNELS);
-                for tone in &tones {
-                    let v = tone.voltage().ok_or(BAD_CONTACT)?;
-                    judged.push(eeg_contact::judge(v, self.before_kohm, self.current, ContactLimits::DEMONSTRATOR).map_err(|_| BAD_CONTACT)?.map(contact_name));
-                }
-                words = Some(json!(judged));
-            } else {
-                self.running = Some((tones, next + 1));
-            }
+            json!({ "what": "contact", "place": r.place.index(), "found": found_json(found), "why": why })
         }
-        Ok(words)
-    }
+        KitMessage::Status(s) => json!({ "what": "status", "batteryLow": s.battery_low }),
+        KitMessage::Stopped(why) => json!({ "what": "stopped", "why": format!("{why:?}") }),
+        // The kit asks for nothing.
+        KitMessage::Ask(_) => return None,
+    })
+}
+
+/// One request to the kit, sealed (`Ask`).
+fn ask(req: &Value) -> R<Value> {
+    let what = match req["ask"].as_str() {
+        Some("checkContact") => Ask::CheckContact,
+        Some("electrodes") => Ask::Electrodes,
+        Some("testSignal") => Ask::TestSignal,
+        Some("storeZeros") => Ask::StoreZeros,
+        Some("stop") => Ask::Stop,
+        _ => return Err("not a request the kit knows".into()),
+    };
+    let (mut plain, mut out) = ([0; kit_message::MAX_LEN], [0; MAX_SEALED_LEN]);
+    let len = KitMessage::Ask(what).write(&mut plain);
+    let (n, mut kit) = take(req)?;
+    let sealed = match &mut kit {
+        Kit::Open(session, _) => session.seal(Content::Command, &plain[..len], &mut out).map_err(|e| format!("{e:?}")),
+        _ => Err(WRONG_STEP.into()),
+    };
+    put_back(n, kit);
+    Ok(json!({ "message": hex(&out[..sealed?]) }))
 }
 
 fn pair_start(req: &Value) -> R<Value> {
@@ -221,7 +241,7 @@ fn start(req: &Value) -> R<Value> {
     let app = key(&secret(req, "secret", &[])?, "secret")?;
     let random = secret(req, "random", &[])?;
     let hub = key(&unhex(req["hub"].as_str().ok_or("hub is required")?, "hub")?, "hub")?;
-    let watching = Watching { live: EegLive::new(&json!({ "mainsHz": req["mainsHz"] }).to_string())?, contact: Contact::new(&req["contact"])? };
+    let watching = Watching { live: EegLive::new(&json!({ "mainsHz": req["mainsHz"] }).to_string())?, limits: limits(&req["contact"])?, found: [None; CHANNELS], recorder: None };
     Ok(match hub_session::app_start(&app, &hub, &mut Given::new(&random)) {
         Ok((starting, message)) => json!({ "ok": true, "kit": keep(Kit::Starting(Box::new(starting), Box::new(watching)))?, "message": hex(&message) }),
         Err(why) => refused(why),
@@ -254,9 +274,19 @@ fn open(req: &Value) -> R<Value> {
     let out = match session.open(&message, &mut *plain) {
         Err(why) => refused(why),
         // The keys are wiped at both ends, so there is nothing to put back.
-        Ok(o) if o.what == What::End => return Ok(json!({ "ok": true, "missing": o.missing, "what": "end" })),
+        Ok(o) if o.what == What::End => {
+            // A recording under way ends here too: its last part goes with the answer.
+            let part = watching.recorder.as_mut().and_then(|r| r.part(true)).map(|p| answer_secret(&p)).transpose()?;
+            return Ok(json!({ "ok": true, "missing": o.missing, "what": "end", "part": part }));
+        }
         Ok(o) => match o.what {
-            What::Message(Content::Command, _) => json!({ "ok": true, "missing": o.missing, "what": "command" }),
+            What::Message(Content::Command, len) => match beside(&mut watching, &plain[..len]) {
+                Some(mut said) => {
+                    (said["ok"], said["missing"]) = (json!(true), json!(o.missing));
+                    said
+                }
+                None => refused(NotShown::Command),
+            },
             What::Message(Content::Description, len) => match watching.live.description_value(&plain[..len]) {
                 Ok(d) => json!({ "ok": true, "missing": o.missing, "what": "description", "description": d }),
                 Err(_) => refused(NotShown::Description),
@@ -279,15 +309,74 @@ fn eeg(watching: &mut Watching, plain: &[u8]) -> R<Value> {
     // In this message, without waiting for a whole window of the checks: an electrode that comes off is not drawn meanwhile.
     let (scale, most) = (watching.live.described().ok_or("no EEG description yet")?.microvolts(1), watching.live.overload_microvolts().ok_or("no EEG description yet")?);
     shown["overloaded"] = json!((0..CHANNELS).filter(|c| m.samples().any(|(_, r)| (r[*c] as f64 * scale).abs() >= most)).collect::<Vec<_>>());
-    shown["contact"] = match &mut watching.contact {
-        Some(contact) if m.source == Source::ContactCheck => contact.take(&m, &watching.live)?.unwrap_or(Value::Null),
-        Some(contact) => {
-            contact.running = None;
-            Value::Null
-        }
-        None => Value::Null,
-    };
+    shown["recording"] = watching.recorder.as_mut().map_or(Value::Null, |r| {
+        r.take(plain, &m);
+        r.state()
+    });
     Ok(shown)
+}
+
+fn record_start(req: &Value) -> R<Value> {
+    let simulated = req["simulated"].as_bool().ok_or("simulated is required")?;
+    let day = req["day"].as_i64().and_then(|d| i32::try_from(d).ok()).ok_or("day is required")?;
+    let (n, mut kit) = take(req)?;
+    let out = match &mut kit {
+        Kit::Open(_, w) if w.recorder.is_some() => Err("a recording is under way".into()),
+        Kit::Open(_, w) => Ok(match w.live.described() {
+            Some(d) => {
+                w.recorder = Some(Recorder::new(simulated, day, w.live.filter(), w.found, *d));
+                json!({ "ok": true })
+            }
+            None => refused(NotShown::NoDescription),
+        }),
+        _ => Err(WRONG_STEP.into()),
+    };
+    put_back(n, kit);
+    out
+}
+
+fn record_part(req: &Value) -> R<Value> {
+    let last = req["last"].as_bool().ok_or("last is required")?;
+    let (n, mut kit) = take(req)?;
+    let out = match &mut kit {
+        Kit::Open(_, w) => match &mut w.recorder {
+            Some(r) => match r.part(last) {
+                Some(bytes) => answer_secret(&bytes).map(|part| json!({ "part": part })),
+                None => Ok(json!({ "part": null })),
+            },
+            None => Err("no recording is under way".into()),
+        },
+        _ => Err(WRONG_STEP.into()),
+    };
+    if let (true, Kit::Open(_, w)) = (last, &mut kit) {
+        w.recorder = None;
+    }
+    put_back(n, kit);
+    out
+}
+
+fn play(req: &Value) -> R<Value> {
+    let part = secret(req, "part", &[])?;
+    let (n, playing) = if req["kit"].is_null() {
+        (None, None)
+    } else {
+        match take(req)? {
+            (n, Kit::Playing(p)) => (Some(n), Some(p)),
+            (n, kit) => {
+                put_back(n, kit);
+                return Err(WRONG_STEP.into());
+            }
+        }
+    };
+    let (playing, mut answer) = eeg_recording::play(playing, &part)?;
+    answer["kit"] = json!(match n {
+        Some(n) => {
+            put_back(n, Kit::Playing(playing));
+            n
+        }
+        None => keep(Kit::Playing(playing))?,
+    });
+    Ok(answer)
 }
 
 fn end(req: &Value) -> R<Value> {
@@ -305,8 +394,12 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
         "eegKitStart" => start(req),
         "eegKitAnswer" => answer(req),
         "eegKitOpen" => open(req),
+        "eegKitAsk" => ask(req),
+        "eegKitRecordStart" => record_start(req),
+        "eegKitRecordPart" => record_part(req),
+        "eegPlay" => play(req),
         "eegKitEnd" => end(req),
         "eegKitRelease" => Ok(json!({ "released": take(req).is_ok() })),
-        _ => return None,
+        other => return eeg_recording::op(other, req),
     })
 }

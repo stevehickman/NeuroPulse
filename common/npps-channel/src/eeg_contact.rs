@@ -17,6 +17,7 @@
 //!   of it, so the worst such electrode that fits the voltage is taken.
 //! - **No sign of the current** is not judged at all, because a perfect electrode and a dead current source look alike.
 
+use crate::kit_message::Reading;
 use core::f64::consts::PI;
 
 use crate::eeg_math::{sin_cos, sqrt, Tones};
@@ -151,7 +152,14 @@ pub struct ContactLimits {
 
 impl ContactLimits {
     pub const DEMONSTRATOR: ContactLimits = ContactLimits { good_enough_kohm: 40.0, usable_kohm: 100.0, phase_deg: 45.0 };
+    /// For the kit's own figures ([`judge_reading`]). At 45 degrees the 30 kohm resistor of the kit's bench test would read 42 and not
+    /// "good enough" (`hardware/design/demonstrator/demonstrator.md` §1); at 30 it reads 35.
+    pub const KIT: ContactLimits = ContactLimits { phase_deg: 30.0, ..ContactLimits::DEMONSTRATOR };
 }
+
+/// How far the kit's figure for a contact may be off, all its errors against us: the stored zero, the resistors' drift, the body
+/// (`hardware/design/demonstrator/demonstrator.md` §6). So no smaller number is ever shown.
+pub const READING_ERROR_KOHM: f64 = 7.8;
 
 /// Judge one electrode. `before_kohm` is the resistance known to stand in the same path, as built.
 ///
@@ -192,4 +200,25 @@ pub fn judge(v: Voltage, before_kohm: f64, current: Current, limits: ContactLimi
         Contact::Poor
     };
     Ok(Some(Judged { contact, kohm: Some(worst) }))
+}
+
+/// Judge one electrode from the kit's own figures: the voltage there, the same current measured across the known resistor, and the
+/// ratio of the two at 0 ohm, which stands for everything built in before the electrode (`kit_message.rs`).
+///
+/// `None`: not judged. No current was seen, the kit has no zero for this net, or the figure is further below its zero than its error.
+pub fn judge_reading(r: &Reading, limits: ContactLimits) -> Result<Option<Judged>, BadSetting> {
+    let volts = |nanovolts: u32, doubt: u32| Voltage { microvolts: nanovolts as f64 / 1e3, doubt: doubt as f64 / 1e3, overloaded: false };
+    let (at, sense, sense_kohm) = (volts(r.nanovolts, r.doubt), volts(r.sense_nanovolts, r.sense_doubt), r.sense_ohm as f64 / 1e3);
+    if r.overloaded {
+        return Ok(Some(Judged { contact: Contact::Off, kohm: None }));
+    }
+    let (Some(current), Some(zero)) = (Current::measured(sense, sense_kohm, 0.0)?, r.zero) else { return Ok(None) };
+    let before = zero as f64 / 1e6 * sense_kohm;
+    let short = before - (at.microvolts + at.doubt) / current.weakest;
+    if short > READING_ERROR_KOHM {
+        return Ok(None);
+    }
+    // A little under the zero is an error of the zero, not an electrode of less than nothing.
+    let at = Voltage { microvolts: at.microvolts + short.max(0.0) * current.weakest * (1.0 + 1e-12), ..at };
+    Ok(judge(at, before, current, limits)?.map(|j| Judged { kohm: j.kohm.map(|k| k.max(READING_ERROR_KOHM)), ..j }))
 }

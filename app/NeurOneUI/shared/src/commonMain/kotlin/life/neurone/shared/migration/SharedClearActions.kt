@@ -19,10 +19,12 @@ class SharedClearActions(
     private val gatt: NeurOneGattManager,
     /** The presence gate's key, when the host has one; destroyed with the data key so no key outlives what it guarded (issue 935). */
     private val gated: GatedSecretKeyStore? = null,
+    /** Stops what is still writing the person's data, before the key is destroyed. */
+    private val before: suspend () -> Unit = {},
 ) : ClearActions {
     override suspend fun run(step: String): Boolean = try {
         when (step) {
-            "destroyEncryptionKey" -> { data.destroyKey(); gated?.destroy(); true }
+            "destroyEncryptionKey" -> { before(); data.destroyKey(); gated?.destroy(); true }
             "forgetPairingRecord" -> { gatt.forgetHub(); true }
             else -> false
         }

@@ -4,6 +4,7 @@ import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.shared.eeg.ContactSettings
+import life.neurone.shared.eeg.EegAsk
 import life.neurone.shared.eeg.EegContact
 import life.neurone.shared.eeg.EegKitKeys
 import life.neurone.shared.eeg.EegLabel
@@ -30,12 +31,11 @@ class EegLiveModelTest {
     private var keys = EegKitKeys(sealing, sealing)
     private var consent = true
     private var person = true
-    private val settings = ContactSettings(samplesPerCycle = 16, beforeKohm = 100.0, nanoamps = 6.0, tolerance = 0.01)
 
     /** Each is stopped at the end: the core holds a few sessions for the whole process. */
     private val models = mutableListOf<EegLiveModel>()
 
-    private fun model(contact: ContactSettings? = settings) = EegLiveModel(kit, keys, { consent }, { person }, { kit.now }, contact).also { models += it }
+    private fun model(contact: ContactSettings? = null) = EegLiveModel(kit, keys, { consent }, { person }, { kit.now }, contact).also { models += it }
 
     private fun EegLiveModel.paired() = apply {
         kit.pressPairing()
@@ -192,15 +192,27 @@ class EegLiveModelTest {
 
     // @verifies REQ-SW03-88#d
     @Test
-    fun contact_is_judged_from_the_raw_samples_and_an_electrode_that_is_off_has_no_line() {
-        kit.resistance(3, 40)
-        kit.resistance(8, 5000)
+    fun contact_is_judged_one_electrode_at_a_time_and_one_that_is_off_has_no_line() {
+        kit.resistance(3, 60)
+        kit.resistance(5, 300)
+        kit.resistance(8, 28_000)
+        kit.resistance(PretendEegKit.BIAS, 150)
         val model = model().paired().running()
         kit.signal(0.2)
         assertTrue(model.frame().contacts.all { it == EegContact.NOT_CHECKED })
-        kit.signal(1.2, PretendEegKit.CONTACT_CHECK)
-        val expected = List(9) { if (it == 3) EegContact.POOR else if (it == 8) EegContact.OFF else EegContact.GOOD }
+        kit.command('t')
+        kit.deliver(5)
+        val underWay = model.frame()
+        assertEquals(EegContact.GOOD_ENOUGH, underWay.contacts[0])
+        assertEquals(EegContact.CHECKING, underWay.contacts[1], "the one the kit named")
+        assertTrue(underWay.contacts.drop(2).all { it == EegContact.NOT_CHECKED })
+        kit.deliver()
+        val expected = List(9) { if (it == 3) EegContact.USABLE else if (it == 5) EegContact.POOR else if (it == 8) EegContact.OFF else EegContact.GOOD_ENOUGH }
         assertEquals(expected, model.frame().contacts)
+        val kohms = model.frame().kohms
+        assertTrue(kohms[3]!! in 60..100 && kohms[5]!! >= 300 && kohms[0]!! in 2..40 && model.frame().biasKohm!! >= 150, "each word has the number it rests on: $kohms")
+        assertNull(kohms[8])
+        assertEquals(EegContact.GOOD_ENOUGH to EegContact.POOR, model.frame().let { it.referenceContact to it.biasContact })
         kit.signal(1.0)
         val frame = model.frame()
         assertEquals(expected, frame.contacts, "the words stay with the signal that follows")
@@ -215,11 +227,96 @@ class EegLiveModelTest {
 
     // @verifies REQ-SW03-88#d
     @Test
-    fun a_kit_that_has_not_stated_its_current_has_contacts_not_checked() {
-        val model = model(contact = null).paired().running()
-        kit.signal(1.2, PretendEegKit.CONTACT_CHECK)
+    fun where_the_words_change_is_a_setting() {
+        kit.resistance(4, 30)
+        val model = model(ContactSettings(goodEnoughKohm = 10.0, usableKohm = 50.0)).paired().running()
+        kit.checkContact()
+        assertEquals(List(9) { if (it == 4) EegContact.USABLE else EegContact.GOOD_ENOUGH }, model.frame().contacts)
+    }
+
+    // @verifies REQ-SW03-88#d
+    @Test
+    fun a_kit_with_no_zeros_has_contacts_not_checked_and_says_why() {
+        kit.forgetZeros()
+        val model = model().paired().running()
+        kit.checkContact()
         kit.signal(0.5)
-        assertTrue(model.frame().contacts.all { it == EegContact.NOT_CHECKED })
+        assertTrue(model.frame().contacts.all { it == EegContact.NOT_CHECKED } && model.frame().noZeros)
+    }
+
+    // @verifies REQ-SW03-88#h
+    @Test
+    fun the_kit_does_what_it_is_asked_and_the_label_follows_what_it_sends() {
+        kit.simulated = false
+        val model = model()
+        model.ask(EegAsk.TEST_SIGNAL)
+        assertTrue(kit.sent.isEmpty(), "nothing without a session")
+        model.paired().running()
+        model.ask(EegAsk.TEST_SIGNAL)
+        kit.signal(0.5, PretendEegKit.ASKED)
+        assertEquals(EegLabel.TEST_SIGNAL, model.frame().label)
+        model.ask(EegAsk.ELECTRODES)
+        kit.signal(0.5, PretendEegKit.ASKED)
+        assertEquals(EegLabel.LIVE, model.frame().label)
+        model.ask(EegAsk.CHECK_CONTACT)
+        kit.deliver()
+        assertTrue(model.frame().contacts.all { it == EegContact.GOOD_ENOUGH })
+        assertEquals(listOf("TestSignal", "Electrodes", "CheckContact"), kit.asked)
+        assertTrue(kit.sent.takeLast(3).none { it.size < 28 }, "each is a sealed message")
+        consent = false
+        model.ask(EegAsk.ELECTRODES)
+        assertEquals(3, kit.asked.size)
+        assertEquals(EegProblem.CONSENT_WITHDRAWN, model.problem.value)
+    }
+
+    // @verifies REQ-SW03-88#h
+    @Test
+    fun the_zeros_are_saved_only_when_asked_and_said_only_when_the_kit_has_done_it() {
+        kit.forgetZeros()
+        val model = model().paired()
+        model.start(saveZeros = true)
+        kit.deliver()
+        assertTrue(kit.asked.isEmpty())
+        // The check the kit starts by itself, and then the one that was asked for.
+        kit.command('t')
+        kit.deliver(1)
+        assertEquals(listOf("StoreZeros"), kit.asked)
+        assertFalse(model.zerosSaved.value)
+        kit.deliver()
+        kit.signal(0.2)
+        assertTrue(model.zerosSaved.value)
+        kit.checkContact()
+        assertTrue(model.frame().contacts.all { it == EegContact.GOOD_ENOUGH })
+        assertEquals(1, kit.asked.size, "once")
+
+        kit.resistance(2, 90)
+        model.start(saveZeros = true)
+        kit.deliver()
+        kit.command('t')
+        kit.deliver()
+        assertEquals(EegProblem.KIT_ZERO, model.problem.value, "a net on a head is no zero")
+        assertFalse(model.zerosSaved.value)
+    }
+
+    // @verifies REQ-SW03-88#h
+    @Test
+    fun a_low_battery_and_the_reason_for_a_stop_are_said() {
+        val model = model().paired().running()
+        kit.signal(0.5)
+        assertFalse(model.frame().batteryLow)
+        kit.batteryLow()
+        assertTrue(model.frame().batteryLow)
+        val reasons = listOf(
+            null, EegProblem.KIT_BATTERY, EegProblem.KIT_SELF_CHECK, EegProblem.KIT_SIGNAL, EegProblem.KIT_SIGNAL, EegProblem.KIT_SIGNAL, EegProblem.KIT_SELF_CHECK,
+            EegProblem.KIT_CURRENT, EegProblem.KIT_RESISTOR, EegProblem.KIT_ZERO, EegProblem.LINK_TOO_SMALL, EegProblem.KIT_NET_OUT,
+        )
+        reasons.forEachIndexed { i, why ->
+            if (i > 0) model.running()
+            kit.stops(i + 1)
+            assertEquals(why, model.problem.value, "reason ${i + 1}")
+            assertEquals(Step.IDLE, model.step.value)
+            assertFalse(model.frame().batteryLow)
+        }
     }
 
     // @verifies REQ-SW03-90#a
