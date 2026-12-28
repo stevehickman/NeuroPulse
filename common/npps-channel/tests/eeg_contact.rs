@@ -47,23 +47,53 @@ fn the_voltage_of_a_known_resistance_is_right() {
     assert!((v.microvolts - 381.97).abs() <= v.doubt && v.doubt < 10.0, "{v:?}");
 }
 
-/// The demonstrator's pass row: 5 kohm good, 20 kohm poor, open off, whatever the real current is, once it has been measured
-/// through the site's own resistor.
+fn word(j: Result<Option<Judged>, BadSetting>) -> Option<Contact> {
+    j.unwrap().map(|j| j.contact)
+}
+
+/// The demonstrator's words (`demonstrator.md` §6): good enough up to 40 kohm, usable up to 100, poor above, whatever the real current
+/// is, once it has been measured through the site's own resistor.
 // @verifies REQ-SIMFW-50#a
 #[test]
-fn with_a_measured_current_five_is_good_twenty_is_poor_and_open_is_off() {
+fn with_a_measured_current_the_words_change_at_forty_and_a_hundred() {
     for nanoamps in [4.8, 6.0, 7.2] {
         for other in [quiet as fn(f64) -> f64, busy] {
             let current = Current::measured(read(BEFORE, 0.0, nanoamps, quiet), BEFORE, 0.01).unwrap().unwrap();
-            let word = |kohm: f64| judge(read(BEFORE + kohm, 0.0, nanoamps, other), BEFORE, current, L).unwrap();
-            assert_eq!([0.0, 5.0, 20.0, 50.0].map(word), [Contact::Good, Contact::Good, Contact::Poor, Contact::Poor].map(Some));
-            assert_eq!([100.0, 1000.0, 20_000.0].map(word), [Some(Contact::Off); 3]);
+            let word = |kohm: f64| word(judge(read(BEFORE + kohm, 0.0, nanoamps, other), BEFORE, current, L));
+            assert_eq!([0.0, 5.0, 20.0].map(word), [Some(Contact::GoodEnough); 3]);
+            assert_eq!([41.0, 70.0].map(word), [Some(Contact::Usable); 2]);
+            assert_eq!([101.0, 1000.0, 20_000.0].map(word), [Contact::Poor, Contact::Poor, Contact::Off].map(Some), "the last overloads the amplifier");
         }
     }
     // The reference: read at another site, so with no resistor of its own in the path.
     let current = Current::measured(read(BEFORE, 0.0, 6.0, quiet), BEFORE, 0.01).unwrap().unwrap();
-    let word = |kohm: f64| judge(read(kohm, 0.0, 6.0, busy), 0.0, current, L).unwrap();
-    assert_eq!([5.0, 20.0, 200.0].map(word), [Contact::Good, Contact::Poor, Contact::Off].map(Some));
+    let word = |kohm: f64| word(judge(read(kohm, 0.0, 6.0, busy), 0.0, current, L));
+    assert_eq!([5.0, 60.0, 200.0].map(word), [Contact::GoodEnough, Contact::Usable, Contact::Poor].map(Some));
+}
+
+/// The kit as designed since: 601 kohm in the path and 64 samples a cycle, with the current read as it goes home through 201 kohm.
+// @verifies REQ-SIMFW-50#a
+// @verifies REQ-SIMFW-50#d
+#[test]
+fn the_number_shown_is_the_word_s_own_and_never_better_than_the_electrode() {
+    let read = |kohm: f64| {
+        let mut tone = ContactTone::new(64, CYCLES, OVERLOAD_UV).unwrap();
+        // One cycle's sine part of 5 nA, weakened as the converter does it.
+        let x = PI / 64.0;
+        for n in 0..64 * CYCLES {
+            tone.push(5.0 * 4.0 / PI * (x.sin() / x).powi(3) * kohm * (2.0 * PI * n as f64 / 64.0).sin());
+        }
+        tone.voltage().unwrap()
+    };
+    let current = Current::measured(read(201.0), 201.0, 0.001).unwrap().unwrap();
+    for (kohm, contact) in [(0.0, Contact::GoodEnough), (25.0, Contact::GoodEnough), (60.0, Contact::Usable), (130.0, Contact::Poor)] {
+        let j = judge(read(601.0 + kohm), 601.0, current, L).unwrap().unwrap();
+        let shown = j.kohm.unwrap();
+        assert_eq!(j.contact, contact, "{kohm}: {shown}");
+        assert!(shown >= kohm && shown < kohm * 1.45 + 2.0, "{kohm}: {shown}");
+    }
+    let own = ContactLimits { good_enough_kohm: 5.0, usable_kohm: 20.0, ..L };
+    assert_eq!(word(judge(read(626.0), 601.0, current, own)), Some(Contact::Poor), "the limits are the caller's");
 }
 
 /// The rule, over every current the data sheet allows, electrodes from 0 to 300 kohm that are partly capacitors, with and without a
@@ -71,20 +101,21 @@ fn with_a_measured_current_five_is_good_twenty_is_poor_and_open_is_off() {
 // @verifies REQ-SIMFW-50#b
 #[test]
 fn a_doubtful_value_never_reads_better_than_it_is() {
-    let truth = |kohm: f64| if kohm <= L.good_kohm { 0 } else if kohm < L.off_kohm { 1 } else { 2 };
-    let mut judged = [0; 3];
+    let truth = |kohm: f64| if kohm <= L.good_enough_kohm { 0 } else if kohm <= L.usable_kohm { 1 } else { 2 };
+    let mut judged = [0; 4];
     for nanoamps in [4.8, 5.4, 6.0, 7.2] {
         for before in [0.0, 1.0, BEFORE] {
             let currents = [Some(Current::nominal(6.0, 0.2).unwrap()), Current::measured(read(BEFORE, 0.0, nanoamps, busy), BEFORE, 0.01).unwrap()];
-            for kohm in [0.0, 3.0, 8.0, 9.9, 10.1, 12.0, 15.0, 30.0, 70.0, 99.0, 101.0, 130.0, 300.0] {
+            for kohm in [0.0, 3.0, 8.0, 9.9, 10.1, 12.0, 15.0, 30.0, 39.9, 40.1, 70.0, 99.0, 101.0, 130.0, 300.0] {
                 for phase in [0.0, 20.0, 45.0f64] {
                     let (im, re) = phase.to_radians().sin_cos();
                     for other in [quiet as fn(f64) -> f64, busy] {
                         let v = read(before + kohm * re, -kohm * im, nanoamps, other);
                         for current in currents.into_iter().flatten() {
-                            if let Some(word) = judge(v, before, current, L).unwrap() {
-                                judged[word as usize] += 1;
-                                assert!(word as usize >= truth(kohm), "{kohm} kohm at {phase}, {before} before, {nanoamps} nA: {word:?}");
+                            if let Some(Judged { contact, kohm: shown }) = judge(v, before, current, L).unwrap() {
+                                judged[contact as usize] += 1;
+                                assert!(contact as usize >= truth(kohm), "{kohm} kohm at {phase}, {before} before, {nanoamps} nA: {contact:?}");
+                                assert!(shown.is_some_and(|s| s >= kohm * 0.999), "{kohm} kohm shown as {shown:?}");
                             }
                         }
                     }
@@ -92,12 +123,12 @@ fn a_doubtful_value_never_reads_better_than_it_is() {
             }
         }
     }
-    assert!(judged.iter().all(|n| *n > 100), "{judged:?}");
-    // Why the current is measured: with the data sheet's 20 % and 100 kohm before it, even a perfect electrode cannot be called good.
+    assert!(judged[..3].iter().all(|n| *n > 100), "{judged:?}");
+    // Why the current is measured: with the data sheet's 20 % and 601 kohm before it, even a perfect electrode reads poor.
     let nominal = Current::nominal(6.0, 0.2).unwrap();
-    assert_eq!(judge(read(BEFORE, 0.0, 6.0, quiet), BEFORE, nominal, L), Ok(Some(Contact::Poor)));
-    // With 1 kohm before it, it can.
-    assert_eq!(judge(read(6.0, 0.0, 6.0, quiet), 1.0, nominal, L), Ok(Some(Contact::Good)));
+    assert_eq!(word(judge(read(601.0, 0.0, 6.0, quiet), 601.0, nominal, L)), Some(Contact::Poor));
+    // With 1 kohm before it, it does not.
+    assert_eq!(word(judge(read(6.0, 0.0, 6.0, quiet), 1.0, nominal, L)), Some(Contact::GoodEnough));
 }
 
 // @verifies REQ-SIMFW-50#c
@@ -113,13 +144,17 @@ fn a_current_that_is_not_seen_is_not_judged_and_an_overload_is_off() {
     }
     let open = read(BEFORE, 0.0, 6.0, |t| if t > 0.5 { 100_000.0 } else { 0.0 });
     assert!(open.overloaded);
-    assert_eq!(judge(open, BEFORE, nominal, L), Ok(Some(Contact::Off)));
+    assert_eq!(judge(open, BEFORE, nominal, L), Ok(Some(Judged { contact: Contact::Off, kohm: None })));
+    // A voltage lost in the noise beside it, though the current is known to flow: no steady reading.
+    let seen = Current::measured(read(BEFORE, 0.0, 6.0, quiet), BEFORE, 0.01).unwrap().unwrap();
+    let lost = Voltage { microvolts: 900.0, doubt: 900.0, overloaded: false };
+    assert_eq!(word(judge(lost, BEFORE, seen, L)), Some(Contact::Off));
+    assert_eq!(judge(lost, BEFORE, nominal, L), Ok(None), "and not judged where it is not known");
     assert_eq!(Current::measured(open, BEFORE, 0.01), Ok(None));
     // A reading that is not a number, which no amplifier gives, is the worst word and not the best.
     let mut tone = ContactTone::new(16, CYCLES, OVERLOAD_UV).unwrap();
     while !tone.push(f64::NAN) {}
-    let seen = Current::measured(read(BEFORE, 0.0, 6.0, quiet), BEFORE, 0.01).unwrap().unwrap();
-    assert_eq!(judge(tone.voltage().unwrap(), BEFORE, seen, L), Ok(Some(Contact::Off)));
+    assert_eq!(word(judge(tone.voltage().unwrap(), BEFORE, seen, L)), Some(Contact::Off));
 }
 
 // @verifies REQ-SIMFW-50#b
@@ -132,10 +167,10 @@ fn a_setting_that_cannot_work_is_refused() {
         assert!(ContactTone::new(16, CYCLES, bad).is_err() && Current::nominal(bad, 0.2).is_err() && Current::nominal(6.0, bad).is_err());
         assert!(Current::measured(v, bad, 0.01).is_err() && Current::measured(v, BEFORE, bad).is_err());
         assert!(judge(v, bad, current, L).is_err());
-        for l in [ContactLimits { good_kohm: bad, ..L }, ContactLimits { off_kohm: bad, ..L }, ContactLimits { phase_deg: bad, ..L }] {
+        for l in [ContactLimits { good_enough_kohm: bad, ..L }, ContactLimits { usable_kohm: bad, ..L }, ContactLimits { phase_deg: bad, ..L }] {
             assert!(judge(v, BEFORE, current, l).is_err());
         }
     }
     assert!(Current::nominal(6.0, 1.0).is_err());
-    assert!(judge(v, BEFORE, current, ContactLimits { good_kohm: 100.0, ..L }).is_err());
+    assert!(judge(v, BEFORE, current, ContactLimits { good_enough_kohm: 100.0, ..L }).is_err());
 }

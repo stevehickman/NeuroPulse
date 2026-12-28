@@ -306,6 +306,7 @@ jobs:
     env:
       NP_TRACE_WORKFLOWS: |
         android-ci.yml
+        eeg-kit-ci.yml
         firmware-cross-build.yml
         fleet-infra-ci.yml
         portal-infra-ci.yml

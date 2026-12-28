@@ -117,7 +117,7 @@ The second review asked for four cells, and three or four resistors. All were wo
 
 **No figure in §4 rests on the program.** One step is still **required, for an honest picture:**
 
-- **Stop when the converters' supply falls under 4.8 V,** and show "battery low" before that. They can measure it themselves. TI promises nothing under 4.75 V. **The trace can look normal there and be wrong.**
+- **Stop when the converters read their supply under 4.85 V,** and show "battery low" before that. They can measure it themselves, to about 2 %, so 4.85 V read is at least 4.75 V true. TI promises nothing under 4.75 V. **The trace can look normal there and be wrong.**
 
 These steps help to find a fault early:
 

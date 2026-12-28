@@ -106,6 +106,7 @@ infra/fleet/ingest/target/
 infra/warranty/registry/target/
 infra/pg/target/
 infra/portal/delivery/target/
+firmware/eeg_kit/target/
 
 # Your Apple Team ID and analytics settings for the shared iOS host (copy the .example next to it).
 app/NeurOneUI/iosApp/Signing.local.xcconfig

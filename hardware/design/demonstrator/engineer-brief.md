@@ -76,6 +76,6 @@
 | 4 | Wet wipe from electrode to plug, plug mated: over 100 MΩ to every box-side line | |
 | 5 | The case and lid, attacked by hand | |
 | 6 | The plug: pin depth, pull-out force, what else in the room it fits | |
-| 7 | The program stops at 4.8 V on the converters' supply | |
+| 7 | The program stops before the converters' supply is under 4.75 V by a meter. It is set to 4.85 V, as its own reading can be 2 % off | |
 
 **Please give for each:** pass, fail or not checked, the figure measured, and what must change. "Not checked" is a useful answer.

@@ -67,7 +67,7 @@ The full list is in [claims.md](../../funding/claims.md). The weaker wording win
 | Battery only. No USB data or power while worn | Yes | There is no USB opening. The net socket leaves with the lid, and the lid cuts the battery ([safety.md](safety.md) §3) |
 | Bias drive on | **No longer there** | The body is held at mid-supply by two resistors. A program error cannot start a drive. **The software plan still asks for it** |
 | Battery level | Yes | A quarter of the battery voltage, on A0 |
-| Stop at 4.8 V on the converters' supply | **Required of the firmware** | Below TI's 4.75 V the trace can look normal and be wrong. Show "battery low" before it. [safety.md](safety.md) §6 |
+| Stop at 4.85 V as the converters read their own supply | **Required of the firmware** | Below TI's 4.75 V the trace can look normal and be wrong. Show "battery low" before it. [safety.md](safety.md) §6 |
 | Early warning of faults | **Firmware should do it** | [safety.md](safety.md) §6. **The wearer's safety does not rest on it** |
 | Bluetooth 5, long packets, messages of 182 bytes or more | The kit supports it | Test on the Mac first |
 | Crystal clock | **Not met on the board** | The converter's own clock can be 0.5 % off. Time each data-ready pulse against the kit's crystal instead. That needs no part |

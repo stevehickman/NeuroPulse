@@ -78,7 +78,7 @@ Decks and logs are in `../sim/`. Run `sim/run.sh`.
 | The same at 10 kΩ and 5 pF, other chains | 300 kΩ: -65. 400: -63. 500: -61. 600: -59 | Same |
 | Hum at one site, 120 V nearby, screened, no filter | About 40 µV RMS at 10 kΩ, 75 at 20, 175 at 50 | **Assumed** couplings and 2 pF of mismatch. For comparison only |
 | Same, no screen can | 42 to 45, 73 to 75, 172 | Same. The can matters less than equal contacts here |
-| Supply from old cells | The 4.8 V stop comes at about 1.26 to 1.28 V a cell. Weak cells at 1.27 V give 4.78 V at the converters, and 1.2 µV of the kit's bursts at the input. At 1.35 V a cell, nothing to see | TI's highest dropout, 148 mV at 10 mA. Cell resistance is a guess |
+| Supply from old cells | The 4.85 V stop comes at about 1.27 to 1.30 V a cell, not counting the reading's 2 % error. Weak cells at 1.27 V give 4.78 V at the converters, and 1.2 µV of the kit's bursts at the input. At 1.35 V a cell, nothing to see | TI's highest dropout, 148 mV at 10 mA. Cell resistance is a guess |
 | Cut-off, slow rise | Draft C's values open at **4.7 to 5.7 V**, so it would not have run. 750 Ω and 2.2 kΩ pass at 7.32 V up to the sheet's worst leak at 60 °C, and fail at 2.2 times the curve. **560 Ω and 2.2 kΩ pass all of these.** They open at 7.51 to 7.82 V | D5's leak from TI's figure 6-4 (SLVS543S), read by eye, times 1, 1.75 and 2.2, at 0, 25 and 60 °C |
 | Cut-off, cells put in | At 8.2 V and above it opens in under 0.1 ms. At 9.2 V the board sees at most 7.8 V for that time. At 16.8 V, 0.3 V | Simple models of D5 and Q2 |
 | Lithium-ion cells against D6 and F0 | 4 to 12 A. F0 opens in about 2 to 20 ms. D6 takes 0.2 to 0.7 J | Hand sum in `faults.py`. F0's 0.256 A²s from a distributor. **Bench test** |
@@ -89,7 +89,7 @@ Decks and logs are in `../sim/`. Run `sim/run.sh`.
 
 - **Noise is three times that of draft A.** It is the resistors' own noise, and cannot be designed away at 600 kΩ.
 - **Hum is the weak side.** It rests on equal, fair contacts, on trimming C28, and on the 60 Hz filter in the app. The filter stays on and labelled. The hum is far inside the input range of ±187 mV, so the filter can take it out.
-- **Stop at 4.8 V on the converters' supply.** Below that their figures do not hold.
+- **Stop when the converters read their supply at 4.85 V.** Their figures hold down to 4.75 V, and their own reading can be 2 % high.
 
 ## 5. Placement
 

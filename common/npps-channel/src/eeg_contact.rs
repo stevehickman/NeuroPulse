@@ -9,7 +9,7 @@
 //! # A doubtful value never reads better than it is
 //! Everything that is not known makes the electrode look worse:
 //! - **The current** is taken at the weak end of its tolerance. TI states ±20 % (SBAS499C, p. 10). With 100 kohm in the path that
-//!   alone is ±20 kohm and hides a good electrode, so it reads poor. [`Current::measured`] is the way round: the same
+//!   alone is ±20 kohm and hides a good electrode, so it reads worse. [`Current::measured`] is the way round: the same
 //!   check through a path of known resistance.
 //! - **The voltage** is raised by twice the strongest of four frequencies beside it, where there is no current, so what
 //!   is found there is EEG, hum or movement. Pure noise beats that about once in 70 times.
@@ -29,9 +29,26 @@ const BESIDE: [i32; 4] = [-5, -3, 3, 5];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Contact {
-    Good,
+    /// Good enough for this showing. Never plain "good": the limit is a choice, not a clinical one.
+    GoodEnough,
+    /// Usable, with hum.
+    Usable,
     Poor,
+    /// No steady reading.
     Off,
+}
+
+impl Contact {
+    /// Best to worst.
+    pub const ALL: [Contact; 4] = [Contact::GoodEnough, Contact::Usable, Contact::Poor, Contact::Off];
+}
+
+/// The word for an electrode, and the resistance it rests on: what the electrode may be at worst, so the number is never better than
+/// the word. `None` for one that is off.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Judged {
+    pub contact: Contact,
+    pub kohm: Option<f64>,
 }
 
 /// A setting that cannot work, or is not a number.
@@ -124,48 +141,55 @@ impl Current {
 /// Where the words change. `UC-479`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ContactLimits {
-    /// Up to this, good.
-    pub good_kohm: f64,
-    /// From this, off.
-    pub off_kohm: f64,
+    /// Up to this, good enough.
+    pub good_enough_kohm: f64,
+    /// Up to this, usable. Over it, poor.
+    pub usable_kohm: f64,
     /// How much like a capacitor an electrode may be: 0 is a pure resistor, 90 a pure capacitor.
     pub phase_deg: f64,
 }
 
 impl ContactLimits {
-    pub const DEMONSTRATOR: ContactLimits = ContactLimits { good_kohm: 10.0, off_kohm: 100.0, phase_deg: 45.0 };
+    pub const DEMONSTRATOR: ContactLimits = ContactLimits { good_enough_kohm: 40.0, usable_kohm: 100.0, phase_deg: 45.0 };
 }
 
 /// Judge one electrode. `before_kohm` is the resistance known to stand in the same path, as built.
 ///
+/// Off is an overload, or a voltage lost in what is beside it though the current is known to flow and has a resistor to pass.
+///
 /// `None`: not judged, because nothing shows that the current flows. The voltage is less than the known resistor alone gives; or
 /// `current` was not measured, and the voltage is no stronger than its doubt or has no known resistor to answer for it. Never
 /// show it as good.
-pub fn judge(v: Voltage, before_kohm: f64, current: Current, limits: ContactLimits) -> Result<Option<Contact>, BadSetting> {
+pub fn judge(v: Voltage, before_kohm: f64, current: Current, limits: ContactLimits) -> Result<Option<Judged>, BadSetting> {
     if !(before_kohm >= 0.0
         && before_kohm.is_finite()
-        && limits.good_kohm > 0.0
-        && limits.good_kohm < limits.off_kohm
-        && limits.off_kohm.is_finite()
+        && limits.good_enough_kohm > 0.0
+        && limits.good_enough_kohm < limits.usable_kohm
+        && limits.usable_kohm.is_finite()
         && (0.0..=90.0).contains(&limits.phase_deg))
     {
         return Err(BadSetting);
     }
+    const OFF: Judged = Judged { contact: Contact::Off, kohm: None };
     if v.overloaded {
-        return Ok(Some(Contact::Off));
+        return Ok(Some(OFF));
     }
     let path = (v.microvolts + v.doubt) / current.weakest;
     if path < before_kohm || (!current.seen && (before_kohm == 0.0 || v.microvolts <= v.doubt)) {
         return Ok(None);
     }
+    if before_kohm > 0.0 && v.microvolts <= v.doubt {
+        return Ok(Some(OFF));
+    }
     // The electrode, at `phase_deg` to the resistor, that makes the whole path this large.
     let (s, c) = sin_cos(limits.phase_deg * PI / 180.0);
     let worst = sqrt(path * path - before_kohm * before_kohm * s * s) - before_kohm * c;
-    Ok(Some(if worst <= limits.good_kohm {
-        Contact::Good
-    } else if worst < limits.off_kohm {
-        Contact::Poor
+    let contact = if worst <= limits.good_enough_kohm {
+        Contact::GoodEnough
+    } else if worst <= limits.usable_kohm {
+        Contact::Usable
     } else {
-        Contact::Off
-    }))
+        Contact::Poor
+    };
+    Ok(Some(Judged { contact, kohm: Some(worst) }))
 }

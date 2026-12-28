@@ -35,6 +35,7 @@ on:
       - Crate release watch (spake2, GitHub
       - Dependency scan (OSV)
       - Desktop package (macOS, Windows)
+      - EEG Kit CI (demonstrator firmware, tests and cross-build)
       - Firmware Cross-Compile (ARM)
       - Fleet Ingest Infra CI (privacy review Finding 6)
       - Kotlin iOS CI (Gradle, macOS)
