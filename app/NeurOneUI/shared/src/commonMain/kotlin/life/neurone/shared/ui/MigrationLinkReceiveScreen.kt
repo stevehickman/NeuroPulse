@@ -18,13 +18,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import life.neurone.core.data.BundleKeyMethod
 import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.AppServices
@@ -36,15 +34,14 @@ import org.jetbrains.compose.resources.stringResource
 
 // Receive from another phone on the same Wi-Fi (SWR-MG-10; issue #569 package 6u). The person types the code the old phone
 // shows; the core pairs, reads the bundle's header from the other phone, and the screen then asks for the recovery code or
-// passphrase it names. Every rule is the shared core's and every word for it is a locale key the core names.
+// passphrase it names. Every rule is the shared core's and every word for it is a locale key the core names. The move is the run's
+// ([AppServices.receiving]): this draws the step it is on, and what the person types is kept here only until they send it off.
 
 @Composable
-fun MigrationLinkReceiveScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun MigrationLinkReceiveScreen(app: AppServices, model: LinkReceiveModel, onDone: () -> Unit, modifier: Modifier = Modifier) {
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
-    val model = remember { LinkReceiveModel(app.platform.linkTransport, app.installStore, app.migrationItems, onRestored = app::reloadAfterRestore) }
     val step by model.step.collectAsState()
-    val scope = rememberCoroutineScope()
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.migration_link_receive_title), style = MaterialTheme.typography.headlineMedium)
@@ -65,7 +62,7 @@ fun MigrationLinkReceiveScreen(app: AppServices, onDone: () -> Unit, modifier: M
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { scope.launch { model.submitCode(text) } }) { Text(stringResource(Res.string.migration_link_find_button)) }
+                Button(onClick = { app.receiving.find(text) }) { Text(stringResource(Res.string.migration_link_find_button)) }
             }
             LinkReceiveStep.Working -> Busy(Res.string.migration_link_working)
             is LinkReceiveStep.EnterSecret -> {
@@ -85,10 +82,9 @@ fun MigrationLinkReceiveScreen(app: AppServices, onDone: () -> Unit, modifier: M
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { model.submitSecret(text) }) { Text(stringResource(Res.string.migration_restore_button)) }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { model.cancel() }) { Text(stringResource(Res.string.common_back)) }
             }
-            is LinkReceiveStep.Done -> RestoreReportView(s.report)
+            // What was restored is said on a page of its own ([AppServices.restoreReport]).
+            LinkReceiveStep.Restoring, is LinkReceiveStep.Done -> Busy(Res.string.migration_restore_running)
             is LinkReceiveStep.Failed -> {
                 Text(stringResource(Res.string.migration_link_failed_title), style = MaterialTheme.typography.titleMedium)
                 Text(words(MessageGroup.REASONS, s.reason))
@@ -97,7 +93,9 @@ fun MigrationLinkReceiveScreen(app: AppServices, onDone: () -> Unit, modifier: M
             }
         }
 
-        Spacer(Modifier.height(24.dp))
-        OutlinedButton(onClick = { if (step != LinkReceiveStep.Working) onDone() }) { Text(stringResource(Res.string.common_back)) }
+        if (step != LinkReceiveStep.Restoring) {
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
+        }
     }
 }

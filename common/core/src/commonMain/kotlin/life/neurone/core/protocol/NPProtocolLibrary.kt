@@ -199,14 +199,15 @@ class NPProtocolLibrary(
      * The presence lock when the host gates UHDR (`NP-APP-PRESENCE-001`), or null when it does not. With a lock this library holds
      * none of the person's protocols or family state while locked and reads them again at each unlock (`REQ-PRES-01` (d),
      * `OI-PRIV-19`): built locked it read "absent", and the first save wrote the library and the family state from empty over the
-     * sealed ones. Used from one thread.
+     * sealed ones. All it keeps through a lock is the ID of a family it has a change to make to: one asked for while locked ([held]), or one
+     * that waits for the outcome of an upload ([awaited]). Used from one thread.
      */
     private val lock: PresenceLock? = null,
     /**
-     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A family archived, unarchived or used while locked is
-     * written there by its family key, and kept in memory only when it cannot be. Each adds a key to a set or takes it out, so
-     * applying the same list twice changes nothing. The library is built lazily, so it may be built after an unlock: it takes its
-     * changes then, and they wait in the record until it does.
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A family archived, unarchived or used while locked, or
+     * whose upload failed then, is written there by its family key, and kept in memory only when it cannot be. Each adds a key to
+     * a set or takes it out, so applying the same list twice changes nothing. The library is built lazily, so it may be built after
+     * an unlock: it takes its changes then, and they wait in the record until it does.
      */
     private val heldChanges: HeldChanges? = null,
     /**
@@ -240,6 +241,13 @@ class NPProtocolLibrary(
         const val USED_FAMILIES_KEY = "np.used-families"
 
         /**
+         * The families sent to a helmet whose outcome is not known yet (SWR-UP-02): records like [USED_FAMILIES_KEY]'s, the family id and
+         * nothing else, and no value at all while there is none. One of a family this run waits for no upload of was left by a run that ended
+         * first, or came with a restore.
+         */
+        const val PENDING_UPLOADS_KEY = "np.pending-uploads"
+
+        /**
          * The families the person has archived from their own list (SWR-FM-05): a list of family ids. A list state, never a deletion.
          * The person's, carried with their protocols; the warranty owner's offered set is not kept here (`OI-PRIV-60`).
          */
@@ -261,7 +269,7 @@ class NPProtocolLibrary(
 
     private var loaded = false
 
-    /** The used and archived family changes made while locked, replayed on the family state read at the unlock. */
+    /** The family changes made while locked, replayed on the family state read at the unlock. */
     private val held = mutableListOf<() -> Unit>()
 
     var connectedDeviceTier: DeviceTier = DeviceTier.NONE
@@ -308,8 +316,16 @@ class NPProtocolLibrary(
 
     // The state the library rules decide over (declared before `init`, which loads it).
     private val usedFamilies: MutableSet<String> = linkedSetOf()
+    private val pendingFamilies: MutableSet<String> = linkedSetOf()
     private val archivedFamilies: MutableSet<String> = linkedSetOf()
     private val cloneSources: MutableMap<String, String> = linkedMapOf()
+
+    /**
+     * How many uploads of each family this run waits for the outcome of. It tells this run's own records from those another run left, so a lock
+     * does not empty it: a family's ID and a count, for as long as the helmet has to answer, as a change made while locked is kept by the
+     * family's ID (`REQ-PRES-01` (b)).
+     */
+    private val awaited: MutableMap<String, Int> = linkedMapOf()
 
     /**
      * Duplicate zone/condition names between the shipped library and the user's
@@ -327,6 +343,7 @@ class NPProtocolLibrary(
         if (lock == null || lock.isUnlocked) {
             readSealed()
             applyHeld()
+            settlePendingUploads()
         }
         // Unconditional: loadFromStore() returns early when nothing is stored,
         // and the registry must be pointed at a namespace either way.
@@ -335,6 +352,7 @@ class NPProtocolLibrary(
             if (state == PresenceState.LOCKED) {
                 _userProtocols.clear()
                 usedFamilies.clear()
+                pendingFamilies.clear()
                 archivedFamilies.clear()
                 cloneSources.clear()
                 validationCache.clear()
@@ -343,6 +361,7 @@ class NPProtocolLibrary(
             } else {
                 readSealed()
                 applyHeld()
+                settlePendingUploads()
             }
             publishZoneNamespace()
         }
@@ -357,6 +376,7 @@ class NPProtocolLibrary(
         _userProtocols.clear()
         validationCache.clear()
         readSealed()
+        settlePendingUploads()
         publishZoneNamespace()
     }
 
@@ -379,6 +399,7 @@ class NPProtocolLibrary(
                 "archive" -> archiveKey(key)
                 "unarchive" -> unarchiveKey(key)
                 "used" -> usedKey(key)
+                "upload-failed" -> failedKey(key)
             }
         }
         val operations = held.toList()
@@ -405,8 +426,32 @@ class NPProtocolLibrary(
     }
 
     private fun usedKey(key: String) {
+        awaited.remove(key)
         if (deferred("used", key) { usedKey(key) }) return
-        if (usedFamilies.add(key)) saveFamilyState()
+        if (!usedFamilies.add(key) && key !in pendingFamilies) return
+        // The record goes only once the mark is stored, so that one of the two is there whenever the app ends.
+        if (saveFamilyState() && pendingFamilies.remove(key)) savePendingUploads()
+    }
+
+    private fun failedKey(key: String) {
+        if (deferred("upload-failed", key) { failedKey(key) }) return
+        if (pendingFamilies.remove(key)) savePendingUploads()
+    }
+
+    /**
+     * The state was read. A record of a family this run waits for no upload of was left by a run that ended before the outcome was known, or
+     * came with a restore: the helmet may hold the protocol, so the family is used (SWR-UP-02). Where a restore replaced the records of this
+     * run's own uploads, they are put back.
+     */
+    private fun settlePendingUploads() {
+        for (family in pendingFamilies - awaited.keys) {
+            try {
+                usedKey(family)
+            } catch (ignored: Exception) {
+                // The mark cannot be stored now. That must not keep the library from opening, and the record stays for the next launch.
+            }
+        }
+        if (pendingFamilies.addAll(awaited.keys)) savePendingUploads()
     }
 
     private fun readSealed() {
@@ -630,7 +675,7 @@ class NPProtocolLibrary(
             }
             _userProtocols[idx] = entry
         } else {
-            if (entry.isRunnable && entry.familyId != null && entry.familyKey() in usedFamilies) {
+            if (entry.isRunnable && entry.familyId != null && isFixed(entry)) {
                 val version = NPLibraryRules.supportedVersions(entry).firstOrNull() ?: 1
                 val check = NPLibraryRules.addVariantCheck(familySummaries(withVersions = true), entry.familyKey(), version)
                 if (check["allowed"]?.jsonPrimitive?.boolean != true) return SaveResult.RefusedVariantExists
@@ -843,8 +888,8 @@ class NPProtocolLibrary(
             val audio = p.protocol.modalities.firstNotNullOfOrNull { (it.params as? NPModalityParams.AudioEntrainment)?.params }
             add(buildJsonObject {
                 put("id", p.protocol.id.toString())
-                put("draft", !isUsed(p))
-                put("used", isUsed(p))
+                put("draft", !isFixed(p))
+                put("used", isFixed(p))
                 audio?.shape?.let { put("shape", it) }
                 audio?.shapeHash?.let { put("shapeHash", it) }
             })
@@ -920,7 +965,7 @@ class NPProtocolLibrary(
         return ZoneDeleteResult.Deleted
     }
 
-    /** Delete a user protocol. A used family is archived, never deleted (SWR-FM-05). */
+    /** Delete a user protocol. A used family is archived, never deleted (SWR-FM-05), nor is one the helmet may turn out to hold (SWR-UP-02). */
     fun delete(id: UUID): DeleteResult {
         if (!loaded) return DeleteResult.Locked
         if (bundledProtocols.any { it.id == id }) return DeleteResult.ReadOnly
@@ -939,6 +984,9 @@ class NPProtocolLibrary(
 
     /** Whether [entry]'s family has been used. The use of any variant marks the family (SWR-FM-03). */
     fun isUsed(entry: NPProtocolEntry): Boolean = entry.familyKey() in usedFamilies
+
+    /** Whether [entry]'s family is kept as it is: it has been used, or was sent and the outcome is not known yet (SWR-UP-02). */
+    private fun isFixed(entry: NPProtocolEntry): Boolean = isUsed(entry) || entry.familyKey() in pendingFamilies
 
     /**
      * Clone the whole family [id] belongs to: a new family from the moment it is made, a copy of every variant, none of
@@ -1010,12 +1058,13 @@ class NPProtocolLibrary(
 
     /**
      * The entry the editor opens on when a person goes back to edit from an acknowledgement request (SWR-SS-04).
-     * An unused, editable protocol is edited in place (SWR-PL-03): the entry itself. A used family, or a read-only one
-     * (a predefined protocol), is edited as a clone of the whole family (SWR-FM-03), and the clone's copy of [entry] is
-     * returned. Null when [entry] is not in the library or cannot be cloned. Nothing is marked used or cleared.
+     * An unused, editable protocol is edited in place (SWR-PL-03): the entry itself. A used family, one whose upload the
+     * helmet has not answered for (SWR-UP-02), or a read-only one (a predefined protocol), is edited as a clone of the whole
+     * family (SWR-FM-03), and the clone's copy of [entry] is returned. Null when [entry] is not in the library or cannot be
+     * cloned. Nothing is marked used or cleared.
      */
     fun entryToEdit(entry: NPProtocolEntry): NPProtocolEntry? {
-        if (canEdit(entry) && !isUsed(entry)) return entry
+        if (canEdit(entry) && !isFixed(entry)) return entry
         val copies = cloneFamily(entry.id)
         return copies.firstOrNull { cloneSources[it.id.toString()] == entry.id.toString() }
     }
@@ -1132,7 +1181,10 @@ class NPProtocolLibrary(
     /**
      * Record how an upload that was sent ended. Confirmed and unknown mark [entry]'s family used; a confirmed failure, a
      * refusal before sending and a helmet refusal for hardware version, unmodified clone or tier do not (SWR-UP-02).
-     * [helmetStatus] is the hub's `UPLOAD_CHECK` verdict, `"accepted"` or `"refused"`, or null when it never answered.
+     * [helmetStatus] is the hub's `UPLOAD_CHECK` verdict, `"accepted"` or `"refused"`, or null when it never answered. It is
+     * `"refused"` with no [helmetHash] when the link refused a write of the upload, which the helmet then does not hold.
+     * A failure ends one [uploadStarting]; any other outcome ends all of the family's, because it is then used. A refusal before sending ends
+     * none, because nothing was begun.
      */
     fun recordUploadResult(
         entry: NPProtocolEntry,
@@ -1153,9 +1205,46 @@ class NPProtocolLibrary(
         refusedBeforeSend: Boolean = false,
     ): UploadOutcome {
         val answer = NPLibraryRules.uploadResult(sentHash, helmetStatus, helmetHash, helmetRefusal, refusedBeforeSend)
-        if (answer["markUsed"]?.jsonPrimitive?.boolean == true) usedKey(family)
+        if (answer["markUsed"]?.jsonPrimitive?.boolean == true) usedKey(family) else if (!refusedBeforeSend) uploadFailed(family)
         val rule = NPLibraryRules.string(answer, "outcome")
         return UploadOutcome.values().first { it.rule == rule }
+    }
+
+    /**
+     * An upload of [family] is about to begin. Until its outcome is known ([recordUploadResult], [uploadFailed]) the family is kept as it is: not
+     * edited in place and not deleted, as a used one is not. That is recorded here, before the first byte goes out, so an app that ends before
+     * the outcome is known marks the family used at its next launch (SWR-UP-02; `OI-UI-KMP-14`, the principal, 2026-12-26).
+     *
+     * Throws if it cannot be recorded, and nothing may then be sent.
+     */
+    fun uploadStarting(family: String) {
+        check(writable()) { "An upload cannot be recorded while the presence lock is closed." }
+        if (family in usedFamilies) return // the mark is there already, and stays
+        if (pendingFamilies.add(family)) {
+            try {
+                storePendingUploads()
+            } catch (e: Exception) {
+                pendingFamilies.remove(family)
+                // A store can keep what it could not write and write it later: the desktop's one file does. So it is given the records again.
+                savePendingUploads()
+                throw e
+            }
+        }
+        awaited[family] = (awaited[family] ?: 0) + 1
+    }
+
+    /**
+     * An upload of [family] failed: not all of it went out, or the helmet refused it or holds other bytes. Unless another upload of the family
+     * is still waited for, the family is free again.
+     */
+    fun uploadFailed(family: String) {
+        val others = (awaited[family] ?: return) - 1
+        if (others > 0) {
+            awaited[family] = others
+        } else {
+            awaited.remove(family)
+            failedKey(family)
+        }
     }
 
     /** The used flag is one bit per family and is never cleared (SWR-WO-02). */
@@ -1175,10 +1264,11 @@ class NPProtocolLibrary(
 
     private fun flaggedItem(entry: NPProtocolEntry): JsonObject {
         val item = entry.toNppsCoreItem()
-        return if (entry is NPProtocolEntry.Single && isUsed(entry)) {
+        // One still waited for is written as used: the file will not learn the outcome, and unknown is used (SWR-UP-02).
+        return if (entry is NPProtocolEntry.Single && isFixed(entry)) {
             val protocol = JsonObject(item["protocol"]!!.jsonObject + ("isUsed" to JsonPrimitive(true)))
             JsonObject(item + ("protocol" to protocol))
-        } else if (entry is NPProtocolEntry.Composite && isUsed(entry)) {
+        } else if (entry is NPProtocolEntry.Composite && isFixed(entry)) {
             val composite = JsonObject(item["composite"]!!.jsonObject + ("isUsed" to JsonPrimitive(true)))
             JsonObject(item + ("composite" to composite))
         } else item
@@ -1241,9 +1331,11 @@ class NPProtocolLibrary(
         for (entry in entries) {
             val saved = when (entry) {
                 is NPProtocolEntry.Single, is NPProtocolEntry.Composite -> {
-                    val ok = save(entry) == SaveResult.Saved
-                    if (ok && merged[entry.id.toString()] == true) markUsed(entry)
-                    ok
+                    val result = save(entry)
+                    // A family refused only because its upload is still waited for (SWR-UP-02) takes the file's mark all the same.
+                    val here = result == SaveResult.Saved || result is SaveResult.RefusedFamilyUsed
+                    if (here && merged[entry.id.toString()] == true) markUsed(entry)
+                    result == SaveResult.Saved
                 }
                 is NPProtocolEntry.Zone -> addUserZone(entry.zone.name, entry.zone.sockets) == ZoneSaveResult.Saved
                 is NPProtocolEntry.Limits, is NPProtocolEntry.Condition, is NPProtocolEntry.PulseShape -> false
@@ -1310,18 +1402,29 @@ class NPProtocolLibrary(
     }
 
 
-    /** The summaries the core decides over: every protocol and composite, the used families, and (when asked) the versions each fits. */
+    /**
+     * The summaries the core decides over: every protocol and composite, the used families and those whose upload is still waited for, which the
+     * rules keep as they keep a used one (SWR-UP-02), and (when asked) the versions each fits.
+     */
     private fun familySummaries(withVersions: Boolean): JsonArray =
-        NPLibraryRules.summaries(allProtocols, usedFamilies, withVersions)
+        NPLibraryRules.summaries(allProtocols, usedFamilies + pendingFamilies, withVersions)
 
-    private fun loadFamilyState() {
-        usedFamilies.clear()
-        kv.getString(USED_FAMILIES_KEY)?.let { text ->
+    private fun loadFamilies(key: String, into: MutableSet<String>) {
+        into.clear()
+        kv.getString(key)?.let { text ->
             runCatching { Json.parseToJsonElement(text).jsonArray }.getOrNull()?.forEach { record ->
                 // A stored record with any field but the family id is not one this library wrote: it is dropped, not trusted.
-                if (NPLibraryRules.isValidUsedRecord(record)) usedFamilies.add(record.jsonObject["familyId"]!!.jsonPrimitive.content)
+                if (NPLibraryRules.isValidUsedRecord(record)) into.add(record.jsonObject["familyId"]!!.jsonPrimitive.content)
             }
         }
+    }
+
+    private fun familyRecords(families: Set<String>): String =
+        buildJsonArray { families.forEach { add(NPLibraryRules.usedRecord(it)) } }.toString()
+
+    private fun loadFamilyState() {
+        loadFamilies(USED_FAMILIES_KEY, usedFamilies)
+        loadFamilies(PENDING_UPLOADS_KEY, pendingFamilies)
         archivedFamilies.clear()
         kv.getString(ARCHIVED_FAMILIES_KEY)?.let { text ->
             runCatching { Json.parseToJsonElement(text).jsonArray }.getOrNull()?.forEach { archivedFamilies.add(it.jsonPrimitive.content) }
@@ -1332,20 +1435,41 @@ class NPProtocolLibrary(
         }
     }
 
-    private fun saveFamilyState() = guarded {
-        kv.putString(USED_FAMILIES_KEY, buildJsonArray { usedFamilies.forEach { add(NPLibraryRules.usedRecord(it)) } }.toString())
+    private fun saveFamilyState(): Boolean = guarded {
+        kv.putString(USED_FAMILIES_KEY, familyRecords(usedFamilies))
         kv.putString(ARCHIVED_FAMILIES_KEY, buildJsonArray { archivedFamilies.forEach { add(JsonPrimitive(it)) } }.toString())
         kv.putString(CLONE_SOURCES_KEY, JsonObject(cloneSources.mapValues { JsonPrimitive(it.value) }).toString())
     }
 
-    /** Run a write only on a library that was read and a lock that is open; under a lock whose key went away, the rest is not written. */
-    private fun guarded(block: () -> Unit) {
-        if (!writable()) return
+    /**
+     * Store the records after a change. If that fails, the store keeps those it had: at worst a family whose upload failed is marked used at the
+     * next launch or unlock.
+     */
+    private fun savePendingUploads() {
+        try {
+            guarded { storePendingUploads() }
+        } catch (ignored: Exception) {
+            // How the upload ended is known and is still told to the person.
+        }
+    }
+
+    private fun storePendingUploads() {
+        if (pendingFamilies.isEmpty()) kv.remove(PENDING_UPLOADS_KEY) else kv.putString(PENDING_UPLOADS_KEY, familyRecords(pendingFamilies))
+    }
+
+    /**
+     * Run a write only on a library that was read and a lock that is open; under a lock whose key went away, the rest is not written. True if
+     * all of it was.
+     */
+    private fun guarded(block: () -> Unit): Boolean {
+        if (!writable()) return false
         try {
             block()
         } catch (e: SecretKeyUnavailableException) {
             if (lock == null) throw e
+            return false
         }
+        return true
     }
 
     private fun saveToStore() = guarded {

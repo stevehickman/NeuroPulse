@@ -81,8 +81,6 @@ fun SettingsScreen(
     var showMigration by remember { mutableStateOf(false) }
     var showRestore by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
-    var showLinkSend by remember { mutableStateOf(false) }
-    var showLinkReceive by remember { mutableStateOf(false) }
     var showCloud by remember { mutableStateOf(false) }
     // Set when the person withdraws the EEG release: the dialog says what stays and offers to delete it (REQ-SW03-37).
     var eegRevoked by remember { mutableStateOf(false) }
@@ -105,8 +103,6 @@ fun SettingsScreen(
             modifier = modifier,
         )
         showCloud -> CloudAccountsScreen(app = app, onDone = { showCloud = false }, modifier = modifier)
-        showLinkSend -> MigrationLinkSendScreen(app = app, onDone = { showLinkSend = false }, modifier = modifier)
-        showLinkReceive -> MigrationLinkReceiveScreen(app = app, onDone = { showLinkReceive = false }, modifier = modifier)
         showRestore -> MigrationRestoreScreen(
             app = app,
             onDone = { showRestore = false },
@@ -234,8 +230,9 @@ fun SettingsScreen(
                 onManageMigration = { showMigration = true },
                 onRestore = { showRestore = true },
                 onClear = { showClear = true },
-                onLinkSend = { showLinkSend = true },
-                onLinkReceive = { showLinkReceive = true },
+                // Each opens a page in place of the whole app (`Root`), so nothing replaces it part way.
+                onLinkSend = app.sending::begin,
+                onLinkReceive = app.receiving::begin,
                 onManageCloud = { showCloud = true },
                 modifier = modifier,
             )

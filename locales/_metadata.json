@@ -2,7 +2,7 @@
   "AGE_GATE_DECLARATION": {
     "legal_review_required": true
   },
-  "AGE_GATE_UNDER_16": {
+  "AGE_GATE_UNDER_MINIMUM": {
     "legal_review_required": true
   },
   "AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS": {

@@ -43,8 +43,8 @@ fun MigrationClearScreen(
     app: AppServices,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Clear against the new phone's confirmation held here instead of the host's own place (a direct move, SWR-MG-10). */
-    place: MigrationPlace? = null,
+    /** Clear against the new phone's confirmation held here instead of the host's own place: the last move was a direct one (SWR-MG-10). */
+    place: MigrationPlace? = app.sending.clearPlace,
 ) {
     val model = remember {
         MigrationClearModel(place ?: app.backupPlace.value, app.clearStore, app.clearActions, app.ownFiles, app.migrationItems,
