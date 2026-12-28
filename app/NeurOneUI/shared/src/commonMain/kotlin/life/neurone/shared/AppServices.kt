@@ -945,13 +945,14 @@ class AppServices(
         // whether research analytics may start. The place is read before the schedule is set, because the schedule needs it.
         presenceLock?.onStateChanged { state ->
             if (state == life.neurone.core.common.PresenceState.LOCKED) {
+                // Before the place goes, which a page in hand would follow.
+                restoring.stop()
+                backingUp.leave()
                 backupFolder?.forget()
                 cloudBackup?.forget()
                 ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it
                 receiving.stop()
                 sending.leave()
-                restoring.stop()
-                backingUp.leave()
                 unreadable.value = false
                 keepCompileWarningsForTheirPerson()
             } else {
