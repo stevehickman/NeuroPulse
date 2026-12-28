@@ -23,13 +23,11 @@ import life.neurone.shared.migration.MessageGroup
 import life.neurone.shared.migration.MigrationBackupModel
 import life.neurone.shared.migration.MigrationClearModel
 import life.neurone.shared.migration.MigrationRestoreModel
-import life.neurone.shared.migration.RestoreReport
 import life.neurone.shared.migration.RestoreStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The restore and clear screens' steps, without Compose: what they ask the core, and in what order (SWR-MG-03 to SWR-MG-09). */
@@ -123,34 +121,34 @@ class MigrationRestoreClearTest {
     }
 
     // The app that is running reads the store again once a restore has written to it (`OI-PRIV-19`). One that is cut short may have written
-    // everything and told the old phone, which may then be cleared: it counts too, though there is no report of it.
+    // everything and told the old phone, which may then be cleared.
     // @verifies SWR-MG-10
-    @Test fun the_running_app_hears_of_a_restore_that_finished_or_was_cut_short_and_not_of_one_that_failed() = runTest {
+    @Test fun the_running_app_hears_of_a_restore_that_finished_or_was_cut_short_and_not_of_one_that_wrote_nothing() = runTest {
         val store = MemoryStore()
         backUp(store, filled())
-        val heard = mutableListOf<RestoreReport?>()
+        var heard = 0
 
-        val refused = MigrationRestoreModel(place(store), InMemoryKeyValueStore(), onRestored = { heard += it })
+        val refused = MigrationRestoreModel(place(store), InMemoryKeyValueStore(), onRestored = { heard++ })
         refused.look()
         refused.submitSecret("another long enough passphrase")
-        assertTrue(heard.isEmpty(), "nothing was written")
+        assertEquals(0, heard, "nothing was written")
 
         val silent = SilentOnceConfirmed(store)
         val fresh = InMemoryKeyValueStore()
-        val left = MigrationRestoreModel(place(silent), fresh, onRestored = { heard += it })
+        val left = MigrationRestoreModel(place(silent), fresh, onRestored = { heard++ })
         left.look()
         val restoring = launch { left.submitSecret(passphrase) }
         silent.confirmed.await()
         restoring.cancelAndJoin()
-        assertEquals(listOf<RestoreReport?>(null), heard)
+        assertEquals(1, heard)
         assertEquals("value-of-np.session.history", fresh.getString("np.session.history"), "it had been restored")
 
-        heard.clear()
         backUp(store, filled())
-        val finished = MigrationRestoreModel(place(store), InMemoryKeyValueStore(), onRestored = { heard += it })
+        val finished = MigrationRestoreModel(place(store), InMemoryKeyValueStore(), onRestored = { heard++ })
         finished.look()
         finished.submitSecret(passphrase)
-        assertSame((finished.step.value as RestoreStep.Done).report, heard.single())
+        assertTrue(finished.step.value is RestoreStep.Done)
+        assertEquals(2, heard)
     }
 
     // @verifies SWR-MG-02

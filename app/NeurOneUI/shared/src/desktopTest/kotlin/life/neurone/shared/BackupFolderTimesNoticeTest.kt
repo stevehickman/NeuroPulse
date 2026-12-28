@@ -13,7 +13,6 @@ import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.MemoryObjectStore
 import life.neurone.shared.resources.*
-import life.neurone.shared.ui.MigrationBackupScreen
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 
@@ -51,7 +50,7 @@ class BackupFolderTimesNoticeTest {
         setContent {
             notice = stringResource(Res.string.migration_backup_folder_shows_times)
             firstChoice = stringResource(Res.string.migration_backup_kind_uhdr_title)
-            MigrationBackupScreen(app, onDone = {})
+            BackupPage(app)
         }
         waitForIdle()
         onNodeWithText(notice).assertExists()
@@ -65,7 +64,7 @@ class BackupFolderTimesNoticeTest {
         val app = services(place(showsWriteTimes = false))
         setContent {
             notice = stringResource(Res.string.migration_backup_folder_shows_times)
-            MigrationBackupScreen(app, onDone = {})
+            BackupPage(app)
         }
         waitForIdle()
         onNodeWithText(notice).assertDoesNotExist()
