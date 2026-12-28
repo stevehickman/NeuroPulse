@@ -1,6 +1,0 @@
-## DHF
-author: NeurOne Software Engineering
-text: **{NP-SW-001 from → to}: the app goes on answering while a phone is cleared or a device is erased, and an overwrite of any size finishes in one go (`SWR-MG-06`); an erase is the only page until it has finished (`SWR-MG-17` (e)).**
-## NP-SW-001
-author: NeurOne Software Engineering
-text: **§6.3.7: `SWR-MG-06`: the app goes on answering the person while the files are overwritten, the panic control included, and an overwrite of any size finishes in one go: the file stores work on another thread, one call overwrites up to 1 MiB, and the random bytes no longer cross the core's boundary as text (64 MiB: 2.9 s with the screens standing still before, 0.06 to 0.10 s beside them now, on a busy Mac). Because the app goes on meanwhile, the run that makes the clear puts nothing more in the store and makes no key from the first file on, the files are listed again as it goes and gone through up to three times, a file that is gone meanwhile is passed over, and a computer's app is not closed while they are overwritten. `SWR-MG-17`: new part (e), the same for an erase, which is now the only page from the moment the person has asked for it: leaving Settings or turning the phone does not stop it, and one that failed is tried again, with no way back to the app. `SWR-SS-09`: the erase's page ends above the panic control too.**
