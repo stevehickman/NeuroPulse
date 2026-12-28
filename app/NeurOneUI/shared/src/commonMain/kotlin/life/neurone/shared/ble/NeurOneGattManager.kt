@@ -361,11 +361,25 @@ class NeurOneGattManager(
     val encryptedReadShown: StateFlow<Boolean> = _encryptedReadShown
 
     /**
-     * True when the link refused a write of the protocol upload since the last upload began ([beginProtocolUpload]):
-     * the helmet does not hold what was sent. Cleared when the next upload begins and when the link drops.
+     * One protocol upload ([beginProtocolUpload]): the link it goes out on and the serial of the helmet at the other end, so that
+     * a helmet the app joins later can be told from the one that was sent the protocol ([linkedToHelmetOf]). It is kept in
+     * memory only and never logged: the serial identifies the helmet (CLAUDE.md §5.1).
      */
-    private val _uploadWriteRefused = MutableStateFlow(false)
-    val uploadWriteRefused: StateFlow<Boolean> = _uploadWriteRefused
+    class Upload internal constructor(internal val link: Any?, internal val serial: ByteArray?) {
+        /**
+         * True once the link has refused a write of this upload: the helmet does not hold what was sent. A link that drops
+         * takes the refusal back, unless another upload has begun since: a link that goes down fails the write it is
+         * carrying, and the helmet may have taken that one.
+         */
+        var writeRefused: Boolean = false
+            internal set
+    }
+
+    /** The upload last begun on this link, or null. */
+    private var upload: Upload? = null
+
+    /** The link that is up, or null. Each is an object of its own, so that an upload can tell its link from a later one. */
+    private var link: Any? = null
 
     /** Every write the link refused, by characteristic, for a screen or a test to act on. Nothing is replayed. */
     private val _writeRefusals = MutableSharedFlow<UUID>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -609,7 +623,11 @@ class NeurOneGattManager(
     }
 
     override fun onConnected(deviceId: String) {
+        // One link at a time. Android closes the last one without reporting it gone when another helmet is joined in its place, and what that
+        // one's helmet gave, its serial above all, is not this one's.
+        if (link != null) applyDisconnection()
         _connectionState.value = ConnectionState.CONNECTED
+        link = Any()
         _hubIdentifier.value = deviceId
         central.discoverCharacteristics(UUID.fromString(GattUuidStrings.SERVICE_ID), DISCOVERY_IDS)
     }
@@ -852,7 +870,7 @@ class NeurOneGattManager(
         if (_connectionState.value != ConnectionState.CONNECTED) return
         _writeRefusals.tryEmit(uuid)
         if (uuid != UUID.fromString(GattUuidStrings.PROTOCOL_UPLOAD_ID)) return
-        _uploadWriteRefused.value = true
+        upload?.writeRefused = true
         if (serialRetryJob?.isActive != true) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
     }
 
@@ -883,9 +901,18 @@ class NeurOneGattManager(
         if (_connectionState.value == ConnectionState.CONNECTED && serialRetryJob?.isActive != true) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
     }
 
-    /** A new upload starts: a refusal recorded for the last one says nothing about this one. */
-    fun beginProtocolUpload() {
-        _uploadWriteRefused.value = false
+    /** A new upload starts on this link. A write the link refuses from here on is of this upload and not of the one before. */
+    fun beginProtocolUpload(): Upload = Upload(link, deviceSerial).also { upload = it }
+
+    /**
+     * Whether the app is linked now to the helmet that [sent] went to: the link has not dropped since, or the helmet on this one
+     * has given the same serial. A helmet with no serial of its own reads as all zeros (`REQ-FWHUB-90` (b)), as any other such
+     * helmet does, so that shows nothing.
+     */
+    fun linkedToHelmetOf(sent: Upload): Boolean {
+        if (sent.link === link) return true
+        val serial = sent.serial ?: return false
+        return serial.any { it != 0.toByte() } && serial.contentEquals(deviceSerial)
     }
 
     /**
@@ -1052,7 +1079,9 @@ class NeurOneGattManager(
         serialRetryJob?.cancel()
         _pairingRequired.value = false
         _encryptedReadShown.value = false // the next link shows it again, or is not written to
-        _uploadWriteRefused.value = false
+        upload?.writeRefused = false
+        upload = null
+        link = null
         _connectionState.value = ConnectionState.DISCONNECTED
         _allCharacteristicsResolved.value = false
         _session.value = SessionState.EMPTY   // clear stale UHDR display state
