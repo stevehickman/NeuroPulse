@@ -588,12 +588,10 @@ class RestartAfterClearTest {
         assertEquals(nothing, atTheNextLaunch())
     }
 
-    // @verifies SWR-MG-06
-    // @verifies SWR-MG-10
-    @Test fun a_phone_cleared_at_the_end_of_a_direct_move_starts_afresh_too() = runComposeUiTest {
+    /** Ann's phone, once she has moved everything straight to a new one beside it: the page it is on leads to the clear. */
+    private fun ComposeUiTest.moveDirectly(files: FileStore? = null) {
         val link = LoopbackTransport()
-        annsPhone(link = link)
-        val old = current
+        annsPhone(link = link, files = files)
         showThePhone()
 
         tab(words, AppTab.SETTINGS).performClick()
@@ -612,6 +610,13 @@ class RestartAfterClearTest {
             }
         }
         waitFor(words[Res.string.migration_link_sent_title])
+    }
+
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-10
+    @Test fun a_phone_cleared_at_the_end_of_a_direct_move_starts_afresh_too() = runComposeUiTest {
+        moveDirectly()
+        val old = current
         press(words[Res.string.migration_link_clear_button])
         confirmTheClear()
         waitFor(words[Res.string.migration_clear_done_title])
@@ -619,5 +624,49 @@ class RestartAfterClearTest {
         assertNotSame(old, current)
         assertEquals(nothing, current.held())
         shown(Res.string.migration_clear_bond_notice)
+    }
+
+    // The run holds the move too, and its page would ask for the clear once more. A window that is closed for good, and a gate that locks,
+    // leave the move meanwhile.
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-10
+    @Test fun at_the_end_of_a_direct_move_too_the_clear_is_the_only_page_and_nothing_is_saved_while_files_are_overwritten() = runComposeUiTest {
+        fun theOnlyPageSays(what: StringResource) {
+            for (tab in AppTab.entries) {
+                tab(words, tab).performClick()
+                waitForIdle()
+                shown(what)
+            }
+            built++
+            waitForIdle()
+            shown(what)
+        }
+
+        val recording = OneRecording()
+        moveDirectly(recording)
+        val old = current
+        press(words[Res.string.migration_link_clear_button])
+        confirmTheClear()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        theOnlyPageSays(Res.string.migration_clear_running)
+        press(words[Res.string.common_back])
+        shown(Res.string.migration_clear_running)
+        old.sending.leave()
+        theOnlyPageSays(Res.string.migration_clear_running)
+        keepsNothing(old)
+
+        recording.ends(well = false)
+        waitFor(words[Res.string.migration_clear_failed_title])
+        theOnlyPageSays(Res.string.migration_clear_failed_title)
+        keepsNothing(old)
+
+        press(words[Res.string.migration_restore_try_again])
+        confirmTheClear()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        recording.ends(well = true)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertNotSame(old, current)
+        assertEquals(nothing, current.held())
     }
 }
