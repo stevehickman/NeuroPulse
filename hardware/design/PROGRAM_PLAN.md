@@ -312,6 +312,8 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 - **A ready-made cap**, about $1,000, bought only when the board is ready. It shows whether a bad signal comes from our board or our net.
 - **The TI ADS1299 for six demonstrator boards**, before TI answers on its future. `OI-EEGNET-29` stays open for the helmet.
 
+- **The app may save recordings from this kit** ("Let the app save them", 2026-12-28). It applies to this kit only, because the kit makes no recording file. Recordings are encrypted and stay on the wearer's own device. The helmet still makes its own files (`REQ-SW03-27`).
+
 Nothing here releases a purchase. All purchases are still on hold.
 
 **Not decided yet:** D7 to D22 and D24 to D44 in the same list, which is grouped by who decides. D15 is superseded by D1.
