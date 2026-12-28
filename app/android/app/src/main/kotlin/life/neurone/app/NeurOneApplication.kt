@@ -69,6 +69,9 @@ class NeurOneApplication : Application() {
     /** `FLAG_SECURE` while a screen that shows the recovery code, a backup, consent or the history is on show (`REQ-SW03-36` (c)). */
     private val screenCapture = AndroidScreenCaptureBlocker()
 
+    /** `FLAG_KEEP_SCREEN_ON` while a direct move needs the link (SWR-MG-10). */
+    private val screenKeeper = AndroidScreenKeeper()
+
     val keyValueStore: KeyValueStore get() = services.keyValueStore
     val researchAnalyticsGate: ResearchAnalyticsGate get() = services.researchAnalyticsGate
     val warrantyAnalyticsGate: WarrantyAnalyticsGate get() = services.warrantyAnalyticsGate
@@ -102,6 +105,7 @@ class NeurOneApplication : Application() {
         bleCentral = AndroidBleCentral(this)
         foreground.register(this)
         screenCapture.register(this)
+        screenKeeper.register(this)
         val platform = AndroidPlatformServices(
             SharedPrefsKeyValueStore(this), bleCentral, Ed25519ProtocolSigner(), secretKeyStore = AndroidSecretKeyStore(this),
             ownerKeyStore = AndroidSecretKeyStore(this, AndroidSecretKeyStore.OWNER),
@@ -118,6 +122,7 @@ class NeurOneApplication : Application() {
             gatedKeyStore = if (OFFER_PRESENCE_GATE) AndroidGatedSecretKeyStore(this) else null,
             appInForeground = foreground.inForeground,
             screenCaptureBlocker = screenCapture,
+            screenKeeper = screenKeeper,
             qrScanner = AndroidQrScanner(),
             // After the erase (SWR-MG-17 (d)), or the clear that follows a move (SWR-MG-06), the run is dropped and built again from the
             // same platform.

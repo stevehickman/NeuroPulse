@@ -96,6 +96,9 @@ class AppServices(
     /** Keeps the window out of capture while a screen that asks is on show (REQ-SW03-36 (b)); the screens reach it through [LocalScreenCaptureGuard]. */
     val screenCaptureGuard = ScreenCaptureGuard(platform.screenCaptureBlocker)
 
+    /** Keeps the screen on while a direct move needs the link (SWR-MG-10); the screens reach it through [LocalScreenAwakeGuard]. */
+    val screenAwakeGuard = ScreenAwakeGuard(platform.screenKeeper)
+
     /**
      * The person's presence for UHDR (`NP-APP-PRESENCE-001`), or null when the gate is not on: no host supplies [PlatformServices.gatedKeyStore]
      * yet, and a host that does answers [GatedSecretKeyStore.isEnabled] false until the person turns it on, so this is null and storage opens as before.

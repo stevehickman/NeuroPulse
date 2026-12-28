@@ -64,6 +64,7 @@ internal class TestHost(
     override val analyticsConfig: AnalyticsConfig? = null,
     override val endRunAfterErase: (() -> Unit)? = null,
     override val restartAfterErase: ((Wiped) -> Unit)? = null,
+    override val screenKeeper: ScreenKeeper? = null,
 ) : PlatformServices {
     override val protocolSigner = Ed25519ProtocolSigner()
     override val analyticsBackend = NoOpAnalyticsBackend()
