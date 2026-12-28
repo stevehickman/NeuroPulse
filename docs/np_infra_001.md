@@ -371,7 +371,7 @@ The owner then decides whether to claim. **NeurOne contacts no owner about a pre
    anything else about the helmet's use (`OI-PRIV-82` Q8 A; the user's answer P2 A), and no era. Predictions are keyed on
    the helmet, not on an owner, so a new owner's answer carries whatever earlier eras' records fed the model and nothing
    of those records (`OI-PRIV-105` Q5, advice only). A module is named only by its `module_ref`, which the helmet resolves
-   (`REQ-FWHUB-143`); the fleet holds no UID (`MODREF-01`).
+   (`REQ-FWHUB-143`); the fleet holds no [UID](GLOSSARY.md#uid) (`MODREF-01`).
 4. **The wire form, `NP-PREDICTIONS-V1`** (to be defined beside the record's wire format in `common/npps-core`, `CLAUDE.md`
    §22): a magic and a format byte, the entry count, and the entries, each with its fields in a fixed order, the text
    fields as length-prefixed ASCII within `REQ-SHDR-26`'s column widths. The content type is `application/octet-stream`.
