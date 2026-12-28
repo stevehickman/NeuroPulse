@@ -24,7 +24,7 @@ import kotlin.coroutines.resume
 
 /**
  * Android's [HttpTransport]: OkHttp, with no cookies, no cache and no redirects. A request that is not answered (no network, a
- * timeout, a certificate that did not verify) gives null.
+ * timeout, a certificate that did not verify, an answer that stops part way) gives null.
  *
  * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). A URL of any other scheme, plain `http` included, gives null and nothing is
  * sent: no connection is opened and no name is looked up. Android refuses cleartext by default for an app that targets API 28 or later, and this
@@ -66,9 +66,15 @@ class OkHttpTransport internal constructor(
                 if (cont.isActive) cont.resume(null)
             }
 
+            // The body is still to come when this is called, so the call can still fail: the connection is lost, or its time is up. OkHttp tells
+            // nobody of what is thrown here (it logs it), and the caller then waited without end (SWR-MG-21 (f)).
             override fun onResponse(call: Call, response: Response) {
-                val answer = response.use {
-                    HttpResponse(it.code, it.headers.toMultimap().mapValues { e -> e.value.first() }, it.body?.bytes() ?: ByteArray(0))
+                val answer = try {
+                    response.use {
+                        HttpResponse(it.code, it.headers.toMultimap().mapValues { e -> e.value.first() }, it.body?.bytes() ?: ByteArray(0))
+                    }
+                } catch (e: IOException) {
+                    null
                 }
                 if (cont.isActive) cont.resume(answer)
             }
