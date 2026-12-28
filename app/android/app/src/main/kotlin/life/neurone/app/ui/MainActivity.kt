@@ -47,4 +47,11 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         (application as NeurOneApplication).browserLauncher.onHostResumed()
     }
+
+    // The window is closed for good (Back, on Android 10 and 11) and not built again as after a turn: the page of a move between two phones is
+    // left with it, and its code is good for nothing from here on (SWR-MG-10, REQ-SW03-36).
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) (application as NeurOneApplication).services.run { sending.leave(); receiving.leave() }
+    }
 }

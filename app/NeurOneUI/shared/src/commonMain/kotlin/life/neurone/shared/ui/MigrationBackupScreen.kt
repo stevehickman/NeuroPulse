@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.AppServices
-import life.neurone.shared.MigrationPlace
 import life.neurone.shared.migration.BackupKind
 import life.neurone.shared.migration.BackupStep
 import life.neurone.shared.migration.LIST_MARK
@@ -64,28 +64,26 @@ fun MigrationBackupScreen(
     app: AppServices,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Back up into this place instead of the host's own: the bundle for a direct move to another phone (SWR-MG-10). */
-    linkPlace: MigrationPlace? = null,
-    /** With [linkPlace]: what the person does once the backup is made, which is to be shown the code. */
-    onBackedUp: (() -> Unit)? = null,
+    /** The backup for a direct move to another phone (SWR-MG-10), which the run holds ([AppServices.sending]); null for one into a place. */
+    direct: MigrationBackupModel? = null,
 ) {
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
     val transfer = app.platform.rememberFileTransfer()
     val hostPlace by app.backupPlace.collectAsState()
     val portable = remember(transfer, hostPlace == null) {
-        if (linkPlace == null && hostPlace == null && transfer != null) PortableFilePlace(transfer) else null
+        if (direct == null && hostPlace == null && transfer != null) PortableFilePlace(transfer) else null
     }
-    val place = linkPlace ?: hostPlace ?: portable?.place
+    val place = hostPlace ?: portable?.place
     // Automatic backup needs a place the app can write without a dialog: the host's own folder, not a saved file or a direct move.
-    val unattended = portable == null && linkPlace == null && place != null
-    val model = remember(place) {
+    val unattended = portable == null && direct == null && place != null
+    val model = direct ?: remember(place) {
         MigrationBackupModel(
             place, app.installStore, app.migrationItems,
             scheduled = if (unattended) app.scheduledBackup else null,
-            // A folder can hold the recordings beside the bundle; a saved file or a direct move holds the bundle alone.
+            // A folder can hold the recordings beside the bundle; a saved file holds the bundle alone.
             waveforms = if (unattended) app.waveformBackup else null,
-            // A folder or a cloud account is an object store the check can probe; a saved file and a direct move are not.
+            // A folder or a cloud account is an object store the check can probe; a saved file is not.
             storageChecks = unattended,
         )
     }
@@ -93,17 +91,20 @@ fun MigrationBackupScreen(
     val storage by model.storage.collectAsState()
     // Check the place when it is picked (and so again when the person picks another folder or account).
     LaunchedEffect(model) { model.checkStorage() }
+    // The recovery code goes with the page it is on, also when the model does not.
+    DisposableEffect(model) { onDispose { model.forgetCode() } }
     val scope = rememberCoroutineScope()
-    // A move to another phone is a migration and nothing else: there is no kind to choose.
-    LaunchedEffect(model) { if (linkPlace != null) model.chooseKind(BackupKind.MIGRATE) }
+    fun make(unlockedBy: suspend MigrationBackupModel.() -> Unit) {
+        if (direct != null) app.sending.make(unlockedBy) else scope.launch { model.unlockedBy() }
+    }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.migration_backup_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.migration_backup_intro), style = MaterialTheme.typography.bodyMedium)
         // Where to keep it, when a cloud account could be chosen (SWR-MG-21); a direct move to another phone has no choice.
-        if (linkPlace == null) BackupDestinationRow(app)
-        if (place != null && portable == null && linkPlace == null) {
+        if (direct == null) BackupDestinationRow(app)
+        if (place != null && portable == null && direct == null) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(Res.string.migration_backup_place, place.label), style = MaterialTheme.typography.bodySmall)
             // A folder whose files show when they were written (Android's folder dialog) is said before any backup is made, so the person
@@ -128,7 +129,7 @@ fun MigrationBackupScreen(
                     // The core withholds this place from a migration; say so rather than offer what would be refused.
                     Text(words(MessageGroup.PROBE, "backup_only"), style = MaterialTheme.typography.bodySmall)
                 }
-                if (linkPlace == null) {
+                if (direct == null) {
                     Spacer(Modifier.height(12.dp))
                     KindCard(Res.string.migration_backup_kind_uhdr_title, Res.string.migration_backup_kind_uhdr_body) {
                         model.chooseKind(BackupKind.UHDR)
@@ -174,7 +175,7 @@ fun MigrationBackupScreen(
                     Text(stringResource(Res.string.migration_backup_code_saved))
                 }
                 Spacer(Modifier.height(8.dp))
-                Button(enabled = saved, onClick = { scope.launch { model.confirmCodeSaved() } }) {
+                Button(enabled = saved, onClick = { make { confirmCodeSaved() } }) {
                     Text(stringResource(Res.string.migration_backup_continue))
                 }
             }
@@ -191,7 +192,7 @@ fun MigrationBackupScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { scope.launch { model.submitPassphrase(text) } }) {
+                Button(onClick = { make { submitPassphrase(text) } }) {
                     Text(stringResource(Res.string.migration_backup_continue))
                 }
             }
@@ -209,9 +210,9 @@ fun MigrationBackupScreen(
                     WaveformBackupResult.Failed -> Text(stringResource(Res.string.migration_backup_waveforms_failed), color = MaterialTheme.colorScheme.error)
                     WaveformBackupResult.NothingToBackUp, null -> {}
                 }
-                if (onBackedUp != null) {
+                if (direct != null) {
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onBackedUp) { Text(stringResource(Res.string.migration_link_show_code)) }
+                    Button(onClick = app.sending::showCode) { Text(stringResource(Res.string.migration_link_show_code)) }
                 }
                 if (portable != null) {
                     var saved by remember { mutableStateOf<Boolean?>(null) }

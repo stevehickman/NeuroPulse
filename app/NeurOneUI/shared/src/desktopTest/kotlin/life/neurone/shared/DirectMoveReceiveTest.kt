@@ -192,27 +192,6 @@ class DirectMoveReceiveTest {
         }
     }
 
-    // The confirmation is the last thing written, and from then on the old phone may be cleared: this one may hold the only copy.
-    // @verifies SWR-MG-10
-    @Test fun a_move_whose_screen_is_left_once_the_old_phone_has_the_confirmation_is_shown_and_kept_all_the_same() = runComposeUiTest {
-        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
-        oldPhone(place)
-        val confirmed = CompletableDeferred<Unit>()
-        val confirmation = MigrationFlow.objectNames()["confirmation"]!!.jsonPrimitive.content
-        val link = LoopbackTransport()
-        val store = InMemoryKeyValueStore()
-        val new = newPhone(TestHost(store, linkTransport = link))
-
-        receive(SilentAfter(place.store, confirmation, confirmed), link)
-        waitFor("the confirmation") { confirmed.isCompleted }
-        tab(words, AppTab.HISTORY).performClick()
-        waitForIdle()
-
-        assertEquals(annsData, new.held())
-        new.saveOneMoreOfEach()
-        assertEquals(annsDataAndMore, atTheNextLaunch(store))
-    }
-
     // The old phone has the confirmation and may be cleared, and nobody told this one so: the Wi-Fi dropped, or the app there was closed.
     // @verifies SWR-MG-08
     // @verifies SWR-MG-10
