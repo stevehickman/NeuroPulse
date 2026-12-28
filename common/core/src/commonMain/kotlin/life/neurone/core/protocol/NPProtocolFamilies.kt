@@ -36,7 +36,10 @@ sealed class SaveResult {
     /** A predefined protocol: never saved over; the way to change it is a clone. */
     object ReadOnly : SaveResult()
 
-    /** The protocol's family has been used: nothing was saved, and a clone of the whole family is offered (SWR-PL-02, SWR-FM-03). */
+    /**
+     * The protocol's family has been used, or was sent and the helmet has not answered yet (SWR-UP-02): nothing was saved, and a clone of the
+     * whole family is offered (SWR-PL-02, SWR-FM-03).
+     */
     data class RefusedFamilyUsed(val familyId: String, val memberIds: List<String>) : SaveResult()
 
     /** A variant for this hardware version already exists in the family (SWR-FM-06). */
@@ -52,7 +55,7 @@ sealed class DeleteResult {
     object ReadOnly : DeleteResult()
     object NotFound : DeleteResult()
 
-    /** A used family is archived, never deleted (SWR-FM-05). */
+    /** A used family is archived, never deleted (SWR-FM-05), nor is one that was sent and that the helmet has not answered for (SWR-UP-02). */
     object RefusedFamilyUsed : DeleteResult()
 }
 

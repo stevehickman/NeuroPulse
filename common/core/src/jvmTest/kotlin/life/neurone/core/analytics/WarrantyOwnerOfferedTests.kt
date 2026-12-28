@@ -24,7 +24,7 @@ class WarrantyOwnerOfferedTests {
 
     /** The keys the protocol library writes for the person, all of them carried in a user's migration and backup. */
     private val personKeys = listOf(
-        NPProtocolLibrary.USER_PROTOCOLS_KEY, NPProtocolLibrary.USED_FAMILIES_KEY,
+        NPProtocolLibrary.USER_PROTOCOLS_KEY, NPProtocolLibrary.USED_FAMILIES_KEY, NPProtocolLibrary.PENDING_UPLOADS_KEY,
         NPProtocolLibrary.ARCHIVED_FAMILIES_KEY, NPProtocolLibrary.CLONE_SOURCES_KEY,
     )
 

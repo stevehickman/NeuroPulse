@@ -749,7 +749,10 @@ class AppServices(
     } ?: platform.protocolSigner
 
     /** Programming upload: compile, sign with [protocolSigner], chunk, write to the hub. */
-    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, protocolSigner)
+    val protocolUploader = ProtocolUploader(
+        gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing,
+        sending = { protocolLibrary.uploadStarting(it) }, notSent = { protocolLibrary.uploadFailed(it) }, signer = protocolSigner,
+    )
 
     /** Consumable reminder engine, fed by the hub's CONSUMABLE_STATUS counts (SHDR-class). */
     val consumableTracker = ConsumableTracker(
