@@ -1,6 +1,9 @@
 package life.neurone.shared
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -29,12 +32,21 @@ import life.neurone.core.migration.MemoryObjectStore
 import life.neurone.core.migration.MigrationFlow
 import life.neurone.core.migration.StandardMigrationHost
 import life.neurone.core.migration.toJson
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.Socket
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.assertIs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 // Real sockets on the loopback address: the broadcast address is the network's to route and a sandbox may not, so the
@@ -72,6 +84,44 @@ class LanLinkTransportTest {
     fun aPhoneThatFindsNobodyGivesUpWithNoLink() = runBlocking {
         val looking = LanLinkTransport(listOf("127.0.0.1"), port + 1, lookSeconds = 1)
         assertNull(looking.connect())
+    }
+
+    /** Runs a phone's work a step at a time, when it is told to. */
+    private class ByTheStep : CoroutineDispatcher() {
+        private val steps = LinkedBlockingQueue<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) { steps.put(block) }
+
+        /** The next step, if there is one [within] so many milliseconds. False if there was none. */
+        fun step(within: Long = 0): Boolean = steps.poll(within, TimeUnit.MILLISECONDS)?.run() != null
+    }
+
+    // The code runs out, or the person goes back, in the moment in which the other phone gets through. That one must not be left to wait on
+    // a connection that nobody reads.
+    // @verifies SWR-MG-10
+    @Test
+    fun aPhoneThatConnectsJustAsTheWaitIsEndedIsHungUpOn() {
+        val phone = ByTheStep()
+        val waiting = CoroutineScope(phone).async { LanLinkTransport(listOf("127.0.0.1"), port + 6).accept() }
+        while (phone.step(within = 500)) Unit // Until it waits.
+
+        DatagramSocket().use { probe ->
+            probe.soTimeout = 10_000
+            val ask = MigrationFlow.linkDiscovery()["probe"]!!.jsonPrimitive.content.encodeToByteArray()
+            probe.send(DatagramPacket(ask, ask.size, InetAddress.getLoopbackAddress(), port + 6))
+            while (phone.step(within = 500)) Unit
+            val answer = DatagramPacket(ByteArray(100), 100).also(probe::receive)
+            val answered = String(answer.data, 0, answer.length).substringAfterLast(' ').toInt()
+            Socket(InetAddress.getLoopbackAddress(), answered).use { other ->
+                assertTrue(phone.step(within = 10_000), "it hears that the other phone is there")
+                assertFalse(waiting.isCompleted, "and has not come away with the link yet")
+                waiting.cancel()
+                while (phone.step(within = 500)) Unit
+                assertTrue(waiting.isCancelled)
+
+                other.soTimeout = 10_000
+                assertEquals(-1, other.getInputStream().read(), "the connection is closed")
+            }
+        }
     }
 
     // @verifies SWR-MG-10

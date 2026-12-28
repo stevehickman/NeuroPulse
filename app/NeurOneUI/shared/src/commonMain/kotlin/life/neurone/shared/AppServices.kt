@@ -538,17 +538,20 @@ class AppServices(
         val before = openProfile.id
         // A bundle from before profiles brings values in the old form: they are kept apart like any other (REQ-SW03-47 (f)).
         runProfileUpgrade()
-        limitsStore.reloadFromStorage()
-        // The restore brings the profiles and the one chosen: the stores read the person it names, or no one.
-        openProfile.select(limitsStore.activeProfileId)
-        consentStore.personChanged()
-        treatmentConsentStore.personChanged()
-        researchSuggestionStore.personChanged()
-        keepCompileWarningsForTheirPerson()
-        sessionHistoryStore.reloadFromStorage()
-        wavelengthRulesStore.reloadFromStorage()
-        protocolLibrary.reloadFromStorage()
-        refreshUnreadableHealthData()
+        // Each by itself: a store may write as it reads, and one that cannot (a full disk) must not keep the others from what was restored.
+        listOf<() -> Unit>(
+            { limitsStore.reloadFromStorage() },
+            // The restore brings the profiles and the one chosen: the stores read the person it names, or no one.
+            { openProfile.select(limitsStore.activeProfileId) },
+            { consentStore.personChanged() },
+            { treatmentConsentStore.personChanged() },
+            { researchSuggestionStore.personChanged() },
+            { keepCompileWarningsForTheirPerson() },
+            { sessionHistoryStore.reloadFromStorage() },
+            { wavelengthRulesStore.reloadFromStorage() },
+            { protocolLibrary.reloadFromStorage() },
+            { refreshUnreadableHealthData() },
+        ).forEach { runCatching(it) }
         if (openProfile.id != before) restoredForAnother.value = report
     }
 

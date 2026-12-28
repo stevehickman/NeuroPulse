@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import life.neurone.core.common.InMemoryKeyValueStore
@@ -49,6 +50,7 @@ import life.neurone.core.protocol.GattUuidStrings
 import life.neurone.core.protocol.NPPBMChannelElement
 import life.neurone.core.protocol.NPValidationText
 import life.neurone.core.protocol.PersistedKeys
+import life.neurone.core.session.HistoryRetention
 import life.neurone.shared.migration.MigrationRestoreModel
 import life.neurone.shared.migration.RestoreStep
 import life.neurone.shared.resources.*
@@ -96,7 +98,7 @@ class MoveOutlivesScreenTest {
         Res.string.migration_restore_button, Res.string.migration_restore_done_title, Res.string.migration_restore_confirmed,
         Res.string.migration_restore_not_confirmed, Res.string.migration_restore_try_again, Res.string.migration_link_failed_title,
         Res.string.migration_reason_link_failed, Res.string.migration_reason_no_confirmation, Res.string.migration_reason_step_failed,
-        Res.string.migration_backup_continue,
+        Res.string.migration_backup_continue, Res.string.migration_backup_failed_title,
         Res.string.migration_backup_method_code, Res.string.migration_backup_method_passphrase, Res.string.migration_link_show_code,
         Res.string.migration_link_waiting, Res.string.migration_link_spent_title, Res.string.migration_link_new_code,
         Res.string.migration_link_sent_title, Res.string.migration_link_clear_button, Res.string.migration_clear_confirm,
@@ -165,18 +167,20 @@ class MoveOutlivesScreenTest {
         val CONFIRMATION = MigrationFlow.objectNames()["confirmation"]!!.jsonPrimitive.content
 
         /** The backup Ann's old phone has made for a move. Made once, because its key is slow to derive on purpose. */
-        val annsBackup: Map<String, ByteArray> by lazy {
-            runBlocking {
-                val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
-                val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
-                AppServices(TestHost(InMemoryKeyValueStore()), scope).run { belongsToAnn(); backUpForAMove(place) }
-                scope.cancel()
-                place.store.list("").associateWith { place.store.get(it)!! }
-            }
+        val annsBackup: Map<String, ByteArray> by lazy { backupOf { belongsToAnn() } }
+
+        /** What an old phone that holds [has] has made for a move. */
+        fun backupOf(has: AppServices.() -> Unit): Map<String, ByteArray> = runBlocking {
+            val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+            val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+            AppServices(TestHost(InMemoryKeyValueStore()), scope).run { has(); backUpForAMove(place) }
+            scope.cancel()
+            place.store.list("").associateWith { place.store.get(it)!! }
         }
     }
 
-    private fun backupOfAnns() = MemoryObjectStore().also { store -> runBlocking { annsBackup.forEach { (name, bytes) -> store.put(name, bytes) } } }
+    private fun holding(backup: Map<String, ByteArray>) = MemoryObjectStore().also { store -> runBlocking { backup.forEach { (name, bytes) -> store.put(name, bytes) } } }
+    private fun backupOfAnns() = holding(annsBackup)
 
     /** Ann's old phone, which serves [store] and shows its code. */
     private fun oldPhone(link: LinkTransport, store: ObjectStore = backupOfAnns()) = LinkSendSession(store, link).also { otherPhone.launch { it.run() } }
@@ -256,7 +260,7 @@ class MoveOutlivesScreenTest {
     // @verifies REQ-SW03-36#b
     @Test fun a_tab_pressed_on_the_new_phone_while_it_asks_for_the_passphrase_does_not_end_the_move() = whileThePassphraseIsAskedFor { pressEveryTab() }
 
-    private fun whileItIsRestored(happens: ComposeUiTest.() -> Unit) = runComposeUiTest {
+    private fun whileItIsRestored(happens: ComposeUiTest.(new: AppServices) -> Unit) = runComposeUiTest {
         val link = LoopbackTransport()
         val store = SlowToClaim(backupOfAnns())
         val old = oldPhone(link, store)
@@ -264,7 +268,7 @@ class MoveOutlivesScreenTest {
         receive(old.code)
         unlock()
 
-        happens()
+        happens(new)
 
         shown(Res.string.migration_link_receive_title)
         store.goOn.complete(Unit)
@@ -279,6 +283,13 @@ class MoveOutlivesScreenTest {
 
     // @verifies SWR-MG-10
     @Test fun a_tab_pressed_on_the_new_phone_while_it_restores_does_not_end_the_move() = whileItIsRestored { pressEveryTab() }
+
+    // Nor does closing the app's window, which leaves the page as Back does.
+    // @verifies SWR-MG-10
+    @Test fun the_new_phone_cannot_be_left_while_it_restores() = whileItIsRestored { new ->
+        notShown(Res.string.common_back)
+        new.receiving.leave()
+    }
 
     // The page is the only one that says what was moved, and the person who is open may be the one who was open before.
     // @verifies SWR-MG-03
@@ -409,6 +420,20 @@ class MoveOutlivesScreenTest {
         assertNotEquals(code, old.code)
     }
 
+    // Nothing has been written before the secret is typed. What the helmet calls a session is in memory only, so a history that is read
+    // again has lost it, and the session's recording cannot be fetched from the helmet any more.
+    // @verifies SWR-MG-10
+    // @verifies REQ-SW03-13
+    @Test fun a_mistyped_code_does_not_cost_the_new_phone_the_recording_of_a_session_it_has_just_seen() = runComposeUiTest {
+        val link = LoopbackTransport()
+        val new = newPhone(link)
+        new.sessionHistoryStore.record(sessionOf("This morning's").copy(edfSessionId = 7))
+        val old = oldPhone(link)
+        receive(if (old.code == "1234 5678") "8765 4321" else "1234 5678")
+        shown(Res.string.migration_link_failed_title)
+        assertEquals(7, new.sessionHistoryStore.records.single().edfSessionId)
+    }
+
     /** A phone's storage that is full: what is written to one of its keys is lost, or [says] so. */
     private class Full(private val kept: KeyValueStore, private val key: String, private val says: () -> Unit = {}) : KeyValueStore by kept {
         override fun putString(key: String, value: String) = if (this.key in key) says() else kept.putString(key, value)
@@ -444,18 +469,58 @@ class MoveOutlivesScreenTest {
         shown(Res.string.migration_link_code_label)
     }
 
+    /** A phone's storage, until it is [full]. */
+    private class FillsUp(private val kept: KeyValueStore) : KeyValueStore by kept {
+        var full = false
+        override fun putString(key: String, value: String) = if (full) error("no space left on the device") else kept.putString(key, value)
+    }
+
+    // A session that has become older than Ann keeps them goes from the store when the history is read, which is a write. By then the old
+    // phone has been told that this one has everything, and may be cleared.
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-10
+    @Test fun a_new_phone_that_is_full_when_everything_is_moved_shows_and_keeps_what_was_moved() = runComposeUiTest {
+        val backup = holding(backupOf {
+            belongsToAnn()
+            sessionHistoryStore.record(sessionOf("An old session").copy(completedAt = LocalDate(2020, 1, 1)))
+            keyValueStore.putString(PersistedKeys.SESSION_HISTORY_RETENTION_KEY, HistoryRetention.DAYS_30.name)
+        })
+        val link = LoopbackTransport()
+        val store = FillsUp(InMemoryKeyValueStore())
+        val old = oldPhone(link, object : ObjectStore by backup {
+            override suspend fun put(name: String, bytes: ByteArray) = backup.put(name, bytes).also { store.full = true } // The confirmation.
+        })
+        val new = newPhone(link, store)
+        receive(old.code)
+        unlock()
+        waitFor(words[Res.string.migration_restore_done_title])
+        shown(Res.string.migration_restore_confirmed)
+
+        store.full = false
+        new.saveOneMoreOfEach()
+        val held = atTheNextLaunch(store)
+        assertEquals(setOf("Ann", "Bo"), held.people)
+        assertEquals(setOf("Ann's protocol", "A later protocol"), held.protocols)
+        assertEquals(setOf(NPPBMChannelElement.LED_808, NPPBMChannelElement.LED_660), held.rules)
+        assertFalse("An old session" in held.sessions)
+    }
+
     // ── The old phone, and a new one beside it ──
 
     /** Ann's old phone. A computer, where the person closes the app after the clear. */
-    private fun ComposeUiTest.annsPhone(link: LinkTransport, folder: MigrationPlace? = null): AppServices =
-        AppServices(TestHost(InMemoryKeyValueStore(), InMemorySecretKeyStore(), link, folder, endRunAfterErase = {}), run())
+    private fun ComposeUiTest.annsPhone(link: LinkTransport, folder: MigrationPlace? = null, store: KeyValueStore = InMemoryKeyValueStore()): AppServices =
+        AppServices(TestHost(store, InMemorySecretKeyStore(), link, folder, endRunAfterErase = {}), run())
             .also { it.belongsToAnn(); show(it) }
 
-    private fun ComposeUiTest.makeTheBackup() {
+    private fun ComposeUiTest.askForTheBackup() {
         press(words[Res.string.migration_backup_continue])
         press(words[Res.string.migration_backup_method_passphrase])
         type(words[Res.string.migration_backup_passphrase_label], MOVE_PASSPHRASE)
         press(words[Res.string.migration_backup_continue])
+    }
+
+    private fun ComposeUiTest.makeTheBackup() {
+        askForTheBackup()
         waitFor(words[Res.string.migration_link_show_code])
     }
 
@@ -516,6 +581,20 @@ class MoveOutlivesScreenTest {
         turnThePhone()
         press(words[Res.string.migration_link_show_code])
         codeOnShow()
+    }
+
+    // This phone writes down which backup it may be cleared against before it makes the backup, and its disk is full.
+    // @verifies SWR-MG-10
+    @Test fun an_old_phone_whose_storage_refuses_the_backup_says_that_none_was_made_and_can_be_left() = runComposeUiTest {
+        annsPhone(LoopbackTransport(), store = Full(InMemoryKeyValueStore(), "pending-clear") { error("no space left on the device") })
+        inSettings(Res.string.settings_link_send_button)
+        askForTheBackup()
+        waitFor(words[Res.string.migration_backup_failed_title])
+        shown(Res.string.migration_reason_step_failed)
+
+        press(words[Res.string.common_back]) // To what can be backed up, and from there to the app.
+        press(words[Res.string.common_back])
+        shown(Res.string.settings_link_send_button)
     }
 
     // The words open all of the person's data together with the backup, so nothing but the page they are on has them (REQ-SW03-36).
@@ -667,6 +746,21 @@ class MoveOutlivesScreenTest {
 
         val moved = newPhoneReceives(link, code)
         pass(1.minutes)
+        assertEquals("link_failed", moved.getCompleted()["reason"]!!.jsonPrimitive.content)
+    }
+
+    // The new phone hears it at once: no time goes by.
+    // @verifies SWR-MG-10
+    @Test fun leaving_the_old_phone_once_the_new_one_has_paired_hangs_up() = runComposeUiTest {
+        val link = LoopbackTransport()
+        annsPhone(link)
+        val typed = CompletableDeferred<Unit>()
+        val moved = newPhoneReceives(link, showTheCode()) { typed.await() }
+        press(words[Res.string.common_back])
+        shown(Res.string.settings_link_send_button)
+
+        typed.complete(Unit)
+        waitFor("the end of the move on the new phone") { moved.isCompleted }
         assertEquals("link_failed", moved.getCompleted()["reason"]!!.jsonPrimitive.content)
     }
 

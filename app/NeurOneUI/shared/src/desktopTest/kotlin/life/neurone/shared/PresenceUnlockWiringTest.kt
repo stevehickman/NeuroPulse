@@ -1,8 +1,10 @@
 package life.neurone.shared
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -20,11 +22,14 @@ import life.neurone.core.data.BundleKeyMethod
 import life.neurone.core.data.BundleSecretResult
 import life.neurone.core.data.SystemRandomSource
 import life.neurone.shared.migration.MemoryObjectStore
+import life.neurone.core.migration.LINK_ROUTE
 import life.neurone.core.migration.LinkLimits
 import life.neurone.core.migration.LinkReceiveSession
 import life.neurone.core.migration.LinkSendSession
 import life.neurone.core.migration.LinkSendState
+import life.neurone.core.migration.ObjectStore
 import life.neurone.core.migration.ObjectStoreRoute
+import life.neurone.core.protocol.NPPBMChannelElement
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.UnavailableBleCentral
@@ -230,6 +235,40 @@ class PresenceUnlockWiringTest {
         assertNull(app.receiving.model.value)
         val next = withTimeout(30.seconds) { old.step.first { it is LinkSendState.Waiting && it.display != code } }
         assertIs<LinkSendState.Waiting>(next, "the old phone was hung up on, and has a fresh code")
+        serving.cancel()
+    }
+
+    // The old phone may have been told by then that everything is here, and be cleared.
+    // @verifies REQ-PRES-01#d
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-10
+    @Test fun a_lock_at_the_last_message_of_a_move_from_another_phone_costs_nothing_of_what_was_moved() = runBlocking {
+        val anns = MemoryObjectStore()
+        AppServices(TestHost(InMemoryKeyValueStore()), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)).run {
+            belongsToAnn()
+            backUpForAMove(MigrationPlace("the old phone", anns, LINK_ROUTE))
+        }
+        val told = CompletableDeferred<Unit>()
+        val old = LinkSendSession(
+            object : ObjectStore by anns {
+                override suspend fun put(name: String, bytes: ByteArray) { told.complete(Unit); awaitCancellation() }
+            },
+            link,
+        )
+        val serving = launch(Dispatchers.Unconfined) { old.run() }
+        val app = launch(Item(), Recorder())
+        app.unlock()
+        app.receiving.begin()
+        app.receiving.find((old.step.value as LinkSendState.Waiting).display)
+        val move = app.receiving.model.value!!
+        withTimeout(30.seconds) { move.step.first { it is LinkReceiveStep.EnterSecret } }
+        move.submitSecret(MOVE_PASSPHRASE)
+        withTimeout(30.seconds) { told.await() }
+
+        app.presenceLock!!.lock()
+        assertNull(app.receiving.model.value)
+        app.unlock()
+        assertEquals(Held(setOf("Ann"), setOf("Ann's protocol"), setOf("Ann's session"), setOf(NPPBMChannelElement.LED_808)), app.held())
         serving.cancel()
     }
 

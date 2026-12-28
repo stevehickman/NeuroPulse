@@ -49,8 +49,8 @@ class LinkReceiveModel(
     private val items: List<MigrationItemStore> = emptyList(),
     private val random: RandomSource = SystemRandomSource,
     /**
-     * The move has ended, in whatever way: what it put in the store is read again by the app that is running, or its next save loses it. The
-     * old phone may have been told that everything is here (SWR-MG-08), and one that failed may have written a part.
+     * The move has ended, in whatever way, once it could write: what it put in the store is read again by the app that is running, or its next
+     * save loses it. The old phone may have been told that everything is here (SWR-MG-08), and one that failed may have written a part.
      */
     private val onRestored: () -> Unit = {},
 ) {
@@ -75,7 +75,8 @@ class LinkReceiveModel(
         } catch (ignored: Exception) {
             LinkReceiveStep.Failed("step_failed") // The key-value store itself failed (a full disk), as for a clear.
         } finally {
-            onRestored()
+            // Before the secret nothing is written, and an app that reads its store again forgets what is in memory only (REQ-SW03-13).
+            if (state.value == LinkReceiveStep.Restoring) onRestored()
         }
     }
 

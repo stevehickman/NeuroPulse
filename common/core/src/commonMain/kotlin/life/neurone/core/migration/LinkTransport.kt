@@ -82,7 +82,7 @@ class LinkLimits(
 /** The link [reach] makes within [limit], or null if it makes none. */
 private suspend fun linkWithin(limit: Duration, reach: suspend () -> Link?): Link? {
     var link: Link? = null
-    withTimeoutOrNull(limit) { link = reach() } // Kept from inside, so a link that comes as the time runs out is used and not left open.
+    withTimeoutOrNull(limit) { link = reach() } // Kept from inside: one that was made as the time ran out is used, and not dropped while open.
     return link
 }
 
