@@ -512,6 +512,8 @@ class UploadOutlivesScreenTest {
         assertTrue(helmet.received.isEmpty(), "control: the rest did not")
         assertNull(host.getString(PENDING))
         assertEquals(SaveResult.Saved, services.edit())
+        pass(30_000)
+        assertFalse(services.used(mine), "nor once the time for an answer has passed")
         assertFalse(run(FakeHelmet(), host).used(mine), "nor after a restart")
     }
 
@@ -583,6 +585,7 @@ class UploadOutlivesScreenTest {
         services.uploadRecorder.settle()
         assertTrue(says(refusals.getValue(HelmetRefusalCause.OTHER)))
         assertFalse(services.used(mine), "the person is told the helmet does not have it")
+        assertEquals(SaveResult.Saved, services.edit(), "and it can be changed again")
     }
 
     // Another protocol is sent before the first is answered. The helmet keeps one report, of the last bytes it received.
@@ -649,6 +652,7 @@ class UploadOutlivesScreenTest {
     @Test fun the_same_helmet_back_with_another_hash_is_a_failed_upload() = afterTheLinkDrops(SERIAL, { holdsAnother() }) {
         assertTrue(says(refusals.getValue(HelmetRefusalCause.UNMATCHED)))
         assertFalse(it.used(mine))
+        assertEquals(SaveResult.Saved, it.edit(), "and it can be changed again")
     }
 
     // @verifies SWR-UP-02
@@ -660,11 +664,14 @@ class UploadOutlivesScreenTest {
     // Bluetooth refused a write of the upload, and the helmet has nothing to report.
     // @verifies SWR-UP-02 REQ-SW03-31#a
     @Test fun an_upload_the_link_refused_is_said_to_have_failed_and_is_not_used() = runComposeUiTest {
-        val services = start(FakeHelmet())
+        val host = InMemoryKeyValueStore()
+        val services = start(FakeHelmet(), host = host)
         send(mine)
         services.gattManager.onCharacteristicWriteFailed(id(GattUuidStrings.PROTOCOL_UPLOAD_ID))
         assertTrue(says(refusals.getValue(HelmetRefusalCause.OTHER)))
         assertFalse(services.used(mine), "the person is told the helmet does not have it")
+        assertEquals(SaveResult.Saved, services.edit(), "and it can be changed again")
+        assertNull(host.getString(PENDING), "nor is it used after a restart")
     }
 
     /** Sends both protocols, one after the other, to a helmet that answers neither. Bluetooth refuses a write of the first or of the second. */
