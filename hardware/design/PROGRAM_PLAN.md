@@ -316,6 +316,8 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 - **ST's licence SLA0044 is accepted for the Bluetooth library of this kit** ("Accept ST licence", 2026-12-28, answering a question that named this demonstrator only). ST's files stay out of this repository. A lawyer reads the licence before anything that uses it is sold.
 
+- **The kit uses our own encryption only, without Bluetooth's** ("Use only ours", 2026-12-28), on the condition in the question: an outside security reviewer checks our encryption before anyone's brain signals are sent. Until then the kit sends test signals only.
+
 Nothing here releases a purchase. All purchases are still on hold.
 
 **Not decided yet:** D7 to D22 and D24 to D44 in the same list, which is grouped by who decides. D15 is superseded by D1.

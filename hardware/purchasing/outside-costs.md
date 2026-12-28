@@ -14,12 +14,12 @@
 | Stage | Claude does the most: low / likely / high | 80 % figure | Professionals check everything: low / likely / high | 80 % figure |
 | --- | --- | --- | --- | --- |
 | 1. Early tests | $15,000 / $47,000 / $165,000 | $78,000 | $16,000 / $52,000 / $182,000 | $84,000 |
-| 2. Demonstrator, EEG only | $13,000 / $40,000 / $138,000 | $61,000 | $19,000 / $66,000 / $230,000 | $101,000 |
-| 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $273,000 | $71,000 / $265,000 / $1,034,000 | $427,000 |
-| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $200,000 | $52,000 / $201,000 / $788,000 | $324,000 |
+| 2. Demonstrator, EEG only | $17,000 / $56,000 / $200,000 | $87,000 | $23,000 / $82,000 / $292,000 | $127,000 |
+| 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $273,000 | $71,000 / $265,000 / $1,034,000 | $428,000 |
+| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $200,000 | $52,000 / $201,000 / $788,000 | $325,000 |
 | 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $62,000 | $15,000 / $46,000 / $168,000 | $74,000 |
-| 5. Testing | $29,000 / $103,000 / $415,000 | $172,000 | $34,000 / $121,000 / $481,000 | $198,000 |
-| **Total** | **$152,000 / $516,000 / $2,004,000** | **$833,000** | **$207,000 / $751,000 / $2,882,000** | **$1,194,000** |
+| 5. Testing | $29,000 / $103,000 / $415,000 | $172,000 | $34,000 / $121,000 / $481,000 | $199,000 |
+| **Total** | **$156,000 / $532,000 / $2,066,000** | **$859,000** | **$211,000 / $767,000 / $2,945,000** | **$1,221,000** |
 <!-- /total -->
 
 - **Claude does the most (recommended).** Claude drafts everything. You pay for checks at the points where a mistake is dangerous or expensive, and for work that needs hands or a signature.
@@ -32,11 +32,11 @@
 <!-- total:parts -->
 | Part of the cost | Low | Likely | High | Share of likely |
 | --- | --- | --- | --- | --- |
-| Purchases, with duty and sales tax | $61,000 | $141,000 | $344,000 | 27 % |
-| People, paid by the hour | $64,000 | $255,000 | $997,000 | 49 % |
+| Purchases, with duty and sales tax | $61,000 | $141,000 | $344,000 | 26 % |
+| People, paid by the hour | $68,000 | $269,000 | $1,045,000 | 51 % |
 | Other: insurance, ethics board, patent, standards, workspace, tax | $15,000 | $47,000 | $159,000 | 9 % |
-| Contingency | $11,000 | $73,000 | $503,000 | 14 % |
-| **Total** | $152,000 | $516,000 | $2,004,000 | 100 % |
+| Contingency | $12,000 | $75,000 | $517,000 | 14 % |
+| **Total** | $156,000 | $532,000 | $2,066,000 | 100 % |
 <!-- /total -->
 
 <!-- total:detail -->
@@ -46,13 +46,13 @@
 | 1B. Weight test | $200 | $800 | $0 | $100 | **$1,100** | $5,000 | $30,700 |
 | 1C. LED lab result | $4,400 | $1,800 | $0 | $600 | **$6,700** | $12,000 | $37,400 |
 | 1D. Three-socket test piece | $5,600 | $1,500 | $1,500 | $900 | **$9,400** | $19,000 | $46,900 |
-| 2. EEG demonstrator | $11,400 | $21,100 | $2,100 | $5,200 | **$39,800** | $61,000 | $86,700 |
-| 3A. Lit tiles on the bench | $17,900 | $36,300 | $4,400 | $8,800 | **$67,300** | $111,000 | $154,000 |
-| 3B. Main boards on the bench | $13,000 | $64,400 | $3,700 | $16,200 | **$97,400** | $164,000 | $251,400 |
-| 3C. Helmet 1 built | $49,800 | $51,300 | $1,400 | $20,500 | **$123,000** | $200,000 | $374,400 |
-| 4. Helmet 2 built | $23,300 | $10,900 | $300 | $3,400 | **$37,900** | $62,000 | $412,300 |
-| 5. Both helmets tested | $15,300 | $54,000 | $20,800 | $13,500 | **$103,500** | $172,000 | $515,800 |
-| **Total** | **$140,900** | **$255,200** | **$46,700** | **$73,100** | **$515,800** | **$833,000** | **$515,800** |
+| 2. EEG demonstrator | $11,400 | $35,100 | $2,100 | $7,300 | **$55,900** | $87,000 | $102,800 |
+| 3A. Lit tiles on the bench | $17,900 | $36,300 | $4,400 | $8,800 | **$67,300** | $111,000 | $170,100 |
+| 3B. Main boards on the bench | $13,000 | $64,400 | $3,700 | $16,200 | **$97,400** | $164,000 | $267,500 |
+| 3C. Helmet 1 built | $49,800 | $51,300 | $1,400 | $20,500 | **$123,000** | $200,000 | $390,500 |
+| 4. Helmet 2 built | $23,300 | $10,900 | $300 | $3,400 | **$37,900** | $62,000 | $428,400 |
+| 5. Both helmets tested | $15,300 | $54,000 | $20,800 | $13,500 | **$103,500** | $172,000 | $531,900 |
+| **Total** | **$140,900** | **$269,200** | **$46,700** | **$75,200** | **$531,900** | **$859,000** | **$531,900** |
 <!-- /total -->
 
 ## 2. Who does what
@@ -97,6 +97,7 @@
 | 2-5 | c | Fine soldering, rework and fault finding | Bench technician | 12 / 36 / 90 | 20 / 60 / 140 | A dead board, or a good design thought bad |
 | 2-6 | c | Safety check before anyone wears the electrodes: power source, leakage, single faults. *Same in both columns* | Independent safety reviewer | 10 / 20 / 44 | 10 / 20 / 44 | Electric shock through wet electrodes |
 | 2-7 | c | Rules for recording and showing a person's brain signal | Study and regulatory adviser | 2 / 6 / 16 | 2 / 6 / 16 | Unlawful study, or private data shown |
+| 2-8 | c | Outside review of our encryption before any person's brain signals are sent. *Same in both columns. The principal's condition of 2026-12-28 (`OI-SIMFW-84`). About 2,000 lines. Published reviews of this kind run one to three weeks* | Outside security reviewer (encryption) | 24 / 56 / 120 | 24 / 56 / 120 | Private brain signals open to others, through a flaw nobody outside has looked for |
 | 3A-1 | c | Rule on the safety circuits before they are drawn as final. *Same in both columns* | Independent safety reviewer | 16 / 32 / 80 | 16 / 32 / 80 | Six serious faults found on paper (N1 to N6) go into copper |
 | 3A-2 | c | Review the tile and controller as drawn; witness the light, heat and lift-off cut-offs. *Same in both columns* | Independent safety reviewer | 12 / 28 / 64 | 12 / 28 / 64 | A tile that burns, or stays lit when lifted |
 | 3A-3 | b | Tile, controller and power schematics and layouts | Electrical engineer | 16 / 36 / 90 | 40 / 96 / 220 | 24 V faults, heat, wasted rigid-flex lots |
@@ -153,9 +154,10 @@
 | Mechanical engineer, CAD | 16 | 0 | 20 | 88 | 8 | 10 | 142 | 48 to 416 | $13,500 | 372 |
 | Optical engineer | 10 | 0 | 20 | 20 | 0 | 14 | 64 | 26 to 150 | $9,600 | 88 |
 | Independent safety reviewer | 0 | 20 | 146 | 40 | 16 | 70 | 292 | 124 to 728 | $65,700 | 292 |
+| Outside security reviewer (encryption) | 0 | 56 | 0 | 0 | 0 | 0 | 56 | 24 to 120 | $14,000 | 56 |
 | Bench technician | 0 | 36 | 160 | 100 | 64 | 130 | 490 | 186 to 1,166 | $29,400 | 768 |
 | Study and regulatory adviser | 4 | 6 | 0 | 0 | 0 | 50 | 60 | 24 to 146 | $12,000 | 60 |
-| **All paid hours** | **56** | **150** | **740** | **432** | **108** | **394** | **1,880** | **722 to 4,678** | **$255,200** | **3,552** |
+| **All paid hours** | **56** | **206** | **740** | **432** | **108** | **394** | **1,936** | **746 to 4,798** | **$269,200** | **3,608** |
 <!-- /total -->
 
 - **Every number of hours is judgement.** No engineer has seen the work or quoted.
@@ -209,6 +211,7 @@
 | Mechanical engineer, CAD | $65 | $95 | $150 | Search extract. A 2026 guide gives $65 to $120, another up to $125. High is judged |
 | Optical engineer | $75 | $150 | $200 | Search extract. Listings at $75, $90, $150 to $199 and $200 |
 | Independent safety reviewer | $150 | $225 | $400 | Search extract. A 2026 guide gives $150 to $450 for device consultants, a 2020 survey $75 to $300, one IEC 60601 expert $160 |
+| Outside security reviewer (encryption) | $150 | $250 | $400 | Search extract. No price for this kind of review was found. Senior security specialists at $150 to $300 an hour; freelance cryptographers averaged $79 in 2022; smart-contract audits at $300 to $600. Ask for quotes |
 | Bench technician | $35 | $60 | $90 | Search extract. Seattle-area contract postings pay $28 to $55 an hour; one paid directly, or through an agency, costs more |
 | Study and regulatory adviser | $150 | $200 | $400 | Search extract. Same guide as the safety reviewer |
 <!-- /total -->
@@ -290,12 +293,12 @@
 <!-- total:levers -->
 | If this happens | Change to the likely total | New likely total |
 | --- | --- | --- |
-| Every paid task takes its high hours | +$448,000 | $964,000 |
-| Professionals must check everything | +$235,000 | $751,000 |
-| Every hourly rate is at its high figure | +$174,000 | $689,000 |
-| Every purchase is at its high price | +$237,000 | $753,000 |
-| You can do none of the hands-on work, and a technician does it | +$72,000 | $588,000 |
-| Every paid task takes its low hours | −$184,000 | $331,000 |
+| Every paid task takes its high hours | +$466,000 | $998,000 |
+| Professionals must check everything | +$235,000 | $767,000 |
+| Every hourly rate is at its high figure | +$183,000 | $715,000 |
+| Every purchase is at its high price | +$237,000 | $769,000 |
+| You can do none of the hands-on work, and a technician does it | +$72,000 | $604,000 |
+| Every paid task takes its low hours | −$194,000 | $338,000 |
 <!-- /total -->
 
 **Three assumptions carry the plan**

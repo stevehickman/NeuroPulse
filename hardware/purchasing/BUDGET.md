@@ -15,10 +15,10 @@
 <!-- total:rounds -->
 | Round | Stages | Likely cost | **Amount to raise** (80 % figure) | Months: low / likely / high | What it proves | Plausible sources |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Round 1** | Early tests; Demonstrator, EEG only | $87,000 | **$137,000** | 6 / 9 / 15 | A working EEG kit, on show. The weight, LED and test-piece results. A written legal position | Your own money, family and friends, one or two angels. Not Kickstarter: it needs the working hardware first |
+| **Round 1** | Early tests; Demonstrator, EEG only | $103,000 | **$162,000** | 6 / 9 / 15 | A working EEG kit, on show. The weight, LED and test-piece results. A written legal position | Your own money, family and friends, one or two angels. Not Kickstarter: it needs the working hardware first |
 | **Round 2** | Helmet 1, on the bench | $165,000 | **$273,000** | 6 / 9 / 16 | Every board and safety cut-off of helmet 1, working on a bench, with six lit tiles | One federal research grant, up to $305,000 for a first award; or angels |
-| **Round 3** | Helmet 1, built; Helmet 2; Testing | $264,000 | **$429,000** | 8 / 12 / 20 | Two complete, tested helmets and a safety file | A second-phase grant, a research partner, or investors |
-| **All three** | Two tested helmets | $516,000 | **$833,000** together | 20 / 30 / 51 |  |  |
+| **Round 3** | Helmet 1, built; Helmet 2; Testing | $264,000 | **$430,000** | 8 / 12 / 20 | Two complete, tested helmets and a safety file | A second-phase grant, a research partner, or investors |
+| **All three** | Two tested helmets | $532,000 | **$859,000** together | 20 / 30 / 51 |  |  |
 | Round 4 | Delivery to backers | Not priced | Not priced | - | That it can be made, approved and sent | Investors; a campaign only once counsel clears it |
 <!-- /total -->
 
@@ -35,12 +35,12 @@
 | Stage | Low | Likely | 80 % figure | Months alone: low / likely / high | What must be proven to go on | What exists at the end | Lost if stopped then, likely |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **1. Early tests** | $15,000 | $47,000 | **$78,000** | 4 / 5 / 10 | Counsel says what may be shown. The weight limit, LED and test piece give no reason to stop | Written advice, a patent application, a weight result, a lab LED result, a three-socket test piece | $47,000 |
-| **2. Demonstrator, EEG only** | $13,000 | $40,000 | **$61,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $87,000 |
-| **3A-3B. Helmet 1, on the bench** | $47,000 | $165,000 | **$273,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $251,000 |
-| **3C. Helmet 1, built** | $35,000 | $123,000 | **$200,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $374,000 |
-| **4. Helmet 2** | $13,000 | $38,000 | **$62,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $412,000 |
-| **5. Testing** | $29,000 | $103,000 | **$172,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $516,000 |
-| **Total** | **$152,000** | **$516,000** | **$833,000** | 20 / 30 / 51, with overlap |  |  |  |
+| **2. Demonstrator, EEG only** | $17,000 | $56,000 | **$87,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $103,000 |
+| **3A-3B. Helmet 1, on the bench** | $47,000 | $165,000 | **$273,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $268,000 |
+| **3C. Helmet 1, built** | $35,000 | $123,000 | **$200,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $391,000 |
+| **4. Helmet 2** | $13,000 | $38,000 | **$62,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $428,000 |
+| **5. Testing** | $29,000 | $103,000 | **$172,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $532,000 |
+| **Total** | **$156,000** | **$532,000** | **$859,000** | 20 / 30 / 51, with overlap |  |  |  |
 | 6. Delivery to backers | Not priced | Not priced | Not priced | - | [BUDGET.md](BUDGET.md) section 9 | A first batch | - |
 <!-- /total -->
 
@@ -49,9 +49,9 @@
 <!-- total:crowd -->
 | If this round were raised by a crowd campaign | Needed for the work | Platform and card fees | Set aside for tax | Pledges needed |
 | --- | --- | --- | --- | --- |
-| Round 1 | $137,000 | $14,000 | $19,000 | **$178,000** |
+| Round 1 | $162,000 | $16,000 | $22,000 | **$211,000** |
 | Round 2 | $273,000 | $27,000 | $37,000 | **$355,000** |
-| Round 3 | $429,000 | $43,000 | $58,000 | **$558,000** |
+| Round 3 | $430,000 | $43,000 | $58,000 | **$559,000** |
 <!-- /total -->
 
 - **Fees:** 5 % platform, 3 % and $0.30 a pledge for payment, and 5 % of pledges that fail.
@@ -63,9 +63,9 @@
 <!-- total:splits -->
 | Way to group the stages | Rounds before delivery | 80 % figure of each | When it fits |
 | --- | --- | --- | --- |
-| Early tests with the demonstrator, then everything else | 2 | $137,000 + $699,000 | **The fewest that ends in something to show.** Needs one funder to risk the whole of the second round on an EEG kit |
-| **Recommended** | 3 | $137,000 + $273,000 + $429,000 | The second round fits inside one first-phase grant, and proves the safety cut-offs before a mould is paid for |
-| Early tests alone, then the demonstrator | 4 | $78,000 + $61,000 + $273,000 + $429,000 | You can pay only for the first tests now. Adds a round and about 5 months |
+| Early tests with the demonstrator, then everything else | 2 | $162,000 + $700,000 | **The fewest that ends in something to show.** Needs one funder to risk the whole of the second round on an EEG kit |
+| **Recommended** | 3 | $162,000 + $273,000 + $430,000 | The second round fits inside one first-phase grant, and proves the safety cut-offs before a mould is paid for |
+| Early tests alone, then the demonstrator | 4 | $78,000 + $87,000 + $273,000 + $430,000 | You can pay only for the first tests now. Adds a round and about 5 months |
 <!-- /total -->
 
 **The price of the risk: two ways to staff the work**
@@ -73,8 +73,8 @@
 <!-- total:options -->
 | Way to staff it | Low | Likely | High | 80 % figure | Paid hours, likely |
 | --- | --- | --- | --- | --- | --- |
-| **Claude does the most, minimum safe outside help** (recommended) | $152,000 | $516,000 | $2,004,000 | **$833,000** | 1,880 |
-| Professional engineers check everything | $207,000 | $751,000 | $2,882,000 | **$1,194,000** | 3,552 |
+| **Claude does the most, minimum safe outside help** (recommended) | $156,000 | $532,000 | $2,066,000 | **$859,000** | 1,936 |
+| Professional engineers check everything | $211,000 | $767,000 | $2,945,000 | **$1,221,000** | 3,608 |
 <!-- /total -->
 
 - **I recommend the first column, at its 80 % figure, for a public budget.** It keeps every safety review, cut-off test, legal and study hour that the second has. The script fails if one of them is made smaller.
@@ -87,8 +87,8 @@ Kickstarter, a grant reviewer and an investor all ask to see something that work
 <!-- total:demos -->
 | Demonstrator | Low | Likely | High | 80 % figure |
 | --- | --- | --- | --- | --- |
-| **(a) EEG net, our board and the app.** No stimulation, no light | $13,000 | $40,000 | $138,000 | **$61,000** |
-| (b) The same, with three to six lit tiles in a closed box on a bench | $35,000 | $107,000 | $400,000 | **$171,000** |
+| **(a) EEG net, our board and the app.** No stimulation, no light | $17,000 | $56,000 | $200,000 | **$87,000** |
+| (b) The same, with three to six lit tiles in a closed box on a bench | $39,000 | $123,000 | $462,000 | **$197,000** |
 | Either one also needs step 1A first: legal, patent and tax advice, insurance | $9,000 | $30,000 | $97,000 | **$46,000** |
 <!-- /total -->
 
@@ -143,14 +143,14 @@ Each helmet has 20 tiles, 14 blanks, goggles, on-ear cups, an ear clip, a nasal 
 ## 4. What moves the total, and how sure it is
 
 <!-- total:sim -->
-**The likely figures added up, $516,000, are not a safe budget.** Only about 8 runs in 100 came in at or below that sum, because work runs over far more often than under. The middle result is $702,000.
+**The likely figures added up, $532,000, are not a safe budget.** Only about 7 runs in 100 came in at or below that sum, because work runs over far more often than under. The middle result is $724,000.
 
 | Chance that the real cost is no higher | Claude does the most, minimum safe outside help | Professional engineers check everything |
 | --- | --- | --- |
-| 10 % | $533,000 | $741,000 |
-| 50 % | $702,000 | $994,000 |
-| **80 %, the planning figure** | $833,000 | $1,194,000 |
-| 90 % | $906,000 | $1,304,000 |
+| 10 % | $552,000 | $760,000 |
+| 50 % | $724,000 | $1,014,000 |
+| **80 %, the planning figure** | $859,000 | $1,221,000 |
+| 90 % | $936,000 | $1,335,000 |
 <!-- /total -->
 
 - **How it is worked out:** 20,000 runs, always with the same starting number, so anyone gets the same answer. Each line is drawn between its low and high figure, most often near the likely one. Hours tend to run over together, and prices to rise together.
@@ -184,6 +184,7 @@ Every enquiry is free, needs no order, and can be made with a sketch and no proj
 | TECH | Bench technician, 490 hours | $29,400 | Rate: Search extract. Seattle-area contract postings pay $28 to $55 an hour; one paid directly, or through an agency, costs more. Hours: judgement |
 | EEG | Analogue, EEG and radio-noise specialist, 148 hours | $24,400 | Rate: Search extract. Analogue chip designers at $70 to $250, one radio-noise engineer at $150, a 2019 survey of US consultants with a middle of $160. Hours: judgement |
 | LAY | Board layout engineer, 124 hours | $14,900 | Rate: Search extract. A US layout firm gives $90 to $150 for domestic layout. Hours: judgement |
+| SEC | Outside security reviewer (encryption), 56 hours | $14,000 | Rate: Search extract. No price for this kind of review was found. Senior security specialists at $150 to $300 an hour; freelance cryptographers averaged $79 in 2022; smart-contract audits at $300 to $600. Ask for quotes. Hours: judgement |
 | MECH | Mechanical engineer, CAD, 142 hours | $13,500 | Rate: Search extract. A 2026 guide gives $65 to $120, another up to $125. High is judged. Hours: judgement |
 | LAW | Lawyer or former FDA reviewer, device and advertising rules, 24 hours | $13,200 | Rate: Search extract. Former FDA reviewers at $375 to $450; one New York firm at $450 to $850. Hours: judgement |
 | REG | Study and regulatory adviser, 60 hours | $12,000 | Rate: Search extract. Same guide as the safety reviewer. Hours: judgement |
@@ -192,7 +193,6 @@ Every enquiry is free, needs no order, and can be made with a sketch and no proj
 | C702 | Insurance for a small wear study | $6,000 | Judgement. No premium found, after a second search. Often paid in full at the start |
 | B617 | Carbon and foam shell, with its mould | $4,500 | Comparable. One maker's guide gives $1,600 to $5,000 for a single prototype part with its mould. Ours is larger, with foam and 34 inserts. The mould serves both helmets |
 | C105 | Patent advice and one provisional patent application | $4,500 | Search extract. Guides give $2,000 to $6,000 for a provisional; the advice on what is already public is judged. The one-year United States period may end about 2027-05-05 |
-| C701 | Ethics board: first review, changes, close-out | $4,500 | Search extract. $3,100 at one commercial board and $3,500 at two universities for a first review; close-out $500 at one. The rest is judged |
 <!-- /total -->
 
 ## 5. Lab gear: buy, rent or send out
@@ -732,8 +732,8 @@ Of the 243 kinds of part fitted to a T1 helmet, **80 have no design and 44 have 
 <!-- total:sourced -->
 | Share of the likely cost with a source | Before | Now |
 | --- | --- | --- |
-| Counting people as sourced when their hourly rate has a source | 46 % | **84 %** |
-| The strict count: people never count, because every number of hours is judged | 12 % | **23 %** |
+| Counting people as sourced when their hourly rate has a source | 46 % | **85 %** |
+| The strict count: people never count, because every number of hours is judged | 12 % | **22 %** |
 <!-- /total -->
 
 - **Most of the rise comes from people's rates.** New searches gave prices for electronics, firmware, radio-noise and bench work that were guesses before. The hours are as uncertain as they were.

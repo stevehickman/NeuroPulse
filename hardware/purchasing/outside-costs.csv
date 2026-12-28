@@ -7,6 +7,7 @@ FW,,rate,,Embedded firmware engineer,,,,,,,,90,140,200,Search extract,,US contra
 MECH,,rate,,"Mechanical engineer, CAD",,,,,,,,65,95,150,Search extract,,"A 2026 guide gives $65 to $120, another up to $125. High is judged"
 OPT,,rate,,Optical engineer,,,,,,,,75,150,200,Search extract,,"Listings at $75, $90, $150 to $199 and $200"
 SAFE,,rate,,Independent safety reviewer,,,,,,,,150,225,400,Search extract,,"A 2026 guide gives $150 to $450 for device consultants, a 2020 survey $75 to $300, one IEC 60601 expert $160"
+SEC,,rate,,Outside security reviewer (encryption),,,,,,,,150,250,400,Search extract,,"No price for this kind of review was found. Senior security specialists at $150 to $300 an hour; freelance cryptographers averaged $79 in 2022; smart-contract audits at $300 to $600. Ask for quotes"
 TECH,,rate,,Bench technician,,,,,,,,35,60,90,Search extract,,"Seattle-area contract postings pay $28 to $55 an hour; one paid directly, or through an agency, costs more"
 REG,,rate,,Study and regulatory adviser,,,,,,,,150,200,400,Search extract,,Same guide as the safety reviewer
 A101,1A,claude,a,Questions and background papers for counsel; plain-language summaries of the answers,,,,,,,,,,,,,Never a substitute for the advice
@@ -34,6 +35,7 @@ H2-4,2,hours,b,Help when firmware is stuck on real hardware,FW,8,24,60,24,70,160
 H2-5,2,hours,c,"Fine soldering, rework and fault finding",TECH,12,36,90,20,60,140,,,,Judgement,"A dead board, or a good design thought bad",
 H2-6,2,hours,c,"Safety check before anyone wears the electrodes: power source, leakage, single faults",SAFE,10,20,44,10,20,44,,,,Judgement,Electric shock through wet electrodes,Same in both columns
 H2-7,2,hours,c,Rules for recording and showing a person's brain signal,REG,2,6,16,2,6,16,,,,Judgement,"Unlawful study, or private data shown",
+H2-8,2,hours,c,"Outside review of our encryption before any person's brain signals are sent",SEC,24,56,120,24,56,120,,,,Judgement,"Private brain signals open to others, through a flaw nobody outside has looked for","Same in both columns. The principal's condition of 2026-12-28 (`OI-SIMFW-84`). About 2,000 lines. Published reviews of this kind run one to three weeks"
 H3A-1,3A,hours,c,Rule on the safety circuits before they are drawn as final,SAFE,16,32,80,16,32,80,,,,Judgement,Six serious faults found on paper (N1 to N6) go into copper,Same in both columns
 H3A-2,3A,hours,c,"Review the tile and controller as drawn; witness the light, heat and lift-off cut-offs",SAFE,12,28,64,12,28,64,,,,Judgement,"A tile that burns, or stays lit when lifted",Same in both columns
 H3A-3,3A,hours,b,"Tile, controller and power schematics and layouts",ELEC,16,36,90,40,96,220,,,,Judgement,"24 V faults, heat, wasted rigid-flex lots",

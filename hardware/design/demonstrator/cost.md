@@ -22,7 +22,7 @@
 
 - **All purchases are on hold.** Nothing here is released for ordering.
 - **Draft B said +$819, draft A +$34.** Draft D costs the same as C, and about $225 more than B: 33 more resistors a net, eleven beads, the potting and a set to destroy. Parts missing from draft B's list are now in it.
-- **Stage 2 purchases would rise from about $13,100 to about $14,150.** The planning figure of $61,000 has not been worked out again. It should hold, as the change is small against its reserve.
+- **Stage 2 purchases would rise from about $13,100 to about $14,150.** The planning figure is now $87,000. It holds the outside review of our encryption (2026-12-28), but not yet this file's $1,044. It should hold, as the change is small against its reserve.
 
 ## 2. Choices that change it
 

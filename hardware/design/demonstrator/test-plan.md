@@ -21,6 +21,7 @@
 | 8 | One-hour radio run with counted test data. Walk away, come back. Then a full battery run, on alkaline cells, down to the stop | Every gap shown; at least 4 hours; "battery low" first, then a clean stop with TP1 at 4.75 V or more by a meter; contact zero steady | Laptop, logic analyser | Demonstrator only |
 | 9 | Net alone, on the dummy head: leakage dry and wet, **each pair of neighbours**, over one hour. Pull the plug and the chin buckle with a scale | Leads whole; leakage passes; contacts still good at one hour; plug and buckle let go at 10 to 20 N (judgement) | Meter, high-ohm meter | C1, C2 |
 | 10 | **Independent human safety review** ([safety.md](safety.md) §6) | **Signed** | The reviewer's own | None. It gates step 11 |
+| 10b | **Outside review of our encryption** (`OI-SIMFW-84`; the principal, 2026-12-28): the link, the keys in the kit and the app's side | **Signed.** Until then the kit sends test signals only | The reviewer's own | None. It gates step 11 |
 | 11 | First wear: the principal, bought cap, second person present, 10 minutes | Contacts good; blinks and jaw seen; skin looked at after 10 minutes; stop on any discomfort | Cap, salt water, towel | Demonstrator only |
 | 12 | Eyes open and closed, five pairs of 20 s | §2. A miss is recorded, not hidden | App | Demonstrator only |
 | 13 | Repeat 11 and 12 with our own net | Same | Our net | C7 |

@@ -9,10 +9,10 @@
 <!-- total:rounds -->
 | Round | Stages | Likely cost | **Amount to raise** (80 % figure) | Months: low / likely / high | What it proves | Plausible sources |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Round 1** | Early tests; Demonstrator, EEG only | $87,000 | **$137,000** | 6 / 9 / 15 | A working EEG kit, on show. The weight, LED and test-piece results. A written legal position | Your own money, family and friends, one or two angels. Not Kickstarter: it needs the working hardware first |
+| **Round 1** | Early tests; Demonstrator, EEG only | $103,000 | **$162,000** | 6 / 9 / 15 | A working EEG kit, on show. The weight, LED and test-piece results. A written legal position | Your own money, family and friends, one or two angels. Not Kickstarter: it needs the working hardware first |
 | **Round 2** | Helmet 1, on the bench | $165,000 | **$273,000** | 6 / 9 / 16 | Every board and safety cut-off of helmet 1, working on a bench, with six lit tiles | One federal research grant, up to $305,000 for a first award; or angels |
-| **Round 3** | Helmet 1, built; Helmet 2; Testing | $264,000 | **$429,000** | 8 / 12 / 20 | Two complete, tested helmets and a safety file | A second-phase grant, a research partner, or investors |
-| **All three** | Two tested helmets | $516,000 | **$833,000** together | 20 / 30 / 51 |  |  |
+| **Round 3** | Helmet 1, built; Helmet 2; Testing | $264,000 | **$430,000** | 8 / 12 / 20 | Two complete, tested helmets and a safety file | A second-phase grant, a research partner, or investors |
+| **All three** | Two tested helmets | $532,000 | **$859,000** together | 20 / 30 / 51 |  |  |
 | Round 4 | Delivery to backers | Not priced | Not priced | - | That it can be made, approved and sent | Investors; a campaign only once counsel clears it |
 <!-- /total -->
 
@@ -39,12 +39,12 @@
 | Stage | Low | Likely | 80 % figure | Months alone: low / likely / high | What must be proven to go on | What exists at the end | Lost if stopped then, likely |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **1. Early tests** | $15,000 | $47,000 | **$78,000** | 4 / 5 / 10 | Counsel says what may be shown. The weight limit, LED and test piece give no reason to stop | Written advice, a patent application, a weight result, a lab LED result, a three-socket test piece | $47,000 |
-| **2. Demonstrator, EEG only** | $13,000 | $40,000 | **$61,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $87,000 |
-| **3A-3B. Helmet 1, on the bench** | $47,000 | $165,000 | **$273,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $251,000 |
-| **3C. Helmet 1, built** | $35,000 | $123,000 | **$200,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $374,000 |
-| **4. Helmet 2** | $13,000 | $38,000 | **$62,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $412,000 |
-| **5. Testing** | $29,000 | $103,000 | **$172,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $516,000 |
-| **Total** | **$152,000** | **$516,000** | **$833,000** | 20 / 30 / 51, with overlap |  |  |  |
+| **2. Demonstrator, EEG only** | $17,000 | $56,000 | **$87,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $103,000 |
+| **3A-3B. Helmet 1, on the bench** | $47,000 | $165,000 | **$273,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $268,000 |
+| **3C. Helmet 1, built** | $35,000 | $123,000 | **$200,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $391,000 |
+| **4. Helmet 2** | $13,000 | $38,000 | **$62,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $428,000 |
+| **5. Testing** | $29,000 | $103,000 | **$172,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $532,000 |
+| **Total** | **$156,000** | **$532,000** | **$859,000** | 20 / 30 / 51, with overlap |  |  |  |
 | 6. Delivery to backers | Not priced | Not priced | Not priced | - | [BUDGET.md](BUDGET.md) section 9 | A first batch | - |
 <!-- /total -->
 

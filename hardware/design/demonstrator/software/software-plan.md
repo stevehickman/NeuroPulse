@@ -22,7 +22,7 @@ EEG is electroencephalography: reading the brain's electrical signals from the s
 - **A recorded or made-up signal must never be shown as live.** The app will label it on every frame (section 6).
 - **All EEG belongs to the wearer.** None reaches the company, by any route.
 
-**The risk to watch:** the link's encryption is prototype grade. That was accepted for a prototype only. An outside review must come before anything is sold (`OI-SIMFW-84`).
+**The risk to watch:** the link's encryption is prototype grade. That was accepted for a prototype only. An outside review must come before anything is sold (`OI-SIMFW-84`), and for this kit before anyone wears it (the principal, 2026-12-28).
 
 ## 2. What exists and what must be written
 
@@ -124,7 +124,7 @@ All five apps share one set of screens. The choice is only about radio, storage 
 
 `CLAUDE.md` §23 says that nothing crosses in the clear, not even in a test. §22 says that this code is written once, in Rust.
 
-1. **Bluetooth's own encryption is not used in this kit** (`OI-FWHUB-74` (f), the principal's to confirm). It needs a stored key by which a phone would recognise the kit, and it is not proof of who is at the other end. The sealed channel below protects everything that is sent.
+1. **Bluetooth's own encryption is not used in this kit** (the principal, 2026-12-28, on the condition that an outside reviewer checks our own encryption **before any person's signals are sent**). It needs a stored key by which a phone would recognise the kit, and it is not proof of who is at the other end. The sealed channel below protects everything that is sent.
 2. **Pairing:** the person types the code from the label. This part is written (`hub_pairing.rs`).
 3. **Session start:** both ends prove their keys and make new ones. To write. Two libraries passed the project's checks on 2026-12-11 (NP-SIM-FW-001 §38.4). `clatter` needs less memory and is the first to try.
 4. **Messages:** each one is sealed and numbered. A changed, repeated or old message is refused. A missing number is a gap. The number is sent openly, so that one lost message does not end the session.
@@ -134,7 +134,7 @@ All five apps share one set of screens. The choice is only about radio, storage 
 **Known limits, to be stated plainly:**
 
 - The kit's keys sit in a development board. Someone holding it could read them. That is acceptable for our own kit, not for a product.
-- The libraries have had no outside review. That is allowed for a prototype only (`OI-SIMFW-84`).
+- The libraries have had no outside review. That is allowed for a prototype only (`OI-SIMFW-84`), and only with test signals until the review is done.
 - Ten wrong codes lock pairing for good (`OI-SIMFW-81`). For this kit, reloading the firmware clears it.
 - Not every secret is wiped from memory (`OI-SIMFW-86`).
 

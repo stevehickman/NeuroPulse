@@ -59,7 +59,7 @@ for (const r of rows) {
     if (!rate.has(r.ref)) problems.push(`${r.id}: no rate ${r.ref}`);
     if (!r.fails) problems.push(`${r.id}: says nothing about what fails without it`);
     // A safety review, legal or study task is never made smaller to save money.
-    if (["SAFE", "LAW", "REG"].includes(r.ref) && three(r, "qty").join() !== three(r, "pro").join()) problems.push(`${r.id}: safety, legal and study hours must be the same in both columns`);
+    if (["SAFE", "LAW", "REG", "SEC"].includes(r.ref) && three(r, "qty").join() !== three(r, "pro").join()) problems.push(`${r.id}: safety, security, legal and study hours must be the same in both columns`);
     if (three(r, "qty").some((v, i) => v > three(r, "pro")[i])) problems.push(`${r.id}: more hours in the first column than in the second`);
   }
 }
