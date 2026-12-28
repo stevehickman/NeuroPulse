@@ -23,6 +23,7 @@ import life.neurone.core.data.RandomSource
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.platform.epochSeconds
 import kotlinx.coroutines.flow.first
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -63,6 +64,22 @@ private class MemoryFileStore(val events: MutableList<String>, var failOn: Strin
     }
     override suspend fun sync(path: String) { check("sync", path); events += "sync:$path" }
     override suspend fun delete(path: String) { check("delete", path); files.remove(path); events += "delete:$path" }
+}
+
+/** Files of any size, of which only the size is kept. Each must be overwritten from its start to its end before it is deleted. */
+private class FilesBySize(files: Map<String, Long>) : FileStore {
+    val left = files.toMutableMap()
+    private var overwritten = 0L
+    override suspend fun list(): List<StoredFile> = left.map { (path, size) -> StoredFile(path, size) }
+    override suspend fun write(path: String, offset: Long, bytes: ByteArray) {
+        assertEquals(overwritten, offset, path)
+        overwritten += bytes.size
+    }
+    override suspend fun sync(path: String) {}
+    override suspend fun delete(path: String) {
+        assertEquals(left.remove(path), overwritten, path)
+        overwritten = 0
+    }
 }
 
 /** A provider with named objects and a create-if-absent the store itself arbitrates. */
@@ -417,7 +434,7 @@ class MigrationFlowTests {
 
         val events = mutableListOf<String>()
         val files = MemoryFileStore(events)
-        files.files["a-big.db"] = ByteArray(40_000) { 0x11 }
+        files.files["a-big.db"] = ByteArray(2_500_000) { 0x11 }
         files.files["b-empty.db"] = ByteArray(0)
         files.files["c-small.db"] = ByteArray(100) { 0x22 }
         files.failOn = "delete:c-small.db"
@@ -431,8 +448,7 @@ class MigrationFlowTests {
         assertEquals("run:destroyEncryptionKey", events.first(), "the key goes before any file is touched")
 
         val writes = events.filter { it.startsWith("write:a-big.db:") }.map { it.split(":") }
-        assertEquals(40_000, writes.sumOf { it[3].toInt() }, "every byte of the big file was written")
-        assertTrue(writes.all { it[3].toInt() <= 16 * 1024 }, "in chunks")
+        assertEquals(2_500_000, writes.sumOf { it[3].toInt() }, "every byte of the big file was written")
         assertTrue(events.indexOf("sync:a-big.db") < events.indexOf("delete:a-big.db"), "synced before it is deleted")
         assertTrue(events.none { it.contains("b-empty.db") && !it.startsWith("delete:") }, "an empty file is only deleted")
 
@@ -442,6 +458,58 @@ class MigrationFlowTests {
         assertTrue(r2.ok)
         assertTrue(files.files.isEmpty())
         assertEquals(listOf("forgetPairingRecord"), second.ran, "the key is not destroyed twice")
+    }
+
+    private val erase = buildJsonObject { put("erase", true); put("canRemoveOsBond", true) }
+    private fun eraser() = StandardMigrationHost(actions = Recorder())
+
+    // @verifies SWR-MG-06
+    @Test
+    fun everyRunIsOverwrittenToItsEndWithRandomBytesOfItsOwn() = runTest {
+        val made = mutableListOf<ByteArray>()
+        val random = object : RandomSource {
+            override fun nextBytes(count: Int) = Random(made.size).nextBytes(count).also { made += it }
+        }
+        val events = mutableListOf<String>()
+        // The delete fails, so what the overwrite left in the file can be read.
+        val files = MemoryFileStore(events, failOn = "delete:a.edf")
+        files.files["a.edf"] = ByteArray(2_500_000)
+        assertFalse(MigrationFlow.run("clear", erase, eraser(), keys = InMemoryKeyValueStore(), files = files, random = random).ok)
+
+        val runs = events.filter { it.startsWith("write:") }.map { it.split(":") }.map { it[2].toInt() to it[3].toInt() }
+        assertTrue(runs.size > 1, "$runs")
+        assertEquals(runs.size, made.size, "random bytes made for each run")
+        val content = files.files.getValue("a.edf")
+        runs.zip(made).forEach { (run, fresh) ->
+            val (offset, length) = run
+            assertTrue(fresh.size >= 16 * 1024, "${fresh.size} random bytes for a run of $length")
+            assertTrue((0 until length).all { content[offset + it] == fresh[it % fresh.size] }, "the run at $offset")
+        }
+    }
+
+    // Recordings add up: one of twenty minutes is about 10 MB.
+    // @verifies SWR-MG-06
+    @Test
+    fun anOverwriteOfMoreThanAHundredThousandChunksFinishesInOneGo() = runTest {
+        val files = FilesBySize(mapOf("UHDR/session.edf" to 100_001L * 16 * 1024))
+        val done = MigrationFlow.run("clear", erase, eraser(), keys = InMemoryKeyValueStore(), files = files)
+        assertTrue(done.ok, "$done")
+        assertTrue(files.left.isEmpty())
+    }
+
+    // @verifies SWR-MG-06
+    @Test
+    fun theFileCallsOfAnOverwriteDoNotCountAsAFlowThatNeverEndsAndEveryOtherTurnDoes() = runTest {
+        val files = FilesBySize((1..40).associate { "UHDR/session_$it.edf" to 10L })
+        assertTrue(MigrationFlow.run("clear", erase, eraser(), keys = InMemoryKeyValueStore(), files = files, maxTurns = 40).ok)
+        assertTrue(files.left.isEmpty(), "each of the 40 took three calls")
+
+        for ((flow, params) in listOf("clear" to erase, "probe" to buildJsonObject { put("bundleBytes", 1_000) })) {
+            val stopped = assertFailsWith<IllegalStateException> {
+                MigrationFlow.run(flow, params, eraser(), keys = InMemoryKeyValueStore(), store = MemoryObjectStore(), files = FilesBySize(emptyMap()), maxTurns = 3)
+            }
+            assertEquals("The $flow flow did not end in 3 turns", stopped.message)
+        }
     }
 
     // @verifies SWR-MG-10

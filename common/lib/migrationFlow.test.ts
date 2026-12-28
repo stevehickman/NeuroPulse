@@ -239,7 +239,7 @@ describe('MigrationFlow.run', () => {
     await MigrationFlow.run('restore', { route: ROUTE }, new Host(route), { secret: secretOf('a long enough passphrase'), keys: new Store() });
 
     const files = new MemoryFiles();
-    files.files.set('a-big.db', new Uint8Array(40_000).fill(0x11));
+    files.files.set('a-big.db', new Uint8Array(2_500_000).fill(0x11));
     files.files.set('b-empty.db', new Uint8Array(0));
     files.files.set('c-small.db', new Uint8Array(100).fill(0x22));
     files.failOn = 'delete:c-small.db';
@@ -250,8 +250,7 @@ describe('MigrationFlow.run', () => {
     expect(host.ran).toEqual(['destroyEncryptionKey']);
 
     const writes = files.events.filter((e) => e.startsWith('write:a-big.db:')).map((e) => e.split(':').map(Number));
-    expect(writes.reduce((n, w) => n + w[3], 0)).toBe(40_000);
-    expect(writes.every((w) => w[3] <= 16 * 1024)).toBe(true);
+    expect(writes.reduce((n, w) => n + w[3], 0)).toBe(2_500_000);
     expect(files.events.indexOf('sync:a-big.db')).toBeLessThan(files.events.indexOf('delete:a-big.db'));
     expect(files.events.filter((e) => e.includes('b-empty.db'))).toEqual(['delete:b-empty.db']);
 
@@ -261,6 +260,38 @@ describe('MigrationFlow.run', () => {
     expect(r2).toMatchObject({ ok: true });
     expect(files.files.size).toBe(0);
     expect(second.ran).toEqual(['forgetPairingRecord']);
+  }, 60_000);
+
+  // @verifies SWR-MG-06
+  it('overwrites every run to its end with random bytes of its own, in as many file calls as the files take', async () => {
+    await initNppsCore();
+    const made: Uint8Array[] = [];
+    const random = (n: number) => {
+      const bytes = Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256));
+      made.push(bytes);
+      return bytes;
+    };
+    const erase = { erase: true, canRemoveOsBond: true };
+    const files = new MemoryFiles();
+    for (let i = 0; i < 40; i++) files.files.set(`a${i}`, new Uint8Array(10));
+    files.files.set('long', new Uint8Array(2_500_000));
+    files.failOn = 'delete:long'; // so what the overwrite left in it can be read
+    const r = await MigrationFlow.run('clear', erase, new Host(new Route()), { keys: new Store(), files, random, maxTurns: 40 });
+    expect(r).toEqual({ ok: false, reason: 'step_failed', step: 'overwriteAndDeleteFiles' });
+    expect([...files.files.keys()]).toEqual(['long']);
+
+    const runs = files.events.filter((e) => e.startsWith('write:long:')).map((e) => e.split(':').map(Number));
+    expect(runs.length).toBeGreaterThan(1);
+    const fresh = made.slice(-runs.length);
+    const content = files.files.get('long')!;
+    runs.forEach(([, , offset, length], i) => {
+      expect(fresh[i].length).toBeGreaterThanOrEqual(16 * 1024);
+      expect(content.subarray(offset, offset + length).every((b, at) => b === fresh[i][at % fresh[i].length])).toBe(true);
+    });
+
+    // Every other turn counts towards the end of a flow that never ends.
+    await expect(MigrationFlow.run('clear', erase, new Host(new Route()), { keys: new Store(), files: new MemoryFiles(), maxTurns: 3 }))
+      .rejects.toThrow('The clear flow did not end in 3 turns');
   }, 60_000);
 
   // @verifies SWR-MG-10

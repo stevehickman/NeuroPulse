@@ -104,7 +104,7 @@ class EncryptionAtRestTest {
         assertTrue((restore.step.value as RestoreStep.Done).report.confirmed)
 
         assertNotNull(secrets.load())
-        val clear = MigrationClearModel(place, old.installStore, old.clearActions)
+        val clear = MigrationClearModel(place, old.clearStore, old.clearActions)
         clear.look()
         clear.clear()
         assertTrue(clear.step.value is ClearStep.Done, clear.step.value.toString())
