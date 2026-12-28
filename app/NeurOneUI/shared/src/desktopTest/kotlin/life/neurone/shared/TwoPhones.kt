@@ -59,12 +59,12 @@ internal class TestHost(
     override val secretKeyStore: SecretKeyStore? = null,
     override val linkTransport: LinkTransport? = null,
     override val migrationPlace: MigrationPlace? = null,
+    override val screenKeeper: ScreenKeeper? = null,
     override val bleCentral: BleCentral = UnavailableBleCentral(),
     override val httpTransport: HttpTransport? = null,
     override val analyticsConfig: AnalyticsConfig? = null,
     override val endRunAfterErase: (() -> Unit)? = null,
     override val restartAfterErase: ((Wiped) -> Unit)? = null,
-    override val screenKeeper: ScreenKeeper? = null,
 ) : PlatformServices {
     override val protocolSigner = Ed25519ProtocolSigner()
     override val analyticsBackend = NoOpAnalyticsBackend()
