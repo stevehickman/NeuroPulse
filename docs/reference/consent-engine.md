@@ -54,8 +54,12 @@
   **Built (2026-12-10):** the owner's records are two values, the consent the upload opens and the
   owner's other decisions, which the upload's view never opens (`REQ-SHDR-10` (l)); and the role
   record with its offer, decline, take-up, hand-over and give-up rules, in the shared core
-  (`OwnerRoleRecord`). **Not built:** the offer at a profile's login and its screens (no login per
-  profile yet, `REQ-SW03-47`), reading and removing the helmet's admin pairing (`OI-SIMFW-71`), and
+  (`OwnerRoleRecord`). **Built (2026-12-26):** a person says on the owner's page that they own the
+  helmet; the page then opens for their profile only; and they hand the role to another person on
+  the install, who accepts when their own profile opens and makes a code and a backup of their own
+  (`REQ-SW03-48` (h)). Opening a profile is a selection until each has a login. **Not built:** the
+  offer at a profile's login and a screen for giving the role up (no login per profile yet,
+  `REQ-SW03-47`), reading and removing the helmet's admin pairing (`OI-SIMFW-71`), and
   the owner key with its two wraps (`OI-PRIV-89` (3), `OI-EMMC2-02`).
 - **An install holds several people, each with their own sealed state** (the user, 2026-12-09,
   `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history

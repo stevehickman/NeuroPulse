@@ -333,6 +333,13 @@ class AppServices(
     val ownerBackup = life.neurone.shared.migration.OwnerBackup(
         keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
     )
+    private val ownerRoles = life.neurone.core.analytics.OwnerRoleRecord(keyValueStore)
+
+    /** Who owns the helmets on this install, and the hand-over from one profile here to another (`REQ-SW03-48` (f), (h)). */
+    val ownerHandOver = life.neurone.shared.migration.OwnerHandOver(
+        ownerRoles, ownerRecoveryCode, ownerBackup,
+        profiles = { if (openProfile.isKnown) limitsStore.profiles.map { it.id }.toSet() else null },
+    )
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
     /**
      * The warranty owner's two general-consent prompts (`REQ-SHDR-12`): built on the owner's store and gate only, never on a
@@ -891,14 +898,25 @@ class AppServices(
         }
     }
 
+    /** Why [id]'s profile cannot be removed now, or null when it can (`REQ-SW03-48` (g)). */
+    fun removalBlocked(id: String): RemovalBlocked? = when {
+        ownerRoles.mayRemove(id) -> null
+        ownerRoles.hasUnreadable() -> RemovalBlocked.OWNER_UNKNOWN
+        else -> RemovalBlocked.HOLDS_OWNER_ROLE
+    }
+
+    enum class RemovalBlocked { HOLDS_OWNER_ROLE, OWNER_UNKNOWN }
+
     /**
      * Remove [id]'s profile and everything kept for that person on this install (`REQ-SW03-47` (a)): their consent and its records,
      * treatment consent, release, age declaration, history, analytics identity and portal token. Their analytics ID is queued for erasure
      * from the vendor first (`REQ-SW03-19`), since it could never be asked about again. False, changing nothing, while the presence gate is
-     * locked: whose entries are whose cannot be read then.
+     * locked: whose entries are whose cannot be read then. False too while the person holds the warranty owner role (`REQ-SW03-48` (g)); a
+     * hand-over waiting for them goes back to its holder.
      */
     fun removeProfile(id: String): Boolean {
-        if (!openProfile.isKnown) return false
+        if (!openProfile.isKnown || removalBlocked(id) != null) return false
+        ownerHandOver.withdraw(id)
         val person = personView.pinnedTo(id)
         // A withdrawal said to be this person's and still waiting for their profile to open goes with the profile: the ID is queued
         // here, with the day the withdrawal asked for it, and its reminder is withdrawn (`REQ-SW03-47` (g)).

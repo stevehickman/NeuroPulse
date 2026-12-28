@@ -54,6 +54,7 @@ import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.ble.ConnectionState
 import life.neurone.shared.migration.OwnerCodeStep
 import life.neurone.shared.migration.OwnerRecoveryCode
+import life.neurone.shared.migration.OwnerStanding
 import life.neurone.shared.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 // to a person's own. The owner may be a clinic, an institution or one person at home, and the app does not track which
 // (CLAUDE.md §6.0), so nothing here asks who is using it or holds anything about a person: the offered set is a set of
 // protocol families, and the pause limit is a number of minutes. A choice made for one person is in that person's records.
-// The screen cannot tell the owner from anyone else holding the phone; a change to the helmet's setting asks the person to
+// The screen cannot tell the owner from anyone else holding the phone: it goes by whose profile is open (REQ-SW03-48 (h)), and a change to the helmet's setting asks the person to
 // confirm that it is for everyone who uses the helmet.
 // The offered set is kept in the owner's store, per helmet, never in the person's archive, which travels with the person's
 // protocols (REQ-SHDR-10, OI-PRIV-60). Nothing here says whether a protocol has been run: which protocols the wearer has run is
@@ -71,8 +72,8 @@ import org.jetbrains.compose.resources.stringResource
 /** One family of protocols, as the owner sees it: a name, how many versions it has, and whether the owner offers it on this helmet. */
 private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val offered: Boolean)
 
-/** The two screens the owner's page opens in its own place (`REQ-SHDR-10` (t)). */
-private enum class OwnerSubpage { BACKUP, RESTORE }
+/** The screens the owner's page opens in its own place (`REQ-SHDR-10` (t), `REQ-SW03-48` (h)). */
+private enum class OwnerSubpage { BACKUP, RESTORE, HAND_OVER, TAKE_OVER }
 
 @Composable
 fun WarrantyOwnerScreen(
@@ -80,7 +81,7 @@ fun WarrantyOwnerScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     first: Boolean = false,
-    /** Told while the backup or restore screen is open, so the app does not put another page in its place. */
+    /** Told while one of the screens the page opens is open, so the app does not put another page in its place. */
     onBusy: (Boolean) -> Unit = {},
 ) {
     var subpage by remember { mutableStateOf<OwnerSubpage?>(null) }
@@ -93,7 +94,20 @@ fun WarrantyOwnerScreen(
     when (subpage) {
         OwnerSubpage.BACKUP -> OwnerBackupScreen(app, onDone = { subpage = null }, modifier = modifier)
         OwnerSubpage.RESTORE -> OwnerRestoreScreen(app, onDone = { subpage = null }, onRestored = { restored = true }, modifier = modifier)
-        null -> OwnerPage(app, onDone, modifier, first && !restored, onOpen = { subpage = it })
+        OwnerSubpage.HAND_OVER -> OwnerHandOverScreen(app, onDone = { subpage = null }, modifier = modifier)
+        OwnerSubpage.TAKE_OVER -> OwnerTakeOverScreen(app, onDone = { subpage = null }, modifier = modifier)
+        null -> {
+            // Once someone here holds the role the page is theirs (`REQ-SW03-48` (h)).
+            val me by app.openProfile.idFlow.collectAsState()
+            val hub by app.gattManager.hubIdentifier.collectAsState()
+            val standing = app.ownerHandOver.standing(me, hub)
+            if (standing == OwnerStanding.Nobody || standing == OwnerStanding.Mine) {
+                OwnerPage(app, onDone, modifier, first && !restored, onOpen = { subpage = it })
+            } else {
+                val takeOver = { subpage = OwnerSubpage.TAKE_OVER }
+                OwnerPageClosed(app, standing, modifier, onDone, onAnswer = takeOver, onTakenUp = takeOver)
+            }
+        }
     }
 }
 
@@ -132,7 +146,10 @@ private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, 
     val codeStep by app.ownerRecoveryCode.step.collectAsState()
     // Leaving the page destroys a code on show or being set up (`OwnerCodeSection`), so nothing on it leads away until that is settled.
     val codeSettled = codeStep == OwnerCodeStep.Idle || codeStep == OwnerCodeStep.Failed
-    val restoreFirst = first && app.ownerRecoveryCode.isAvailable && restorable
+    // The code and the backup are of every helmet, so they are not for someone who holds the role for none while another here does.
+    val me by app.openProfile.idFlow.collectAsState()
+    val mayBackUp = remember(version, me) { app.ownerHandOver.mayBackUp(me) }
+    val restoreFirst = first && app.ownerRecoveryCode.isAvailable && restorable && mayBackUp
 
     val offeredLabel = stringResource(Res.string.warranty_owner_offered_switch)
 
@@ -160,6 +177,17 @@ private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, 
             }
         }
         Spacer(Modifier.height(24.dp))
+
+        if (app.ownerHandOver.isAvailable) {
+            // Read again after each change: the role record is not observable.
+            androidx.compose.runtime.key(version) {
+                OwnerRoleSection(
+                    app, hub, codeSettled, onChanged = { version++ },
+                    onHandOver = { onOpen(OwnerSubpage.HAND_OVER) }, onTakeOver = { onOpen(OwnerSubpage.TAKE_OVER) },
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
 
         Text(stringResource(Res.string.warranty_owner_offered_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(Res.string.warranty_owner_offered_body), style = MaterialTheme.typography.bodySmall)
@@ -280,11 +308,11 @@ private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, 
         )
 
         Spacer(Modifier.height(24.dp))
-        if (app.ownerRecoveryCode.isAvailable) {
+        if (app.ownerRecoveryCode.isAvailable && mayBackUp) {
             OwnerCodeSection(app.ownerRecoveryCode)
             Spacer(Modifier.height(24.dp))
         }
-        if (!app.platform.holdsStateInMemoryOnly) {
+        if (!app.platform.holdsStateInMemoryOnly && mayBackUp) {
             Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
@@ -342,7 +370,7 @@ private fun BackupSection(code: OwnerRecoveryCode, settled: Boolean, offeredAbov
  * says so the next time the page is drawn.
  */
 @Composable
-private fun OwnerCodeSection(model: OwnerRecoveryCode) {
+internal fun OwnerCodeSection(model: OwnerRecoveryCode) {
     val scope = rememberCoroutineScope()
     val step by model.step.collectAsState()
     DisposableEffect(model) { onDispose { model.abandon() } }
