@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 325
+**Revision:** 326
 
-**Date:** 2026-12-26
+**Date:** 2026-12-28
 
 **Status:** ACTIVE
 
@@ -1111,3 +1111,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 323 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (f), (g): what is built. The run that writes the new holder's backup exists (`REQ-SHDR-10` (s)), under a name of its own, and can write a first one that is empty. Accepting a hand-over without the backups, and giving the role up, forget the name of the earlier holder's backups with the key. Sealing backups handed over again under the new code is not built.** |
 | 324 | 2026-12-27 | NeurOne Software Engineering | **§6.3.3 SWR-UP-02: the marker follows the outcome whatever the app shows when the outcome is known. The wait for the helmet's report and the marker run in the app's own scope, no longer in the Session screen's. A report that is of a later upload leaves the earlier one unknown. An erase has an upload still waited for marked before it empties the store. The outcome is told only to the person who sent the protocol, until another is sent. The status no longer says that the app's upload path is not built. The ten seconds before the marker is set are OI-UI-KMP-14.** |
 | 325 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-36` (b): the warranty owner's restore screen, where the owner's recovery code is typed, is kept out of capture with the others (`REQ-SHDR-10` (t)).** |
+| 326 | 2026-12-28 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-06`: the run that clears a phone after a move ends with the clear, as after an erase: a phone starts afresh in place and says what is still to be done, a computer offers only to close the app; a clear that stopped part way leaves no way back to the app. `SWR-MG-10`: whatever the route, the running app reads what a restore put under it as soon as the restore ends, also when it was cut short. `SWR-MG-03`: the report of a restore that opened another person's profile stays until it is read. `SWR-MG-08`: a call that fails at the confirmation counts as a write that did not land, never as a failed restore; a clear whose storage throws has failed and can be tried again, for which the backup is not needed. What a clear that stopped part way leaves for a later clear or erase is recorded as not covered (`SWR-MG-08`, `SWR-MG-17`). `SWR-MG-11`, `SWR-MG-17`: what is built. §6.3.6: `SWR-SS-09`: the panic control is over the choice of a profile and each person's first pages too, in the same place, and those pages, the report of a restore and the steps of a clear end above it; that it can lie over a button on the other pages is recorded as not covered. Tested on the desktop target, not on a device.** |
