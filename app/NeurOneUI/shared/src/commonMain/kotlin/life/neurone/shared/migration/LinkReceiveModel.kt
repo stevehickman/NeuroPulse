@@ -1,5 +1,6 @@
 package life.neurone.shared.migration
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,11 +28,14 @@ sealed interface LinkReceiveStep {
     /** Asking for the code shown on the other phone. [reason] is the core's code for why the last try failed, if it did. */
     class EnterCode(val reason: String? = null) : LinkReceiveStep
 
-    /** Finding the other phone, pairing, or restoring. */
+    /** Finding the other phone and pairing. */
     data object Working : LinkReceiveStep
 
     /** The other phone's bundle is found and paired: ask for what it is locked with. [problem] is why the last try failed. */
     class EnterSecret(val method: BundleKeyMethod, val problem: SecretProblem?) : LinkReceiveStep
+
+    /** From the secret on: what was sent is opened, claimed and written. */
+    data object Restoring : LinkReceiveStep
 
     class Done(val report: RestoreReport) : LinkReceiveStep
 
@@ -44,14 +48,17 @@ class LinkReceiveModel(
     private val keys: KeyValueStore,
     private val items: List<MigrationItemStore> = emptyList(),
     private val random: RandomSource = SystemRandomSource,
-    /** As [MigrationRestoreModel]'s: what the move put in the store is read again by the app that is running, or its next save loses it. */
-    private val onRestored: (RestoreReport?) -> Unit = {},
+    /**
+     * The move has ended, in whatever way: what it put in the store is read again by the app that is running, or its next save loses it. The
+     * old phone may have been told that everything is here (SWR-MG-08), and one that failed may have written a part.
+     */
+    private val onRestored: () -> Unit = {},
 ) {
     private val state = MutableStateFlow<LinkReceiveStep>(LinkReceiveStep.EnterCode())
     val step: StateFlow<LinkReceiveStep> = state.asStateFlow()
 
-    /** The secret the person typed, handed to the restore that is waiting for it; null if they gave up. */
-    private var typed: CompletableDeferred<String?>? = null
+    /** The secret the person is to type, for the restore that is waiting for it. */
+    private var typed: CompletableDeferred<String>? = null
 
     /** Whether this host can reach another phone at all. */
     val available: Boolean get() = transport != null
@@ -60,27 +67,21 @@ class LinkReceiveModel(
     suspend fun submitCode(text: String) {
         val transport = transport ?: return
         state.value = LinkReceiveStep.Working
-        val done = try {
-            LinkReceiveSession(transport, keys, items, random).run(text) { kdf -> askSecret(kdf) }
-        } catch (cutShort: Throwable) {
-            onRestored(null)
-            throw cutShort
-        }
-        state.value = if (done["ok"]!!.jsonPrimitive.boolean) {
-            LinkReceiveStep.Done(restoreReportOf(done).also(onRestored))
-        } else {
-            LinkReceiveStep.Failed(done["reason"]!!.jsonPrimitive.content)
+        state.value = try {
+            val done = LinkReceiveSession(transport, keys, items, random).run(text) { kdf -> askSecret(kdf) }
+            if (done["ok"]!!.jsonPrimitive.boolean) LinkReceiveStep.Done(restoreReportOf(done)) else LinkReceiveStep.Failed(done["reason"]!!.jsonPrimitive.content)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            LinkReceiveStep.Failed("step_failed") // The key-value store itself failed (a full disk), as for a clear.
+        } finally {
+            onRestored()
         }
     }
 
     /** The recovery code or passphrase, once the screen is asking for it. */
     fun submitSecret(text: String) {
         typed?.complete(text)
-    }
-
-    /** The person gave up asking for the secret. */
-    fun cancel() {
-        typed?.complete(null)
     }
 
     /** Back to the code, after a failure. */
@@ -92,9 +93,10 @@ class LinkReceiveModel(
         val method = BundleKeyMethod.fromWire(kdf["method"]!!.jsonPrimitive.content) ?: return null
         var problem: SecretProblem? = null
         while (true) {
-            val answer = CompletableDeferred<String?>().also { typed = it }
+            val answer = CompletableDeferred<String>().also { typed = it }
             state.value = LinkReceiveStep.EnterSecret(method, problem)
-            val text = answer.await() ?: return null
+            val text = answer.await()
+            typed = null // The run holds this model for longer than the text is needed.
             val parsed = when (method) {
                 BundleKeyMethod.RECOVERY_CODE -> BundleKeyDerivation.recoveryCodeSecret(text)
                 BundleKeyMethod.PASSPHRASE -> BundleKeyDerivation.passphraseSecret(text)
@@ -102,7 +104,7 @@ class LinkReceiveModel(
             when (parsed) {
                 is BundleSecretResult.Rejected -> problem = SecretProblem(parsed.reason, parsed.minChars)
                 is BundleSecretResult.Ok -> {
-                    state.value = LinkReceiveStep.Working
+                    state.value = LinkReceiveStep.Restoring
                     return parsed.secret
                 }
             }

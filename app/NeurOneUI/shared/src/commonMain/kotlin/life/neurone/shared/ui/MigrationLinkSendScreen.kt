@@ -14,12 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -29,52 +25,40 @@ import life.neurone.core.migration.LinkSendState
 import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.AppServices
 import life.neurone.shared.migration.MessageGroup
+import life.neurone.shared.migration.SendPhase
 import life.neurone.shared.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 // Move to another phone on the same Wi-Fi (SWR-MG-10; issue #569 package 6u). The old phone makes the backup into memory,
 // shows the code and serves the bundle to the phone that proves it knows the code. The pairing, the proof, the sealed link
-// and the claim are the core's; the screen draws the step the session is on.
-
-private enum class SendPhase { Backup, Code, Clear }
+// and the claim are the core's, and the move is the run's ([AppServices.sending]): the screen draws the step it is on.
 
 @Composable
-fun MigrationLinkSendScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun MigrationLinkSendScreen(app: AppServices, phase: SendPhase, onDone: () -> Unit, modifier: Modifier = Modifier) {
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
-    val place = app.linkPlace
-    var phase by remember { mutableStateOf(SendPhase.Backup) }
-    when {
-        place == null -> Column(modifier = modifier.fillMaxSize().padding(24.dp)) {
-            Text(stringResource(Res.string.migration_link_not_available))
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
-        }
-        phase == SendPhase.Backup -> MigrationBackupScreen(
-            app = app,
-            onDone = onDone,
-            modifier = modifier,
-            linkPlace = place,
-            onBackedUp = { phase = SendPhase.Code },
-        )
-        phase == SendPhase.Code -> CodePhase(app, onDone, onSent = { phase = SendPhase.Clear }, modifier)
-        else -> MigrationClearScreen(app = app, onDone = onDone, modifier = modifier, place = place)
+    when (phase) {
+        is SendPhase.Backup -> MigrationBackupScreen(app = app, onDone = onDone, modifier = modifier, direct = phase.model)
+        is SendPhase.Code -> CodePhase(app, phase.session, onDone, modifier)
+        SendPhase.Clear -> MigrationClearScreen(app = app, onDone = onDone, modifier = modifier)
     }
 }
 
 @Composable
-private fun CodePhase(app: AppServices, onDone: () -> Unit, onSent: () -> Unit, modifier: Modifier) {
-    val place = app.linkPlace!!
-    var attempt by remember { mutableStateOf(0) }
-    val session = remember(attempt) { LinkSendSession(place.store, app.platform.linkTransport!!) }
+private fun CodePhase(app: AppServices, session: LinkSendSession, onDone: () -> Unit, modifier: Modifier) {
     val step by session.step.collectAsState()
-    LaunchedEffect(session) { session.run() }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.migration_link_send_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(16.dp))
         when (val s = step) {
             LinkSendState.Idle -> Busy(Res.string.migration_link_waiting)
+            LinkSendState.Paired -> {
+                Busy(Res.string.migration_link_waiting)
+                Spacer(Modifier.height(12.dp))
+                // The new phone may be gone before this one can tell, and then its person needs a code to start again.
+                OutlinedButton(onClick = app.sending::showCode) { Text(stringResource(Res.string.migration_link_new_code)) }
+            }
             is LinkSendState.Waiting -> {
                 Text(stringResource(Res.string.migration_link_code_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.migration_link_code_body), style = MaterialTheme.typography.bodySmall)
@@ -98,18 +82,24 @@ private fun CodePhase(app: AppServices, onDone: () -> Unit, onSent: () -> Unit, 
                 Text(stringResource(Res.string.migration_link_sent_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.migration_link_sent_body))
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = onSent) { Text(stringResource(Res.string.migration_link_clear_button)) }
+                Button(onClick = app.sending::clear) { Text(stringResource(Res.string.migration_link_clear_button)) }
+            }
+            LinkSendState.Unconfirmed -> {
+                Text(stringResource(Res.string.migration_link_failed_title), style = MaterialTheme.typography.titleMedium)
+                Text(words(MessageGroup.REASONS, "no_confirmation"))
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = app.sending::begin) { Text(stringResource(Res.string.migration_restore_try_again)) }
             }
             is LinkSendState.Spent -> {
                 Text(stringResource(Res.string.migration_link_spent_title), style = MaterialTheme.typography.titleMedium)
                 Text(words(MessageGroup.REASONS, s.reason))
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = { attempt++ }) { Text(stringResource(Res.string.migration_link_new_code)) }
+                Button(onClick = app.sending::showCode) { Text(stringResource(Res.string.migration_link_new_code)) }
             }
             LinkSendState.Failed -> {
                 Text(stringResource(Res.string.migration_link_unavailable))
                 Spacer(Modifier.height(12.dp))
-                Button(onClick = { attempt++ }) { Text(stringResource(Res.string.migration_restore_try_again)) }
+                Button(onClick = app.sending::showCode) { Text(stringResource(Res.string.migration_restore_try_again)) }
             }
         }
         Spacer(Modifier.height(24.dp))

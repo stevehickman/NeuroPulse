@@ -188,6 +188,11 @@ class MigrationBackupModel(
         }
     }
 
+    /** The page a recovery code was on is gone, and the code goes with it: the next one is a different code. */
+    fun forgetCode() {
+        if (state.value is BackupStep.ShowCode) back()
+    }
+
     private fun discardCode() {
         pendingCode?.secret?.destroy()
         pendingCode = null

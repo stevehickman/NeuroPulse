@@ -31,7 +31,9 @@ import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.core.session.SessionHistoryStore
 import life.neurone.shared.ble.UnavailableBleCentral
+import life.neurone.shared.migration.LinkReceiveModel
 import life.neurone.shared.migration.MemoryObjectStore
+import life.neurone.shared.migration.SendPhase
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.ConsentDashboardScreen
 import life.neurone.shared.ui.ConsentOnboardingScreen
@@ -103,11 +105,12 @@ class ScreenCaptureTest {
     @Test
     fun eachScreenThatShowsTheCodeABackupConsentOrTheHistoryHoldsTheWindowOutOfCaptureWhileItIsOnShow() = runComposeUiTest {
         val app = services(place = MigrationPlace("test place", MemoryObjectStore(), ObjectStoreRoute("local-folder", atomicClaim = true)))
+        val receiving = LinkReceiveModel(transport = null, app.installStore)
         val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
             "backup" to { MigrationBackupScreen(app, onDone = {}) },
             "restore" to { MigrationRestoreScreen(app, onDone = {}) },
-            "move: send" to { MigrationLinkSendScreen(app, onDone = {}) },
-            "move: receive" to { MigrationLinkReceiveScreen(app, onDone = {}) },
+            "move: send" to { MigrationLinkSendScreen(app, SendPhase.Clear, onDone = {}) },
+            "move: receive" to { MigrationLinkReceiveScreen(app, receiving, onDone = {}) },
             "research consent" to { ConsentOnboardingScreen(app.consentStore, onComplete = {}) },
             "privacy dashboard" to { ConsentDashboardScreen(app) },
             "history" to { HistoryScreen(SessionHistoryStore(InMemoryKeyValueStore())) },
