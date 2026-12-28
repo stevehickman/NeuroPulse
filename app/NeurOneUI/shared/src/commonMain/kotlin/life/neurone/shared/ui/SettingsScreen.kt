@@ -79,8 +79,7 @@ fun SettingsScreen(
     var showShapes by remember { mutableStateOf(false) }
     var showProfiles by remember { mutableStateOf(false) }
     var showOwner by remember { mutableStateOf(false) }
-    var showMigration by remember { mutableStateOf(false) }
-    var showRestore by remember { mutableStateOf(false) }
+    val files = app.platform.rememberFileTransfer()
     var showClear by remember { mutableStateOf(false) }
     var showCloud by remember { mutableStateOf(false) }
     // Set when the person withdraws the EEG release: the dialog says what stays and offers to delete it (REQ-SW03-37).
@@ -104,19 +103,9 @@ fun SettingsScreen(
             modifier = modifier,
         )
         showCloud -> CloudAccountsScreen(app = app, onDone = { showCloud = false }, modifier = modifier)
-        showRestore -> MigrationRestoreScreen(
-            app = app,
-            onDone = { showRestore = false },
-            modifier = modifier,
-        )
         showClear -> MigrationClearScreen(
             app = app,
             onDone = { showClear = false },
-            modifier = modifier,
-        )
-        showMigration -> MigrationBackupScreen(
-            app = app,
-            onDone = { showMigration = false },
             modifier = modifier,
         )
         showOwner -> WarrantyOwnerScreen(
@@ -229,10 +218,10 @@ fun SettingsScreen(
                 onManageShapes = { showShapes = true },
                 onManageProfiles = { showProfiles = true },
                 onManageOwner = { showOwner = true },
-                onManageMigration = { showMigration = true },
-                onRestore = { showRestore = true },
                 onClear = { showClear = true },
                 // Each opens a page in place of the whole app (`Root`), so nothing replaces it part way.
+                onManageMigration = { app.backingUp.begin(files) },
+                onRestore = { app.restoring.begin(files) },
                 onLinkSend = app.sending::begin,
                 onLinkReceive = app.receiving::begin,
                 onManageCloud = { showCloud = true },

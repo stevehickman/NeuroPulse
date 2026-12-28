@@ -8,7 +8,7 @@ Session R4, 2026-12-25. This is a report only. It raises no item, assigns no ID 
 - **241 of the open items hold up a board, a part or a drawing** (section 2). The other 33 are open but do not (section 2.7).
 - **81 of the open items are in neither log** (section 4). A search of the logs alone would miss them.
 - **25 findings have no item at all, or only part of one** (section 5). The largest is that 80 tiles do not fit the helmet's inner face.
-- **The three drafted items look lost.** Their branch holds no commits and its working folder is gone. Only note G1 still describes them (section 3.2).
+- **The three drafted items look lost.** Their branch holds no commits and its working folder is gone. Only note G1 still describes them (section 3.2). **Raised on 2026-12-27** as `OI-SHELL2-16`, `OI-SINK-11` and `OI-SINK-12`; the counts in this note are as of 2026-12-25.
 - **Gate 1 needs seven answers from the principal and Gate 2 needs eleven** (section 6). One of the eleven, `OI-HUB-C25`, was answered on 2026-12-26.
 
 **Four items that a note lists as open, or as something to wait for, are closed.** Do not spend a session on them: `OI-RISK2-05`, `OI-EMCCAV-03`, `OI-HEXTILE-07` and `OI-SESPWR-03`.
@@ -406,7 +406,7 @@ Partly closed items stay in section 2, and their status says which part is open.
 
 ### 3.2 Drafted, never merged
 
-Three items were **drafted, not raised**. None is on `main`, so they have no item ID and are cited by their finding number in note G1 §7.
+Three items were **drafted, not raised**. None is on `main`, so they have no item ID and are cited by their finding number in note G1 §7. **Update, 2026-12-27:** all three are now raised: G1-01 is `OI-SHELL2-16`, G1-02 is `OI-SINK-11` and G1-06 is `OI-SINK-12`.
 
 | G1 finding | Finding | What it would block |
 |---|---|---|

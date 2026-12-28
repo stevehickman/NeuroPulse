@@ -205,8 +205,8 @@ const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 /**
  * Two pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]) and
- * the report of a restore that opened another person's profile ([AppServices.restoreReport]). A move straight from or to another phone is a
- * page like them from the start ([AppServices.receiving], [AppServices.sending]).
+ * the report of a restore ([AppServices.restoreReport]). A move straight from or to another phone is a page like them from the start
+ * ([AppServices.receiving], [AppServices.sending]), and so are a backup and a restore ([AppServices.backingUp], [AppServices.restoring]).
  *
  * Whose state is shown (`REQ-SW03-47` (a), (b)): with no profile open, the person chooses theirs or adds one before anything of a person's
  * is collected or shown; with one open, that person's own onboarding and then the app, composed afresh for each person so no screen
@@ -225,12 +225,16 @@ private fun Root(services: AppServices) {
     val report = restored
     val moveHere = services.receiving.model.collectAsState().value
     val moveAway = services.sending.phase.collectAsState().value
-    if (confirmed != null || report != null || moveHere != null || moveAway != null) {
+    val restore = services.restoring.page.collectAsState().value
+    val backup = services.backingUp.page.collectAsState().value
+    if (confirmed != null || report != null || moveHere != null || moveAway != null || restore != null || backup != null) {
         Frame(services, AppTab.SETTINGS, onSelect = null) { modifier ->
             if (confirmed != null) ClearSteps(services, confirmed, services.clearing::leave, modifier)
             else if (report != null) RestoredPage(report, services::acknowledgeRestore, modifier)
             else if (moveHere != null) MigrationLinkReceiveScreen(services, moveHere, services.receiving::leave, modifier)
             else if (moveAway != null) MigrationLinkSendScreen(services, moveAway, services.sending::leave, modifier)
+            else if (restore != null) MigrationRestoreScreen(services, restore, modifier)
+            else if (backup != null) MigrationBackupScreen(services, backup.model, services.backingUp::leave, modifier, held = backup)
         }
         return
     }

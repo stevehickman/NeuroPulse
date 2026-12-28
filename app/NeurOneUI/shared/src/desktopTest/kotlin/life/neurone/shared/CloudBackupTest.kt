@@ -41,6 +41,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -102,6 +103,24 @@ class CloudBackupTest {
         assertNull(later.place.value)
         later.refresh()
         assertEquals("Google Drive", later.place.value?.label)
+    }
+
+    // The page of a backup reads the accounts each time it is drawn, a turned phone included, and starts again when its place is another one.
+    // @verifies SWR-MG-21#a
+    @Test fun reading_the_accounts_again_keeps_the_place_until_the_choice_changes() = runTest {
+        val f = Fakes(); val a = auth(f, InMemoryKeyValueStore())
+        val drive = a.signIn(CloudService.GOOGLE_DRIVE)
+        val gcs = a.signIn(CloudService.GOOGLE_CLOUD_STORAGE)
+        val m = CloudBackupModel(a, f.transport, InMemoryKeyValueStore())
+        m.choose(drive.id)
+        val place = assertNotNull(m.place.value)
+        m.refresh()
+        assertSame(place, m.place.value)
+        m.choose(gcs.id, mapOf(TargetField.GCS_BUCKET to "one-bucket"))
+        val bucket = assertNotNull(m.place.value)
+        assertNotSame(place, bucket)
+        m.choose(gcs.id, mapOf(TargetField.GCS_BUCKET to "another-bucket"))
+        assertNotSame(bucket, m.place.value)
     }
 
     // @verifies SWR-MG-22#c
