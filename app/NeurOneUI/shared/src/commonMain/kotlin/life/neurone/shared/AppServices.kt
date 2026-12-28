@@ -39,8 +39,6 @@ import life.neurone.core.common.StorageProtection
 import life.neurone.core.migration.ClearActions
 import life.neurone.core.platform.epochSeconds
 import life.neurone.core.consent.ConsentStore
-import life.neurone.core.migration.LINK_ROUTE
-import life.neurone.core.migration.MemoryObjectStore
 import life.neurone.core.consumable.ConsumableCountsProviding
 import life.neurone.core.consumable.ConsumableTracker
 import life.neurone.core.models.SessionState
@@ -433,13 +431,6 @@ class AppServices(
             .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, cloud.value ?: local.value)
     }
 
-    /**
-     * Where a bundle waits while it goes straight to another phone (SWR-MG-10): in memory, behind a claim only this process
-     * can take, so nothing of it is left on disk to find. Null when the host cannot reach another phone. The send screen and
-     * the clear screen share it, because the clear reads the new phone's confirmation from the same store.
-     */
-    val linkPlace: MigrationPlace? = platform.linkTransport?.let { MigrationPlace("", MemoryObjectStore(), LINK_ROUTE) }
-
     /** The items a migration carries that are not plain keys: the withdrawal records (`SWR-MG-04`). */
     val migrationItems: List<life.neurone.core.migration.MigrationItemStore> =
         listOf(
@@ -448,6 +439,9 @@ class AppServices(
                 life.neurone.core.profile.OpenProfile.profileIds(installStore)
             },
         )
+
+    /** The move from this phone straight to another one that is in hand (SWR-MG-10). */
+    val sending = life.neurone.shared.migration.SendingPhone(scope, platform.linkTransport, installStore, migrationItems)
 
     /**
      * A consent store for [id]'s profile when it is not the open one: a restore applies each person's withdrawals to that person
@@ -528,9 +522,15 @@ class AppServices(
 
     /**
      * What a restore did, when it opened another person's profile: the screen that was to say so goes with the last person's
-     * (`REQ-SW03-47`), so the app says it before anything else, until it is read ([acknowledgeRestore]; `SWR-MG-03`).
+     * (`REQ-SW03-47`), so the app says it before anything else, until it is read ([acknowledgeRestore]; `SWR-MG-03`). A move from another
+     * phone has no screen of its own to say it on, so it is always said here.
      */
     val restoreReport: StateFlow<life.neurone.shared.migration.RestoreReport?> = restoredForAnother
+
+    /** The move from another phone straight to this one that is in hand (SWR-MG-10). */
+    val receiving = life.neurone.shared.migration.ReceivingPhone(scope, onDone = { restoredForAnother.value = it }) {
+        life.neurone.shared.migration.LinkReceiveModel(platform.linkTransport, installStore, migrationItems, onRestored = { reloadAfterRestore() })
+    }
 
     fun acknowledgeRestore() { restoredForAnother.value = null }
 
@@ -545,17 +545,20 @@ class AppServices(
         val before = openProfile.id
         // A bundle from before profiles brings values in the old form: they are kept apart like any other (REQ-SW03-47 (f)).
         runProfileUpgrade()
-        limitsStore.reloadFromStorage()
-        // The restore brings the profiles and the one chosen: the stores read the person it names, or no one.
-        openProfile.select(limitsStore.activeProfileId)
-        consentStore.personChanged()
-        treatmentConsentStore.personChanged()
-        researchSuggestionStore.personChanged()
-        keepCompileWarningsForTheirPerson()
-        sessionHistoryStore.reloadFromStorage()
-        wavelengthRulesStore.reloadFromStorage()
-        protocolLibrary.reloadFromStorage()
-        refreshUnreadableHealthData()
+        // Each by itself: a store may write as it reads, and one that cannot (a full disk) must not keep the others from what was restored.
+        listOf<() -> Unit>(
+            { limitsStore.reloadFromStorage() },
+            // The restore brings the profiles and the one chosen: the stores read the person it names, or no one.
+            { openProfile.select(limitsStore.activeProfileId) },
+            { consentStore.personChanged() },
+            { treatmentConsentStore.personChanged() },
+            { researchSuggestionStore.personChanged() },
+            { keepCompileWarningsForTheirPerson() },
+            { sessionHistoryStore.reloadFromStorage() },
+            { wavelengthRulesStore.reloadFromStorage() },
+            { protocolLibrary.reloadFromStorage() },
+            { refreshUnreadableHealthData() },
+        ).forEach { runCatching(it) }
         if (openProfile.id != before) restoredForAnother.value = report
     }
 
@@ -756,7 +759,10 @@ class AppServices(
     } ?: platform.protocolSigner
 
     /** Programming upload: compile, sign with [protocolSigner], chunk, write to the hub. */
-    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, protocolSigner)
+    val protocolUploader = ProtocolUploader(
+        gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing,
+        sending = { protocolLibrary.uploadStarting(it) }, notSent = { protocolLibrary.uploadFailed(it) }, signer = protocolSigner,
+    )
 
     /** Consumable reminder engine, fed by the hub's CONSUMABLE_STATUS counts (SHDR-class). */
     val consumableTracker = ConsumableTracker(
@@ -944,6 +950,8 @@ class AppServices(
                 backupFolder?.forget()
                 cloudBackup?.forget()
                 ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it
+                receiving.stop()
+                sending.leave()
                 unreadable.value = false
                 keepCompileWarningsForTheirPerson()
             } else {

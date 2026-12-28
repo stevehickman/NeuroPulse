@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 779
+**Revision:** 783
 
 **Date:** 2026-12-28
 
@@ -92,10 +92,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 779 | 2026-12-28 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 783 | 2026-12-28 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 326 | 2026-12-28 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 329 | 2026-12-28 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | [Corrective and Preventive Action](GLOSSARY.md#capa) Procedure | 3 | 2026-12-15 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 3 | 2026-12-15 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
 | NP-DT-001 | Design Input/Output Traceability Matrix | 19 | 2026-12-23 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
@@ -174,7 +174,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 |---|---|---|---|---|---|---|
 | NP-SES-1064-001 | 1064nm Smart Zone Module — Session Protocol Specification | 9 | 2026-12-15 | [np_ses_1064_001.md](./np_ses_1064_001.md) | BASELINED | SES |
 | NP-APP-ISA-001 | Core iOS App ISA — Ideal State Artifact for Issue #51 | E4 | 2026-06-04 | [np_app_isa_001.md](./superseded/np_app_isa_001.md) | SUPERSEDED 2026-11-21 by the shared Compose app | APP |
-| NP-APP-ROADMAP-001 | iOS App Development Roadmap | 15 | 2026-12-15 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
+| NP-APP-ROADMAP-001 | iOS App Development Roadmap | 16 | 2026-12-27 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 14 | 2026-12-15 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | [UHDR](GLOSSARY.md#uhdr) Presence Gate — Decision and Plan | 34 | 2026-12-15 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-FW-ANON-001 | Research Anonymisation Engine Specification | 9 | 2026-12-15 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
@@ -277,11 +277,11 @@ Privacy and security documents are design programme records under NP-QMS-001. Th
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-PRIV-001 | Privacy Analysis and Repair | 1 | 2026-06-02 (HIGH-01 conclusion: 2026-08-12) | [np_priv_001.pdf](./np_priv_001.pdf) | ACTIVE | PRIV |
-| NP-PRIV-REM-001 | Privacy Remediation Master Plan | 14 | 2026-12-15 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
+| NP-PRIV-REM-001 | Privacy Remediation Master Plan | 15 | 2026-12-27 | [np_priv_rem_001.md](./np_priv_rem_001.md) | ACTIVE | PRIV |
 | NP-SEC-BR-001 | Breach Response Plan | 3 | 2026-12-15 | [np_sec_br_001.md](./np_sec_br_001.md) | ACTIVE | SEC |
 | NP-PROC-POA-001 | Healthcare Power of Attorney Upload Procedure | 3 | 2026-12-15 | [np_proc_poa_001.md](./np_proc_poa_001.md) | ACTIVE | PRIV |
 | NP-LEGAL-BAA-001 | [Business Associate Agreement](GLOSSARY.md#baa) Template | 4 | 2026-12-15 | [np_legal_baa_001.md](./np_legal_baa_001.md) | DRAFT | PRIV |
-| NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 3 | 2026-12-15 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
+| NP-PRIV-AUDIT-001 | NeurOne App Privacy Audit | 4 | 2026-12-27 | [np_priv_audit_001.md](./np_priv_audit_001.md) | ACTIVE | PRIV |
 | NP-PRIV-ANALYSIS-005 | Privacy Analysis — CI Privacy Gates and the Infrastructure They Check | 12 | 2026-12-23 | [np_priv_analysis_005.md](./np_priv_analysis_005.md) | DRAFT | PRIV |
 | NP-PRIV-NOTICE-001 | NeurOne Privacy Notice | 10 | 2026-12-15 | [np_priv_notice_001.md](./np_priv_notice_001.md) | ACTIVE | PRIV |
 | NP-INT-FHIR-001 | FHIR R4 ImplementationGuide: NeurOne T2 Clinical Profile | 4 | 2026-12-15 | [np_int_fhir_001.md](./np_int_fhir_001.md) | ACTIVE | PRIV |

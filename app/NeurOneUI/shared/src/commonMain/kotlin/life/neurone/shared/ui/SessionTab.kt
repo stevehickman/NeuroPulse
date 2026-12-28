@@ -154,7 +154,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             // marks nothing. The recorder waits for that report, because this screen may be gone before it comes.
             if (result is ProtocolUploader.Result.Success) {
                 services.showCompileWarnings(sender, result.warnings)
-                services.uploadRecorder.follow(entry, result.sentHash, autonomous = programming, sender)
+                services.uploadRecorder.follow(entry, result.sentHash, result.upload, autonomous = programming, sender)
             }
             showMenu = false
             programMode = false

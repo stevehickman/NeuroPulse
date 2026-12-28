@@ -145,6 +145,7 @@ class NPProtocolFamilyTests {
         val hash = assertNotNull(lib.contentHash(copy))
         assertEquals(UploadOutcome.CONFIRMED_FAILED, lib.recordUploadResult(copy, hash, "accepted", "0".repeat(64)))
         assertEquals(UploadOutcome.CONFIRMED_FAILED, lib.recordUploadResult(copy, hash, "refused", hash))
+        assertEquals(UploadOutcome.CONFIRMED_FAILED, lib.recordUploadResult(copy, hash, "refused", null), "the link refused a write of it")
         assertFalse(lib.isUsed(copy))
     }
 
