@@ -111,7 +111,7 @@ private fun CodePhase(app: AppServices, session: LinkSendSession, onDone: () -> 
 
 /**
  * Whether the other phone may come, or is there, so that a screen that goes dark would cost the move (SWR-MG-10). Each of these ends by
- * itself: the code when its time is up, and the wait for the new phone's person after [life.neurone.core.migration.LinkLimits.person].
+ * itself: the code when its time is up, and each wait for the new phone, once it has paired, after [life.neurone.core.migration.LinkLimits.person].
  */
 private val LinkSendState.waitsForTheOtherPhone: Boolean
     get() = when (this) {

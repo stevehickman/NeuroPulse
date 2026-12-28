@@ -108,8 +108,11 @@ class LinkReceiveModel(
         while (true) {
             val answer = CompletableDeferred<String>().also { typed = it }
             state.value = LinkReceiveStep.EnterSecret(method, problem)
-            val text = answer.await()
-            typed = null // The run holds this model for longer than the text is needed.
+            val text = try {
+                answer.await()
+            } finally {
+                typed = null // The run holds this model for longer than the text is needed, also a text typed just too late.
+            }
             val parsed = when (method) {
                 BundleKeyMethod.RECOVERY_CODE -> BundleKeyDerivation.recoveryCodeSecret(text)
                 BundleKeyMethod.PASSPHRASE -> BundleKeyDerivation.passphraseSecret(text)
