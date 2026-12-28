@@ -19,7 +19,7 @@ pub struct EegLive {
 }
 
 impl EegLive {
-    /// `{"mainsHz": 50 | 60 | null}`: the hum to take out of the picture.
+    /// `{"mainsHz": 50 | 60 | null, "showing": bool?}`: the hum to take out of the picture, and whether to show 1 to 30 Hz alone.
     pub fn new(request: &str) -> Result<EegLive, String> {
         let req = parse(request)?;
         let mains = match (&req["mainsHz"], req["mainsHz"].as_u64()) {
@@ -28,11 +28,16 @@ impl EegLive {
             (_, Some(60)) => Some(Mains::Hz60),
             _ => return Err("mainsHz is 50, 60 or null".into()),
         };
-        Ok(EegLive { filter: DisplayFilter::demonstrator(mains), session: None, source: None })
+        let filter = match &req["showing"] {
+            Value::Null | Value::Bool(false) => DisplayFilter::demonstrator(mains),
+            Value::Bool(true) => DisplayFilter::showing(mains),
+            _ => return Err("showing is true or false".into()),
+        };
+        Ok(EegLive { filter, session: None, source: None })
     }
 
     /// The content of the session's description message. Returns what a screen and a recording need to name:
-    /// `{"referenceMicrovolts", "gain", "rateHz", "reference":"FCz", "channels":["Fp1",…], "filters":{"driftHz", "mainsHz",
+    /// `{"referenceMicrovolts", "gain", "rateHz", "reference":"FCz", "channels":["Fp1",…], "filters":{"driftHz", "topHz", "mainsHz",
     /// "notchWidthHz", "settlingSamples"}}`. The same description again changes nothing. **A different one is refused:** the trace
     /// would change size or place with nothing to show for it.
     pub fn description(&mut self, plain: &[u8]) -> Result<String, String> {
@@ -70,7 +75,7 @@ impl EegLive {
             "referenceMicrovolts": d.reference_microvolts(), "gain": d.gain(), "rateHz": d.rate_hz(),
             "reference": d.reference().name(), "channels": d.channels().each_ref().map(|c| c.name()),
             "filters": {
-                "driftHz": self.filter.drift_hz, "mainsHz": self.filter.mains.map(Mains::hz),
+                "driftHz": self.filter.drift_hz, "topHz": self.filter.top_hz, "mainsHz": self.filter.mains.map(Mains::hz),
                 "notchWidthHz": self.filter.notch_width_hz, "settlingSamples": traces.settling_samples(),
             },
         }))

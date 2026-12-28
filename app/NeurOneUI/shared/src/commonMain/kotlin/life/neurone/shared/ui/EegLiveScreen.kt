@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.eeg.EegAsk
+import life.neurone.shared.eeg.EegBench
 import life.neurone.shared.eeg.EegContact
 import life.neurone.shared.eeg.EegFrame
 import life.neurone.shared.eeg.EegLabel
@@ -122,21 +123,33 @@ private fun Setup(model: EegLiveModel, playback: EegPlayback?, fileTransfer: Fil
     val problem by model.problem.collectAsState()
     val mains by model.mainsHz.collectAsState()
     var code by remember { mutableStateOf("") }
-    var zeroing by remember { mutableStateOf(false) }
+    val showing by model.showingBand.collectAsState()
+    val bench by model.bench.collectAsState()
+    val benchDone by model.benchDone.collectAsState()
+    val held by model.netHeld.collectAsState()
+    var asking by remember { mutableStateOf<EegBench?>(null) }
     val waiting = step != EegLiveModel.Step.IDLE
-    if (zeroing) {
-        Ask(Res.string.eeg_kit_zeros_title, Res.string.eeg_kit_zeros_body, Res.string.eeg_kit_zeros_confirm, onNo = { zeroing = false }) {
-            zeroing = false
-            model.start(saveZeros = true)
+    asking?.let { run ->
+        val (title, body, yes) = when (run) {
+            EegBench.ZEROS -> Triple(Res.string.eeg_kit_zeros_title, Res.string.eeg_kit_zeros_body, Res.string.eeg_kit_zeros_confirm)
+            EegBench.RETEST -> Triple(Res.string.eeg_kit_retest_title, Res.string.eeg_kit_retest_body, Res.string.eeg_kit_retest_confirm)
+        }
+        Ask(title, body, yes, onNo = { asking = null }) {
+            asking = null
+            model.start(run)
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.eeg_kit_title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(Res.string.eeg_kit_body))
         Text(stringResource(if (linked) Res.string.eeg_kit_linked else Res.string.eeg_kit_not_linked))
-        problem?.let { Text(stringResource(it.text), color = MaterialTheme.colorScheme.error) }
+        // First and for as long as it holds, whatever else went wrong since.
+        if (held) Text(stringResource(Res.string.eeg_kit_stopped_resistor), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+        problem?.takeIf { it != EegProblem.KIT_RESISTOR || !held }?.let { Text(stringResource(it.text), color = MaterialTheme.colorScheme.error) }
+        benchDone?.let { Text(stringResource(if (it == EegBench.ZEROS) Res.string.eeg_kit_zeros_saved else Res.string.eeg_kit_retest_passed)) }
         notice?.let { Text(stringResource(it.text), color = MaterialTheme.colorScheme.error) }
-        if (waiting) Text(stringResource(Res.string.eeg_kit_waiting))
+        if (waiting) Text(stringResource(if (bench != null) Res.string.eeg_kit_measuring else Res.string.eeg_kit_waiting))
+        if (bench != null) OutlinedButton(onClick = { model.stop() }) { Text(stringResource(Res.string.eeg_kit_stop)) }
         if (paired) {
             Text(stringResource(Res.string.eeg_kit_mains), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,8 +157,17 @@ private fun Setup(model: EegLiveModel, playback: EegPlayback?, fileTransfer: Fil
                     FilterChip(selected = mains == hz, onClick = { model.mainsHz.value = hz }, label = { Text(hz?.let { stringResource(Res.string.eeg_kit_hz, it) } ?: stringResource(Res.string.ui_none)) })
                 }
             }
-            Button(onClick = { model.start() }, enabled = linked && !waiting) { Text(stringResource(Res.string.eeg_kit_start)) }
-            OutlinedButton(onClick = { zeroing = true }, enabled = linked && !waiting) { Text(stringResource(Res.string.eeg_kit_zeros_button)) }
+            Text(stringResource(Res.string.eeg_kit_band), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = showing, onClick = { model.showingBand.value = true }, label = { Text(stringResource(Res.string.eeg_kit_band_showing)) })
+                FilterChip(selected = !showing, onClick = { model.showingBand.value = false }, label = { Text(stringResource(Res.string.eeg_kit_band_wide)) })
+            }
+            if (held) {
+                Button(onClick = { asking = EegBench.RETEST }, enabled = linked && !waiting) { Text(stringResource(Res.string.eeg_kit_retest_button)) }
+            } else {
+                Button(onClick = { model.start() }, enabled = linked && !waiting) { Text(stringResource(Res.string.eeg_kit_start)) }
+            }
+            OutlinedButton(onClick = { asking = EegBench.ZEROS }, enabled = linked && !waiting) { Text(stringResource(Res.string.eeg_kit_zeros_button)) }
             OutlinedButton(onClick = { model.forgetKit() }) { Text(stringResource(Res.string.eeg_kit_forget)) }
         } else {
             Text(stringResource(Res.string.eeg_kit_pair_help))
@@ -250,6 +272,7 @@ private val EegProblem.text: StringResource
         EegProblem.KIT_CURRENT -> Res.string.eeg_kit_stopped_current
         EegProblem.KIT_RESISTOR -> Res.string.eeg_kit_stopped_resistor
         EegProblem.KIT_ZERO -> Res.string.eeg_kit_stopped_zeros
+        EegProblem.NET_NOT_PASSED -> Res.string.eeg_kit_retest_not_passed
         EegProblem.KIT_NET_OUT -> Res.string.eeg_kit_stopped_net_out
         EegProblem.RECORDING_NOT_SEALED -> Res.string.eeg_rec_problem_not_sealed
         EegProblem.RECORDING_NOT_SAVED -> Res.string.eeg_rec_problem_not_saved
@@ -265,7 +288,6 @@ private fun Live(model: EegLiveModel) {
     val recording by model.recording.collectAsState()
     val notice by model.recordingNotice.collectAsState()
     val sending by model.sending.collectAsState()
-    val zerosSaved by model.zerosSaved.collectAsState()
     Watched(blanked, { model.blank(it) }, { model.frame() }, notice) {
         OutlinedButton(onClick = { model.stop() }) { Text(stringResource(Res.string.eeg_kit_stop)) }
         if (recording != null) {
@@ -273,7 +295,6 @@ private fun Live(model: EegLiveModel) {
         } else if (model.recordings?.possible == true) {
             OutlinedButton(onClick = { model.startRecording() }) { Text(stringResource(Res.string.eeg_rec_start)) }
         }
-        if (zerosSaved) Text(stringResource(Res.string.eeg_kit_zeros_saved), Modifier.align(Alignment.CenterVertically))
         OutlinedButton(onClick = { model.ask(EegAsk.CHECK_CONTACT) }, enabled = sending != null && sending != EegAsk.CHECK_CONTACT) { Text(stringResource(Res.string.eeg_kit_check_contact)) }
         if (sending == EegAsk.TEST_SIGNAL) {
             OutlinedButton(onClick = { model.ask(EegAsk.ELECTRODES) }) { Text(stringResource(Res.string.eeg_kit_show_electrodes)) }
@@ -383,10 +404,6 @@ private fun Band(label: EegLabel) {
     )
 }
 
-/**
- * One frame. It takes an [EegFrame] and nothing else of the signal, so there is no way to draw a trace without the band that says what
- * it is. [microvolts] is what the scale mark stands for.
- */
 @Composable
 private fun Said(text: String) = Text(text, Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = OTHER_BAND, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
 
@@ -399,6 +416,10 @@ private fun Place(name: StringResource, contact: EegContact, kohm: Int?) {
     Text(said, color = if (contact == EegContact.POOR || contact == EegContact.OFF) OTHER_BAND else FAINT, style = MaterialTheme.typography.bodyMedium)
 }
 
+/**
+ * One frame. It takes an [EegFrame] and nothing else of the signal, so there is no way to draw a trace without the band that says what
+ * it is. [microvolts] is what the scale mark stands for.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EegPicture(frame: EegFrame, microvolts: Int, modifier: Modifier = Modifier) {
@@ -431,11 +452,16 @@ internal fun EegPicture(frame: EegFrame, microvolts: Int, modifier: Modifier = M
             Place(Res.string.eeg_live_reference_electrode, frame.referenceContact, frame.referenceKohm)
             Place(Res.string.eeg_live_bias_electrode, frame.biasContact, frame.biasKohm)
             frame.filters?.let { f ->
-                val drift = f.driftHz.toString()
+                val top = f.topHz?.let(::hertz)
+                val band = if (top != null) stringResource(Res.string.eeg_live_band, hertz(f.driftHz), top) else stringResource(Res.string.eeg_live_band_wide, hertz(f.driftHz))
                 Text(
-                    f.mainsHz?.let { stringResource(Res.string.eeg_live_filter, drift, it) } ?: stringResource(Res.string.eeg_live_filter_no_hum, drift),
+                    f.mainsHz?.let { stringResource(Res.string.eeg_live_filter, band, it) } ?: stringResource(Res.string.eeg_live_filter_no_hum, band),
                     color = FAINT, style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+            // What the short word beside a trace means, once.
+            if (EegContact.GOOD_ENOUGH in frame.contacts + frame.referenceContact + frame.biasContact) {
+                Text(frame.goodEnoughKohm?.let { stringResource(Res.string.eeg_live_enough, it) } ?: stringResource(Res.string.eeg_live_enough_no_limit), color = FAINT, style = MaterialTheme.typography.bodyMedium)
             }
         }
         Row(Modifier.weight(1f).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp)) {
@@ -443,15 +469,13 @@ internal fun EegPicture(frame: EegFrame, microvolts: Int, modifier: Modifier = M
             val under = with(LocalDensity.current) { rememberTextMeasurer().measure(stringResource(Res.string.eeg_live_second), MaterialTheme.typography.labelSmall).size.height.toDp() } + 8.dp
             Column(Modifier.width(168.dp).fillMaxHeight().padding(bottom = under)) {
                 frame.channels.forEachIndexed { i, name ->
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(name, color = INK, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            // What the contact may be at worst, so the number never says more than the word.
-                            frame.kohms.getOrNull(i)?.let { Text(stringResource(Res.string.eeg_live_contact_kohm, it), color = FAINT, style = MaterialTheme.typography.labelSmall) }
-                        }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, Modifier.width(32.dp), color = INK, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                         val contact = frame.contacts[i]
                         val bad = contact == EegContact.OFF || contact == EegContact.POOR
-                        Text(stringResource(contact.text), color = if (bad) OTHER_BAND else FAINT, style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(contact.text), color = if (bad) OTHER_BAND else FAINT, style = MaterialTheme.typography.labelMedium)
+                        // What the contact may be at worst, so the number never says more than the word.
+                        frame.kohms.getOrNull(i)?.let { Text(stringResource(Res.string.eeg_live_contact_kohm, it), color = FAINT, style = MaterialTheme.typography.labelSmall) }
                     }
                 }
             }
@@ -475,6 +499,9 @@ internal fun EegPicture(frame: EegFrame, microvolts: Int, modifier: Modifier = M
         }
     }
 }
+
+/** A frequency without a needless ".0". */
+private fun hertz(hz: Double) = hz.toString().removeSuffix(".0")
 
 /** UC-484: a channel's own strip is this many scale marks high. A larger swing is cut at the strip's edge, and marked there. */
 private const val LANE_MARKS = 1.5f

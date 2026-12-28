@@ -193,10 +193,10 @@ fn every_part_holds_the_kits_own_bytes_and_a_gap_stays_a_gap() {
     let (parts, sent, state) = record(false, Source::Electrodes, 1_000, 34_000, &[5_000..5_300]);
     assert_eq!(parts.len(), 3, "30 seconds in each");
     assert_eq!((&state["seconds"], &state["closed"]), (&json!(66), &Value::Null));
-    let head = 4 + 1 + 4 + 1 + 1 + 4 + 8 + 1 + 8 + 27 + 48;
+    let head = 4 + 1 + 4 + 1 + 1 + 4 + 8 + 1 + 8 + 8 + 27 + 48;
     let mut kept = vec![];
     for (i, p) in parts.iter().enumerate() {
-        assert_eq!((&p[..5], p[8] as usize, p[9]), (&b"NEKR\x01"[..], i, (i == 2) as u8), "its number, and the last says so");
+        assert_eq!((&p[..5], p[8] as usize, p[9]), (&b"NEKR\x02"[..], i, (i == 2) as u8), "its number, and the last says so");
         let mut rest = &p[head..];
         while !rest.is_empty() {
             let len = u16::from_be_bytes([rest[0], rest[1]]) as usize;
@@ -240,7 +240,7 @@ fn the_source_is_in_every_part_and_nothing_makes_a_recording_look_live() {
         assert!(file.recording.ends_with(&said.replace(',', "").replace(' ', "_")), "{}", file.recording);
         assert_eq!(file.notes[0], (0.0, 0.0, said.to_string()));
         // A source nobody knows, or two in one recording, is refused and never guessed.
-        for (at, to) in [(10, 0), (10, 9), (9, 4), (4, 2)] {
+        for (at, to) in [(10, 0), (10, 9), (9, 4), (4, 1), (4, 3)] {
             let mut bad = parts.clone();
             bad[0][at] = to;
             assert!(edf(&bad).is_err());
@@ -368,7 +368,7 @@ fn a_recording_is_shown_again_as_the_picture_showed_it() {
     let mut shown = vec![];
     for p in &parts {
         let answer = ask_full(json!({ "op": "eegPlay", "kit": kit }), &[("part", p)]).unwrap().0;
-        assert_eq!(answer["filters"], json!({ "driftHz": 0.5, "mainsHz": 60.0 }), "the filters of the day it was made");
+        assert_eq!(answer["filters"], json!({ "driftHz": 0.5, "topHz": null, "mainsHz": 60.0 }), "the filters of the day it was made");
         assert_eq!(answer["description"]["channels"], json!(NAMES));
         kit = answer["kit"].clone();
         shown.extend(answer["samples"].as_array().unwrap().clone());

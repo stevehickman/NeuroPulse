@@ -100,7 +100,7 @@ fn the_firmware_and_the_app_agree_from_the_zeros_to_the_words() {
     let mut words = vec![Value::Null; 11];
     s.of("contact").iter().for_each(|c| words[c["place"].as_u64().unwrap() as usize] = c["found"]["word"].clone());
     let (good, usable, poor) = ("goodEnough", "usable", "poor");
-    assert_eq!(words, [good, good, good, usable, poor, good, good, good, good, good, usable]);
+    assert_eq!(words, [good, good, usable, usable, poor, good, good, good, good, good, usable]);
 
     s.ask(&mut t, "testSignal");
     s.run(&mut t, 3.0);

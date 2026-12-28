@@ -5,6 +5,7 @@ import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.shared.eeg.ContactSettings
 import life.neurone.shared.eeg.EegAsk
+import life.neurone.shared.eeg.EegBench
 import life.neurone.shared.eeg.EegContact
 import life.neurone.shared.eeg.EegKitKeys
 import life.neurone.shared.eeg.EegLabel
@@ -274,28 +275,31 @@ class EegLiveModelTest {
     fun the_zeros_are_saved_only_when_asked_and_said_only_when_the_kit_has_done_it() {
         kit.forgetZeros()
         val model = model().paired()
-        model.start(saveZeros = true)
+        model.start(EegBench.ZEROS)
         kit.deliver()
         assertTrue(kit.asked.isEmpty())
         // The check the kit starts by itself, and then the one that was asked for.
         kit.command('t')
         kit.deliver(1)
         assertEquals(listOf("StoreZeros"), kit.asked)
-        assertFalse(model.zerosSaved.value)
+        assertNull(model.benchDone.value)
+        assertFalse(model.viewing.value, "no picture of a bench run")
         kit.deliver()
         kit.signal(0.2)
-        assertTrue(model.zerosSaved.value)
+        assertEquals(EegBench.ZEROS, model.benchDone.value)
+        assertEquals(Step.IDLE, model.step.value)
+        model.running()
         kit.checkContact()
         assertTrue(model.frame().contacts.all { it == EegContact.GOOD_ENOUGH })
         assertEquals(1, kit.asked.size, "once")
 
         kit.resistance(2, 90)
-        model.start(saveZeros = true)
+        model.start(EegBench.ZEROS)
         kit.deliver()
         kit.command('t')
         kit.deliver()
         assertEquals(EegProblem.KIT_ZERO, model.problem.value, "a net on a head is no zero")
-        assertFalse(model.zerosSaved.value)
+        assertNull(model.benchDone.value)
     }
 
     // @verifies REQ-SW03-88#h
@@ -311,12 +315,91 @@ class EegLiveModelTest {
             EegProblem.KIT_CURRENT, EegProblem.KIT_RESISTOR, EegProblem.KIT_ZERO, EegProblem.LINK_TOO_SMALL, EegProblem.KIT_NET_OUT,
         )
         reasons.forEachIndexed { i, why ->
-            if (i > 0) model.running()
+            if (i > 0) model.start(if (model.netHeld.value) EegBench.RETEST else null).also { kit.deliver() }
             kit.stops(i + 1)
             assertEquals(why, model.problem.value, "reason ${i + 1}")
             assertEquals(Step.IDLE, model.step.value)
             assertFalse(model.frame().batteryLow)
         }
+    }
+
+    // @verifies REQ-SW03-88#i
+    @Test
+    fun after_a_shorted_resistor_there_is_no_live_view_until_the_net_has_passed_on_the_bench() {
+        val model = model().paired().running()
+        kit.stops(RESISTOR_SHORT)
+        assertTrue(model.netHeld.value)
+        // Neither another try, nor the link coming back, nor pairing again, nor closing the app opens it.
+        fun refused(m: EegLiveModel) {
+            val sent = kit.sent.size
+            m.start()
+            assertEquals(EegProblem.KIT_RESISTOR, m.problem.value)
+            assertEquals(Step.IDLE, m.step.value)
+            assertEquals(sent, kit.sent.size, "nothing is sent")
+        }
+        refused(model)
+        model.forgetKit()
+        refused(model.paired())
+        model.stop()
+        val again = model().paired()
+        assertTrue(again.netHeld.value)
+        refused(again)
+
+        // A bench check that finds one electrode not good enough does not clear it, nor one that the link cuts off.
+        kit.resistance(4, 60)
+        again.start(EegBench.RETEST)
+        kit.deliver()
+        assertFalse(again.viewing.value)
+        again.startRecording()
+        assertNull(again.recording.value)
+        kit.command('t')
+        kit.deliver(6)
+        kit.signal(0.2)
+        assertEquals(EegProblem.NET_NOT_PASSED, again.problem.value, "not every electrode was judged, and one was not good enough")
+        refused(again)
+        kit.resistance(4, 5)
+        again.start(EegBench.RETEST)
+        kit.deliver()
+        kit.link(up = false)
+        kit.link(up = true)
+        refused(again)
+        // A kit with no zeros finds nothing wrong, and that is no pass.
+        kit.forgetZeros()
+        again.start(EegBench.RETEST)
+        kit.deliver()
+        kit.checkContact()
+        kit.signal(0.2)
+        assertEquals(EegProblem.NET_NOT_PASSED, again.problem.value)
+        again.start(EegBench.ZEROS)
+        kit.deliver()
+        kit.command('t')
+        kit.deliver()
+        kit.signal(0.2)
+        assertEquals(EegBench.ZEROS, again.benchDone.value)
+        refused(again)
+
+        again.start(EegBench.RETEST)
+        kit.deliver()
+        kit.checkContact()
+        kit.signal(0.2)
+        assertEquals(EegBench.RETEST, again.benchDone.value, "${again.problem.value}")
+        assertFalse(again.netHeld.value)
+        again.running()
+        assertFalse(model().also { it.refresh() }.netHeld.value)
+    }
+
+    // @verifies REQ-SW03-88#g
+    @Test
+    fun the_picture_is_1_to_30_hz_at_first_and_names_the_band_it_uses() {
+        val model = model().paired().running()
+        kit.signal(1.0)
+        assertEquals(listOf<Any?>(1.0, 30.0, 60), model.frame().filters!!.let { listOf(it.driftHz, it.topHz, it.mainsHz) })
+        model.showingBand.value = false
+        kit.signal(0.2)
+        assertEquals(30.0, model.frame().filters!!.topHz, "the band of this picture, until the next session")
+        model.running()
+        kit.signal(1.0)
+        assertEquals(listOf<Any?>(0.5, null, 60), model.frame().filters!!.let { listOf(it.driftHz, it.topHz, it.mainsHz) })
     }
 
     // @verifies REQ-SW03-90#a
@@ -457,5 +540,10 @@ class EegLiveModelTest {
         }
         assertEquals("", printed.toString())
         assertEquals("Kit(<redacted>)", keys.load().toString())
+    }
+
+    private companion object {
+        /** `Stop::ResistorShort` in `kit_message.rs`. */
+        const val RESISTOR_SHORT = 9
     }
 }

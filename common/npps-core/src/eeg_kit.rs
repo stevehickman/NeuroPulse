@@ -14,9 +14,9 @@
 //! | `eegKitPairStart` | `code`, `secret` (the app's X25519 key), `random` (96 bytes) | `{kit, message}` |
 //! | `eegKitPairReply` | `kit`, `message` | `{ok, message}` |
 //! | `eegKitPairResult` | `kit`, `message` | `{ok, hub}`: the kit's public key, which the app keeps |
-//! | `eegKitStart` | `secret`, `hub`, `random` (32 bytes), `mainsHz` (50, 60 or null), `contact` (`{goodEnoughKohm, usableKohm}`, or null for the kit's own) | `{kit, message}` |
+//! | `eegKitStart` | `secret`, `hub`, `random` (32 bytes), `mainsHz` (50, 60 or null), `showing` (true for 1 to 30 Hz alone), `contact` (`{goodEnoughKohm, usableKohm}`, or null for the kit's own) | `{kit, message}` |
 //! | `eegKitAnswer` | `kit`, `message` | `{ok, message}`: the session is open once the message is sent |
-//! | `eegKitOpen` | `kit`, `message` | `{ok, missing, what}`, what is `description`, `eeg` (each with its content under that name), `step`, `contact`, `status`, `stopped` (below) or `end`. `end` has `part`, the last of a recording under way, or null |
+//! | `eegKitOpen` | `kit`, `message` | `{ok, missing, what}`, what is `description` (with `contact`, where the words change), `eeg` (each with its content under that name), `step`, `contact`, `status`, `stopped` (below) or `end`. `end` has `part`, the last of a recording under way, or null |
 //! | `eegKitAsk` | `kit`, `ask` (`checkContact`, `electrodes`, `testSignal`, `storeZeros` or `stop`) | `{message}`: the request, sealed |
 //! | `eegKitRecordStart` | `kit`, `simulated`, `day` (days from 1970-01-01) | `{ok}`: every EEG message opened from now on is kept, as the kit sealed it (`eeg_recording.rs`) |
 //! | `eegKitRecordPart` | `kit`, `last` | `{part}`: what was kept since the part before, as bytes beside the answer, or null when nothing was. `last` ends the recording |
@@ -141,7 +141,7 @@ fn key(bytes: &[u8], field: &str) -> R<zeroize::Zeroizing<[u8; KEY_LEN]>> {
 
 /// Where the contact's words change: the kit's own, or the caller's.
 fn limits(v: &Value) -> R<ContactLimits> {
-    let d = ContactLimits::KIT;
+    let d = ContactLimits::DEMONSTRATOR;
     let or = |k: &str, default: f64| if v[k].is_null() { Ok(default) } else { v[k].as_f64().ok_or("a contact limit is a number") };
     let l = ContactLimits { good_enough_kohm: or("goodEnoughKohm", d.good_enough_kohm)?, usable_kohm: or("usableKohm", d.usable_kohm)?, ..d };
     (l.good_enough_kohm > 0.0 && l.good_enough_kohm < l.usable_kohm).then_some(l).ok_or_else(|| "the contact limits cannot work".into())
@@ -241,7 +241,7 @@ fn start(req: &Value) -> R<Value> {
     let app = key(&secret(req, "secret", &[])?, "secret")?;
     let random = secret(req, "random", &[])?;
     let hub = key(&unhex(req["hub"].as_str().ok_or("hub is required")?, "hub")?, "hub")?;
-    let watching = Watching { live: EegLive::new(&json!({ "mainsHz": req["mainsHz"] }).to_string())?, limits: limits(&req["contact"])?, found: [None; CHANNELS], recorder: None };
+    let watching = Watching { live: EegLive::new(&json!({ "mainsHz": req["mainsHz"], "showing": req["showing"] }).to_string())?, limits: limits(&req["contact"])?, found: [None; CHANNELS], recorder: None };
     Ok(match hub_session::app_start(&app, &hub, &mut Given::new(&random)) {
         Ok((starting, message)) => json!({ "ok": true, "kit": keep(Kit::Starting(Box::new(starting), Box::new(watching)))?, "message": hex(&message) }),
         Err(why) => refused(why),
@@ -288,7 +288,10 @@ fn open(req: &Value) -> R<Value> {
                 None => refused(NotShown::Command),
             },
             What::Message(Content::Description, len) => match watching.live.description_value(&plain[..len]) {
-                Ok(d) => json!({ "ok": true, "missing": o.missing, "what": "description", "description": d }),
+                Ok(d) => {
+                    let l = watching.limits;
+                    json!({ "ok": true, "missing": o.missing, "what": "description", "description": d, "contact": { "goodEnoughKohm": l.good_enough_kohm, "usableKohm": l.usable_kohm } })
+                }
                 Err(_) => refused(NotShown::Description),
             },
             What::Message(Content::Eeg, len) => match eeg(&mut watching, &plain[..len]) {

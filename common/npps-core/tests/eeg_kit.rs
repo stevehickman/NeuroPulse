@@ -125,9 +125,9 @@ fn each_electrode_is_judged_alone_from_the_kits_own_figures() {
     let (kit, mut hub) = session(Value::Null);
     let step = |c: u8| KitMessage::Step(Step { driven: Place::Channel(c), first: 0, picoamperes: 6000, samples_per_cycle: 64, before_ohm: 601_000 });
     assert_eq!(say(&kit, &mut hub, step(3)), json!({ "ok": true, "missing": 0, "what": "step", "place": 3 }));
-    // The bench's three resistors, whatever the current is within its 20 %.
+    // Plain resistors, whatever the current is within its 20 %. 30 kohm is judged as the electrode at 45 degrees it could be (`UC-479`).
     for nanoamps in [4.8, 6.0, 7.2] {
-        for (kohm, word) in [(0.0, "goodEnough"), (30.0, "goodEnough"), (70.0, "usable"), (150.0, "poor")] {
+        for (kohm, word) in [(0.0, "goodEnough"), (25.0, "goodEnough"), (30.0, "usable"), (70.0, "usable"), (150.0, "poor")] {
             let found = say(&kit, &mut hub, KitMessage::Reading(reading(Place::Channel(3), kohm, nanoamps)));
             assert_eq!((&found["what"], &found["place"], &found["found"]["word"], &found["why"]), (&json!("contact"), &json!(3), &json!(word), &Value::Null), "{kohm}");
             assert!(found["found"]["kohm"].as_f64().unwrap() >= kohm.max(7.8));

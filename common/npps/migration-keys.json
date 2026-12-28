@@ -55,6 +55,7 @@
     "np.protocol.signing-key",
     "np.recordings.at-rest-key",
     "np.eeg-kit.link-key",
+    "np.eeg-kit.net-held",
     "np.eeg-kit.recordings-to-erase"
   ],
   "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.backup-key", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],

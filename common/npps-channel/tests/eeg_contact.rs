@@ -182,7 +182,7 @@ fn a_setting_that_cannot_work_is_refused() {
 // @verifies REQ-SIMFW-50#c
 #[test]
 fn the_kits_figures_are_judged_against_its_zero_and_no_better_than_its_error() {
-    const K: ContactLimits = ContactLimits::KIT;
+    const K: ContactLimits = L;
     let r = |ohm: f64, phase: f64, nanoamps: f64| {
         let (im, re) = (ohm * phase.to_radians().sin(), ohm * phase.to_radians().cos());
         let nanovolts = |ohm: f64| (nanoamps * ohm) as u32;
@@ -191,14 +191,14 @@ fn the_kits_figures_are_judged_against_its_zero_and_no_better_than_its_error() {
     };
     for nanoamps in [4.8, 6.0, 7.2] {
         for kohm in [0.0, 3.0, 20.0, 39.0, 41.0, 70.0, 99.0, 101.0, 400.0] {
-            for phase in [0.0, 15.0, 30.0] {
+            for phase in [0.0, 15.0, 30.0, 45.0] {
                 let j = judge_reading(&r(kohm * 1000.0, phase, nanoamps), K).unwrap().unwrap();
                 assert!(j.kohm.unwrap() >= kohm.max(READING_ERROR_KOHM) * 0.999, "{kohm} kohm at {phase} shown as {:?}", j.kohm);
                 assert!(!(kohm > 40.0 && j.contact == Contact::GoodEnough) && !(kohm > 100.0 && j.contact == Contact::Usable));
             }
         }
-        // The three resistors of the kit's bench test.
-        assert_eq!([30e3, 70e3, 150e3].map(|ohm| word(judge_reading(&r(ohm, 0.0, nanoamps), K))), [Contact::GoodEnough, Contact::Usable, Contact::Poor].map(Some));
+        // Plain resistors. The kit sends no phase, so 30 kohm is taken for the electrode at 45 degrees it could be, and is not "good enough".
+        assert_eq!([25e3, 30e3, 65e3, 150e3].map(|ohm| word(judge_reading(&r(ohm, 0.0, nanoamps), K))), [Contact::GoodEnough, Contact::Usable, Contact::Usable, Contact::Poor].map(Some));
     }
     let good = r(10e3, 0.0, 6.0);
     assert_eq!(word(judge_reading(&Reading { zero: None, ..good }, K)), None);

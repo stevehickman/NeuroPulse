@@ -59,6 +59,17 @@ class EegKitKeys(
         }
     }
 
+    /**
+     * The kit stopped because a protection resistor may be shorted, and the net has not passed a check on the bench since
+     * (`REQ-SW03-88` (i)). Kept in the store as well, so closing the app does not clear it, and not cleared by [forget]: the net is the same one.
+     */
+    var netHeld: Boolean = false
+        get() = field || (readable() && store.getBoolean(NET_HELD))
+        set(held) {
+            field = held
+            if (held) store.putBoolean(NET_HELD, true) else store.remove(NET_HELD)
+        }
+
     fun forget() {
         held?.clear()
         held = null
@@ -67,6 +78,7 @@ class EegKitKeys(
 
     companion object {
         const val KEY = "np.eeg-kit.link-key"
+        const val NET_HELD = "np.eeg-kit.net-held"
 
         /** Not [KEY], so the wrapped key can never be opened as a stored value of that name, whose answer would be the key as text. */
         internal const val WRAP_NAME = "np.eeg-kit.link-key#x25519"

@@ -44,10 +44,10 @@ use crate::secret_io::{answer_secret, secret};
 type R<T> = Result<T, String>;
 
 const MAGIC: &[u8; 4] = b"NEKR";
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 const LAST: u8 = 1;
 const SIMULATED: u8 = 2;
-const HEAD_LEN: usize = 4 + 1 + 4 + 1 + 1 + 4 + 8 + 1 + 8 + 3 * CHANNELS + DESCRIPTION_LEN;
+const HEAD_LEN: usize = 4 + 1 + 4 + 1 + 1 + 4 + 8 + 1 + 8 + 8 + 3 * CHANNELS + DESCRIPTION_LEN;
 const NO_KOHM: u16 = u16::MAX;
 
 /// `UC-485`: how much one part holds, in seconds. A crash or a lock loses at most the part being filled.
@@ -79,6 +79,8 @@ impl Head {
         out.extend_from_slice(&self.filter.drift_hz.to_be_bytes());
         out.push(self.filter.mains.map_or(0, |m| m.hz() as u8));
         out.extend_from_slice(&self.filter.notch_width_hz.to_be_bytes());
+        // 0: nothing is taken away at the top.
+        out.extend_from_slice(&self.filter.top_hz.unwrap_or(0.0).to_be_bytes());
         for c in self.contacts {
             out.push(c.map_or(0, |(word, _)| word as u8 + 1));
             out.extend_from_slice(&c.and_then(|(_, kohm)| kohm).unwrap_or(NO_KOHM).to_be_bytes());
@@ -198,6 +200,7 @@ fn read(bytes: &[u8]) -> R<Part<'_>> {
         _ => return Err(NOT_A_PART.into()),
     };
     let notch_width_hz = f64::from_be_bytes(array(next(8)));
+    let top_hz = Some(f64::from_be_bytes(array(next(8)))).filter(|hz| *hz != 0.0);
     let mut contacts = [None; CHANNELS];
     for c in &mut contacts {
         let word = next(1)[0];
@@ -218,7 +221,7 @@ fn read(bytes: &[u8]) -> R<Part<'_>> {
         messages.push(message);
         rest = after;
     }
-    let head = Head { simulated: flags & SIMULATED != 0, source, day, filter: DisplayFilter { drift_hz, mains, notch_width_hz }, contacts, description };
+    let head = Head { simulated: flags & SIMULATED != 0, source, day, filter: DisplayFilter { drift_hz, mains, notch_width_hz, top_hz }, contacts, description };
     Ok(Part { head, number, last: flags & LAST != 0, messages })
 }
 
@@ -295,7 +298,7 @@ pub(crate) fn play(playing: Option<Box<Playing>>, bytes: &[u8]) -> R<(Box<Playin
     let answer = json!({
         "description": { "rateHz": d.rate_hz(), "reference": d.reference().name(), "channels": d.channels().each_ref().map(|c| c.name()) },
         "source": source_name(h.source), "simulated": h.simulated, "contact": h.contacts.map(found_json),
-        "filters": { "driftHz": h.filter.drift_hz, "mainsHz": h.filter.mains.map(Mains::hz) },
+        "filters": { "driftHz": h.filter.drift_hz, "topHz": h.filter.top_hz, "mainsHz": h.filter.mains.map(Mains::hz) },
         "samples": shown, "last": p.last,
     });
     Ok((playing, answer))
@@ -336,7 +339,7 @@ pub(crate) fn edf(parts: &[Zeroizing<Vec<u8>>]) -> R<Zeroizing<Vec<u8>>> {
     }
     let d = h.description;
     let rate = d.rate_hz() as usize;
-    let filter = DisplayFilter { drift_hz: EDF_DRIFT_HZ, mains: None, ..h.filter };
+    let filter = DisplayFilter { drift_hz: EDF_DRIFT_HZ, mains: None, top_hz: None, ..h.filter };
     let limits = CheckLimits::demonstrator(d.rate_hz());
     let mut traces = Traces::<CHANNELS>::new(&d, filter, limits).map_err(|_| NOT_A_PART)?;
     let from = parts.iter().flat_map(samples).next().ok_or(NOT_ONE)?.0;

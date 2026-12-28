@@ -37,10 +37,11 @@ fn a_screen_gets_the_scale_the_names_and_the_filters_and_no_trace_before_them() 
         d,
         json!({ "referenceMicrovolts": 4_500_000, "gain": 24, "rateHz": 500, "reference": "FCz",
                 "channels": ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz"],
-                "filters": { "driftHz": 0.5, "mainsHz": 60.0, "notchWidthHz": 4.0, "settlingSamples": 917 } })
+                "filters": { "driftHz": 0.5, "topHz": null, "mainsHz": 60.0, "notchWidthHz": 4.0, "settlingSamples": 917 } })
     );
     assert!(live.message(&message(0, Source::Electrodes, None, 5)).is_ok());
     assert!(EegLive::new(r#"{"mainsHz":55}"#).is_err());
+    assert!(EegLive::new(r#"{"mainsHz":60,"showing":1}"#).is_err());
 }
 
 // @verifies REQ-SIMFW-46#d

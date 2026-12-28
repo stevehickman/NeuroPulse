@@ -71,6 +71,7 @@ class EegLiveScreenTest {
         Res.string.eeg_kit_show_test_signal, Res.string.eeg_kit_show_electrodes, Res.string.eeg_kit_zeros_button, Res.string.eeg_kit_zeros_body, Res.string.eeg_kit_zeros_confirm, Res.string.eeg_kit_stopped_resistor, Res.string.eeg_live_blanked,
         Res.string.eeg_live_blank, Res.string.eeg_live_scale, Res.string.eeg_kit_stop, Res.string.eeg_kit_problem_consent_withdrawn, Res.string.dashboard_revoke_button,
         Res.string.eeg_live_microvolts, Res.string.eeg_live_time, Res.string.eeg_live_lost, Res.string.eeg_live_reference,
+        Res.string.eeg_live_band, Res.string.eeg_kit_band_wide, Res.string.eeg_live_band_wide, Res.string.eeg_live_enough, Res.string.eeg_kit_retest_button, Res.string.eeg_kit_retest_body, Res.string.eeg_kit_retest_confirm, Res.string.eeg_kit_retest_passed, Res.string.eeg_kit_start,
         Res.string.eeg_live_filter, Res.string.eeg_live_filter_no_hum, Res.string.eeg_live_cut, Res.string.eeg_rec_start, Res.string.eeg_rec_stop, Res.string.eeg_rec_mark,
         Res.string.eeg_rec_not_possible, Res.string.eeg_rec_play, Res.string.edf_export_button, Res.string.edf_export_confirm, Res.string.eeg_rec_export_body, Res.string.eeg_rec_problem_link_lost,
     )
@@ -79,7 +80,7 @@ class EegLiveScreenTest {
     @Composable
     private fun ReadStrings() { strings = used.associateWith { stringResource(it) } }
 
-    private fun text(r: StringResource, with: Any = "") = strings.getValue(r).replace(Regex("%1\\$[sd]|\\{0\\}"), with.toString()).replace(Regex("%2\\$[sd]|\\{1\\}"), "60")
+    private fun text(r: StringResource, with: Any = "", second: Any = 60) = strings.getValue(r).replace(Regex("%1\\$[sd]|\\{0\\}"), with.toString()).replace(Regex("%2\\$[sd]|\\{1\\}"), second.toString())
 
     private var others = mutableListOf<EegLiveModel>()
 
@@ -152,6 +153,7 @@ class EegLiveScreenTest {
         onNodeWithText(text(Res.string.eeg_live_contact_usable)).assertExists()
         onNodeWithText(text(Res.string.eeg_live_contact_poor)).assertExists()
         onNodeWithText(text(Res.string.eeg_live_contact_off)).assertExists()
+        onNodeWithText(text(Res.string.eeg_live_enough, 40)).assertExists()
         picture("4-contact-poor-and-off")
 
         onRoot().performKeyInput { pressKey(Key.B) }
@@ -232,14 +234,14 @@ class EegLiveScreenTest {
         start()
         kit.signal(1.0)
         settle()
-        onNodeWithText(text(Res.string.eeg_live_filter, "0.5")).assertExists()
+        onNodeWithText(text(Res.string.eeg_live_filter, text(Res.string.eeg_live_band, "1", 30))).assertExists()
         model.stop()
         model.mainsHz.value = null
         model.start()
         kit.deliver()
         kit.signal(1.0)
         settle()
-        onNodeWithText(text(Res.string.eeg_live_filter_no_hum, "0.5")).assertExists()
+        onNodeWithText(text(Res.string.eeg_live_filter_no_hum, text(Res.string.eeg_live_band, "1", 30))).assertExists()
     }
 
     // @verifies REQ-SW03-91#a
@@ -340,7 +342,33 @@ class EegLiveScreenTest {
         kit.stops(9)
         settle()
         onNodeWithText(text(Res.string.eeg_kit_stopped_resistor)).assertExists()
+        onNodeWithText(text(Res.string.eeg_kit_start)).assertDoesNotExist()
         picture("14-stopped")
+
+        // The live view comes back only by the bench check, and that only after the person has said what the app cannot see.
+        onNodeWithText(text(Res.string.eeg_kit_retest_button)).performScrollTo().performClick()
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_retest_body)).assertExists()
+        picture("15-retest")
+        onNodeWithText(text(Res.string.eeg_kit_retest_confirm)).performClick()
+        kit.deliver()
+        settle()
+        onNodeWithTag(EEG_LIVE_PICTURE_TAG).assertDoesNotExist()
+        kit.checkContact()
+        kit.signal(0.2)
+        settle()
+        onNodeWithText(text(Res.string.eeg_kit_retest_passed)).assertExists()
+        onNodeWithText(text(Res.string.eeg_kit_start)).assertExists()
+        onNodeWithText(text(Res.string.eeg_kit_band_wide)).performScrollTo().performClick()
+        settle()
+        picture("16-passed")
+        onNodeWithText(text(Res.string.eeg_kit_start)).performScrollTo().performClick()
+        kit.deliver()
+        kit.signal(3.0)
+        settle()
+        onNodeWithText(text(Res.string.eeg_live_filter, text(Res.string.eeg_live_band_wide, "0.5"))).assertExists()
+        onNodeWithText(text(Res.string.eeg_kit_stop)).performClick()
+        settle()
 
         // The zeros are measured only once the person has read what that is for.
         onNodeWithText(text(Res.string.eeg_kit_zeros_button)).performScrollTo().performClick()
@@ -387,7 +415,7 @@ class EegLiveScreenTest {
             Res.string.eeg_live_simulated, Res.string.eeg_live_contact_not_checked, Res.string.eeg_live_blank, Res.string.eeg_kit_stop, Res.string.eeg_live_scale, Res.string.eeg_live_cut, Res.string.eeg_kit_check_contact, Res.string.eeg_kit_show_test_signal,
         ).map { text(it) } + listOf(20, 50, 100, 200).map { text(Res.string.eeg_live_microvolts, it) } +
             listOf("Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz") +
-            listOf(text(Res.string.eeg_live_time, "00:01"), text(Res.string.eeg_live_lost, "0"), text(Res.string.eeg_live_reference, "FCz"), text(Res.string.eeg_live_filter, "0.5"))
+            listOf(text(Res.string.eeg_live_time, "00:01"), text(Res.string.eeg_live_lost, "0"), text(Res.string.eeg_live_reference, "FCz"), text(Res.string.eeg_live_filter, text(Res.string.eeg_live_band, "1", 30)))
         val shown = onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true)
             .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text] }.map { it.text }.toSet()
         // Any other word here would be a name, a score or a reading of the signal.

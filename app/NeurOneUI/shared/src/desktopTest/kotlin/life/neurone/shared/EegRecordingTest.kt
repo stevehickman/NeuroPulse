@@ -380,7 +380,7 @@ class EegRecordingTest {
             }
             assertEquals(setOf(EegLabel.RECORDED), seen)
             val end = player.frame()
-            assertEquals(listOf(70L, "FCz", 60), listOf(end.lost, end.reference, end.filters!!.mainsHz))
+            assertEquals(listOf(70L, "FCz", 60, 30.0), listOf(end.lost, end.reference, end.filters!!.mainsHz, end.filters!!.topHz))
             val again = end.trace!!.let { t -> List(200) { t.at(4, end.edge - 200 + it) } }
             // The filters began later here, at the recording's start and not the session's, so they agree once settled.
             shown.zip(again).forEach { (a, b) -> assertEquals(a, b, 6f) }
@@ -417,7 +417,7 @@ class EegRecordingTest {
         // 107 bytes of head, then each message behind its length: the first sample's number, and seven samples of 27 bytes.
         val firsts = mutableListOf<Long>()
         var samples = 0
-        var at = 107
+        var at = 115
         fun big(from: Int, n: Int) = (0 until n).fold(0L) { v, i -> (v shl 8) or (part[from + i].toLong() and 0xff) }
         while (at < part.size) {
             val length = big(at, 2).toInt()

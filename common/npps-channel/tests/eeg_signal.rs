@@ -23,13 +23,21 @@ fn sine(hz: f64, rate: u16, n: u32) -> f64 {
 }
 
 fn traces(d: &Description, mains: Option<Mains>) -> Traces<1> {
-    Traces::new(d, DisplayFilter::demonstrator(mains), CheckLimits::demonstrator(d.rate_hz())).unwrap()
+    with(d, DisplayFilter::demonstrator(mains))
+}
+
+fn with(d: &Description, f: DisplayFilter) -> Traces<1> {
+    Traces::new(d, f, CheckLimits::demonstrator(d.rate_hz())).unwrap()
 }
 
 /// The amplitude and the phase, in degrees, that a filtered sine comes out with, once settled.
 fn through(hz: f64, rate: u16, mains: Option<Mains>) -> (f64, f64) {
+    through_filter(hz, rate, DisplayFilter::demonstrator(mains))
+}
+
+fn through_filter(hz: f64, rate: u16, f: DisplayFilter) -> (f64, f64) {
     let d = described(24, rate);
-    let mut t = traces(&d, mains);
+    let mut t = with(&d, f);
     let (skip, span) = (20 * rate as u32, 20 * rate as u32);
     let (mut re, mut im) = (0.0, 0.0);
     for n in 0..skip + span {
@@ -41,6 +49,43 @@ fn through(hz: f64, rate: u16, mains: Option<Mains>) -> (f64, f64) {
         }
     }
     (2.0 * re.hypot(im) / span as f64 / 1000.0, im.atan2(re).to_degrees())
+}
+
+/// The band of the showing: its two ends, the rhythm between them, and what the notch alone lets past.
+// @verifies REQ-SIMFW-48#b
+// @verifies REQ-SIMFW-48#c
+#[test]
+fn the_showings_band_is_1_to_30_hz() {
+    let f = DisplayFilter::showing(Some(Mains::Hz60));
+    let size = |hz| through_filter(hz, 500, f).0;
+    assert!((size(1.0) - FRAC_1_SQRT_2).abs() < 0.01 && (size(30.0) - FRAC_1_SQRT_2).abs() < 0.02, "{} {}", size(1.0), size(30.0));
+    assert!((8..=12).all(|hz| size(hz as f64) > 0.98));
+    assert!(size(120.0) < 0.05 && size(180.0) < 0.02 && through(120.0, 500, Some(Mains::Hz60)).0 > 0.95);
+    let d = described(24, 500);
+    let mut t = with(&d, f);
+    let settle = t.settling_samples();
+    // A step of 1 mV: what the start leaves behind is gone when the picture says so.
+    for n in 0..settle + 500 {
+        let s = t.take(n, &[reading(&d, if n == 0 { 0.0 } else { 1000.0 })]).unwrap();
+        assert_eq!(s.settling, n < settle);
+        assert!(s.settling || s.microvolts[0].abs() < 10.0);
+    }
+    let bad = |hz| Traces::<1>::new(&d, DisplayFilter { top_hz: Some(hz), ..f }, CheckLimits::demonstrator(500)).is_err();
+    assert!([0.0, 0.5, 250.0, -1.0, f64::NAN, f64::INFINITY].into_iter().all(bad) && !bad(30.0));
+}
+
+/// The checks judge the signal before the low-pass, so a marked channel is marked in either band.
+// @verifies REQ-SIMFW-49#a
+#[test]
+fn the_showings_band_does_not_change_what_is_marked() {
+    let d = described(24, 500);
+    for uv in [0.5, 2.0, 20.0, 400.0] {
+        let last = |f| {
+            let mut t = with(&d, f);
+            (0..5000).map(|n| t.take(n, &[reading(&d, uv * sine(45.0, 500, n))]).unwrap()).last().unwrap().checks
+        };
+        assert_eq!(last(DisplayFilter::demonstrator(None)), last(DisplayFilter::showing(None)), "{uv}");
+    }
 }
 
 // @verifies REQ-SIMFW-47#a

@@ -152,9 +152,6 @@ pub struct ContactLimits {
 
 impl ContactLimits {
     pub const DEMONSTRATOR: ContactLimits = ContactLimits { good_enough_kohm: 40.0, usable_kohm: 100.0, phase_deg: 45.0 };
-    /// For the kit's own figures ([`judge_reading`]). At 45 degrees the 30 kohm resistor of the kit's bench test would read 42 and not
-    /// "good enough" (`hardware/design/demonstrator/demonstrator.md` §1); at 30 it reads 35.
-    pub const KIT: ContactLimits = ContactLimits { phase_deg: 30.0, ..ContactLimits::DEMONSTRATOR };
 }
 
 /// How far the kit's figure for a contact may be off, all its errors against us: the stored zero, the resistors' drift, the body
@@ -204,6 +201,9 @@ pub fn judge(v: Voltage, before_kohm: f64, current: Current, limits: ContactLimi
 
 /// Judge one electrode from the kit's own figures: the voltage there, the same current measured across the known resistor, and the
 /// ratio of the two at 0 ohm, which stands for everything built in before the electrode (`kit_message.rs`).
+///
+/// The kit sends no phase, so nothing here can tell a resistor from an electrode that acts as a capacitor. A plain resistor of the bench test
+/// therefore reads higher than it is: 30 kohm as 42, and so "usable".
 ///
 /// `None`: not judged. No current was seen, the kit has no zero for this net, or the figure is further below its zero than its error.
 pub fn judge_reading(r: &Reading, limits: ContactLimits) -> Result<Option<Judged>, BadSetting> {

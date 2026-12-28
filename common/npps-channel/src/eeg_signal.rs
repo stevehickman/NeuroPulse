@@ -12,18 +12,19 @@
 //! | filter | what it takes away | what else it does |
 //! |--------|--------------------|-------------------|
 //! | drift: first order, high-pass | slow drift below `drift_hz`; an electrode's steady level, whole | moves slow waves earlier: at 0.5 Hz by 27° at 1 Hz (74 ms), 2.9° at 10 Hz (0.8 ms) |
+//! | top: second order, low-pass, only when asked for | what is faster than `top_hz` | moves waves later: at 30 Hz by 28° at 10 Hz (7.8 ms) |
 //! | mains: second order, a notch `notch_width_hz` wide | 50 or 60 Hz | moves waves by about 1° at 10 Hz and by up to 90° beside the notch. The mains' 2nd and higher multiples stay |
 //!
-//! Both work forwards only, a sample at a time, so timing read off a trace is wrong by that much. After a start or a gap
+//! All work forwards only, a sample at a time, so timing read off a trace is wrong by that much. After a start or a gap
 //! they need time to settle, and every step says whether they have: `settling` holds until what the start left behind is
 //! under 1 % of what it was.
 //!
 //! **A filter hides hum; it does not make the signal good.** So the noise check is on the reading before the mains filter.
 //!
-//! No result can be a NaN or an infinity: readings are whole numbers of 24 bits, the scale is checked, and both filters
+//! No result can be a NaN or an infinity: readings are whole numbers of 24 bits, the scale is checked, and the filters
 //! are stable for every setting [`Traces::new`] accepts.
 
-use core::f64::consts::{LN_10, PI};
+use core::f64::consts::{LN_10, PI, SQRT_2};
 
 use crate::eeg_math::sin_cos;
 use crate::eeg_message::Description;
@@ -86,13 +87,20 @@ pub struct DisplayFilter {
     pub mains: Option<Mains>,
     /// How wide the notch is, between the two frequencies that keep 71 %.
     pub notch_width_hz: f64,
+    /// Faster than this is taken away; a sine at this frequency keeps 71 %. `None`: left in.
+    pub top_hz: Option<f64>,
 }
 
 impl DisplayFilter {
     /// The demonstrator's: `UC-477`. The width leaves room for the amplifier's own clock, 0.5 % off at worst (SBAS499C, p. 10):
     /// 60 Hz then reads as 59.7 to 60.3 and still falls to about 15 %.
     pub fn demonstrator(mains: Option<Mains>) -> DisplayFilter {
-        DisplayFilter { drift_hz: 0.5, mains, notch_width_hz: 4.0 }
+        DisplayFilter { drift_hz: 0.5, mains, notch_width_hz: 4.0, top_hz: None }
+    }
+
+    /// 1 to 30 Hz, for a showing (`hardware/design/demonstrator/demonstrator.md` §6): the notch alone leaves the mains' multiples, 120 and 180 Hz.
+    pub fn showing(mains: Option<Mains>) -> DisplayFilter {
+        DisplayFilter { drift_hz: 1.0, top_hz: Some(30.0), ..DisplayFilter::demonstrator(mains) }
     }
 }
 
@@ -139,6 +147,8 @@ struct Coefs {
     drift: [f64; 2],
     /// Notch: gain, twice the cosine, and feedback.
     notch: Option<[f64; 3]>,
+    /// Low-pass: gain, and two feedbacks.
+    top: Option<[f64; 3]>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -146,6 +156,7 @@ struct Channel {
     before: f64,
     drift: f64,
     notch: [f64; 2],
+    top: [f64; 2],
     // The window under judgement: the raw readings exactly, the filtered ones as a float.
     sum: i64,
     squares: u64,
@@ -207,7 +218,7 @@ impl<const N: usize> Traces<N> {
         };
         let k = tan(filter.drift_hz);
         let drift = [1.0 / (1.0 + k), (1.0 - k) / (1.0 + k)];
-        // A first-order filter's memory falls to 1 % in ln(100) time constants. The two filters' times are added.
+        // A first-order filter's memory falls to 1 % in ln(100) time constants. The filters' times are added.
         let mut memory = 1.0 / (2.0 * PI * filter.drift_hz);
         let notch = match filter.mains {
             None => None,
@@ -219,10 +230,21 @@ impl<const N: usize> Traces<N> {
                 Some([1.0 / (1.0 + k), 2.0 * sin_cos(2.0 * PI * mains.hz() / rate).1, (1.0 - k) / (1.0 + k)])
             }
         };
+        let top = match filter.top_hz {
+            None => None,
+            Some(hz) => {
+                ok(hz, rate / 2.0)?;
+                ok(filter.drift_hz, hz)?;
+                memory += SQRT_2 / (2.0 * PI * hz);
+                let k = tan(hz);
+                let n = 1.0 / (1.0 + SQRT_2 * k + k * k);
+                Some([k * k * n, 2.0 * (k * k - 1.0) * n, (1.0 - SQRT_2 * k + k * k) * n])
+            }
+        };
         Ok(Traces {
             description: *description,
             limits,
-            coefs: Coefs { drift, notch },
+            coefs: Coefs { drift, notch, top },
             settle: (2.0 * LN_10 * memory * rate) as u32 + 1,
             gaps: Gaps::default(),
             since: 0,
@@ -266,7 +288,8 @@ impl<const N: usize> Traces<N> {
                 c.before = x;
             }
             let y = filter(&self.coefs, c, x);
-            microvolts[i] = y;
+            // The checks judge what comes before the low-pass, so their limits mean the same in either band.
+            microvolts[i] = low_pass(&self.coefs, c, y);
             if !settling {
                 // Past 24 bits no amplifier reads; such a number still counts as the overload it is.
                 let r = readings[i].clamp(-(1 << 23), (1 << 23) - 1) as i64;
@@ -296,6 +319,13 @@ fn filter(coefs: &Coefs, c: &mut Channel, x: f64) -> f64 {
     let y = gain * c.drift + c.notch[0];
     let bend = gain * cos2;
     c.notch = [c.notch[1] - bend * c.drift + bend * y, gain * c.drift - feedback * y];
+    y
+}
+
+fn low_pass(coefs: &Coefs, c: &mut Channel, x: f64) -> f64 {
+    let Some([gain, one, two]) = coefs.top else { return x };
+    let y = gain * x + c.top[0];
+    c.top = [2.0 * gain * x - one * y + c.top[1], gain * x - two * y];
     y
 }
 
