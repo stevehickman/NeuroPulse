@@ -17,6 +17,9 @@
 //!
 //! **Any of these may instead return `{failed: true}`** (no network, no permission, a refused write): the flows then end
 //! `{ok: false, reason: "route_unavailable"}` and the probe counts the operation as failed. A host never throws.
+//! **One exception: the confirmation at the end of a restore** (`SWR-MG-08`). By then everything is restored and read back, and the
+//! write may have arrived although its answer did not, so the old phone may already be cleared. A call that fails there counts as a
+//! confirmation that did not land: it is tried again, and if none lands the restore ends `{ok: true, confirmed: false}`.
 //!
 //! # Two uses
 //! 1. **The backup, inspect and restore flows over an object store.** Start a flow with `objectStore: true` in its params
@@ -97,13 +100,13 @@ pub(crate) fn flow(req: &Value, inner: fn(&Value) -> R<Value>) -> R<Value> {
     if !started {
         let pending = req["state"]["pending"].as_str().unwrap_or("");
         let result = &req["result"];
-        if !pending.is_empty() && failed(result) {
-            return Ok(json!({ "done": { "ok": false, "reason": "route_unavailable" } }));
-        }
+        let answer = if !pending.is_empty() && failed(result) { None } else { from_object(pending, result).ok() };
         next["state"] = req["state"]["inner"].clone();
-        next["result"] = match from_object(pending, result) {
-            Ok(r) => r,
-            Err(_) => return Ok(json!({ "done": { "ok": false, "reason": "route_unavailable" } })),
+        next["result"] = match answer {
+            Some(r) => r,
+            // No confirmation landed: the restore tries again, and says so if none does.
+            None if req["flow"] == "restore" && ["writeConfirmation", "readConfirmation"].contains(&pending) => json!({}),
+            None => return Ok(json!({ "done": { "ok": false, "reason": "route_unavailable" } })),
         };
     }
     let answer = inner(&next)?;

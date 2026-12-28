@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -74,7 +75,7 @@ fun PanicControlLayer(services: AppServices, modifier: Modifier = Modifier) {
     val reading = LocalLayoutDirection.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier.fillMaxSize()) {
-            Box(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            Box(Modifier.align(Alignment.BottomStart).padding(PANIC_CONTROL_GAP)) {
                 CompositionLocalProvider(LocalLayoutDirection provides reading) {
                     val label = stringResource(Res.string.panic_button)
                     val description = stringResource(Res.string.panic_button_description)
@@ -139,6 +140,18 @@ fun PanicControlLayer(services: AppServices, modifier: Modifier = Modifier) {
             } else null,
         )
     }
+}
+
+private val PANIC_CONTROL_GAP = 16.dp
+
+/** What the control takes at the foot of a page: the height of its button (Material's own), with the gap under it and the same above it. */
+private val PANIC_CONTROL_SPACE = PANIC_CONTROL_GAP + 56.dp + PANIC_CONTROL_GAP
+
+/** The room for the control at the foot of a page that must not have a button of its own under it: none while the control is not offered. */
+@Composable
+internal fun roomForPanicControl(services: AppServices): Dp {
+    val session by services.gattManager.session.collectAsState()
+    return if (panicControlOffered(session.status)) PANIC_CONTROL_SPACE else 0.dp
 }
 
 /**

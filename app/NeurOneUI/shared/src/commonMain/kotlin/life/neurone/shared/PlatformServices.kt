@@ -210,20 +210,21 @@ interface PlatformServices {
      * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it, or
      * [restartAfterErase], is what offers the person "erase the data on this device" (SWR-MG-17): the erase deletes the files and the
      * stored keys, and the run still holds the old state in memory, so the run must end rather than carry on and write it back. With
-     * it the person is offered a button that closes the app (SWR-MG-17 (c)). Null for a host that cannot end its run: a phone, which
-     * starts afresh in place instead ([restartAfterErase]), and the browser, which has [eraseLocalData]. A phone's data does not go
-     * with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives the app, and removing the app tells no analytics relay and
-     * no cloud provider), so a phone is offered the erase too.
+     * it the person is offered a button that closes the app (SWR-MG-17 (c)), after an erase and after the clear that follows a move
+     * (SWR-MG-06). Null for a host that cannot end its run: a phone, which starts afresh in place instead ([restartAfterErase]), and the
+     * browser, which has [eraseLocalData]. A phone's data does not go with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives
+     * the app, and removing the app tells no analytics relay and no cloud provider), so a phone is offered the erase too.
      */
     val endRunAfterErase: (() -> Unit)? get() = null
 
     /**
      * Drops this run's in-memory state and starts the app afresh in place, for a host that keeps its state on disk and cannot end its own
      * run (the phones: an iOS app is not to quit itself, SWR-MG-17 (d)). The host keeps its services in a [RestartableAppServices] and
-     * passes its `restart` here; the erase calls it as soon as it is done, with what it reported, so the old run never gets the chance
-     * to write its state back, and the fresh run tells the person what the erase did. Used only when [endRunAfterErase] is null.
+     * passes its `restart` here; the erase, or the clear that follows a move (SWR-MG-06), calls it as soon as it is done, with what it
+     * reported, so the old run never gets the chance to write its state back, and the fresh run tells the person what was done. Used only
+     * when [endRunAfterErase] is null.
      */
-    val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? get() = null
+    val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? get() = null
 
     /**
      * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then

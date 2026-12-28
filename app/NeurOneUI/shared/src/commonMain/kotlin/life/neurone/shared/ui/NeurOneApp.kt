@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.ime
@@ -41,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -48,7 +50,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import life.neurone.core.setup.SetupFlow
@@ -57,6 +61,8 @@ import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
 import life.neurone.shared.LocalScreenCaptureGuard
 import life.neurone.shared.PlatformServices
+import life.neurone.shared.migration.ClearStep
+import life.neurone.shared.migration.EraseStep
 import life.neurone.shared.resources.*
 import life.neurone.shared.text.InstallValidationText
 import org.jetbrains.compose.resources.StringResource
@@ -121,16 +127,24 @@ fun NeurOneApp(services: AppServices) {
 }
 
 /**
- * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)): the screens of the run [holder] holds,
- * composed again from scratch when it is replaced, so no screen keeps a reference to, or state from, the run the erase dropped. The fresh
- * run then says what the erase reported, until the person dismisses it ([ErasedNotice]).
+ * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)) or after the clear that follows a move
+ * (`SWR-MG-06`): the screens of the run [holder] holds, composed again from scratch when it is replaced, so no screen keeps a reference to,
+ * or state from, the run that was dropped. The fresh run then says what was done, until the person dismisses it ([ErasedNotice],
+ * [ClearedNotice]).
  */
 @Composable
 fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
     val services by holder.current.collectAsState()
-    val erased by holder.lastErase.collectAsState()
+    val wiped by holder.lastErase.collectAsState()
     androidx.compose.runtime.key(services) { NeurOneApp(services) }
-    erased?.let { done -> MaterialTheme { ErasedNotice(done) { holder.acknowledgeErase() } } }
+    wiped?.let { done ->
+        MaterialTheme {
+            when (done) {
+                is EraseStep.Done -> ErasedNotice(done) { holder.acknowledgeErase() }
+                is ClearStep.Done -> ClearedNotice(done) { holder.acknowledgeErase() }
+            }
+        }
+    }
 }
 
 /**
@@ -190,6 +204,9 @@ private fun UnreadableHealthDataNotice(services: AppServices) {
 const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 /**
+ * Two pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]) and
+ * the report of a restore that opened another person's profile ([AppServices.restoreReport]).
+ *
  * Whose state is shown (`REQ-SW03-47` (a), (b)): with no profile open, the person chooses theirs or adds one before anything of a person's
  * is collected or shown; with one open, that person's own onboarding and then the app, composed afresh for each person so no screen
  * keeps another person's state.
@@ -198,9 +215,23 @@ const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 private fun Root(services: AppServices) {
     val openId by services.openProfile.idFlow.collectAsState()
     val id = openId
+    // The page the open person chose. It outlives the two pages, so back from a clear that failed is Settings again, where it was asked for.
+    val chosen = remember(id) { mutableStateOf<AppTab?>(null) }
+
+    val clearing by services.clearing.model.collectAsState()
+    val confirmed = clearing
+    val restored by services.restoreReport.collectAsState()
+    val report = restored
+    if (confirmed != null || report != null) {
+        Frame(services, AppTab.SETTINGS, onSelect = null) { modifier ->
+            if (confirmed != null) ClearSteps(services, confirmed, services.clearing::leave, modifier)
+            else if (report != null) RestoredPage(report, services::acknowledgeRestore, modifier)
+        }
+        return
+    }
     if (id == null) {
         val hub by services.gattManager.hubIdentifier.collectAsState()
-        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform))) {
+        PageBeforeTheApp(services) {
             ProfilesScreen(
                 store = services.limitsStore,
                 onDone = {},
@@ -211,12 +242,12 @@ private fun Root(services: AppServices) {
         }
         return
     }
-    androidx.compose.runtime.key(id) { PersonRoot(services) }
+    androidx.compose.runtime.key(id) { PersonRoot(services, chosen) }
 }
 
 /** The open person's onboarding gates, then the app: the age declaration, the biometric release and research consent are each person's own. */
 @Composable
-private fun PersonRoot(services: AppServices) {
+private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
     val kv = services.keyValueStore
     var ageConfirmed by remember { mutableStateOf(kv.getBoolean(PersistedKeys.AGE_CONFIRMED_KEY)) }
     // An install that accepted before the shown flag existed has answered.
@@ -224,11 +255,9 @@ private fun PersonRoot(services: AppServices) {
         mutableStateOf(kv.getBoolean(OnboardingKeys.BIPA_SHOWN) || kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
     }
     var consentShown by remember { mutableStateOf(kv.getBoolean(OnboardingKeys.CONSENT_SHOWN)) }
-    // The onboarding screens have no bottom bar, so they keep clear of the bottom of the safe area, and of the keyboard, themselves.
-    val noBottomBar = Modifier.windowInsetsPadding(bottomInsets(services.platform))
 
     when {
-        !ageConfirmed -> Box(noBottomBar) {
+        !ageConfirmed -> PageBeforeTheApp(services) {
             AgeGateScreen(
                 onConfirmed = {
                     kv.putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
@@ -236,7 +265,7 @@ private fun PersonRoot(services: AppServices) {
                 },
             )
         }
-        !bipaAnswered -> Box(noBottomBar) { BipaConsentScreen(
+        !bipaAnswered -> PageBeforeTheApp(services) { BipaConsentScreen(
             onAccepted = {
                 kv.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
                 kv.putBoolean(OnboardingKeys.BIPA_SHOWN, true)
@@ -251,7 +280,7 @@ private fun PersonRoot(services: AppServices) {
         ) }
         // Research-consent onboarding (L1–L4) follows biometric consent, before the app proper.
         // All layers are optional.
-        !consentShown -> Box(noBottomBar) {
+        !consentShown -> PageBeforeTheApp(services) {
             ConsentOnboardingScreen(
                 store = services.consentStore,
                 onComplete = {
@@ -260,51 +289,100 @@ private fun PersonRoot(services: AppServices) {
                 },
             )
         }
-        else -> MainScaffold(services)
+        else -> MainScaffold(services, chosen)
     }
 }
 
+/**
+ * What a page that comes before the app stands in: the choice of a profile, and each person's first ones. It has no destinations, so it
+ * keeps clear of the bottom of the safe area, and of the keyboard, itself.
+ *
+ * A session goes on while such a page shows, for one when a move opens the profile of the person who was moved (`SWR-MG-10`). So the panic
+ * control is over it too, in the place that [Frame] gives it (`SWR-SS-09`), and the page ends above the control meanwhile: what is at its
+ * foot can be the button that declines a consent.
+ */
 @Composable
-private fun MainScaffold(services: AppServices) {
+private fun PageBeforeTheApp(services: AppServices, page: @Composable () -> Unit) {
+    val room = roomForPanicControl(services)
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        val window = constraints.copy(minWidth = 0, minHeight = 0)
+        val wide = window.maxWidth.toDp() >= WIDE_LAYOUT_MIN_WIDTH
+        // The app's bar is measured and not placed, so it does not show: how high it is depends on the size of the text.
+        val bar = if (wide || room == 0.dp) null else subcompose(BeforeTheApp.BAR) {
+            Box(Modifier.clearAndSetSemantics {}) { BottomBar(AppTab.SETTINGS, onSelect = null) }
+        }.single().measure(window).height.toDp()
+        val shown = subcompose(BeforeTheApp.PAGE) {
+            val foot = if (bar == null) safeAreaInsets() else WindowInsets(bottom = bar)
+            Box(Modifier.windowInsetsPadding(bottomInsets(services.platform, foot.add(WindowInsets(bottom = room))))) { page() }
+            PanicControlLayer(services, Modifier.windowInsetsPadding(foot.only(WindowInsetsSides.Bottom)))
+        }.map { it.measure(window) }
+        layout(constraints.maxWidth, constraints.maxHeight) { shown.forEach { it.place(0, 0) } }
+    }
+}
+
+/** What [PageBeforeTheApp] lays out: the app's bar, for its height only, and the page with the panic control over it. */
+private enum class BeforeTheApp { BAR, PAGE }
+
+@Composable
+private fun MainScaffold(services: AppServices, chosen: MutableState<AppTab?>) {
     // Parity with MainTabView of the retired SwiftUI app: until hardware setup has finished once, the Session tab cannot be
     // reached and the app opens on Settings, where the setup wizard is shown.
     val flow = remember { SetupFlow(services.keyValueStore) }
     var setupComplete by remember { mutableStateOf(flow.isFirstSetupComplete) }
-    var selected by remember { mutableStateOf(if (setupComplete) AppTab.SESSION else AppTab.SETTINGS) }
+    val first = remember { if (setupComplete) AppTab.SESSION else AppTab.SETTINGS }
+    val selected = chosen.value ?: first
 
     // The warranty owner's page is put first for a helmet whose owner has never been asked, once the first setup is done (`REQ-SHDR-10` (o)).
     val hub by services.gattManager.hubIdentifier.collectAsState()
     val ownerOffer = remember { OwnerFirstOffer(services.warrantyAnalyticsGate) }
     var ownerFirst by remember { mutableStateOf(false) }
-    LaunchedEffect(hub, setupComplete) {
+    // Held back while the owner is backing up or restoring from Settings: it would end the run, or drop a backup not yet saved to its file.
+    var ownerBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(hub, setupComplete, ownerBusy) {
         val h = hub
-        if (setupComplete && h != null && ownerOffer.due(h)) {
+        if (setupComplete && !ownerBusy && h != null && ownerOffer.due(h)) {
             ownerOffer.markOffered(h)
             ownerFirst = true
         }
     }
 
+    Frame(services, selected, onSelect = { tab -> if (tab != AppTab.SESSION || setupComplete) chosen.value = tab }) { modifier ->
+        if (ownerFirst) {
+            WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
+        } else when (selected) {
+            AppTab.SESSION -> SessionTab(services, modifier)
+            AppTab.HISTORY -> HistoryScreen(services.sessionHistoryStore, modifier, services.edfDownload, services.platform.rememberFileTransfer())
+            AppTab.CONSUMABLES -> ConsumablesScreen(services, modifier)
+            AppTab.PRIVACY -> ConsentDashboardScreen(services, modifier)
+            AppTab.SETTINGS -> SettingsScreen(
+                services,
+                modifier,
+                setupRequired = !setupComplete,
+                onOwnerBusy = { ownerBusy = it },
+                onSetupFinished = {
+                    setupComplete = flow.isFirstSetupComplete
+                },
+            )
+        }
+    }
+}
+
+/**
+ * What a page past onboarding stands in: the destinations, the messages, and the panic control over every screen, always in the same place
+ * (`SWR-SS-09`). With no [onSelect] there is no other page to go to until this one is finished with: the destinations show and do nothing,
+ * and the page ends above the control, which could otherwise lie over the one button that leads on.
+ */
+@Composable
+private fun Frame(services: AppServices, selected: AppTab, onSelect: ((AppTab) -> Unit)?, content: @Composable (Modifier) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
+    val room = if (onSelect == null) roomForPanicControl(services) else 0.dp
     // A wide window (a tablet, a desktop window) puts the destinations in a rail at the side and keeps the content to a readable width;
     // a narrow one (a phone) keeps the bottom bar and the full width. The screens are the same either way.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= WIDE_LAYOUT_MIN_WIDTH
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = {
-                if (!wide) {
-                    NavigationBar {
-                        AppTab.entries.forEach { tab ->
-                            NavigationBarItem(
-                                selected = selected == tab,
-                                onClick = { if (tab != AppTab.SESSION || setupComplete) selected = tab },
-                                icon = { Icon(tab.icon, contentDescription = null) },
-                                label = { Text(stringResource(tab.label)) },
-                            )
-                        }
-                    }
-                }
-            },
+            bottomBar = { if (!wide) BottomBar(selected, onSelect) },
         ) { padding ->
             // The panic control is laid over the content (not beside it), so it takes no width from the screens. The padding is
             // consumed, so the rail and the screens inside do not keep out of the same insets a second time.
@@ -315,7 +393,8 @@ private fun MainScaffold(services: AppServices) {
                         AppTab.entries.forEach { tab ->
                             NavigationRailItem(
                                 selected = selected == tab,
-                                onClick = { if (tab != AppTab.SESSION || setupComplete) selected = tab },
+                                onClick = { onSelect?.invoke(tab) },
+                                enabled = onSelect != null,
                                 icon = { Icon(tab.icon, contentDescription = null) },
                                 label = { Text(stringResource(tab.label)) },
                             )
@@ -326,33 +405,33 @@ private fun MainScaffold(services: AppServices) {
                 // the wide layout (the Scaffold's padding is consumed above, so only the rest is added). The bar and the panic control
                 // stay where they are, under the keyboard while it is up: the control's place is fixed (SWR-SS-09).
                 Column(
-                    Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)),
+                    Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)).padding(bottom = room),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH)
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
-                        if (ownerFirst) {
-                            WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
-                        } else when (selected) {
-                            AppTab.SESSION -> SessionTab(services, modifier)
-                            AppTab.HISTORY -> HistoryScreen(services.sessionHistoryStore, modifier, services.edfDownload, services.platform.rememberFileTransfer())
-                            AppTab.CONSUMABLES -> ConsumablesScreen(services, modifier)
-                            AppTab.PRIVACY -> ConsentDashboardScreen(services, modifier)
-                            AppTab.SETTINGS -> SettingsScreen(
-                                services,
-                                modifier,
-                                setupRequired = !setupComplete,
-                                onSetupFinished = {
-                                    setupComplete = flow.isFirstSetupComplete
-                                },
-                            )
-                        }
+                        content(Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH))
                     }
                 }
             }
             // SWR-SS-09: the panic control, over every screen, in the lower left corner.
             PanicControlLayer(services)
             }
+        }
+    }
+}
+
+/** The destinations along the foot of a narrow window. With no [onSelect] they show and do nothing. */
+@Composable
+private fun BottomBar(selected: AppTab, onSelect: ((AppTab) -> Unit)?) {
+    NavigationBar {
+        AppTab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = selected == tab,
+                onClick = { onSelect?.invoke(tab) },
+                enabled = onSelect != null,
+                icon = { Icon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label)) },
+            )
         }
     }
 }
@@ -376,10 +455,13 @@ internal fun safeAreaInsets(): WindowInsets = WindowInsets.systemBars.union(Wind
 internal fun keyboardInsets(platform: PlatformServices): WindowInsets =
     if (platform.movesFocusedFieldAboveKeyboard) NO_INSETS else WindowInsets.ime
 
-/** What a screen with no bottom bar keeps clear of at the bottom: the safe area and [keyboardInsets], whichever reaches higher. */
+/**
+ * What a screen with no bottom bar keeps clear of at the bottom: [foot], the safe area unless there is more, or [keyboardInsets], whichever
+ * reaches higher.
+ */
 @Composable
-internal fun bottomInsets(platform: PlatformServices): WindowInsets =
-    safeAreaInsets().union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
+internal fun bottomInsets(platform: PlatformServices, foot: WindowInsets = safeAreaInsets()): WindowInsets =
+    foot.union(keyboardInsets(platform)).only(WindowInsetsSides.Bottom)
 
 private val NO_INSETS = WindowInsets(0, 0, 0, 0)
 

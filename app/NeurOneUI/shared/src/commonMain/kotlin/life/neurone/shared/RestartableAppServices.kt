@@ -7,13 +7,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import life.neurone.shared.migration.EraseStep
+import life.neurone.shared.migration.Wiped
 
 /**
- * The app's services for a host that cannot end its own run after an erase (the phones, `SWR-MG-17` (d)): the composition root, built
- * again in place, as the browser reloads its page.
+ * The app's services for a host that cannot end its own run after an erase (the phones, `SWR-MG-17` (d)) or after the clear that follows a
+ * move (`SWR-MG-06`): the composition root, built again in place, as the browser reloads its page.
  *
- * An erase deletes the files and the stored keys, but the run that made it still holds the old state in memory, and a store, a gate or a
+ * Either one deletes the files and the stored keys, but the run that made it still holds the old state in memory, and a store, a gate or a
  * coroutine of that run would write it back. A computer ends the process ([PlatformServices.endRunAfterErase]); an iOS app is not to quit
  * itself, and an Android app that kills its own process looks like a crash. So [restart] does what a new process would: it cancels every
  * coroutine the old [AppServices] started (each runs in a scope of its own, a child of [parent]), lets go of it, and builds a fresh one
@@ -34,30 +34,30 @@ class RestartableAppServices(
     /** The run the screens show. Replaced by [restart]; read it each time rather than keeping it. */
     val current: StateFlow<AppServices> = services.asStateFlow()
 
-    private val erased = MutableStateFlow<EraseStep.Done?>(null)
+    private val erased = MutableStateFlow<Wiped?>(null)
 
     /**
-     * What the erase that started this run reported, until the person has read it ([acknowledgeErase]); null otherwise. The old run's
-     * screen is gone with it, so the fresh one says that the erase happened and what it could not do.
+     * What the erase or the clear that started this run reported, until the person has read it ([acknowledgeErase]); null otherwise. The old
+     * run's screen is gone with it, so the fresh one says that it happened and what it could not do.
      */
-    val lastErase: StateFlow<EraseStep.Done?> = erased.asStateFlow()
+    val lastErase: StateFlow<Wiped?> = erased.asStateFlow()
 
     /**
-     * Drops the current run after an erase and starts a fresh one. The old run's coroutines are cancelled **before** the new run is built,
-     * so none of them writes its state into the store the erase just emptied.
+     * Drops the current run after an erase or a clear and starts a fresh one. The old run's coroutines are cancelled **before** the new run
+     * is built, so none of them writes its state into the store that was just emptied.
      */
-    fun restart(after: EraseStep.Done) {
+    fun restart(after: Wiped) {
         val old = services.value
         runScope.cancel()
         try { old.platform.bleCentral.disconnect() } catch (ignored: Exception) {
-            // The erase already forgot the helmet; a central that cannot disconnect now is not worth stopping the restart for.
+            // The helmet is already forgotten; a central that cannot disconnect now is not worth stopping the restart for.
         }
         runScope = childScope()
         erased.value = after
         services.value = build(runScope)
     }
 
-    /** The person has read what the erase reported. */
+    /** The person has read what the erase or the clear reported. */
     fun acknowledgeErase() {
         erased.value = null
     }

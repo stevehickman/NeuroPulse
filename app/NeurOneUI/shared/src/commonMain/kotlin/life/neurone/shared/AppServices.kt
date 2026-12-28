@@ -124,22 +124,25 @@ class AppServices(
         presenceLock?.let { lock -> scope.launch { while (true) { kotlinx.coroutines.delay(PRESENCE_TICK_MS); lock.tick() } } }
     }
 
+    /** What this run keeps goes to the host's store through here, so that it stops for a run that is over ([stopAfterClear]). */
+    private val hostStore = RunStore(platform.keyValueStore)
+
     private val protectedStorage: ProtectedStorage = run {
         val gated = platform.gatedKeyStore
         val lock = presenceLock
         val secrets = platform.secretKeyStore
         val users = if (gated != null && lock != null && secrets != null) {
-            ProtectedStorage.openGated(platform.keyValueStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
+            ProtectedStorage.openGated(hostStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
         } else if (gated != null) {
             // A host that offers the gate fails closed over a value sealed under the gated key (`REQ-PRES-11` (b)).
-            ProtectedStorage.openOnGateHost(platform.keyValueStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
+            ProtectedStorage.openOnGateHost(hostStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
         } else {
-            ProtectedStorage.open(platform.keyValueStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
+            ProtectedStorage.open(hostStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
         }
         // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
         // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). Named first, never chained onto the last branch: a call after
         // the closing brace belongs to the inner `if` alone, and the gated run then opened with no owner's tier at all.
-        users.withOwnerTier(platform.keyValueStore, platform.ownerKeyStore, platform.secretKeyStore)
+        users.withOwnerTier(hostStore, platform.ownerKeyStore, platform.secretKeyStore)
     }
 
     /** What turning the gate on or off came to. */
@@ -231,7 +234,7 @@ class AppServices(
         val lock = presenceLock ?: return@run null
         val gated = platform.gatedKeyStore ?: return@run null
         if (storageProtection != StorageProtection.SEALED) return@run null
-        life.neurone.core.common.HeldChanges(platform.keyValueStore, installStore, gated, lock)
+        life.neurone.core.common.HeldChanges(hostStore, installStore, gated, lock)
     }
 
     // The remembered hub's id is a sealed key (SWR-MG-16): a central that read the host's raw store would see it as ciphertext.
@@ -327,7 +330,7 @@ class AppServices(
 
     /**
      * The run that writes the warranty owner's bundle to a place, and the one that restores it (`REQ-SHDR-10` (s)): apart from every user's
-     * backup, and only while the owner is logged in. No screen calls it and no schedule runs it yet.
+     * backup, and only while the owner is logged in. The owner's screens call it (`REQ-SHDR-10` (t)); no schedule runs it yet.
      */
     val ownerBackup = life.neurone.shared.migration.OwnerBackup(
         keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
@@ -514,11 +517,25 @@ class AppServices(
         sealer = encrypted,
     )
 
+    private val restoredForAnother = kotlinx.coroutines.flow.MutableStateFlow<life.neurone.shared.migration.RestoreReport?>(null)
+
     /**
-     * A restore wrote the carried keys straight to the store, under every store that read them when the app started: each reads them
-     * again, so the restored protocols, history and limits show and are not written over by the next save (`OI-PRIV-19`).
+     * What a restore did, when it opened another person's profile: the screen that was to say so goes with the last person's
+     * (`REQ-SW03-47`), so the app says it before anything else, until it is read ([acknowledgeRestore]; `SWR-MG-03`).
      */
-    fun reloadAfterRestore() {
+    val restoreReport: StateFlow<life.neurone.shared.migration.RestoreReport?> = restoredForAnother
+
+    fun acknowledgeRestore() { restoredForAnother.value = null }
+
+    /**
+     * A restore, from a backup or from another phone, wrote the carried keys straight to the store, under every store that read them when
+     * the app started: each reads them again, so the restored protocols, history and limits show and are not written over by the next save
+     * (`OI-PRIV-19`, `SWR-MG-10`). [report] is what the restore did, when it finished.
+     */
+    fun reloadAfterRestore(report: life.neurone.shared.migration.RestoreReport? = null) {
+        // The gate closed on a restore and cut it short: nothing can be read now, and each store reads its keys again at the unlock.
+        if (presenceLock?.isUnlocked == false) return
+        val before = openProfile.id
         // A bundle from before profiles brings values in the old form: they are kept apart like any other (REQ-SW03-47 (f)).
         runProfileUpgrade()
         limitsStore.reloadFromStorage()
@@ -532,6 +549,7 @@ class AppServices(
         wavelengthRulesStore.reloadFromStorage()
         protocolLibrary.reloadFromStorage()
         refreshUnreadableHealthData()
+        if (openProfile.id != before) restoredForAnother.value = report
     }
 
     /**
@@ -665,6 +683,20 @@ class AppServices(
      */
     val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it, gattManager, platform.gatedKeyStore) }
 
+    /** The clear once the person has confirmed it, which ends this run as an erase does (SWR-MG-06): restarted in place, or closed by the person. */
+    val clearing = life.neurone.shared.migration.ClearingPhone(scope, platform.restartAfterErase.takeIf { platform.endRunAfterErase == null })
+
+    /**
+     * The phone is cleared. This run goes on only until the vendor has been asked to erase the last person's analytics IDs, and from here it
+     * keeps nothing and takes no helmet.
+     */
+    internal fun stopAfterClear() {
+        hostStore.shut()
+        try { gattManager.letGo() } catch (ignored: Exception) {
+            // A central that cannot disconnect now must not keep the vendor from being asked.
+        }
+    }
+
     /**
      * The app's own files for the clear and the erase, with the folder the person chose for the backup left out when it is inside them.
      * The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is not
@@ -717,7 +749,10 @@ class AppServices(
     } ?: platform.protocolSigner
 
     /** Programming upload: compile, sign with [protocolSigner], chunk, write to the hub. */
-    val protocolUploader = ProtocolUploader(gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing, protocolSigner)
+    val protocolUploader = ProtocolUploader(
+        gattManager, { wavelengthRulesStore.resolved }, treatmentConsentStore::missing,
+        sending = { protocolLibrary.uploadStarting(it) }, notSent = { protocolLibrary.uploadFailed(it) }, signer = protocolSigner,
+    )
 
     /** Consumable reminder engine, fed by the hub's CONSUMABLE_STATUS counts (SHDR-class). */
     val consumableTracker = ConsumableTracker(

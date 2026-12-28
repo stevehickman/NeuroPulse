@@ -20,7 +20,8 @@ import life.neurone.shared.ble.NeurOneGattManager
  * it for the unlock (`REQ-PRES-01` (b)). What is to be told is for the person who sent the protocol alone: it is in memory only, and goes
  * when another profile is opened (`REQ-SW03-47`) or the presence gate locks (`REQ-PRES-01` (d)).
  *
- * If the app ends before the helmet answers, nothing is recorded (`OI-UI-KMP-14`).
+ * If the app ends before the helmet answers, this never runs: the library recorded the upload before its first byte went out, and its next
+ * launch takes that for an outcome that stays unknown (`NPProtocolLibrary.uploadStarting`).
  */
 class UploadRecorder(
     private val scope: CoroutineScope,

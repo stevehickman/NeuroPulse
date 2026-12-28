@@ -214,4 +214,21 @@ class PerProfileWiringTest {
         assertNotNull(app.openProfile.id, "the install's first profile is made and opened at the unlock")
         assertEquals(1, app.sessionHistoryStore.records.size, "the session that waited is kept for that profile, not dropped")
     }
+
+    // The gate can close on a restore under way, which cuts it short: what it wrote cannot be read until the person is back.
+    // @verifies SWR-MG-10
+    @Test
+    fun aRestoreTheGateClosedOnIsReadAtTheUnlockWithNoOtherProfileMadeMeanwhile() {
+        val app = services(InMemoryKeyValueStore(), Gated())
+        val lock = app.presenceLock!!
+        runBlocking { check(lock.unlock("Unlock your health data")) }
+        // Straight to the store, under every store of the app that is running, as a restore writes.
+        app.installStore.putString(NPLimitsStore.PROFILES_KEY, """[{"id":"$ann","name":"Ann"}]""")
+        app.installStore.putString(NPLimitsStore.ACTIVE_PROFILE_KEY, ann)
+        lock.lock()
+        app.reloadAfterRestore()
+        runBlocking { check(lock.unlock("Unlock your health data")) }
+        assertEquals(ann, app.openProfile.id)
+        assertEquals(listOf("Ann"), app.limitsStore.profiles.map { it.name })
+    }
 }

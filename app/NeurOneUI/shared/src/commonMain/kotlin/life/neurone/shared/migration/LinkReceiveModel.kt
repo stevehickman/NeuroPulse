@@ -44,6 +44,8 @@ class LinkReceiveModel(
     private val keys: KeyValueStore,
     private val items: List<MigrationItemStore> = emptyList(),
     private val random: RandomSource = SystemRandomSource,
+    /** As [MigrationRestoreModel]'s: what the move put in the store is read again by the app that is running, or its next save loses it. */
+    private val onRestored: (RestoreReport?) -> Unit = {},
 ) {
     private val state = MutableStateFlow<LinkReceiveStep>(LinkReceiveStep.EnterCode())
     val step: StateFlow<LinkReceiveStep> = state.asStateFlow()
@@ -58,9 +60,14 @@ class LinkReceiveModel(
     suspend fun submitCode(text: String) {
         val transport = transport ?: return
         state.value = LinkReceiveStep.Working
-        val done = LinkReceiveSession(transport, keys, items, random).run(text) { kdf -> askSecret(kdf) }
+        val done = try {
+            LinkReceiveSession(transport, keys, items, random).run(text) { kdf -> askSecret(kdf) }
+        } catch (cutShort: Throwable) {
+            onRestored(null)
+            throw cutShort
+        }
         state.value = if (done["ok"]!!.jsonPrimitive.boolean) {
-            LinkReceiveStep.Done(restoreReportOf(done))
+            LinkReceiveStep.Done(restoreReportOf(done).also(onRestored))
         } else {
             LinkReceiveStep.Failed(done["reason"]!!.jsonPrimitive.content)
         }

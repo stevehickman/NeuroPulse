@@ -396,6 +396,28 @@ class NeurOneGattManager(
         if (central.adapterState == AdapterState.ON) startScanning()
     }
 
+    /**
+     * Drops the link for good: this manager hears of no helmet again. For a run that is over once its data was cleared (SWR-MG-06): it would
+     * hold on to a helmet that the next run, or the new phone, is to use.
+     */
+    fun letGo() {
+        central.setListener(NoListener)
+        reconnectJob?.cancel()
+        central.stopScan()
+        central.disconnect()
+        applyDisconnection()
+    }
+
+    private object NoListener : BleCentralListener {
+        override fun onAdapterStateChanged(state: AdapterState) {}
+        override fun onDeviceFound(deviceId: String) {}
+        override fun onConnected(deviceId: String) {}
+        override fun onDisconnected(deviceId: String) {}
+        override fun onCharacteristicsDiscovered(characteristics: Set<UUID>) {}
+        override fun onCharacteristicChanged(uuid: UUID, value: ByteArray) {}
+        override fun onCharacteristicRead(uuid: UUID, value: ByteArray) {}
+    }
+
     private val zoneFrameAssembler = ZoneModuleFrameAssembler()
     private val socketMapAssembler = SocketMapFrameAssembler()
 
