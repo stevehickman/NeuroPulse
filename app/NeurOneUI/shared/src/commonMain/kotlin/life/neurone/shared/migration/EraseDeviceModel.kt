@@ -172,6 +172,9 @@ class EraseDeviceModel(
         state.value = try {
             val done = MigrationFlow.run("clear", params, StandardMigrationHost(emptyList(), null, actions), null, keys, null, files, random = random)
             if (done["ok"]!!.jsonPrimitive.boolean) EraseStep.Done(actions.keyKept, notErased, cloudMayRemain) else EraseStep.Failed(done["reason"]!!.jsonPrimitive.content)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            state.value = EraseStep.Idle
+            throw cancelled
         } catch (ex: Exception) {
             EraseStep.Failed("step_failed")
         }

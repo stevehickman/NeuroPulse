@@ -13,13 +13,20 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.datetime.LocalDate
 import life.neurone.core.analytics.AnalyticsConfig
+import life.neurone.core.common.GatedSecretKeyStore
+import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.SecretKeyStore
+import life.neurone.core.migration.FileStore
 import life.neurone.core.migration.Link
 import life.neurone.core.migration.LinkTransport
+import life.neurone.core.migration.StoredFile
+import life.neurone.core.net.HttpRequest
+import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
 import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPIndividualProfile
@@ -64,12 +71,65 @@ internal class TestHost(
     override val analyticsConfig: AnalyticsConfig? = null,
     override val endRunAfterErase: (() -> Unit)? = null,
     override val restartAfterErase: ((Wiped) -> Unit)? = null,
+    override val migrationFiles: FileStore? = null,
+    override val ownerKeyStore: SecretKeyStore? = null,
+    override val gatedKeyStore: GatedSecretKeyStore? = null,
 ) : PlatformServices {
     override val protocolSigner = Ed25519ProtocolSigner()
     override val analyticsBackend = NoOpAnalyticsBackend()
 
     @Composable
     override fun rememberBleConnectAction(): () -> Unit = {}
+}
+
+/** A host's store that can tell what reaches it. */
+internal class WatchedStore(private val kept: KeyValueStore = InMemoryKeyValueStore()) : KeyValueStore by kept {
+    private val written = mutableListOf<String>()
+
+    /** The keys that are written when [app] saves one more of each thing it keeps. */
+    fun writtenBy(app: AppServices): List<String> {
+        written.clear()
+        app.saveOneMoreOfEach()
+        return written.toList()
+    }
+
+    override fun putString(key: String, value: String) { written += key; kept.putString(key, value) }
+    override fun putInt(key: String, value: Int) { written += key; kept.putInt(key, value) }
+    override fun putBoolean(key: String, value: Boolean) { written += key; kept.putBoolean(key, value) }
+}
+
+/** The relay that has an analytics ID erased at the vendor. It answers when the test lets it. */
+internal class Relay : HttpTransport {
+    val asked = CompletableDeferred<Unit>()
+    val answer = CompletableDeferred<Unit>()
+    override suspend fun post(request: HttpRequest): HttpResponse {
+        asked.complete(Unit)
+        answer.await()
+        return HttpResponse(200, emptyMap(), ByteArray(0))
+    }
+}
+
+/** The app's own files on a phone: one recording. Overwriting it takes until the test says how that ends. */
+internal class OneRecording : FileStore {
+    private var files = listOf(StoredFile("UHDR/session.edf", 10))
+    private var write = CompletableDeferred<Boolean>()
+    var isBeingOverwritten = false
+        private set
+
+    fun ends(well: Boolean) {
+        val ending = write
+        write = CompletableDeferred()
+        isBeingOverwritten = false
+        ending.complete(well)
+    }
+
+    override suspend fun list() = files
+    override suspend fun write(path: String, offset: Long, bytes: ByteArray) {
+        isBeingOverwritten = true
+        check(write.await()) { "the disk is broken" }
+    }
+    override suspend fun sync(path: String) {}
+    override suspend fun delete(path: String) { files = emptyList() }
 }
 
 /** Two phones that find each other inside one process (`SWR-MG-10`). The sockets themselves are [LanLinkTransportTest]'s. */

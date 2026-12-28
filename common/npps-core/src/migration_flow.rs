@@ -42,7 +42,7 @@
 //! | `writeConfirmation` / `readConfirmation` | `confirmation` (`{bundleHash, tag}`) | `{ok}` / `{confirmation: object or null}` |
 //! | `runClearStep` | `step`: `destroyEncryptionKey` or `forgetPairingRecord` | `{ok: bool}` |
 //! | `listFiles` | none | `{files: [{path, size}]}`: every UHDR-class file the app holds that is still there |
-//! | `writeFile` | `path`, `offset`, `data` (hex) | `{ok}`: overwrite those bytes in place |
+//! | `overwriteFile` | `path`, `offset`, `length`, `random` | `{ok}`: overwrite `length` bytes in place, from `offset` on, with `random` fresh bytes from the platform's CSPRNG, repeated. The DRIVER makes them; a host only writes |
 //! | `syncFile` | `path` | `{ok}`: the overwrite has reached storage |
 //! | `deleteFile` | `path` | `{ok}`, true also when there was no such file |
 //!
@@ -74,9 +74,10 @@
 //! is the warranty owner's.** A user's clear leaves the owner's keys and staged SHDR records, which are sealed under the owner's own
 //! key and belong to no user (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them with everything else.
 //!
-//! **The files' overwrite** (`SWR-MG-06`): the core asks for one chunk of random bytes, lists the files, and for each one
-//! overwrites every byte in chunks, syncs, then deletes it; a call that fails ends the clear at that step and the next launch
-//! resumes by listing what is left. A host implements only the four file calls (the `FileStore` role).
+//! **The files' overwrite** (`SWR-MG-06`): the core lists the files, and for each one overwrites every byte, run by run, syncs,
+//! then deletes it; a call that fails ends the clear at that step and the next launch resumes by listing what is left. A host
+//! implements only the four file calls (the `FileStore` role). The app goes on beside these calls, so the core lists again as it
+//! goes, and overwrites what was written meanwhile too.
 //!
 //! Releasing a claim is the person's explicit act and is not a flow: the platform calls its route directly (`SWR-MG-07`).
 
@@ -92,8 +93,6 @@ const LAST_HUB_KEY: &str = "ble.last-hub-id";
 const CLEARED_MARKER_KEY: &str = "np.migration.cleared";
 /// The finished clear steps, comma-separated, so an interrupted clear resumes (`SWR-MG-08`).
 pub(crate) const CLEAR_PROGRESS_KEY: &str = "np.migration.clear-progress";
-/// The step that overwrites and deletes the app's files (`SWR-MG-06`), and the size of one overwrite chunk. One chunk of
-/// random bytes is asked for once and written repeatedly (`UC-089`).
 /// What the old phone records when it seals a migration bundle, and the only thing its clear trusts a confirmation against
 /// (`SWR-MG-08`): `{"bundleHash","tag"}` as text. It holds the tag a phone that opened the bundle will write, not the key. It
 /// is in the `perInstall` list, so it is sealed at rest, is never carried, and is forgotten with every other key by the clear.
@@ -164,8 +163,16 @@ fn seen_epoch_key(kind: &Value) -> &'static str {
 fn wrong_kind(asked: &Value, found: &Value) -> bool {
     (asked == "owner") != (found == "owner")
 }
+/// The step that overwrites and deletes the app's files (`SWR-MG-06`).
 const WIPE_STEP: &str = "overwriteAndDeleteFiles";
-const WIPE_CHUNK: u64 = 16 * 1024;
+/// How it is cut (`UC-089`). A turn costs what its text holds and is taken on the app's main thread, so one call overwrites a long run, the
+/// random bytes for it never come through the core, and the state holds only the next few files, however many there are.
+const WIPE_RUN: u64 = 1024 * 1024;
+const WIPE_RANDOM: u64 = 16 * 1024;
+const WIPE_BATCH: usize = 16;
+/// How often the files are gone through (`UC-089`). A file written behind the overwrite is met the next time round, but a host whose delete
+/// leaves the file, or an app that writes one again and again, must not keep the clear from ending.
+const WIPE_PASSES: u64 = 3;
 const TOKEN_BYTES: u64 = 16;
 const SALT_AND_NONCE_BYTES: u64 = 32 + 12;
 
@@ -774,8 +781,8 @@ fn plan_next(st: Value) -> R<Value> {
     // Three steps are storage the core reaches itself (SWR-MG-09): no app keeps a list of what to forget.
     match step.as_str().unwrap_or("") {
         WIPE_STEP => {
-            st["step"] = json!("wipeRandom");
-            effect(st, json!({ "type": "random", "bytes": WIPE_CHUNK }))
+            st["wipe"] = json!({ "files": [], "after": null, "pass": 1 });
+            wipe_next(st)
         }
         "forgetLastPairedHelmetId" => effect(st, write_keys(&[LAST_HUB_KEY], json!({}))),
         "clearAppHeldState" => {
@@ -810,36 +817,50 @@ fn wipe_failed() -> R<Value> {
     done(json!({ "ok": false, "reason": "step_failed", "step": WIPE_STEP }))
 }
 
-/// The next file call of the overwrite: every byte of a file in chunks, then a sync, then the delete, file by file
-/// (`SWR-MG-06`). An empty file has nothing to overwrite and is only deleted.
-fn wipe_next(mut st: Value) -> R<Value> {
-    loop {
-        let w = &st["wipe"];
-        let (i, off) = (w["i"].as_u64().unwrap_or(0) as usize, w["off"].as_u64().unwrap_or(0));
-        let Some(file) = w["files"].as_array().and_then(|f| f.get(i)).cloned() else {
-            return complete_step(st);
-        };
-        let path = file["path"].as_str().ok_or("a listed file has no path")?.to_string();
-        let size = file["size"].as_u64().ok_or("a listed file has no size")?;
-        match w["phase"].as_str().unwrap_or("write") {
-            "write" if off < size => {
-                let len = WIPE_CHUNK.min(size - off);
-                let data = w["pat"].as_str().unwrap_or("")[..(2 * len) as usize].to_string();
-                st["wipe"]["len"] = json!(len);
-                st["step"] = json!("wipeWrote");
-                return effect(st, json!({ "type": "writeFile", "path": path, "offset": off, "data": data }));
-            }
-            "write" => st["wipe"]["phase"] = json!(if size == 0 { "delete" } else { "sync" }),
-            "sync" => {
-                st["step"] = json!("wipeSynced");
-                return effect(st, json!({ "type": "syncFile", "path": path }));
-            }
-            _ => {
-                st["step"] = json!("wipeDeleted");
-                return effect(st, json!({ "type": "deleteFile", "path": path }));
-            }
+/// Take up the next files of the overwrite from a fresh listing: in the order of their paths, from the last one deleted on. With none after
+/// it, what is listed now was written behind the overwrite, and is gone through from the start ([`WIPE_PASSES`]).
+fn wipe_list(mut st: Value, listed: &Value) -> R<Value> {
+    // A user's clear leaves the warranty owner's staged SHDR records (`OI-PRIV-63`); an erase overwrites them with the rest.
+    let erase = st["erase"] == true;
+    let mut files = Vec::new();
+    for f in listed.as_array().into_iter().flatten() {
+        let path = f["path"].as_str().ok_or("a listed file has no path")?;
+        let size = f["size"].as_u64().ok_or("a listed file has no size")?;
+        if erase || !is_owner_file(path) {
+            files.push((path, size));
         }
     }
+    files.sort_unstable();
+    let mut next = st["wipe"]["after"].as_str().map_or(0, |after| files.partition_point(|(path, _)| *path <= after));
+    if next == files.len() {
+        let pass = st["wipe"]["pass"].as_u64().unwrap_or(1) + 1;
+        if files.is_empty() || pass > WIPE_PASSES {
+            return complete_step(st);
+        }
+        st["wipe"]["pass"] = json!(pass);
+        next = 0;
+    }
+    st["wipe"]["files"] = files[next..].iter().take(WIPE_BATCH).map(|(path, size)| json!({ "path": path, "size": size, "off": 0 })).collect();
+    wipe_next(st)
+}
+
+/// The next file call of the overwrite: every byte of a file, then a sync, then the delete, file by file (`SWR-MG-06`). An empty file has
+/// nothing to overwrite and is only deleted.
+fn wipe_next(mut st: Value) -> R<Value> {
+    let file = &st["wipe"]["files"][0];
+    let (path, size, off) = (&file["path"], file["size"].as_u64().unwrap_or(0), file["off"].as_u64().unwrap_or(0));
+    let (step, call) = if file.is_null() {
+        ("wipeList", json!({ "type": "listFiles" }))
+    } else if off < size {
+        let length = WIPE_RUN.min(size - off);
+        ("wipeWrote", json!({ "type": "overwriteFile", "path": path, "offset": off, "length": length, "random": WIPE_RANDOM.min(length) }))
+    } else if size > 0 && file["synced"] != true {
+        ("wipeSynced", json!({ "type": "syncFile", "path": path }))
+    } else {
+        ("wipeDeleted", json!({ "type": "deleteFile", "path": path }))
+    };
+    st["step"] = json!(step);
+    effect(st, call)
 }
 
 fn write_keys(remove: &[&str], set: Value) -> Value {
@@ -891,43 +912,21 @@ fn clear(req: &Value) -> R<Value> {
             }
             complete_step(st)
         }
-        "wipeRandom" => {
-            let pat = req["result"]["bytes"].as_str().unwrap_or("");
-            if pat.len() as u64 != 2 * WIPE_CHUNK {
-                return Err("random gave the wrong number of bytes".into());
-            }
-            st["wipe"] = json!({ "pat": pat, "files": [], "i": 0, "off": 0, "len": 0, "phase": "write" });
-            st["step"] = json!("wipeList");
-            effect(st, json!({ "type": "listFiles" }))
-        }
         "wipeList" => {
             if req["result"]["failed"] == true {
                 return wipe_failed();
             }
-            // A user's clear leaves the warranty owner's staged SHDR records (`OI-PRIV-63`); an erase overwrites them with the rest.
-            let erase = st["erase"] == true;
-            let files: Vec<Value> = req["result"]["files"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|f| erase || !is_owner_file(f["path"].as_str().unwrap_or("")))
-                .cloned()
-                .collect();
-            st["wipe"]["files"] = json!(files);
-            wipe_next(st)
+            wipe_list(st, &req["result"]["files"])
         }
-        "wipeWrote" | "wipeSynced" | "wipeDeleted" => {
+        step @ ("wipeWrote" | "wipeSynced" | "wipeDeleted") => {
             if req["result"]["ok"] != true {
                 return wipe_failed();
             }
-            match step_of(req) {
-                "wipeWrote" => st["wipe"]["off"] = json!(st["wipe"]["off"].as_u64().unwrap_or(0) + st["wipe"]["len"].as_u64().unwrap_or(0)),
-                "wipeSynced" => st["wipe"]["phase"] = json!("delete"),
-                _ => {
-                    st["wipe"]["i"] = json!(st["wipe"]["i"].as_u64().unwrap_or(0) + 1);
-                    st["wipe"]["off"] = json!(0);
-                    st["wipe"]["phase"] = json!("write");
-                }
+            let files = st["wipe"]["files"].as_array_mut().filter(|f| !f.is_empty()).ok_or("no file is being overwritten")?;
+            match step {
+                "wipeWrote" => files[0]["off"] = json!(files[0]["off"].as_u64().unwrap_or(0) + WIPE_RUN),
+                "wipeSynced" => files[0]["synced"] = json!(true),
+                _ => st["wipe"]["after"] = files.remove(0)["path"].take(),
             }
             wipe_next(st)
         }
@@ -974,11 +973,20 @@ mod tests {
         events: Vec<String>,
         /// A file call that answers not-ok, by effect type and path.
         fail_file: Option<(String, String)>,
+        /// Files the app writes while the overwrite runs: after this event, this file, this many bytes.
+        written_meanwhile: Vec<(String, String, usize)>,
+        /// A file whose delete answers ok and leaves it.
+        stays: Option<String>,
+        /// The most files a state held at once.
+        files_held: usize,
         fail_on: Option<String>,
         corrupt_on_write: bool,
         counter: u8,
         last_key: String,
     }
+
+    /// What the random bytes of an overwrite are here. No file starts with a byte of it.
+    const OVERWRITTEN: u8 = 0x99;
 
     const KEYED: [&str; 3] = ["protocols", "sessionHistory", "limitsProfiles"];
 
@@ -1095,23 +1103,28 @@ mod tests {
                 json!({ "ok": true })
             }
             "listFiles" => json!({ "files": p.files.iter().map(|(path, b)| json!({ "path": path, "size": b.len() })).collect::<Vec<_>>() }),
-            "writeFile" | "syncFile" | "deleteFile" => {
+            "overwriteFile" | "syncFile" | "deleteFile" => {
                 let (kind, path) = (e["type"].as_str().unwrap().to_string(), e["path"].as_str().unwrap().to_string());
                 if p.fail_file.as_ref().is_some_and(|(k, f)| *k == kind && *f == path) {
                     return json!({ "ok": false });
                 }
-                match kind.as_str() {
-                    "writeFile" => {
-                        let (off, data) = (e["offset"].as_u64().unwrap() as usize, unhex(e["data"].as_str().unwrap()));
-                        p.files.get_mut(&path).unwrap()[off..off + data.len()].copy_from_slice(&data);
-                        p.events.push(format!("write:{path}:{off}:{}", data.len()));
+                let event = match kind.as_str() {
+                    "overwriteFile" => {
+                        let (off, len, random) = (e["offset"].as_u64().unwrap() as usize, e["length"].as_u64().unwrap() as usize, e["random"].as_u64().unwrap());
+                        p.files.get_mut(&path).unwrap()[off..off + len].fill(OVERWRITTEN);
+                        format!("write:{path}:{off}:{len}:{random}")
                     }
-                    "syncFile" => p.events.push(format!("sync:{path}")),
+                    "syncFile" => format!("sync:{path}"),
                     _ => {
-                        p.files.remove(&path);
-                        p.events.push(format!("delete:{path}"));
+                        let held = if p.stays.as_ref() == Some(&path) { p.files.get(&path).cloned() } else { p.files.remove(&path) };
+                        assert!(held.unwrap().iter().all(|b| *b == OVERWRITTEN), "{path} is deleted with bytes that were never overwritten");
+                        format!("delete:{path}")
                     }
+                };
+                for (_, path, size) in p.written_meanwhile.extract_if(.., |(after, ..)| *after == event) {
+                    p.files.insert(path, vec![0xEE; size]);
                 }
+                p.events.push(event);
                 json!({ "ok": true })
             }
             other => panic!("unknown effect {other}"),
@@ -1129,6 +1142,7 @@ mod tests {
             let text = state.to_string();
             assert!(!text.contains(secret), "the secret is in a flow state");
             assert!(p.last_key.is_empty() || !text.contains(&p.last_key), "the key is in a flow state");
+            p.files_held = p.files_held.max(state["wipe"]["files"].as_array().map_or(0, Vec::len));
             let result = perform(&a["effect"], route, p, secret);
             a = ask(json!({ "op": "flow", "flow": flow, "state": state, "result": result }));
         }
@@ -1891,12 +1905,8 @@ mod tests {
         assert_eq!(backup("uhdr", &mut route, &mut old, ATOMIC())["reason"], "step_failed");
     }
 
-    fn unhex(h: &str) -> Vec<u8> {
-        (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect()
-    }
-
     fn with_files(old: &mut Phone) {
-        old.files.insert("a-big.db".into(), vec![0xAA; 40_000]);
+        old.files.insert("a-big.db".into(), vec![0xAA; 2_500_000]);
         old.files.insert("b-empty.db".into(), vec![]);
         old.files.insert("c-small.db".into(), vec![0xCC; 100]);
     }
@@ -2023,7 +2033,7 @@ mod tests {
         let first_file_call = old.events.iter().position(|e| e.starts_with("write:") || e.starts_with("sync:") || e.starts_with("delete:")).unwrap();
         assert!(key < first_file_call, "the key goes first, so what the overwrite misses is unreadable");
         // Every byte of each file was written, in order, before its sync, and the sync came before its delete.
-        for (path, size) in [("a-big.db", 40_000usize), ("c-small.db", 100)] {
+        for (path, size) in [("a-big.db", 2_500_000usize), ("c-small.db", 100)] {
             let writes: Vec<(usize, usize)> = old.events.iter().filter_map(|e| {
                 let p: Vec<&str> = e.split(':').collect();
                 (p[0] == "write" && p[1] == path).then(|| (p[2].parse().unwrap(), p[3].parse().unwrap()))
@@ -2031,13 +2041,65 @@ mod tests {
             let mut at = 0;
             for (off, len) in &writes { assert_eq!(*off, at, "{path}: contiguous"); at += len; }
             assert_eq!(at, size, "{path}: every byte written");
-            assert!(writes.iter().all(|(_, len)| *len <= 16 * 1024), "{path}: in chunks");
             let sync = old.events.iter().position(|e| *e == format!("sync:{path}")).unwrap();
             let del = old.events.iter().position(|e| *e == format!("delete:{path}")).unwrap();
             let last_write = old.events.iter().rposition(|e| e.starts_with(&format!("write:{path}:"))).unwrap();
             assert!(last_write < sync && sync < del, "{path}: written, then synced, then deleted");
         }
         assert!(!old.events.iter().any(|e| e.contains("b-empty.db") && !e.starts_with("delete:")), "an empty file is only deleted");
+    }
+
+    fn erase(p: &mut Phone) {
+        let r = run("clear", json!({ "erase": true, "canRemoveOsBond": false }), &mut Route::default(), p, SECRET);
+        assert_eq!(r["ok"], true, "{r}");
+    }
+
+    // A turn is taken on the app's main thread and costs what its text holds, so a long file is a few long calls and a large folder does
+    // not grow the state. The random bytes are only asked for here; the driver makes them.
+    // @verifies SWR-MG-06
+    #[test]
+    fn a_long_file_is_overwritten_in_long_runs_and_a_large_folder_is_gone_through_a_few_files_at_a_time() {
+        let mut old = phone(&ADAPTER, 1);
+        old.files = (0..50).map(|n| (format!("session_{n:02}.edf"), vec![0xAA; 10])).collect();
+        old.files.insert("a-long.edf".into(), vec![0xAA; 2_500_000]);
+        let paths: Vec<String> = old.files.keys().cloned().collect();
+        erase(&mut old);
+        let long: Vec<&String> = old.events.iter().filter(|e| e.starts_with("write:a-long.edf")).collect();
+        assert_eq!(long, ["write:a-long.edf:0:1048576:16384", "write:a-long.edf:1048576:1048576:16384", "write:a-long.edf:2097152:402848:16384"]);
+        assert!(old.events.contains(&"write:session_00.edf:0:10:10".to_string()), "no more random bytes than there is to overwrite");
+        let deleted: Vec<&str> = old.events.iter().filter_map(|e| e.strip_prefix("delete:")).collect();
+        assert_eq!(deleted, paths, "every file, each once");
+        assert!((1..=16).contains(&old.files_held), "{} files in one state", old.files_held);
+    }
+
+    // The app goes on beside the overwrite, so it can write a file that was not there when the files were listed.
+    // @verifies SWR-MG-06
+    #[test]
+    fn a_file_written_while_the_overwrite_runs_is_overwritten_too_wherever_it_is_in_the_order() {
+        let mut old = phone(&ADAPTER, 1);
+        with_files(&mut old);
+        old.written_meanwhile = vec![
+            ("sync:a-big.db".into(), "a-before.db".into(), 30),
+            ("delete:c-small.db".into(), "a-big.db".into(), 20),
+            ("delete:c-small.db".into(), "d-after.db".into(), 10),
+        ];
+        erase(&mut old);
+        assert!(old.written_meanwhile.is_empty() && old.files.is_empty(), "left: {:?}", old.files.keys());
+        for event in ["write:a-before.db:0:30:30", "write:a-big.db:0:20:20", "write:d-after.db:0:10:10"] {
+            assert!(old.events.iter().any(|e| e == event), "{event}: {:?}", old.events);
+        }
+    }
+
+    // @verifies SWR-MG-06
+    #[test]
+    fn a_file_that_does_not_go_does_not_keep_the_clear_from_ending() {
+        let mut old = phone(&ADAPTER, 1);
+        with_files(&mut old);
+        old.stays = Some("b-empty.db".into());
+        erase(&mut old);
+        assert_eq!(old.files.keys().collect::<Vec<_>>(), ["b-empty.db"]);
+        assert_eq!(old.events.iter().filter(|e| *e == "delete:b-empty.db").count(), 3, "it is tried again, and not for ever");
+        assert_eq!(old.events.iter().filter(|e| *e == "delete:c-small.db").count(), 1);
     }
 
     // @verifies SWR-MG-06
@@ -2047,11 +2109,13 @@ mod tests {
         let (mut route, mut old, hash) = confirmed_route();
         with_files(&mut old);
         assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
-        old.fail_file = Some(("deleteFile".into(), "c-small.db".into()));
-        let r1 = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": true }), &mut route, &mut old, SECRET);
-        assert_eq!((r1["ok"].clone(), r1["step"].clone()), (json!(false), json!("overwriteAndDeleteFiles")));
-        assert_eq!(old.files.keys().collect::<Vec<_>>(), ["c-small.db"], "what was not reached is left");
-        assert_eq!(old.ran, ["destroyEncryptionKey"], "the pairing is not forgotten until the files are gone");
+        for call in ["overwriteFile", "syncFile", "deleteFile"] {
+            old.fail_file = Some((call.into(), "c-small.db".into()));
+            let r1 = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": true }), &mut route, &mut old, SECRET);
+            assert_eq!((r1["ok"].clone(), r1["step"].clone()), (json!(false), json!("overwriteAndDeleteFiles")), "{call}");
+            assert_eq!(old.files.keys().collect::<Vec<_>>(), ["c-small.db"], "{call}: what was not reached is left");
+            assert_eq!(old.ran, ["destroyEncryptionKey"], "{call}: the pairing is not forgotten until the files are gone");
+        }
 
         old.fail_file = None;
         old.ran.clear();

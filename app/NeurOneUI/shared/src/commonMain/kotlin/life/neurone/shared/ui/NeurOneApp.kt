@@ -204,8 +204,9 @@ private fun UnreadableHealthDataNotice(services: AppServices) {
 const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 /**
- * Two pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]) and
- * the report of a restore that opened another person's profile ([AppServices.restoreReport]).
+ * Three pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]),
+ * the erase of this device once it is asked for ([AppServices.eraseDevice]) and the report of a restore that opened another person's profile
+ * ([AppServices.restoreReport]).
  *
  * Whose state is shown (`REQ-SW03-47` (a), (b)): with no profile open, the person chooses theirs or adds one before anything of a person's
  * is collected or shown; with one open, that person's own onboarding and then the app, composed afresh for each person so no screen
@@ -215,16 +216,18 @@ const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 private fun Root(services: AppServices) {
     val openId by services.openProfile.idFlow.collectAsState()
     val id = openId
-    // The page the open person chose. It outlives the two pages, so back from a clear that failed is Settings again, where it was asked for.
+    // The page the open person chose. It outlives those pages, so back from a clear that failed is Settings again, where it was asked for.
     val chosen = remember(id) { mutableStateOf<AppTab?>(null) }
 
     val clearing by services.clearing.model.collectAsState()
     val confirmed = clearing
+    val erasing = services.eraseDevice?.takeIf { it.step.collectAsState().value != EraseStep.Idle }
     val restored by services.restoreReport.collectAsState()
     val report = restored
-    if (confirmed != null || report != null) {
+    if (confirmed != null || erasing != null || report != null) {
         Frame(services, AppTab.SETTINGS, onSelect = null) { modifier ->
             if (confirmed != null) ClearSteps(services, confirmed, services.clearing::leave, modifier)
+            else if (erasing != null) ErasePage(services, erasing, modifier)
             else if (report != null) RestoredPage(report, services::acknowledgeRestore, modifier)
         }
         return

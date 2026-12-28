@@ -3,8 +3,12 @@ package life.neurone.core.migration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
@@ -13,6 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.KeyValueStore
 import life.neurone.core.data.BundleKeyDerivation
 import life.neurone.core.data.BundleSecretResult
 import java.nio.file.Files
@@ -22,9 +27,11 @@ import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The folder-backed stores on a real disk: the route for a local computer or a USB drive, and the app's files for the clear. */
@@ -135,6 +142,83 @@ class DirectoryStoresTests {
         files.delete("x.db")
         assertFalse(dir.resolve("x.db").exists())
         for (bad in listOf("../x.db", "/etc/passwd", "")) assertFailsWith<IllegalArgumentException> { files.delete(bad) }
+    }
+
+    // The clear runs on the thread that draws the app's screens. Whatever else the app has to do there, the panic control included, waits
+    // for as long as the clear holds it. The key-value store and the pairing's record may be used on no other thread.
+    // @verifies SWR-MG-06
+    @Test
+    fun theOverwriteGivesTheScreensThreadBackAtItsFileCallsAndDoesEverythingElseThere() = runBlocking {
+        val screens = Thread.currentThread()
+        fun <T> there(work: () -> T): T { assertSame(screens, Thread.currentThread()); return work() }
+        var turnsOfTheRest = 0
+        val restOfTheApp = launch { while (true) { turnsOfTheRest++; yield() } }
+
+        val dir = temp()
+        repeat(40) { dir.resolve("session_$it.edf").writeBytes(ByteArray(30_000) { 1 }) }
+        val gaveItBack = mutableSetOf<String>()
+        val files = object : FileStore {
+            private val disk = DirectoryFileStore(dir)
+            private suspend fun <T> seen(call: String, work: suspend () -> T): T {
+                val before = there { turnsOfTheRest }
+                return work().also { if (there { turnsOfTheRest } > before) gaveItBack += call }
+            }
+            override suspend fun list() = seen("list") { disk.list() }
+            override suspend fun write(path: String, offset: Long, bytes: ByteArray) = seen("write") { disk.write(path, offset, bytes) }
+            override suspend fun sync(path: String) = seen("sync") { disk.sync(path) }
+            override suspend fun delete(path: String) = seen("delete") { disk.delete(path) }
+        }
+        val kept = InMemoryKeyValueStore()
+        val keys = object : KeyValueStore by kept {
+            override fun getString(key: String) = there { kept.getString(key) }
+            override fun putString(key: String, value: String) = there { kept.putString(key, value) }
+            override fun remove(key: String) = there { kept.remove(key) }
+        }
+        val clear = MigrationFlow.run(
+            "clear", buildJsonObject { put("erase", true); put("canRemoveOsBond", true) },
+            StandardMigrationHost(actions = object : ClearActions { override suspend fun run(step: String) = there { true } }),
+            keys = keys, files = files,
+        )
+        restOfTheApp.cancel()
+        assertTrue(clear["ok"]!!.jsonPrimitive.boolean, clear.toString())
+        assertEquals(0, Files.walk(dir).use { s -> s.filter { Files.isRegularFile(it) }.count() }, "every file is gone")
+        assertEquals(setOf("list", "write", "sync", "delete"), gaveItBack, "the calls in which the rest of the app had its turn")
+    }
+
+    // The app goes on beside the overwrite, and takes files of its own away: a temporary one becomes another, a download is given up.
+    // @verifies SWR-MG-06
+    @Test
+    fun aFileThatHasGoneMeanwhileStopsNothingAndIsNotMadeAgain() = runBlocking {
+        val dir = temp()
+        dir.resolve("session.edf").writeBytes(ByteArray(10))
+        val files = DirectoryFileStore(dir)
+        val restOfTheApp = launch(Dispatchers.IO) {
+            var n = 0
+            while (isActive) {
+                val folder = Files.createDirectory(dir.resolve("${n++}"))
+                val download = folder.resolve("part.edf").also { it.writeBytes(ByteArray(1)) }
+                Files.delete(download)
+                Files.delete(folder)
+            }
+        }
+        repeat(1_000) { assertTrue("session.edf" in files.list().map { it.path }) }
+        restOfTheApp.cancelAndJoin()
+
+        files.write("gone.edf", 0, byteArrayOf(1))
+        files.sync("gone.edf")
+        files.write("gone/part.edf", 0, byteArrayOf(1))
+        files.sync("gone/part.edf")
+        assertEquals(listOf("session.edf"), files.list().map { it.path })
+    }
+
+    // The clear would say that everything is gone.
+    // @verifies SWR-MG-06
+    @Test
+    fun aFolderThatCannotBeReadIsNotTakenForAnEmptyOne() = runTest {
+        val dir = temp()
+        val closed = Files.createDirectory(dir.resolve("closed"))
+        if (!closed.toFile().setReadable(false) || Files.isReadable(closed)) return@runTest // Windows, or a user whom nothing is closed to
+        assertFails { DirectoryFileStore(dir).list() }
     }
 
     // OI-PRIV-10 (3): the clear overwrites every file the store lists, so a link in the folder must not lead it to a file elsewhere.

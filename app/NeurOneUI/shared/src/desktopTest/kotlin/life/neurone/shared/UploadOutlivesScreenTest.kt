@@ -421,9 +421,9 @@ class UploadOutlivesScreenTest {
         listOf("np.used-families", "np.archived-families", "np.clone-sources").forEach { assertNull(services.platform.keyValueStore.getString(it), it) }
     }
 
-    // The person can give the erase up while it asks the analytics relay, before anything is deleted.
+    // An erase settles the upload before it asks the analytics relay. The app can be closed while it waits for the relay, with nothing deleted yet.
     // @verifies SWR-UP-02
-    @Test fun an_erase_given_up_leaves_the_upload_used_and_the_refusal_is_still_said() = runComposeUiTest {
+    @Test fun an_erase_that_got_no_further_leaves_the_upload_used_whatever_the_helmet_then_says() = runComposeUiTest {
         val helmet = FakeHelmet()
         val services = start(helmet)
         send(mine)

@@ -124,25 +124,25 @@ class AppServices(
         presenceLock?.let { lock -> scope.launch { while (true) { kotlinx.coroutines.delay(PRESENCE_TICK_MS); lock.tick() } } }
     }
 
-    /** What this run keeps goes to the host's store through here, so that it stops for a run that is over ([stopAfterClear]). */
+    /** What this run keeps goes to the host's store through here, so that it stops when the data is cleared or erased ([ownFiles], [stopAfterClear]). */
     private val hostStore = RunStore(platform.keyValueStore)
 
     private val protectedStorage: ProtectedStorage = run {
-        val gated = platform.gatedKeyStore
+        val gated = platform.gatedKeyStore?.let { hostStore.keys(it) }
         val lock = presenceLock
-        val secrets = platform.secretKeyStore
+        val secrets = platform.secretKeyStore?.let { hostStore.keys(it) }
         val users = if (gated != null && lock != null && secrets != null) {
             ProtectedStorage.openGated(hostStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
         } else if (gated != null) {
             // A host that offers the gate fails closed over a value sealed under the gated key (`REQ-PRES-11` (b)).
-            ProtectedStorage.openOnGateHost(hostStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
+            ProtectedStorage.openOnGateHost(hostStore, secrets) { EncryptedKeyValueStore.uhdrKeys() }
         } else {
-            ProtectedStorage.open(hostStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
+            ProtectedStorage.open(hostStore, secrets) { EncryptedKeyValueStore.uhdrKeys() }
         }
         // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
         // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). Named first, never chained onto the last branch: a call after
         // the closing brace belongs to the inner `if` alone, and the gated run then opened with no owner's tier at all.
-        users.withOwnerTier(hostStore, platform.ownerKeyStore, platform.secretKeyStore)
+        users.withOwnerTier(hostStore, platform.ownerKeyStore?.let { hostStore.keys(it) }, secrets)
     }
 
     /** What turning the gate on or off came to. */
@@ -198,9 +198,15 @@ class AppServices(
     /**
      * The install's store as a migration carries and clears it (`SWR-MG-01`, `SWR-MG-09`): each per-person value whole, every person's
      * entry under their profile, so a backup and its restore keep every person's state and keep it theirs (`REQ-SW03-47` (a)). The
-     * backup, restore, move and clear screens use it; every store and other screen reads through [keyValueStore].
+     * backup, restore and move screens use it, and the clear in its own way ([clearStore]); every store and other screen reads through
+     * [keyValueStore].
      */
     val installStore: KeyValueStore = protectedStorage.store
+
+    /** [installStore] for the clear, which goes on writing after the rest of the run is shut out ([RunStore]). Nothing it writes is sealed. */
+    internal val clearStore: KeyValueStore = object : KeyValueStore by platform.keyValueStore {
+        override fun getString(key: String): String? = installStore.getString(key)
+    }
 
     /**
      * The keys kept per person (`REQ-SW03-47` (a)), from the core's one list. A run whose core cannot name them cannot name the sealed
@@ -698,12 +704,18 @@ class AppServices(
     }
 
     /**
-     * The app's own files for the clear and the erase, with the folder the person chose for the backup left out when it is inside them.
-     * The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is not
-     * known until the person unlocks; locked, only the default folder is left out (`OI-PRIV-19`: an erase never needs the credential).
+     * The app's own files, for the clear and the erase and nothing else, with the folder the person chose for the backup left out when it is
+     * inside them. The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is
+     * not known until the person unlocks; locked, only the default folder is left out (`OI-PRIV-19`: an erase never needs the credential).
+     *
+     * The key the files were sealed under is always gone by the time they are asked for, whichever run destroyed it, so from then on this run
+     * keeps nothing more ([RunStore]).
      */
-    val ownFiles: life.neurone.core.migration.FileStore? = platform.migrationFiles?.let { fixed ->
-        life.neurone.shared.migration.DeferredFileStore { platform.migrationFilesExcluding(backupFolder?.folder?.value) ?: fixed }
+    val ownFiles: life.neurone.shared.migration.DeferredFileStore? = platform.migrationFiles?.let { fixed ->
+        life.neurone.shared.migration.DeferredFileStore {
+            hostStore.shut()
+            platform.migrationFilesExcluding(backupFolder?.folder?.value) ?: fixed
+        }
     }
 
     /**
@@ -732,6 +744,12 @@ class AppServices(
                 endCloudAccess = cloudAuth?.let { auth -> { auth.signOutAll().any { it.second != life.neurone.core.cloudauth.Revocation.REVOKED } } },
             )
         }
+
+    /**
+     * Whether the app's files are being overwritten and deleted now. An app that ended meanwhile would leave some of them behind (SWR-MG-06).
+     * Not while the network is waited for, before an erase or after a clear: its answer may never come.
+     */
+    val isWiping: Boolean get() = ownFiles?.isInUse == true
 
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)

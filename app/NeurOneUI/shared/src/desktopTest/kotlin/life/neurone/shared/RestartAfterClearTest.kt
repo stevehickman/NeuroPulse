@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,20 +22,21 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import life.neurone.core.analytics.AnalyticsConfig
+import life.neurone.core.common.EncryptedKeyValueStore
+import life.neurone.core.common.GatedSecretKeyStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.core.common.KeyValueStore
+import life.neurone.core.common.SecretKeyStore
 import life.neurone.core.common.UUID
 import life.neurone.core.data.BundleKeyDerivation
 import life.neurone.core.data.BundleSecretResult
+import life.neurone.core.migration.FileStore
 import life.neurone.core.migration.LinkReceiveSession
 import life.neurone.core.migration.LinkTransport
 import life.neurone.core.migration.MemoryObjectStore
 import life.neurone.core.migration.ObjectStore
 import life.neurone.core.migration.ObjectStoreRoute
-import life.neurone.core.net.HttpRequest
-import life.neurone.core.net.HttpResponse
-import life.neurone.core.net.HttpTransport
 import life.neurone.core.protocol.NPPBMChannelElement
 import life.neurone.core.protocol.NPValidationText
 import life.neurone.shared.ble.AdapterState
@@ -57,7 +57,9 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -98,8 +100,10 @@ class RestartAfterClearTest {
     }
 
     /** The host's own store, which outlives every run. What the app keeps in it is sealed, so there is a key for a clear to destroy. */
-    private val raw = Disk(InMemoryKeyValueStore())
+    private val stored = WatchedStore()
+    private val raw = Disk(stored)
     private val secrets = InMemorySecretKeyStore()
+    private val ownersKey = InMemorySecretKeyStore()
 
     /** A drive with the backup on it, which can be taken out: every call to it fails then. */
     private class Drive(private val kept: ObjectStore) : ObjectStore {
@@ -125,10 +129,13 @@ class RestartAfterClearTest {
         link: LinkTransport? = null,
         endRun: (() -> Unit)? = null,
         restart: Boolean = false,
+        files: FileStore? = null,
     ) = TestHost(
         raw, secrets, link, place, helmet, relay, relay?.let { AnalyticsConfig("analytics.example.org", null) },
         endRunAfterErase = endRun,
         restartAfterErase = if (restart) ({ done -> holder.restart(done) }) else null,
+        migrationFiles = files,
+        ownerKeyStore = ownersKey,
     )
 
     private fun AppServices.belongsToAnnAndIsBackedUp() {
@@ -142,8 +149,8 @@ class RestartAfterClearTest {
     private val current get() = holder.current.value
 
     /** Ann's old phone, with a backup of it made for a move. */
-    private fun annsPhone(relay: Relay? = null, helmet: BleCentral = UnavailableBleCentral(), link: LinkTransport? = null) {
-        val host = host(relay, helmet, link, restart = true)
+    private fun annsPhone(relay: Relay? = null, helmet: BleCentral = UnavailableBleCentral(), link: LinkTransport? = null, files: FileStore? = null) {
+        val host = host(relay, helmet, link, restart = true, files = files)
         holder = RestartableAppServices(parent) { scope -> AppServices(host, scope) }
         current.belongsToAnnAndIsBackedUp()
     }
@@ -234,15 +241,83 @@ class RestartAfterClearTest {
         shown(Res.string.age_gate_declaration)
     }
 
-    /** The relay that has an analytics ID erased at the vendor. It answers when the test lets it. */
-    private class Relay : HttpTransport {
-        val asked = CompletableDeferred<Unit>()
-        val answer = CompletableDeferred<Unit>()
-        override suspend fun post(request: HttpRequest): HttpResponse {
-            asked.complete(Unit)
-            answer.await()
-            return HttpResponse(200, emptyMap(), ByteArray(0))
-        }
+    /** Nothing of what [run] saves is written, and no key is made for it. */
+    private fun keepsNothing(run: AppServices) {
+        assertEquals(emptyList(), stored.writtenBy(run))
+        run.installStore.putString(EncryptedKeyValueStore.OWNER_ROLE_KEY, "{}")
+        assertNull(secrets.load(), "a key for the person's data")
+        assertNull(ownersKey.load(), "a key for the warranty owner's")
+    }
+
+    // The app goes on beside the overwrite and holds the last person's data in memory. The key is gone by then, so a save would make a new
+    // one, which nothing destroys. On Android the file a new key is kept in is overwritten with the others, and the fresh run would go on
+    // using it: whatever the phone's next owner saves could then not be read once the app has ended.
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-08
+    @Test fun nothing_the_run_saves_while_its_files_are_overwritten_is_written_and_no_key_is_made_for_it() = runComposeUiTest {
+        val recording = OneRecording()
+        annsPhone(files = recording)
+        val old = current
+        theNewPhoneHasIt()
+        showThePhone()
+
+        clearFromSettings()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        keepsNothing(old)
+
+        recording.ends(well = false)
+        waitFor(words[Res.string.migration_clear_failed_title])
+        keepsNothing(old)
+
+        press(words[Res.string.migration_restore_try_again])
+        confirmTheClear()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        recording.ends(well = true)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertNotSame(old, current)
+        assertEquals(nothing, current.held())
+    }
+
+    /** The key of a phone that asks for its person's presence before it opens their data. */
+    private class Gate(private val kept: SecretKeyStore = InMemorySecretKeyStore()) : GatedSecretKeyStore, SecretKeyStore by kept {
+        override val isUnlocked = true
+        override val isEnabled = true
+        override suspend fun unlock(reason: String) = true
+        override suspend fun enable(reason: String) = true
+        override fun lock() {}
+    }
+
+    // @verifies SWR-MG-06
+    @Test fun no_key_is_made_either_on_a_phone_that_asks_for_its_persons_presence() = runBlocking<Unit> {
+        val gate = Gate()
+        val app = AppServices(TestHost(raw, secrets, migrationFiles = OneRecording(), gatedKeyStore = gate), parent)
+        assertTrue(app.presenceLock!!.unlock("to open your data"))
+        app.belongsToAnn()
+        assertNotNull(gate.load(), "Ann's data is sealed under the gate's key")
+
+        assertTrue(app.clearActions!!.run("destroyEncryptionKey"))
+        app.ownFiles!!.list()
+        assertEquals(emptyList(), stored.writtenBy(app))
+        assertNull(gate.load())
+        assertNull(secrets.load())
+    }
+
+    // The app was ended part way through. The key is gone already, so the next run's clear begins with the files.
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-08
+    @Test fun nothing_is_written_either_while_a_run_finishes_the_clear_of_an_earlier_one() = runComposeUiTest {
+        val recording = OneRecording()
+        annsPhone(files = recording)
+        raw.putString("np.migration.clear-progress", "destroyEncryptionKey")
+        showThePhone()
+
+        clearFromSettings()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertEquals(emptyList(), stored.writtenBy(current))
+
+        recording.ends(well = true)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertEquals(nothing, current.held())
     }
 
     private fun annsPhoneWithAnAnalyticsId(relay: Relay, helmet: BleCentral = UnavailableBleCentral()) {
@@ -468,6 +543,29 @@ class RestartAfterClearTest {
         assertEquals(0, ended, "the app is not ended until the person closes it")
         press(words[Res.string.settings_erase_device_close])
         assertEquals(1, ended)
+    }
+
+    // The person closes the window meanwhile: an app that ended then would leave files behind with their key gone.
+    // @verifies SWR-MG-06
+    @Test fun a_computers_app_can_be_closed_except_while_its_files_are_overwritten() = runComposeUiTest {
+        val recording = OneRecording()
+        val relay = Relay()
+        val app = AppServices(host(relay, endRun = {}, files = recording), CoroutineScope(parent.coroutineContext + SupervisorJob()))
+        app.belongsToAnnAndIsBackedUp()
+        app.analyticsErasureQueue.enqueue("0b1c2d3e4f5061728394a5b6c7d8e9f0")
+        theNewPhoneHasIt()
+        show { NeurOneApp(app) }
+        assertFalse(app.isWiping)
+
+        clearFromSettings()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertTrue(app.isWiping)
+        recording.ends(well = true)
+        waitFor("the question to the vendor") { relay.asked.isCompleted }
+        assertFalse(app.isWiping, "everything is gone, and an answer may never come")
+        relay.answer.complete(Unit)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertFalse(app.isWiping)
     }
 
     // No host that ships is like this. The person closes the app themselves; until then it is the page that says what was done.
