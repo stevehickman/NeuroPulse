@@ -192,7 +192,8 @@ interface PlatformServices {
      * The save and open dialogs for a backup that is a file the person carries, or null when the host has none. A host with a
      * [migrationPlace] of its own needs no file; one without (a phone, a browser) supplies this, and the screens then make the
      * backup as a file ([life.neurone.shared.migration.PortableFilePlace]). Composable because Android registers its dialogs
-     * with the composition.
+     * with the composition. The same object for the whole run: a dialog may be answered after the screen that opened it was built again,
+     * and the backup that waits for the answer is the run's ([AppServices.backingUp]).
      */
     @Composable
     fun rememberFileTransfer(): FileTransfer? = null

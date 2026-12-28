@@ -27,6 +27,7 @@ import life.neurone.core.migration.LinkLimits
 import life.neurone.core.migration.LinkReceiveSession
 import life.neurone.core.migration.LinkSendSession
 import life.neurone.core.migration.LinkSendState
+import life.neurone.core.migration.MigrationFlow
 import life.neurone.core.migration.ObjectStore
 import life.neurone.core.migration.ObjectStoreRoute
 import life.neurone.core.protocol.NPPBMChannelElement
@@ -34,8 +35,10 @@ import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.BackgroundBackupScheduler
+import life.neurone.shared.migration.BackupKind
 import life.neurone.shared.migration.BackupStep
 import life.neurone.shared.migration.LinkReceiveStep
+import life.neurone.shared.migration.RestoreStep
 import life.neurone.shared.migration.SendPhase
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,7 +93,7 @@ class PresenceUnlockWiringTest {
     private val host = InMemoryKeyValueStore()
     private val device = InMemorySecretKeyStore()
     private val gated = Gated()
-    private val place = MigrationPlace("test", MemoryObjectStore(), ObjectStoreRoute("test", atomicClaim = true))
+    private var place = MigrationPlace("test", MemoryObjectStore(), ObjectStoreRoute("test", atomicClaim = true))
     private val link = LoopbackTransport()
 
     private fun launch(item: Item, recorder: Recorder, backend: Backend = Backend()): AppServices {
@@ -105,7 +108,7 @@ class PresenceUnlockWiringTest {
                 override val analyticsBackend: AnalyticsBackend = backend
                 override val loginItem: LoginItem = item
                 override val backgroundBackup: BackgroundBackupScheduler = recorder
-                override val migrationPlace = place
+                override val migrationPlace = this@PresenceUnlockWiringTest.place
                 override val linkTransport = link
                 override val appInForeground: StateFlow<Boolean> = MutableStateFlow(true)
                 @androidx.compose.runtime.Composable
@@ -270,6 +273,69 @@ class PresenceUnlockWiringTest {
         app.unlock()
         assertEquals(Held(setOf("Ann"), setOf("Ann's protocol"), setOf("Ann's session"), setOf(NPPBMChannelElement.LED_808)), app.held())
         serving.cancel()
+    }
+
+    /** The place's store, which takes [name] when the test lets it. */
+    private class SlowAt(private val kept: ObjectStore, private val name: String) : ObjectStore by kept {
+        val goOn = CompletableDeferred<Unit>()
+        override suspend fun put(name: String, bytes: ByteArray) { if (name == this.name) goOn.await(); kept.put(name, bytes) }
+        override suspend fun createIfAbsent(name: String, bytes: ByteArray): Boolean { if (name == this.name) goOn.await(); return kept.createIfAbsent(name, bytes) }
+    }
+
+    private fun objectNamed(name: String) = MigrationFlow.objectNames()[name]!!.jsonPrimitive.content
+
+    // The code opens all of the person's data, and the page it was on is not drawn while locked.
+    // @verifies REQ-PRES-01#d
+    // @verifies SWR-MG-02
+    @Test fun a_lock_ends_a_backup_and_its_recovery_code() = runBlocking<Unit> {
+        val slow = SlowAt(MemoryObjectStore(), objectNamed("bundle"))
+        place = MigrationPlace("test", slow, ObjectStoreRoute("test", atomicClaim = true))
+        val app = launch(Item(), Recorder())
+        app.unlock()
+        app.backingUp.begin(null)
+        var backup = app.backingUp.page.value!!.model
+        backup.chooseKind(BackupKind.MIGRATE)
+        backup.continueToMethod()
+        backup.useRecoveryCode()
+        app.presenceLock!!.lock()
+        assertIs<BackupStep.ChooseMethod>(backup.step.value)
+        assertNull(app.backingUp.page.value)
+
+        app.unlock()
+        app.backingUp.begin(null)
+        backup = app.backingUp.page.value!!.model
+        backup.chooseKind(BackupKind.MIGRATE)
+        backup.continueToMethod()
+        backup.usePassphrase()
+        app.backingUp.make { submitPassphrase(MOVE_PASSPHRASE) }
+        assertIs<BackupStep.Running>(backup.step.value)
+        app.presenceLock!!.lock()
+        assertNull(app.backingUp.page.value)
+        slow.goOn.complete(Unit)
+        assertNull(slow.get(objectNamed("bundle")))
+    }
+
+    // What it restores could not be written any more.
+    // @verifies REQ-PRES-01#d
+    // @verifies SWR-MG-02
+    @Test fun a_lock_ends_a_restore() = runBlocking<Unit> {
+        val slow = SlowAt(MemoryObjectStore(), objectNamed("claim"))
+        place = MigrationPlace("test", slow, ObjectStoreRoute("test", atomicClaim = true))
+        val app = launch(Item(), Recorder())
+        app.unlock()
+        app.backUpForAMove(place)
+        app.restoring.begin(null)
+        val restore = app.restoring.page.value!!.model
+        withTimeout(30.seconds) { restore.step.first { it is RestoreStep.EnterSecret } }
+        app.restoring.submitSecret(MOVE_PASSPHRASE)
+        assertIs<RestoreStep.Running>(restore.step.value)
+
+        app.presenceLock!!.lock()
+        assertNull(app.restoring.page.value)
+        slow.goOn.complete(Unit)
+        assertNull(slow.get(objectNamed("claim")))
+        app.unlock()
+        assertNull(app.restoreReport.value)
     }
 
     // #936: the key the system deleted leaves the person's data unreadable, and the app opened as if it had none, saying nothing.

@@ -1,6 +1,7 @@
 package life.neurone.shared
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -39,9 +40,12 @@ import life.neurone.shared.ble.BleCentral
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.BackupKind
 import life.neurone.shared.migration.BackupStep
+import life.neurone.shared.migration.FileTransfer
 import life.neurone.shared.migration.MigrationBackupModel
 import life.neurone.shared.migration.Wiped
 import life.neurone.shared.ui.AppTab
+import life.neurone.shared.ui.MigrationBackupScreen
+import life.neurone.shared.ui.MigrationRestoreScreen
 import life.neurone.shared.ui.OnboardingKeys
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -65,12 +69,16 @@ internal class TestHost(
     override val screenKeeper: ScreenKeeper? = null,
     override val endRunAfterErase: (() -> Unit)? = null,
     override val restartAfterErase: ((Wiped) -> Unit)? = null,
+    private val fileTransfer: FileTransfer? = null,
 ) : PlatformServices {
     override val protocolSigner = Ed25519ProtocolSigner()
     override val analyticsBackend = NoOpAnalyticsBackend()
 
     @Composable
     override fun rememberBleConnectAction(): () -> Unit = {}
+
+    @Composable
+    override fun rememberFileTransfer(): FileTransfer? = fileTransfer
 }
 
 /** Two phones that find each other inside one process (`SWR-MG-10`). The sockets themselves are [LanLinkTransportTest]'s. */
@@ -196,3 +204,16 @@ internal fun ComposeUiTest.waitFor(what: String, met: () -> Boolean) {
 
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.waitFor(text: String) = waitFor("\"$text\"") { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+/** The page of a backup, or of a restore, as the app shows it once it has been asked for in Settings. */
+@Composable
+internal fun BackupPage(app: AppServices) {
+    app.backingUp.begin(null)
+    app.backingUp.page.collectAsState().value?.let { MigrationBackupScreen(app, it.model, app.backingUp::leave, held = it) }
+}
+
+@Composable
+internal fun RestorePage(app: AppServices) {
+    app.restoring.begin(null)
+    app.restoring.page.collectAsState().value?.let { MigrationRestoreScreen(app, it) }
+}

@@ -39,7 +39,7 @@ fun MigrationLinkSendScreen(app: AppServices, phase: SendPhase, onDone: () -> Un
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
     when (phase) {
-        is SendPhase.Backup -> MigrationBackupScreen(app = app, onDone = onDone, modifier = modifier, direct = phase.model)
+        is SendPhase.Backup -> MigrationBackupScreen(app, phase.model, onDone, modifier)
         is SendPhase.Code -> CodePhase(app, phase.session, onDone, modifier)
         SendPhase.Clear -> MigrationClearScreen(app = app, onDone = onDone, modifier = modifier)
     }

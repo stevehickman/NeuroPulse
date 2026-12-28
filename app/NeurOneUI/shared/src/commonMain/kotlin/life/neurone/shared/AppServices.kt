@@ -514,31 +514,48 @@ class AppServices(
         sealer = encrypted,
     )
 
-    private val restoredForAnother = kotlinx.coroutines.flow.MutableStateFlow<life.neurone.shared.migration.RestoreReport?>(null)
-
-    /**
-     * What a restore did, when it opened another person's profile: the screen that was to say so goes with the last person's
-     * (`REQ-SW03-47`), so the app says it before anything else, until it is read ([acknowledgeRestore]; `SWR-MG-03`). A move from another
-     * phone has no screen of its own to say it on, so it is always said here.
-     */
-    val restoreReport: StateFlow<life.neurone.shared.migration.RestoreReport?> = restoredForAnother
-
-    /** The move from another phone straight to this one that is in hand (SWR-MG-10). */
-    val receiving = life.neurone.shared.migration.ReceivingPhone(scope, onDone = { restoredForAnother.value = it }) {
-        life.neurone.shared.migration.LinkReceiveModel(platform.linkTransport, installStore, migrationItems, onRestored = { reloadAfterRestore() })
+    /** The backup into a folder, a cloud account or a file that is in hand (SWR-MG-02). */
+    val backingUp = life.neurone.shared.migration.BackingUpPhone(scope, backupPlace) { into ->
+        // Automatic backup needs a place the app can write without a dialog, so not a file; and a folder can hold the recordings beside the
+        // bundle and can be checked, where a file holds the bundle alone.
+        val unattended = into.chosen != null
+        life.neurone.shared.migration.MigrationBackupModel(
+            into.place, installStore, migrationItems,
+            scheduled = scheduledBackup.takeIf { unattended }, waveforms = waveformBackup.takeIf { unattended }, storageChecks = unattended,
+        )
     }
 
-    fun acknowledgeRestore() { restoredForAnother.value = null }
+    private val restored = kotlinx.coroutines.flow.MutableStateFlow<life.neurone.shared.migration.RestoreReport?>(null)
+
+    /**
+     * What a restore did, from a backup or from another phone. The profile it opened may be another person's (`REQ-SW03-47`), so no screen of
+     * a person's says it: the app does, before anything else, until it is read ([acknowledgeRestore]; `SWR-MG-03`).
+     */
+    val restoreReport: StateFlow<life.neurone.shared.migration.RestoreReport?> = restored
+
+    /** The restore from a folder, a cloud account or a file that is in hand (SWR-MG-03). */
+    val restoring = life.neurone.shared.migration.RestoringPhone(scope, backupPlace, onDone = { restored.value = it }) { from ->
+        life.neurone.shared.migration.MigrationRestoreModel(
+            from.place, installStore, migrationItems,
+            waveforms = waveformBackup.takeIf { from.chosen != null }, storageChecks = from.chosen != null, onRestored = ::reloadAfterRestore,
+        )
+    }
+
+    /** The move from another phone straight to this one that is in hand (SWR-MG-10). */
+    val receiving = life.neurone.shared.migration.ReceivingPhone(scope, onDone = { restored.value = it }) {
+        life.neurone.shared.migration.LinkReceiveModel(platform.linkTransport, installStore, migrationItems, onRestored = ::reloadAfterRestore)
+    }
+
+    fun acknowledgeRestore() { restored.value = null }
 
     /**
      * A restore, from a backup or from another phone, wrote the carried keys straight to the store, under every store that read them when
      * the app started: each reads them again, so the restored protocols, history and limits show and are not written over by the next save
-     * (`OI-PRIV-19`, `SWR-MG-10`). [report] is what the restore did, when it finished.
+     * (`OI-PRIV-19`, `SWR-MG-10`).
      */
-    fun reloadAfterRestore(report: life.neurone.shared.migration.RestoreReport? = null) {
+    fun reloadAfterRestore() {
         // The gate closed on a restore and cut it short: nothing can be read now, and each store reads its keys again at the unlock.
         if (presenceLock?.isUnlocked == false) return
-        val before = openProfile.id
         // A bundle from before profiles brings values in the old form: they are kept apart like any other (REQ-SW03-47 (f)).
         runProfileUpgrade()
         // Each by itself: a store may write as it reads, and one that cannot (a full disk) must not keep the others from what was restored.
@@ -555,7 +572,6 @@ class AppServices(
             { protocolLibrary.reloadFromStorage() },
             { refreshUnreadableHealthData() },
         ).forEach { runCatching(it) }
-        if (openProfile.id != before) restoredForAnother.value = report
     }
 
     /**
@@ -932,6 +948,9 @@ class AppServices(
         // whether research analytics may start. The place is read before the schedule is set, because the schedule needs it.
         presenceLock?.onStateChanged { state ->
             if (state == life.neurone.core.common.PresenceState.LOCKED) {
+                // Before the place goes, which a page in hand would follow.
+                restoring.stop()
+                backingUp.leave()
                 backupFolder?.forget()
                 cloudBackup?.forget()
                 ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it

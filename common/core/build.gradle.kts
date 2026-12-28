@@ -234,8 +234,8 @@ kotlin {
             // locales/en.json: the validator returns locale keys, and the tests resolve them in English (TestLocale).
             resources.srcDir(layout.projectDirectory.dir("../../locales"))
             dependencies {
-                implementation("org.junit.jupiter:junit-jupiter:5.10.2")
-                runtimeOnly("org.junit.platform:junit-platform-launcher")
+                implementation("org.junit.jupiter:junit-jupiter") // version: app/android/build.gradle.kts
+                implementation("org.junit.platform:junit-platform-launcher") // SkippedTestGuardTests runs JUnit itself
             }
         }
     }
@@ -272,6 +272,8 @@ val buildNppsCoreHost by tasks.registering(Exec::class) {
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
+    // Tests JUnit skips, on purpose: SkippedTestGuardTests runs this class itself and expects the failure.
+    exclude("**/SkippedTestGuardFixture.class")
     dependsOn(buildNppsCoreHost)
     systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
 }

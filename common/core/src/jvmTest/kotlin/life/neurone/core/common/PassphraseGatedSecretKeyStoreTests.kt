@@ -42,7 +42,7 @@ class PassphraseGatedSecretKeyStoreTests {
     }
 
     // @verifies REQ-PRES-01#c
-    @Test fun a_wrong_passphrase_is_wrong_and_never_no_key() = runBlocking {
+    @Test fun a_wrong_passphrase_is_wrong_and_never_no_key() = runBlocking<Unit> {
         val (first, host) = store()
         first.setPassphrase(good)
         val second = PassphraseGatedSecretKeyStore(host, { device }, random)
