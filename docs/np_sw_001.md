@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 330
+**Revision:** 331
 
-**Date:** 2026-12-28
+**Date:** 2026-12-26
 
 **Status:** ACTIVE
 
@@ -1116,3 +1116,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 328 | 2026-12-28 | NeurOne Software Engineering | **§6.3.3 SWR-UP-02: only the helmet that was sent a protocol answers for it. A report on a later link counts when the helmet there has given the same serial, or when it carries the hash that was sent; any other is no reply, so the outcome is unknown and the protocol is marked used. A write of the upload that the link refused is a confirmed failure while that link is up, so the protocol is not marked, as the person is told. SWR-UP-01's status says the same of a report with another hash. §5.3.1 REQ-SW03-16: what the last hub reported is also cleared when another hub is joined in its place with no disconnect reported.** |
 | 329 | 2026-12-28 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-10`: the run of the app holds each side of a direct move, not a screen, so turning a phone, pressing a tab or a page that comes up ends neither the move nor the way to the clear; each phone's wait for the other one has a limit, 30 seconds for what the other does by itself and 30 minutes on the old phone for the new one's person (`UC-467`), after which it says what became of the move and leads on; a phone whose own storage fails during a move ends it in the same way; the pairing code and the recovery code are kept no longer for it. `SWR-MG-06`: the clear in Settings goes by a direct move when that was the last one made. `SWR-MG-08`: the old phone says that the new one has everything only once it holds the confirmation. Tested on the desktop target, not on a phone.** |
 | 330 | 2026-12-28 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-02`: the run of the app holds a backup and a restore, not a screen, so turning the phone, pressing a tab or a page that comes up ends neither, also while the system's file dialog is open; a backup can be cancelled while it is made and a restore cannot be left while it runs; the recovery code goes with its page and a lock ends both. `SWR-MG-03`: what a restore did is always said on the page that stays until it is read. `SWR-MG-10`: the running app reads its stores again also after a restore that failed once it could write, and a restore whose storage throws ends with a message. `SWR-MG-12`: the place is checked when the page is asked for and when the place changes, not at each turn of the phone. Tested on the desktop target, not on a phone.** |
+| 331 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (h): the app's screens for the warranty owner role and its hand-over within an install, built; one person at a time is recorded as an owner on an install, and a holder whose profile is gone can be replaced. (f): the hand-over without the backups is built to its end, the new holder's code and first backup included.** |
