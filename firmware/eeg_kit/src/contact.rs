@@ -5,12 +5,15 @@
 //! known 201 kohm, across which U2's third input measures it. So every step also measures the current it used, and the bias
 //! electrode is measured from below in the site steps.
 //!
-//! **The kit judges no electrode.** It sends the figures and the app finds the word. The kit looks for two faults only: a current that is not about 6 nA,
-//! and a reading so far under its zero that a protection resistor may be shorted. The resistors protect the wearer, not this check.
+//! **The kit judges no electrode on a head.** It sends the figures and the app finds the word. The kit looks for two faults only: a current that is
+//! not about 6 nA, and a reading so far under its zero that a protection resistor may be shorted. On the bench, after such a fault, it finds the
+//! word too, with the app's own code, before it takes the net for sound again ([`Check::all_good`]).
+//!
+//! **This check protects nobody. The resistors do.** It may miss a short, for one behind an electrode that touches badly, and it sees none between checks.
 
-use neurone_npps_channel::eeg_contact::{ContactTone, Voltage, CYCLES};
+use neurone_npps_channel::eeg_contact::{judge_reading, Contact, ContactLimits, ContactTone, Judged, Voltage, CYCLES};
 use neurone_npps_channel::eeg_message::CHANNELS;
-use neurone_npps_channel::kit_message::{Place, Reading, Step, Stop, PLACES};
+use neurone_npps_channel::kit_message::{Place, Ratio, Reading, Step, Stop, PLACES};
 
 use crate::ads1299::{microvolts, Frame, GAIN, REFERENCE_MICROVOLTS};
 
@@ -40,8 +43,8 @@ fn before(place: Place) -> u32 {
     }
 }
 
-/// The zeros of one board and one net, in millionths. All or none.
-pub type Zeros = [u32; PLACES];
+/// The zeros of one board and one net. All or none.
+pub type Zeros = [Ratio; PLACES];
 
 fn tone() -> ContactTone {
     let full = REFERENCE_MICROVOLTS as f64 / GAIN as f64;
@@ -117,11 +120,11 @@ impl Check {
         self.found[driven.index()] = Some(reading);
         // The sine part of a switched current is 4/pi of it.
         let nominal = PICOAMPERES as f64 / 1e6 * SENSE_OHM as f64 * core::f64::consts::FRAC_1_PI * 4.0;
-        if sense.microvolts - sense.doubt > nominal * (1.0 + CURRENT_PART) {
+        if sense.microvolts() - sense.doubt > nominal * (1.0 + CURRENT_PART) {
             return Done::Fault(Stop::TestCurrent);
         }
         // Less is an electrode that does not touch, unless it is so at every site.
-        let good = !sense.overloaded && sense.microvolts >= nominal * (1.0 - CURRENT_PART);
+        let good = !sense.overloaded && sense.microvolts() >= nominal * (1.0 - CURRENT_PART);
         if good && self.found[Place::Bias.index()].is_none() {
             self.found[Place::Bias.index()] = Some(self.reading(Place::Bias, bias, sense));
         }
@@ -140,14 +143,18 @@ impl Check {
     }
 
     fn reading(&self, place: Place, at: Voltage, sense: Voltage) -> Reading {
-        // Up to 4 V in nanovolts. The cast holds at the ends.
+        // Under 0.2 V in nanovolts. The cast holds at the ends.
         let nanovolts = |v: f64| (v * 1000.0) as u32;
+        // The reference stands on the other side of every channel, so its voltage has the other sign.
+        let sign = if place == Place::Reference { -1000.0 } else { 1000.0 };
+        let (in_phase, quadrature) = at.against(&sense);
         Reading {
             place,
             overloaded: at.overloaded || sense.overloaded,
-            nanovolts: nanovolts(at.microvolts),
+            in_phase: (in_phase * sign) as i32,
+            quadrature: (quadrature * sign) as i32,
             doubt: nanovolts(at.doubt),
-            sense_nanovolts: nanovolts(sense.microvolts),
+            sense_nanovolts: nanovolts(sense.microvolts()),
             sense_doubt: nanovolts(sense.doubt),
             sense_ohm: SENSE_OHM,
             zero: self.zeros.map(|z| z[place.index()]),
@@ -155,25 +162,43 @@ impl Check {
     }
 
     fn best_site(&self) -> usize {
-        (0..CHANNELS).min_by_key(|c| self.found[*c].and_then(|r| r.ratio()).unwrap_or(u32::MAX)).unwrap_or(0)
+        (0..CHANNELS).min_by_key(|c| self.found[*c].and_then(|r| r.ratio()).map_or(i32::MAX, |r| r.real)).unwrap_or(0)
     }
 
     pub fn found(&self) -> &[Option<Reading>; PLACES] {
         &self.found
     }
 
-    /// The ratios just measured, as zeros. `None` when one is missing or is not what the resistors give, so a net on a head or a
-    /// broken net is not taken for 0 ohm. **It cannot tell a few kohm of contact from none:** the bench must see to that.
-    pub fn as_zeros(&self) -> Option<Zeros> {
-        let mut zeros = [0; PLACES];
+    /// The ratios just measured, as zeros. Refused when one is missing or is not what the resistors give, so a net on a head or a
+    /// broken net is not taken for 0 ohm, and one so far under it that a resistor may be shorted is said. **It cannot tell a few kohm of contact from
+    /// none:** the bench must see to that.
+    pub fn as_zeros(&self) -> Result<Zeros, Stop> {
+        let mut zeros = [Ratio { real: 0, imaginary: 0 }; PLACES];
+        let mut fault = None;
         for (i, (to, reading)) in zeros.iter_mut().zip(&self.found).enumerate() {
-            let ratio = reading.as_ref()?.ratio()?;
-            let built = before(Place::at(i)?) as f64 / SENSE_OHM as f64 * 1e6;
-            if (ratio as f64 - built).abs() > built * ZERO_PART {
-                return None;
+            let (Some(ratio), Some(place)) = (reading.as_ref().and_then(|r| r.ratio()), Place::at(i)) else {
+                fault = fault.or(Some(Stop::Zero));
+                continue;
+            };
+            let built = before(place) as f64 / SENSE_OHM as f64 * 1e6;
+            let off = ratio.real as f64 - built;
+            if off * SENSE_OHM as f64 / 1e6 <= SHORT_OHM as f64 {
+                return Err(Stop::ResistorShort);
+            }
+            if off.abs() > built * ZERO_PART || (ratio.imaginary as f64).abs() > built * ZERO_PART {
+                fault = Some(Stop::Zero);
             }
             *to = ratio;
         }
-        Some(zeros)
+        fault.map_or(Ok(zeros), Err)
+    }
+
+    /// Every electrode, the reference and the bias were measured and are good enough by the app's own rule and limits. Bench only, at 0 ohm.
+    pub fn all_good(&self) -> bool {
+        let good = |r: &Option<Reading>| {
+            let judged = r.as_ref().map(|r| judge_reading(r, ContactLimits::DEMONSTRATOR));
+            matches!(judged, Some(Ok(Some(Judged { contact: Contact::GoodEnough, .. }))))
+        };
+        self.found.iter().all(good)
     }
 }

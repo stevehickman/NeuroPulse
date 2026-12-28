@@ -77,25 +77,6 @@ fn a_message_gives_its_trace_its_gap_its_source_and_its_loose_electrodes() {
     assert_eq!((&m["source"], &m["settling"], &m["checks"][8]), (&json!("testSignal"), &json!(17), &Value::Null));
 }
 
-// @verifies REQ-SIMFW-50#a,b,c
-#[test]
-fn an_app_gets_the_contact_word_or_none() {
-    // The sine part of 6 nA switched at 16 samples a cycle, through `kohm`, as the converter's filter leaves it.
-    let wave = |kohm: f64| -> Vec<f64> {
-        let x = PI / 16.0;
-        (0..512).map(|n| 4.0 / PI * (x.sin() / x).powi(3) * 6.0 * kohm * (2.0 * PI * n as f64 / 16.0).sin()).collect()
-    };
-    let ask = |kohm: f64, current: Value| {
-        let req = json!({ "op": "contact", "microvolts": wave(kohm), "samplesPerCycle": 16, "overloadMicrovolts": 150_000, "beforeKohm": 99.8, "current": current });
-        serde_json::from_str::<Value>(&eeg_json(&req.to_string()).unwrap()).unwrap()["contact"].clone()
-    };
-    let measured = json!({ "microvolts": wave(99.8), "kohm": 99.8, "tolerance": 0.01 });
-    assert_eq!([104.8, 119.8, 1000.0].map(|k| ask(k, measured.clone())), [json!("goodEnough"), json!("goodEnough"), json!("poor")]);
-    assert_eq!(ask(99.8, json!({ "nanoamps": 6, "tolerance": 0.2 })), json!("goodEnough"));
-    assert_eq!(ask(0.0, json!({ "nanoamps": 6, "tolerance": 0.2 })), Value::Null);
-    assert_eq!(ask(104.8, json!({ "microvolts": wave(0.0), "kohm": 99.8, "tolerance": 0.01 })), Value::Null);
-}
-
 // @verifies REQ-SIMFW-51#a
 #[test]
 fn an_app_gets_the_eyes_closed_figures() {
@@ -116,8 +97,6 @@ fn a_bad_request_is_refused_and_the_refusal_repeats_nothing_of_it() {
         r#"{"op":"eyesClosedCheck","microvolts":[31.4159],"rateHz":3}"#,
         r#"{"op":"eyesClosedCheck","microvolts":[1e300,31.4159],"rateHz":500}"#,
         r#"{"op":"eyesClosedCheck","microvolts":["31.4159"],"rateHz":500}"#,
-        r#"{"op":"contact","microvolts":[31.4159],"samplesPerCycle":16,"overloadMicrovolts":1,"beforeKohm":1,"current":{"nanoamps":6,"tolerance":0.2}}"#,
-        r#"{"op":"contact","microvolts":[31.4159],"samplesPerCycle":2,"overloadMicrovolts":1,"beforeKohm":1,"current":{"nanoamps":6,"tolerance":0.2}}"#,
     ] {
         assert!(!eeg_json(bad).unwrap_err().contains("31.4159"), "{bad}");
     }

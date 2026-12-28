@@ -45,7 +45,7 @@ pub enum Event {
 }
 
 /// The length of one stored image. Two are kept.
-pub const IMAGE_LEN: usize = 256;
+pub const IMAGE_LEN: usize = 320;
 
 pub trait Board {
     fn micros(&self) -> u64;

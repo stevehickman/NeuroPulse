@@ -20,7 +20,7 @@
 //! | [`contact`] | the contact check, one electrode at a time |
 //! | [`queue`] | the samples waiting for the radio |
 //! | [`link`] | pairing, the session and its seal. **The only code that can make something for the radio to send** |
-//! | [`store`] | what the kit keeps: its key, its code, the paired apps, the net's zeros |
+//! | [`store`] | what the kit keeps: its key, its code, the paired apps, the net's zeros, and a possible resistor short |
 //! | [`kit`] | the whole, one pass at a time |
 //! | `wba55` | the board layer on the real chip. Compiled, never run |
 //!

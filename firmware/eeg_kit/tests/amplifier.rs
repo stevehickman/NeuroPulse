@@ -5,7 +5,7 @@ mod support;
 use neurone_eeg_kit::ads1299::{microvolts, settings, Mode};
 use neurone_eeg_kit::board::Chip;
 use neurone_npps_channel::eeg_message::Source;
-use neurone_npps_channel::kit_message::{KitMessage, Place, Stop};
+use neurone_npps_channel::kit_message::{Ask, KitMessage, Place, Stop};
 use support::{brain, App, Bench, Test};
 
 /// The kit on `bench` refuses, and a session says why and carries no reading.
@@ -79,9 +79,7 @@ fn every_setting_is_read_back() {
         t.connect();
         t.press();
         t.pair(&mut app, "31415926").expect("paired");
-        t.start(&mut app).expect("started");
-        t.run(46.0, Some(&mut app));
-        assert_eq!(app.had.stopped(), Some(Stop::Setup));
+        assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::Setup));
     }
 }
 

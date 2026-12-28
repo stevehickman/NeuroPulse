@@ -4,6 +4,12 @@
 //! A session, once an app has started one: the scale and the electrodes' names; the contact check, one electrode at a time; then
 //! EEG until the app ends it, the link drops or something is wrong. No message from the app is needed for that. It may ask for
 //! something else (`kit_message.rs`, `Ask`).
+//!
+//! **What the kit refuses, by itself and to every app** (`REQ-FWEEG-09`): anything but the bench's two checks while a protection resistor may
+//! be shorted, or while it has no zeros and so could not see one. And with a net plugged in nothing comes before the contact check, the converters'
+//! test signal included. With no net it gives the test signal alone, named as that.
+//!
+//! **None of this protects anybody. The resistors do.** The kit cannot see whether anyone wears the net, and a program can be wrong.
 
 use neurone_npps_channel::eeg_message::{self, Description, Sample, Site, Source, CHANNELS, DESCRIPTION_LEN, FIELDS_LEN, SAMPLE_LEN};
 use neurone_npps_channel::hub_session::{Content, MAX_SEALED_LEN, SEAL_OVERHEAD};
@@ -29,6 +35,8 @@ const SUPPLY_SAMPLES: u32 = 64;
 const STATUS_EVERY: u64 = 1_000_000;
 const GOODBYE: u64 = 1_000_000;
 const PRESS: u64 = 50_000;
+/// `UC-494`. How long a session that may show nothing yet waits for the app to ask for a bench check or the test signal.
+const WAIT: u64 = 2_000_000;
 /// The self-check's whole time: the test signal's one cycle and a half, twice over.
 const CHECK_TIME: u64 = 4_000_000;
 /// Samples in the longest message.
@@ -50,10 +58,21 @@ pub fn description() -> Result<Description, eeg_message::Refusal> {
 #[allow(clippy::large_enum_variant)] // One of these exists, inside the one kit.
 enum Phase {
     Idle,
-    Checking { check: Check, keep_zeros: bool },
+    /// Nothing is sampled and no current flows. `why` is said if the app asks for nothing that may be done.
+    Waiting { until: u64, why: Stop },
+    Checking { check: Check, purpose: Purpose },
     Streaming,
     /// Nothing more is sampled. The last words are on their way.
     Ending { until: u64 },
+}
+
+/// What a contact check is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    Session,
+    /// The bench's two. No EEG follows them.
+    Zeros,
+    Recheck,
 }
 
 /// The messages that go before the samples. Ten steps, their readings and a state fit with room to spare; when it is full a new one is lost.
@@ -99,8 +118,10 @@ pub struct Kit<'q, B: Board> {
     radio_failed: bool,
     /// The description has gone out in this session, and no reading goes before it.
     described: bool,
-    /// The contact check has been done in this session.
+    /// The contact check has been done in this session, with the net that is plugged in.
     checked: bool,
+    /// A possible short that the flash has not taken yet.
+    unsaved: bool,
     supply_sum: i64,
     supply_count: u32,
     supply: u16,
@@ -127,6 +148,7 @@ impl<'q, B: Board> Kit<'q, B> {
             radio_failed: false,
             described: false,
             checked: false,
+            unsaved: false,
             supply_sum: 0,
             supply_count: 0,
             supply: 0,
@@ -182,6 +204,7 @@ impl<'q, B: Board> Kit<'q, B> {
         }
         let now = self.board.micros();
         self.button(now);
+        self.waiting(now);
         self.sample();
         self.watch_supplies(now);
         self.send(now);
@@ -200,6 +223,7 @@ impl<'q, B: Board> Kit<'q, B> {
 
     fn begin(&mut self) {
         self.clear();
+        self.keep_mark();
         let now = self.board.micros();
         self.amplifier.renumber(now);
         self.status_at = now;
@@ -207,29 +231,61 @@ impl<'q, B: Board> Kit<'q, B> {
             self.fault
         } else if self.board.radio_limit() < DESCRIPTION_LEN + SEAL_OVERHEAD {
             Some(Stop::LinkTooSmall)
-        } else if !self.board.net_plugged() {
-            Some(Stop::NetOut)
         } else {
             None
         };
         match refused {
             Some(why) => self.halt(why),
-            None => self.check_contact(false),
+            None => self.admit(),
+        }
+    }
+
+    /// Go on to the contact check and the electrodes, or wait a moment for the app to ask for what may be done instead.
+    fn admit(&mut self) {
+        let Ok(record) = &self.record else { return };
+        let why = if !self.board.net_plugged() {
+            Stop::NetOut
+        } else if record.held {
+            Stop::ResistorShort
+        } else if record.zeros.is_none() {
+            Stop::NoZeros
+        } else {
+            return self.check_contact(Purpose::Session);
+        };
+        if let Err(why) = self.amplifier.stop(&mut self.board) {
+            return self.halt(why);
+        }
+        self.phase = Phase::Waiting { until: self.board.micros() + WAIT, why };
+    }
+
+    fn waiting(&mut self, now: u64) {
+        match self.phase {
+            Phase::Waiting { until, why } if now > until => self.halt(why),
+            // The test signal was for a kit with no net. Now there is one, and somebody may wear it.
+            Phase::Streaming if !self.checked && self.board.net_plugged() => self.admit(),
+            _ => {}
         }
     }
 
     fn asked(&mut self, ask: Ask) {
-        if matches!(self.phase, Phase::Idle | Phase::Ending { .. }) {
-            return;
-        }
-        match ask {
-            Ask::Stop => self.halt(Stop::Asked),
-            Ask::CheckContact => self.check_contact(false),
-            Ask::StoreZeros => self.check_contact(true),
-            Ask::TestSignal => self.stream(Mode::TestSignal),
-            // Not before the check that looks for a shorted resistor.
-            Ask::Electrodes if !self.checked => self.check_contact(false),
-            Ask::Electrodes => self.stream(Mode::Electrodes),
+        let net = self.board.net_plugged();
+        let zeros = self.record.as_ref().is_ok_and(|r| r.zeros.is_some());
+        match (ask, &self.phase) {
+            (_, Phase::Idle | Phase::Ending { .. }) => {}
+            (Ask::Stop, _) => self.halt(Stop::Asked),
+            (Ask::StoreZeros | Ask::Recheck, _) if !net => self.halt(Stop::NetOut),
+            (Ask::StoreZeros, _) => self.check_contact(Purpose::Zeros),
+            (Ask::Recheck, _) if !zeros => self.halt(Stop::NoZeros),
+            (Ask::Recheck, _) => self.check_contact(Purpose::Recheck),
+            (Ask::TestSignal, Phase::Waiting { .. }) if !net => self.stream(Mode::TestSignal),
+            (_, Phase::Waiting { why, .. }) => self.halt(*why),
+            // It ends by itself, and nothing goes round it.
+            (_, Phase::Checking { .. }) => {}
+            // With no net there is nothing else to show.
+            (_, Phase::Streaming) if !self.checked => {}
+            (Ask::CheckContact, _) => self.check_contact(Purpose::Session),
+            (Ask::TestSignal, _) => self.stream(Mode::TestSignal),
+            (Ask::Electrodes, _) => self.stream(Mode::Electrodes),
         }
     }
 
@@ -240,17 +296,17 @@ impl<'q, B: Board> Kit<'q, B> {
         }
     }
 
-    fn check_contact(&mut self, keep_zeros: bool) {
-        let zeros = self.record.as_ref().ok().and_then(|r| r.zeros).filter(|_| !keep_zeros);
-        let check = Check::new(zeros);
-        self.drive(check, keep_zeros);
+    fn check_contact(&mut self, purpose: Purpose) {
+        self.checked = false;
+        let zeros = self.record.as_ref().ok().and_then(|r| r.zeros).filter(|_| purpose != Purpose::Zeros);
+        self.drive(Check::new(zeros), purpose);
     }
 
     /// Send the test current through the check's next electrode, and say which.
-    fn drive(&mut self, check: Check, keep_zeros: bool) {
+    fn drive(&mut self, check: Check, purpose: Purpose) {
         let ran = self.amplifier.run(&mut self.board, Mode::Contact(check.driven()));
         self.outbox.push(KitMessage::Step(check.step(self.amplifier.next())));
-        self.phase = Phase::Checking { check, keep_zeros };
+        self.phase = Phase::Checking { check, purpose };
         if let Err(why) = ran {
             self.halt(why);
         }
@@ -276,7 +332,7 @@ impl<'q, B: Board> Kit<'q, B> {
     fn frame(&mut self, f: &Frame) -> Result<(), Stop> {
         self.supply_from(f)?;
         match &mut self.phase {
-            Phase::Idle | Phase::Ending { .. } => {}
+            Phase::Idle | Phase::Waiting { .. } | Phase::Ending { .. } => {}
             Phase::Streaming => {
                 let source = if self.amplifier.mode() == Mode::TestSignal { Source::TestSignal } else { Source::Electrodes };
                 self.queue.push(f.number, source, &f.channels);
@@ -300,27 +356,56 @@ impl<'q, B: Board> Kit<'q, B> {
     }
 
     fn checked_one(&mut self, done: Done) -> Result<(), Stop> {
-        let Phase::Checking { check, keep_zeros } = core::mem::replace(&mut self.phase, Phase::Streaming) else { return Ok(()) };
+        let Phase::Checking { check, purpose } = core::mem::replace(&mut self.phase, Phase::Streaming) else { return Ok(()) };
         match done {
             Done::Fault(why) => return Err(why),
-            Done::Next => self.drive(check, keep_zeros),
-            Done::All => {
-                if keep_zeros {
-                    // The chip stands still while it writes its flash, so nothing is sampled meanwhile.
-                    self.amplifier.stop(&mut self.board)?;
-                    let record = self.record.as_mut().map_err(|_| Stop::Zero)?;
-                    let before = record.zeros;
-                    record.zeros = Some(check.as_zeros().ok_or(Stop::Zero)?);
-                    record.save(&mut self.board).map_err(|Broken| {
-                        record.zeros = before;
-                        Stop::Zero
-                    })?;
-                }
+            Done::Next => self.drive(check, purpose),
+            Done::All if purpose == Purpose::Session => {
                 self.checked = true;
                 self.stream(Mode::Electrodes);
             }
+            Done::All => {
+                // The chip stands still while it writes its flash, so nothing is sampled meanwhile.
+                self.amplifier.stop(&mut self.board)?;
+                let kept = if purpose == Purpose::Zeros { self.keep_zeros(&check) } else { self.clear_mark(&check) };
+                return Err(kept.err().unwrap_or(if purpose == Purpose::Zeros { Stop::ZerosKept } else { Stop::NetPassed }));
+            }
         }
         Ok(())
+    }
+
+    /// New zeros clear no possible short: that is the other check's.
+    fn keep_zeros(&mut self, check: &Check) -> Result<(), Stop> {
+        let zeros = check.as_zeros()?;
+        let record = self.record.as_mut().map_err(|_| Stop::Zero)?;
+        let before = record.zeros.replace(zeros);
+        record.save(&mut self.board).map_err(|Broken| {
+            record.zeros = before;
+            Stop::Zero
+        })
+    }
+
+    fn clear_mark(&mut self, check: &Check) -> Result<(), Stop> {
+        let record = self.record.as_mut().map_err(|_| Stop::NetNotPassed)?;
+        if !check.all_good() {
+            return Err(Stop::NetNotPassed);
+        }
+        if record.held {
+            record.held = false;
+            record.save(&mut self.board).map_err(|Broken| {
+                record.held = true;
+                Stop::NetNotPassed
+            })?;
+        }
+        self.unsaved = false;
+        Ok(())
+    }
+
+    /// Write down a possible short, if the flash did not take it before.
+    fn keep_mark(&mut self) {
+        if let (true, Ok(record)) = (self.unsaved, &mut self.record) {
+            self.unsaved = record.save(&mut self.board).is_err();
+        }
     }
 
     fn supply_from(&mut self, f: &Frame) -> Result<(), Stop> {
@@ -373,7 +458,7 @@ impl<'q, B: Board> Kit<'q, B> {
         }));
         if let Err(why) = battery {
             self.halt(why);
-        } else if !self.board.net_plugged() {
+        } else if !self.board.net_plugged() && (self.checked || matches!(self.phase, Phase::Checking { .. })) {
             self.halt(Stop::NetOut);
         }
     }
@@ -386,6 +471,11 @@ impl<'q, B: Board> Kit<'q, B> {
         // One that fails is tried again on every pass (`Kit::sample`).
         let _ = self.amplifier.stop(&mut self.board);
         self.queue.wipe();
+        if let (Stop::ResistorShort, Ok(record)) = (why, &mut self.record) {
+            // Before the app is told, so that no power cut comes between.
+            self.unsaved |= !core::mem::replace(&mut record.held, true);
+            self.keep_mark();
+        }
         if !self.outbox.push(KitMessage::Stopped(why)) {
             self.outbox.wipe();
             self.outbox.push(KitMessage::Stopped(why));
@@ -395,6 +485,7 @@ impl<'q, B: Board> Kit<'q, B> {
 
     /// The session is over: nothing of it stays.
     fn finish(&mut self) {
+        self.keep_mark();
         self.link.wipe();
         self.clear();
         self.phase = Phase::Idle;
@@ -472,15 +563,18 @@ impl<'q, B: Board> Kit<'q, B> {
     }
 
     /// One light: three quick flashes, a fault; fast, the pairing window; steady, a session; the same with a dip each second, battery low; one short
-    /// flash every two seconds, ready.
+    /// flash every two seconds, ready. With no session a possible short shows as a fault.
     fn light(&mut self, now: u64) {
         let ms = now / 1000;
+        let fault = ms % 2000 < 900 && ms % 300 < 150;
         let on = if self.fault.is_some() || self.record.is_err() || self.radio_failed {
-            ms % 2000 < 900 && ms % 300 < 150
+            fault
         } else if self.link.window_is_open(now) {
             ms % 250 < 125
         } else if self.link.in_session() {
             !self.battery_low || ms % 1000 >= 300
+        } else if self.held() {
+            fault
         } else {
             ms % 2000 < 100
         };
@@ -493,6 +587,11 @@ impl<'q, B: Board> Kit<'q, B> {
 
     pub fn fault(&self) -> Option<Stop> {
         self.fault
+    }
+
+    /// A protection resistor may be shorted, as far as this kit remembers.
+    pub fn held(&self) -> bool {
+        self.record.as_ref().is_ok_and(|r| r.held)
     }
 
     pub fn identity(&self) -> Result<(), NoIdentity> {

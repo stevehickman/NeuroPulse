@@ -18,6 +18,7 @@
 //! | `c` | channel, then two bytes of kohm | that electrode's resistance in the contact check |
 //! | `t` | none | a contact check, as the kit's own: for each electrode the step, some samples and the figures |
 //! | `z` | none | forgets the net's zeros |
+//! | `p` | channel, then two bytes of nanofarads | a capacitor across that electrode's resistance |
 //! | `b` | none | says that the battery is low |
 //! | `q` | a reason, `Stop`'s own number | says why it stopped, and ends the session |
 //! | `d` | none | sends the description again |
@@ -25,7 +26,8 @@
 //!
 //! What it says beside the EEG, and the requests it takes, are `kit_message.rs`'s, the code the kit's firmware runs, so the two cannot
 //! differ in form. That the firmware also does them in this order is shown by `common/npps-kit-test`. Unlike the firmware it starts
-//! no contact check by itself when a session starts, so a test can ask for one thing at a time.
+//! no contact check by itself when a session starts, and waits for nothing, so a test can ask for one thing at a time. What the firmware refuses
+//! after a possible short, or without zeros, is the firmware's own and is tested with it.
 //!
 //! It answers `m` with a message to the app, `a` with what the app asked for, `x` with why it refused one, and `k` when a command is done.
 
@@ -35,7 +37,7 @@ use std::io::{self, Read, Write};
 use neurone_npps_channel::eeg_message::{self, Description, Sample, Site, Source, CHANNELS, FIELDS_LEN, SAMPLE_LEN};
 use neurone_npps_channel::hub_pairing::{self, AttemptStore, HubAwaitingKeys, StoreError, STATUS_PAIRED};
 use neurone_npps_channel::hub_session::{self, Content, HubStarting, Session, What, MAX_SEALED_LEN};
-use neurone_npps_channel::kit_message::{Ask, KitMessage, Place, Reading, Status, Step, Stop, MAX_LEN, PLACES};
+use neurone_npps_channel::kit_message::{Ask, KitMessage, Place, Ratio, Reading, Status, Step, Stop, MAX_LEN, PLACES};
 use rand_core::{CryptoRng, RngCore};
 use sha2::{Digest, Sha256};
 
@@ -104,6 +106,7 @@ struct Kit {
     off: [bool; CHANNELS],
     /// The channels, the reference and the bias.
     kohm: [f64; PLACES],
+    nanofarads: [f64; PLACES],
     /// The electrode that carries the check's current.
     driven: usize,
     no_zeros: bool,
@@ -189,7 +192,17 @@ impl Kit {
             Ask::CheckContact => self.check(false),
             // With anything at an electrode it is no zero, and the kit says so.
             Ask::StoreZeros if self.kohm.iter().any(|k| *k > 50.0) => self.stop(Stop::Zero),
-            Ask::StoreZeros => self.check(true),
+            Ask::StoreZeros => {
+                self.check(true);
+                self.stop(Stop::ZerosKept);
+            }
+            Ask::Recheck if self.no_zeros => self.stop(Stop::NoZeros),
+            Ask::Recheck => {
+                self.check(false);
+                // The app's own rule, for resistors: good enough with the reading's error on top.
+                let good = self.kohm.iter().all(|k| *k < 32.0);
+                self.stop(if good { Stop::NetPassed } else { Stop::NetNotPassed });
+            }
             Ask::Stop => self.stop(Stop::Asked),
         }
         Ok(())
@@ -214,16 +227,20 @@ impl Kit {
         let before = BEFORE_OHM[(place == Place::Bias) as usize];
         // The sine part of a switched current is 4/pi of it. A nanoampere through an ohm is a nanovolt.
         let nanovolts = |ohm: f64| NANOAMPS * 4.0 / PI * ohm;
-        let at = nanovolts(before + self.kohm[place.index()] * 1000.0);
+        let ohm = self.kohm[place.index()] * 1000.0;
+        // At 7.8125 Hz, 2 pi of them in a second.
+        let turn = 2.0 * PI * RATE as f64 / CYCLE as f64 * ohm * self.nanofarads[place.index()] * 1e-9;
+        let (at, behind) = (nanovolts(before + ohm / (1.0 + turn * turn)), nanovolts(ohm * turn / (1.0 + turn * turn)));
         Reading {
             place,
             overloaded: at > RANGE_NANOVOLTS,
-            nanovolts: at as u32,
+            in_phase: at as i32,
+            quadrature: -behind as i32,
             doubt: 600,
             sense_nanovolts: nanovolts(SENSE_OHM) as u32,
             sense_doubt: 300,
             sense_ohm: SENSE_OHM as u32,
-            zero: (!no_zero && !self.no_zeros).then_some((before / SENSE_OHM * 1e6) as u32),
+            zero: (!no_zero && !self.no_zeros).then_some(Ratio { real: (before / SENSE_OHM * 1e6) as i32, imaginary: 0 }),
         }
     }
 
@@ -307,6 +324,7 @@ fn main() {
             b'l' => kit.samples(Source::Electrodes, two(0) as usize, true),
             b'o' => kit.off[body[0] as usize] = true,
             b'c' => kit.kohm[body[0] as usize] = two(1) as f64,
+            b'p' => kit.nanofarads[body[0] as usize] = two(1) as f64,
             b'd' => kit.seal(Content::Description, &description().write(), false),
             b'e' => kit.end(),
             b't' => kit.check(false),

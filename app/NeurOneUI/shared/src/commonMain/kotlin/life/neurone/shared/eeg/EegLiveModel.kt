@@ -40,7 +40,7 @@ enum class EegContact { GOOD_ENOUGH, USABLE, POOR, OFF, NOT_CHECKED, CHECKING }
 enum class EegProblem {
     NO_CONSENT, CONSENT_WITHDRAWN, BAD_CODE, WRONG_CODE, WINDOW_CLOSED, LIMIT_REACHED, KIT_REFUSED, NOT_PAIRED, LINK_TOO_SMALL, NOT_KEPT, FAILED,
     /** The kit stopped by itself, and why (`REQ-SW03-88` (h)). */
-    KIT_BATTERY, KIT_SELF_CHECK, KIT_SIGNAL, KIT_CURRENT, KIT_RESISTOR, KIT_ZERO, KIT_NET_OUT,
+    KIT_BATTERY, KIT_SELF_CHECK, KIT_SIGNAL, KIT_CURRENT, KIT_RESISTOR, KIT_ZERO, KIT_NO_ZEROS, KIT_NET_OUT,
     NET_NOT_PASSED,
     RECORDING_NOT_SEALED, RECORDING_NOT_SAVED, RECORDING_LINK_LOST, RECORDING_SOURCE_CHANGED, RECORDING_LIMIT,
 }
@@ -54,15 +54,18 @@ enum class EegAsk(internal val core: String, internal val sends: String? = null)
 
     /** Bench only: with 0 ohm at every electrode, measure and keep the zeros of this kit and this net. */
     STORE_ZEROS("storeZeros"),
+
+    /** Bench only, the same way: check every electrode, and forget a possible short if all are good enough. */
+    RECHECK("recheck"),
 }
 
-/** A run with nobody wearing the net and every electrode joined at 0 ohm. It shows no picture and records nothing, and ends by itself. */
-enum class EegBench {
+/** A run with nobody wearing the net and every electrode joined at 0 ohm. It shows no picture and records nothing, and the kit ends it with its result. */
+enum class EegBench(internal val asks: EegAsk) {
     /** Measure the zeros of this kit and this net, and keep them. */
-    ZEROS,
+    ZEROS(EegAsk.STORE_ZEROS),
 
-    /** After [EegProblem.KIT_RESISTOR]: the kit's contact check must find every electrode good enough before the live view is offered again. */
-    RETEST,
+    /** After [EegProblem.KIT_RESISTOR]: the kit and this app must both find every electrode good enough before the live view is offered again. */
+    RETEST(EegAsk.RECHECK),
 }
 
 /** The filters the picture was made with, as the core states them. [mainsHz] is null when the hum filter is off. */
@@ -122,6 +125,7 @@ internal fun contactKohm(found: JsonElement): Int? = (found as? JsonObject)?.get
  *
  * - **Only a sealed message of a session with the paired kit gives a sample.** There is no other way into [trace].
  * - **Nothing without the person's EEG consent**, their profile open and their data unlocked, asked again at every message.
+ * - **Nothing here protects the wearer.** The resistors in the kit's leads do. The kit refuses what [netHeld] refuses by itself, for every app.
  * - **Nothing is kept unless the person records.** The last seconds are in memory for the picture. A recording ([startRecording]) is sealed
  *   part by part on this device ([EegRecordings]) and ends with whatever ends the view. Nothing here uploads or logs.
  *
@@ -217,9 +221,6 @@ class EegLiveModel(
     /** The bench run that ended well, until the next start. */
     val benchDone: StateFlow<EegBench?> = _benchDone
 
-    /** How far [EegBench.ZEROS] has come: the request sent, then the kit begun on it. */
-    private var zerosSent = false
-    private var zerosBegun = false
     private val _netHeld = MutableStateFlow(false)
 
     /** A protection resistor may be shorted: no live view until [EegBench.RETEST] has passed (`REQ-SW03-88` (i)). */
@@ -430,6 +431,8 @@ class EegLiveModel(
                 val answer = ask("eegKitAnswer", "message" to message)
                 if (answer != null && answer.ok) _step.value = Step.RUNNING
                 step(Step.RUNNING, answer)
+                // At once: a kit that may show no electrodes waits only a moment for it.
+                _bench.value?.let { ask(it.asks) }
             }
             else -> opened(message)
         }
@@ -481,6 +484,7 @@ class EegLiveModel(
             "status" -> batteryLow = answer.getValue("batteryLow").jsonPrimitive.boolean
             "stopped" -> {
                 val why = answer.getValue("why").jsonPrimitive.content
+                if (benchEnds(why)) return
                 close()
                 _problem.value = stopped(why)
                 if (_problem.value == EegProblem.KIT_RESISTOR) {
@@ -503,18 +507,13 @@ class EegLiveModel(
         if (place != 0) return
         checked.clear()
         noZeros = false
-        // Asked only once the check the kit starts by itself has begun, so the next one is known to be the one that keeps the zeros.
-        if (_bench.value != EegBench.ZEROS) return
-        if (zerosSent) return run { zerosBegun = true }
-        zerosSent = true
-        ask(EegAsk.STORE_ZEROS)
     }
 
-    /** The kit has gone on to the electrodes, so its check is over and found no fault of its own. True when that ended a bench run. */
-    private fun benchEnds(): Boolean {
+    /** The kit says a bench run ended as it should. True when that was the run this app asked for. */
+    private fun benchEnds(why: String): Boolean {
         val run = _bench.value ?: return false
-        if (run == EegBench.ZEROS && !zerosBegun) return false
-        // Stricter than the kit, which stops only at 60 kilohms under a zero it holds: every place judged, and at 0 ohm good enough.
+        if (why != if (run == EegBench.ZEROS) "ZerosKept" else "NetPassed") return false
+        // The kit judged them by the same rule. This app clears its own mark only on what it saw itself.
         val passed = run == EegBench.ZEROS || (checked.size == channels.size + 2 && checked.values.all { it.first == EegContact.GOOD_ENOUGH })
         close()
         if (!passed) return true.also { fail(EegProblem.NET_NOT_PASSED) }
@@ -531,6 +530,8 @@ class EegLiveModel(
         "TestCurrent" -> EegProblem.KIT_CURRENT
         "ResistorShort" -> EegProblem.KIT_RESISTOR
         "Zero" -> EegProblem.KIT_ZERO
+        "NoZeros" -> EegProblem.KIT_NO_ZEROS
+        "NetNotPassed" -> EegProblem.NET_NOT_PASSED
         "NetOut" -> EegProblem.KIT_NET_OUT
         "LinkTooSmall" -> EegProblem.LINK_TOO_SMALL
         else -> EegProblem.KIT_SIGNAL
@@ -547,7 +548,6 @@ class EegLiveModel(
     private fun drawn(m: JsonObject) {
         val into = trace ?: return
         val from = m.getValue("source").jsonPrimitive.content
-        if (from == "electrodes" && benchEnds()) return
         // One picture never holds two kinds of signal, so its label is true of all of it.
         if (from != source) into.clear()
         source = from
@@ -665,8 +665,6 @@ class EegLiveModel(
         noZeros = false
         goodEnoughKohm = null
         _bench.value = null
-        zerosSent = false
-        zerosBegun = false
         filters = null
         off = emptySet()
         place = null

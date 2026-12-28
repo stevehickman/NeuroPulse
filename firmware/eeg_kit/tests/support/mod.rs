@@ -127,12 +127,24 @@ impl Converter {
 /// What the converters see.
 pub struct Head {
     pub site: [f64; 9],
+    /// A capacitor across that resistance, in farads.
+    pub site_farad: [f64; 9],
     pub reference: f64,
     pub bias: f64,
     /// Protection resistors, in ohms: 601 k as built.
     pub guard: [f64; 9],
     pub nanoamps: f64,
     pub supply: f64,
+}
+
+/// The board's own filter, as a time, on what comes through the protection resistors: it turns every reading a little, at 0 ohm as well.
+const FILTER: f64 = 1e-3;
+
+/// The voltage across a resistor with a capacitor of time constant `tau` beside it, over its last value with none, under the switched current:
+/// it goes from one end to the other in each half-cycle.
+fn charged(made: u32, tau: f64) -> f64 {
+    let (at, half) = (((made % 32) as f64 + 0.5) / 500.0, 32.0 / 500.0);
+    if tau == 0.0 { 1.0 } else { 1.0 - 2.0 * (-at / tau).exp() / (1.0 + (-half / tau).exp()) }
 }
 
 pub struct World {
@@ -191,7 +203,7 @@ impl World {
             miss: 0,
             pins: [false; 3],
             light: false,
-            head: Head { site: [0.0; 9], reference: 0.0, bias: 0.0, guard: [601e3; 9], nanoamps: 6.6, supply: 5.0 },
+            head: Head { site: [0.0; 9], site_farad: [0.0; 9], reference: 0.0, bias: 0.0, guard: [601e3; 9], nanoamps: 6.6, supply: 5.0 },
             battery: 6100,
             button: false,
             net: true,
@@ -280,9 +292,9 @@ impl World {
         let site = |s: usize| {
             if into == Some(s) {
                 // Nanoamperes through ohms, in microvolts; or a current source with nowhere to go.
-                if flows { wave * (head.guard[s] + head.site[s]) / 1000.0 } else { wave.signum() * 1e9 }
+                if flows { wave * (head.guard[s] * charged(made, FILTER) + head.site[s] * charged(made, head.site[s] * head.site_farad[s])) / 1000.0 } else { wave.signum() * 1e9 }
             } else if through_reference {
-                if flows { -wave * (601e3 + head.reference) / 1000.0 } else { -wave.signum() * 1e9 }
+                if flows { -wave * (601e3 * charged(made, FILTER) + head.reference) / 1000.0 } else { -wave.signum() * 1e9 }
             } else {
                 brain(s, made)
             }
@@ -297,7 +309,7 @@ impl World {
                 (Chip::U2, 0) => site(8),
                 (Chip::U2, 1) => 0.0,
                 (Chip::U2, 2) => current * 201.0,
-                _ => current * (500e3 + head.bias) / 1000.0,
+                _ => current * (500e3 * charged(made, FILTER) + head.bias) / 1000.0,
             };
             let value = match setting {
                 0x60 => electrode / step,
@@ -684,14 +696,32 @@ impl Test {
         Some(())
     }
 
-    /// A paired app in a session, all from a kit fresh from the bench.
-    pub fn in_session() -> (Test, App) {
+    /// One of the bench's checks, with the net joined at 0 ohm by whoever calls this, and how it ended.
+    pub fn bench_check(&mut self, app: &mut App, ask: Ask) -> Option<Stop> {
+        self.start(app).expect("started");
+        let ask = app.ask(ask);
+        self.tell(&ask);
+        self.run(46.0, Some(app));
+        assert!(app.had.of(Source::Electrodes).is_empty(), "no EEG from a bench check");
+        assert!(app.had.ended, "it ends by itself");
+        app.had.stopped()
+    }
+
+    /// A paired app and a kit fresh from the bench, with no zeros yet.
+    pub fn paired() -> (Test, App) {
         let mut t = Test::new();
         assert_eq!((t.kit.fault(), t.kit.identity()), (None, Ok(())));
         let mut app = App::new(7);
         t.connect();
         t.press();
         t.pair(&mut app, "3141 5926").expect("paired");
+        (t, app)
+    }
+
+    /// The same, with its zeros measured and a session begun.
+    pub fn in_session() -> (Test, App) {
+        let (mut t, mut app) = Test::paired();
+        assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::ZerosKept));
         t.start(&mut app).expect("started");
         (t, app)
     }

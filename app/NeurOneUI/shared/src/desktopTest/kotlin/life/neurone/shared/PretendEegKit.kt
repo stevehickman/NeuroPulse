@@ -107,6 +107,9 @@ class PretendEegKit(override var simulated: Boolean = true) : EegKitLink, AutoCl
 
     fun resistance(channel: Int, kohm: Int) = command('c', byteArrayOf(channel.toByte(), (kohm shr 8).toByte(), kohm.toByte()))
 
+    /** [nanofarads] across that electrode's resistance. */
+    fun capacitor(channel: Int, nanofarads: Int) = command('p', byteArrayOf(channel.toByte(), (nanofarads shr 8).toByte(), nanofarads.toByte()))
+
     fun link(up: Boolean) {
         waiting.clear()
         present.value = up

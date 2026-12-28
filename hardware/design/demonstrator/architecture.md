@@ -46,7 +46,7 @@ The link carries two layers: Bluetooth's own, and our sealed messages. No clear 
 | Lithium pack with a protection circuit | Small | Needs a charger, a protection circuit and shipping papers. Charging while worn must then be blocked |
 | USB power bank | Easy | Has a USB socket that someone can plug into a charger |
 
-**Protection:** a fuse in the lead, a resettable fuse, a reversed-battery switch, a panel switch, a clamp that makes lithium-ion cells blow the fuse, and a hardware cut-off that opens above 7.4 to 7.85 V and turns the box off without its lid. Firmware must stop at 4.8 V on the converters' supply. **No switching converter** is on our board. The kit has its own, which the noise test will show.
+**Protection:** a fuse in the lead, a resettable fuse, a reversed-battery switch, a panel switch, a clamp that makes lithium-ion cells blow the fuse, and a hardware cut-off that opens above 7.4 to 7.85 V and turns the box off without its lid. Firmware must stop when the converters read their supply under 4.85 V. **No switching converter** is on our board. The kit has its own, which the noise test will show.
 
 ## 5. Storage
 

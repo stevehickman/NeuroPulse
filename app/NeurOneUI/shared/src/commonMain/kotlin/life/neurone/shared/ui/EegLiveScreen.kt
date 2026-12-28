@@ -272,6 +272,7 @@ private val EegProblem.text: StringResource
         EegProblem.KIT_CURRENT -> Res.string.eeg_kit_stopped_current
         EegProblem.KIT_RESISTOR -> Res.string.eeg_kit_stopped_resistor
         EegProblem.KIT_ZERO -> Res.string.eeg_kit_stopped_zeros
+        EegProblem.KIT_NO_ZEROS -> Res.string.eeg_live_no_zeros
         EegProblem.NET_NOT_PASSED -> Res.string.eeg_kit_retest_not_passed
         EegProblem.KIT_NET_OUT -> Res.string.eeg_kit_stopped_net_out
         EegProblem.RECORDING_NOT_SEALED -> Res.string.eeg_rec_problem_not_sealed

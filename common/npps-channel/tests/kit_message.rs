@@ -1,17 +1,18 @@
 //! What the kit and the app say beside the EEG (`src/kit_message.rs`).
 
-use neurone_npps_channel::kit_message::{Ask, KitMessage, NotKnown, Place, Reading, Status, Step, Stop, MAX_LEN, PLACES};
+use neurone_npps_channel::kit_message::{Ask, KitMessage, NotKnown, Place, Ratio, Reading, Status, Step, Stop, MAX_LEN, PLACES};
 
 fn every_kind() -> Vec<KitMessage> {
     let reading = Reading {
         place: Place::Bias,
         overloaded: true,
-        nanovolts: 1,
+        in_phase: -1,
+        quadrature: i32::MIN,
         doubt: 2,
         sense_nanovolts: 3,
         sense_doubt: 4,
         sense_ohm: 201_000,
-        zero: Some(2_990_050),
+        zero: Some(Ratio { real: 2_990_050, imaginary: -7 }),
     };
     let mut all = vec![
         KitMessage::Step(Step { driven: Place::Reference, first: u32::MAX, picoamperes: 6000, samples_per_cycle: 64, before_ohm: 601_000 }),
@@ -20,7 +21,7 @@ fn every_kind() -> Vec<KitMessage> {
         KitMessage::Status(Status { next: 1, micros: u64::MAX, battery_millivolts: 6000, supply_millivolts: 4999, battery_low: true, lost: 7, dropped: 9 }),
     ];
     all.extend(Stop::ALL.map(KitMessage::Stopped));
-    all.extend([Ask::CheckContact, Ask::Electrodes, Ask::TestSignal, Ask::StoreZeros, Ask::Stop].map(KitMessage::Ask));
+    all.extend([Ask::CheckContact, Ask::Electrodes, Ask::TestSignal, Ask::StoreZeros, Ask::Stop, Ask::Recheck].map(KitMessage::Ask));
     all.extend((0..PLACES).map(|i| KitMessage::Reading(Reading { place: Place::at(i).unwrap(), ..reading })));
     all
 }
@@ -51,7 +52,7 @@ fn what_this_version_does_not_know_is_refused() {
         m[at] = bad;
         assert_eq!(KitMessage::read(&m), Err(NotKnown));
     }
-    for m in [&[][..], &[0], &[6, 1], &[4, 0], &[4, 13], &[5, 0], &[5, 6]] {
+    for m in [&[][..], &[0], &[6, 1], &[4, 0], &[4, 17], &[5, 0], &[5, 7]] {
         assert_eq!(KitMessage::read(m), Err(NotKnown), "{m:?}");
     }
 }
@@ -62,7 +63,8 @@ fn a_contact_is_the_change_of_the_ratio_whatever_the_current() {
     let at = |ohm: f64, nanoamps: f64, zero| Reading {
         place: Place::Channel(0),
         overloaded: false,
-        nanovolts: ((601_000.0 + ohm) * nanoamps) as u32,
+        in_phase: ((601_000.0 + ohm) * nanoamps) as i32,
+        quadrature: (-20_000.0 * nanoamps) as i32,
         doubt: 10_000,
         sense_nanovolts: (201_000.0 * nanoamps) as u32,
         sense_doubt: 10_000,

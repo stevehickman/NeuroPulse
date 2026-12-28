@@ -17,7 +17,7 @@
 //! | `eegKitStart` | `secret`, `hub`, `random` (32 bytes), `mainsHz` (50, 60 or null), `showing` (true for 1 to 30 Hz alone), `contact` (`{goodEnoughKohm, usableKohm}`, or null for the kit's own) | `{kit, message}` |
 //! | `eegKitAnswer` | `kit`, `message` | `{ok, message}`: the session is open once the message is sent |
 //! | `eegKitOpen` | `kit`, `message` | `{ok, missing, what}`, what is `description` (with `contact`, where the words change), `eeg` (each with its content under that name), `step`, `contact`, `status`, `stopped` (below) or `end`. `end` has `part`, the last of a recording under way, or null |
-//! | `eegKitAsk` | `kit`, `ask` (`checkContact`, `electrodes`, `testSignal`, `storeZeros` or `stop`) | `{message}`: the request, sealed |
+//! | `eegKitAsk` | `kit`, `ask` (`checkContact`, `electrodes`, `testSignal`, `storeZeros`, `recheck` or `stop`) | `{message}`: the request, sealed |
 //! | `eegKitRecordStart` | `kit`, `simulated`, `day` (days from 1970-01-01) | `{ok}`: every EEG message opened from now on is kept, as the kit sealed it (`eeg_recording.rs`) |
 //! | `eegKitRecordPart` | `kit`, `last` | `{part}`: what was kept since the part before, as bytes beside the answer, or null when nothing was. `last` ends the recording |
 //! | `eegPlay` | `part`, `kit` (none for the first) | `{kit, …}`: a recording's next part, for a picture that says "recorded" |
@@ -143,7 +143,7 @@ fn key(bytes: &[u8], field: &str) -> R<zeroize::Zeroizing<[u8; KEY_LEN]>> {
 fn limits(v: &Value) -> R<ContactLimits> {
     let d = ContactLimits::DEMONSTRATOR;
     let or = |k: &str, default: f64| if v[k].is_null() { Ok(default) } else { v[k].as_f64().ok_or("a contact limit is a number") };
-    let l = ContactLimits { good_enough_kohm: or("goodEnoughKohm", d.good_enough_kohm)?, usable_kohm: or("usableKohm", d.usable_kohm)?, ..d };
+    let l = ContactLimits { good_enough_kohm: or("goodEnoughKohm", d.good_enough_kohm)?, usable_kohm: or("usableKohm", d.usable_kohm)? };
     (l.good_enough_kohm > 0.0 && l.good_enough_kohm < l.usable_kohm).then_some(l).ok_or_else(|| "the contact limits cannot work".into())
 }
 
@@ -186,6 +186,7 @@ fn ask(req: &Value) -> R<Value> {
         Some("testSignal") => Ask::TestSignal,
         Some("storeZeros") => Ask::StoreZeros,
         Some("stop") => Ask::Stop,
+        Some("recheck") => Ask::Recheck,
         _ => return Err("not a request the kit knows".into()),
     };
     let (mut plain, mut out) = ([0; kit_message::MAX_LEN], [0; MAX_SEALED_LEN]);

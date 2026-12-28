@@ -78,6 +78,14 @@ impl<const K: usize> Tones<K> {
         self.taken == self.len
     }
 
+    /// The first tone's size and place in its cycle, as a real and an imaginary part. One turn that depends on the stretch alone is left in, so
+    /// two tones of the same stretch and cycles can be compared with each other, and neither with a clock.
+    pub(crate) fn phasor(&self, cycles: u32) -> (f64, f64) {
+        let ([a, b], n) = (self.state[0], self.len as f64);
+        let sin = sin_cos(2.0 * PI * cycles as f64 / n).0;
+        ((a - b * self.coef[0] / 2.0) * 4.0 / n, b * sin * 4.0 / n)
+    }
+
     /// Each tone's amplitude, squared. Only a full stretch means anything.
     pub(crate) fn squares(&self) -> [f64; K] {
         let mut out = [0.0; K];

@@ -1,28 +1,25 @@
 //! Does an electrode touch? Worked out from the small alternating current the amplifier itself can send through it
 //! (NP-SIM-FW-001 §39.7, `REQ-SIMFW-50`). **Not run while recording:** the current sits among the EEG's own frequencies.
 //!
+//! **This check protects nobody.** What limits the current through a person is the resistors in the kit's leads.
+//!
 //! # The arithmetic
-//! The amplifier switches a current of `i` in and out at a fixed number of samples a cycle: a square wave, whose sine part
-//! is 4/pi of `i`. [`ContactTone`] reads the voltage at that frequency, and the voltage over the current is the resistance
-//! of the whole path: the electrode, and any resistor known to stand before it.
+//! The amplifier switches a current in and out at a fixed number of samples a cycle. [`ContactTone`] reads the voltage at that frequency, its size and
+//! its place in the cycle. The kit reads it at the electrode and, in the same samples, where the current goes home through a known
+//! resistor. The one over the other is the whole path, as a resistance and a part that acts as a capacitor; less what the same path gave at 0 ohm, it is
+//! the electrode ([`judge_reading`]). So the current's own tolerance (TI states ±20 %) drops out, and a resistor is judged as a resistor.
 //!
 //! # A doubtful value never reads better than it is
-//! Everything that is not known makes the electrode look worse:
-//! - **The current** is taken at the weak end of its tolerance. TI states ±20 % (SBAS499C, p. 10). With 100 kohm in the path that
-//!   alone is ±20 kohm and hides a good electrode, so it reads worse. [`Current::measured`] is the way round: the same
-//!   check through a path of known resistance.
-//! - **The voltage** is raised by twice the strongest of four frequencies beside it, where there is no current, so what
-//!   is found there is EEG, hum or movement. Pure noise beats that about once in 70 times.
-//! - **The electrode** may hold back the current like a capacitor, by up to `phase_deg`. Beside a large resistor that hides part
-//!   of it, so the worst such electrode that fits the voltage is taken.
-//! - **No sign of the current** is not judged at all, because a perfect electrode and a dead current source look alike.
+//! The size of the electrode is that of both its parts together, and everything not known is added to it: twice the strongest of four frequencies
+//! beside the current's, where only EEG, hum or movement can be (pure noise beats that about once in 70 times), at both places; and
+//! [`READING_ERROR_KOHM`]. **No sign of the current** is not judged at all, because a perfect electrode and a dead current source look alike.
 
 use crate::kit_message::Reading;
 use core::f64::consts::PI;
 
 use crate::eeg_math::{sin_cos, sqrt, Tones};
 
-/// `UC-479`: about one second at 500 samples and 16 samples a cycle.
+/// `UC-479`: about four seconds at 500 samples and 64 samples a cycle.
 pub const CYCLES: u32 = 32;
 /// How far beside the current's frequency noise is looked for, in cycles over the whole reading. Two steps or more, or the window
 /// lets the current itself through.
@@ -60,23 +57,42 @@ pub struct BadSetting;
 #[derive(Debug, Clone, Copy)]
 pub struct ContactTone {
     tones: Tones<5>,
+    cycles: u32,
     /// What the converter's own filter leaves of the current's frequency.
     kept: f64,
     overload_uv: f64,
     overloaded: bool,
 }
 
-/// The voltage found, in microvolts, and how much of it may be something else.
+/// The voltage found, in microvolts, and how much of it may be something else. Its two parts mean something only beside those of another taken
+/// from the same samples ([`Voltage::against`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Voltage {
-    pub microvolts: f64,
+    pub real: f64,
+    pub imaginary: f64,
     pub doubt: f64,
     pub overloaded: bool,
 }
 
+impl Voltage {
+    pub fn microvolts(&self) -> f64 {
+        sqrt(self.real * self.real + self.imaginary * self.imaginary)
+    }
+
+    /// The part in step with `other`, and the part a quarter of a cycle ahead of it: under 0 for a capacitor. 0 and 0 when `other` is nothing.
+    pub fn against(&self, other: &Voltage) -> (f64, f64) {
+        let size = other.microvolts();
+        if size == 0.0 {
+            return (0.0, 0.0);
+        }
+        let (re, im) = (other.real / size, other.imaginary / size);
+        (self.real * re + self.imaginary * im, self.imaginary * re - self.real * im)
+    }
+}
+
 impl ContactTone {
-    /// `samples_per_cycle` is exact, because the amplifier makes the current and the samples from one clock: 16 for the ADS1299 at
-    /// 31.25 Hz and 500 samples a second, and 8 at least, or the square wave's own multiples fold back onto it. `overload_uv`: a voltage past this is an overload.
+    /// `samples_per_cycle` is exact, because the amplifier makes the current and the samples from one clock: 64 for the ADS1299 at
+    /// 7.8 Hz and 500 samples a second, and 8 at least, or the square wave's own multiples fold back onto it. `overload_uv`: a voltage past this is an overload.
     pub fn new(samples_per_cycle: u16, cycles: u32, overload_uv: f64) -> Result<ContactTone, BadSetting> {
         if samples_per_cycle < 8 || !(8..=1024).contains(&cycles) || !(overload_uv > 0.0 && overload_uv.is_finite()) {
             return Err(BadSetting);
@@ -87,6 +103,7 @@ impl ContactTone {
         let sinc = sin_cos(x).0 / x;
         Ok(ContactTone {
             tones: Tones::new(cycles * samples_per_cycle as u32, [cycles, beside(0), beside(1), beside(2), beside(3)]),
+            cycles,
             kept: sinc * sinc * sinc,
             overload_uv,
             overloaded: false,
@@ -102,40 +119,14 @@ impl ContactTone {
 
     /// `None` until there is enough.
     pub fn voltage(&self) -> Option<Voltage> {
-        let [at, beside @ ..] = self.tones.squares();
+        let [_, beside @ ..] = self.tones.squares();
+        let (real, imaginary) = self.tones.phasor(self.cycles);
         self.tones.is_full().then(|| Voltage {
-            microvolts: sqrt(at) / self.kept,
+            real: real / self.kept,
+            imaginary: imaginary / self.kept,
             doubt: 2.0 * sqrt(beside.into_iter().fold(0.0, f64::max)) / self.kept,
             overloaded: self.overloaded,
         })
-    }
-}
-
-/// The sine part of the check's current, in nanoamperes, at the weak end of what it may be.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Current {
-    weakest: f64,
-    seen: bool,
-}
-
-impl Current {
-    /// The data sheet's current and its tolerance, a part of 1 (the ADS1299: 6 nA and 0.2).
-    pub fn nominal(nanoamps: f64, tolerance: f64) -> Result<Current, BadSetting> {
-        if !(nanoamps > 0.0 && nanoamps.is_finite() && (0.0..1.0).contains(&tolerance)) {
-            return Err(BadSetting);
-        }
-        Ok(Current { weakest: nanoamps * 4.0 / PI * (1.0 - tolerance), seen: false })
-    }
-
-    /// The current as it is now, from its voltage across a known resistance with no electrode in the path that matters. `tolerance` is the
-    /// resistance's own and anything that has changed since. `None` when no current can be told from the noise.
-    pub fn measured(across: Voltage, kohm: f64, tolerance: f64) -> Result<Option<Current>, BadSetting> {
-        if !(kohm > 0.0 && kohm.is_finite() && (0.0..1.0).contains(&tolerance)) {
-            return Err(BadSetting);
-        }
-        // A microvolt over a kilohm is a nanoampere.
-        let weakest = (across.microvolts - across.doubt) / kohm * (1.0 - tolerance);
-        Ok((!across.overloaded && weakest > 0.0).then_some(Current { weakest, seen: true }))
     }
 }
 
@@ -146,49 +137,46 @@ pub struct ContactLimits {
     pub good_enough_kohm: f64,
     /// Up to this, usable. Over it, poor.
     pub usable_kohm: f64,
-    /// How much like a capacitor an electrode may be: 0 is a pure resistor, 90 a pure capacitor.
-    pub phase_deg: f64,
 }
 
 impl ContactLimits {
-    pub const DEMONSTRATOR: ContactLimits = ContactLimits { good_enough_kohm: 40.0, usable_kohm: 100.0, phase_deg: 45.0 };
+    pub const DEMONSTRATOR: ContactLimits = ContactLimits { good_enough_kohm: 40.0, usable_kohm: 100.0 };
 }
 
 /// How far the kit's figure for a contact may be off, all its errors against us: the stored zero, the resistors' drift, the body
-/// (`hardware/design/demonstrator/demonstrator.md` §6). So no smaller number is ever shown.
+/// (`hardware/design/demonstrator/demonstrator.md` §6). It is added to every figure, so a number shown is the most the contact may be.
 pub const READING_ERROR_KOHM: f64 = 7.8;
 
-/// Judge one electrode. `before_kohm` is the resistance known to stand in the same path, as built.
+/// Judge one electrode from the kit's own figures (`kit_message.rs`): the voltage there, in step with the current and a quarter of a cycle off it;
+/// the same current across the known resistor; and the ratio of the two at 0 ohm, which stands for everything built in before the electrode.
 ///
-/// Off is an overload, or a voltage lost in what is beside it though the current is known to flow and has a resistor to pass.
+/// Off is an overload, or a voltage lost in what is beside it though the current is known to flow.
 ///
-/// `None`: not judged, because nothing shows that the current flows. The voltage is less than the known resistor alone gives; or
-/// `current` was not measured, and the voltage is no stronger than its doubt or has no known resistor to answer for it. Never
-/// show it as good.
-pub fn judge(v: Voltage, before_kohm: f64, current: Current, limits: ContactLimits) -> Result<Option<Judged>, BadSetting> {
-    if !(before_kohm >= 0.0
-        && before_kohm.is_finite()
-        && limits.good_enough_kohm > 0.0
-        && limits.good_enough_kohm < limits.usable_kohm
-        && limits.usable_kohm.is_finite()
-        && (0.0..=90.0).contains(&limits.phase_deg))
-    {
+/// `None`: not judged, and never to be shown as good. No current was seen, the kit has no zero for this net, or the resistance is further below its
+/// zero than its error.
+pub fn judge_reading(r: &Reading, limits: ContactLimits) -> Result<Option<Judged>, BadSetting> {
+    if r.sense_ohm == 0 || !(limits.good_enough_kohm > 0.0 && limits.good_enough_kohm < limits.usable_kohm && limits.usable_kohm.is_finite()) {
         return Err(BadSetting);
     }
     const OFF: Judged = Judged { contact: Contact::Off, kohm: None };
-    if v.overloaded {
+    if r.overloaded {
         return Ok(Some(OFF));
     }
-    let path = (v.microvolts + v.doubt) / current.weakest;
-    if path < before_kohm || (!current.seen && (before_kohm == 0.0 || v.microvolts <= v.doubt)) {
+    let (true, Some(zero)) = (r.current_seen(), r.zero) else { return Ok(None) };
+    let (known, sense, sense_doubt, doubt) = (r.sense_ohm as f64 / 1e3, r.sense_nanovolts as f64, r.sense_doubt as f64, r.doubt as f64);
+    let size = |re: f64, im: f64| sqrt(re * re + im * im);
+    let path = [r.in_phase, r.quadrature].map(|v| v as f64 / sense);
+    let at = size(path[0], path[1]);
+    // The noise may turn and stretch the electrode's figure by this much, whichever way is worst.
+    let error = (doubt + at * sense_doubt) / (sense - sense_doubt) * known + READING_ERROR_KOHM;
+    let resistance = (path[0] - zero.real as f64 / 1e6) * known;
+    if resistance + error < 0.0 {
         return Ok(None);
     }
-    if before_kohm > 0.0 && v.microvolts <= v.doubt {
+    if at * sense <= doubt {
         return Ok(Some(OFF));
     }
-    // The electrode, at `phase_deg` to the resistor, that makes the whole path this large.
-    let (s, c) = sin_cos(limits.phase_deg * PI / 180.0);
-    let worst = sqrt(path * path - before_kohm * before_kohm * s * s) - before_kohm * c;
+    let worst = size(resistance, (path[1] - zero.imaginary as f64 / 1e6) * known) + error;
     let contact = if worst <= limits.good_enough_kohm {
         Contact::GoodEnough
     } else if worst <= limits.usable_kohm {
@@ -197,28 +185,4 @@ pub fn judge(v: Voltage, before_kohm: f64, current: Current, limits: ContactLimi
         Contact::Poor
     };
     Ok(Some(Judged { contact, kohm: Some(worst) }))
-}
-
-/// Judge one electrode from the kit's own figures: the voltage there, the same current measured across the known resistor, and the
-/// ratio of the two at 0 ohm, which stands for everything built in before the electrode (`kit_message.rs`).
-///
-/// The kit sends no phase, so nothing here can tell a resistor from an electrode that acts as a capacitor. A plain resistor of the bench test
-/// therefore reads higher than it is: 30 kohm as 42, and so "usable".
-///
-/// `None`: not judged. No current was seen, the kit has no zero for this net, or the figure is further below its zero than its error.
-pub fn judge_reading(r: &Reading, limits: ContactLimits) -> Result<Option<Judged>, BadSetting> {
-    let volts = |nanovolts: u32, doubt: u32| Voltage { microvolts: nanovolts as f64 / 1e3, doubt: doubt as f64 / 1e3, overloaded: false };
-    let (at, sense, sense_kohm) = (volts(r.nanovolts, r.doubt), volts(r.sense_nanovolts, r.sense_doubt), r.sense_ohm as f64 / 1e3);
-    if r.overloaded {
-        return Ok(Some(Judged { contact: Contact::Off, kohm: None }));
-    }
-    let (Some(current), Some(zero)) = (Current::measured(sense, sense_kohm, 0.0)?, r.zero) else { return Ok(None) };
-    let before = zero as f64 / 1e6 * sense_kohm;
-    let short = before - (at.microvolts + at.doubt) / current.weakest;
-    if short > READING_ERROR_KOHM {
-        return Ok(None);
-    }
-    // A little under the zero is an error of the zero, not an electrode of less than nothing.
-    let at = Voltage { microvolts: at.microvolts + short.max(0.0) * current.weakest * (1.0 + 1e-12), ..at };
-    Ok(judge(at, before, current, limits)?.map(|j| Judged { kohm: j.kohm.map(|k| k.max(READING_ERROR_KOHM)), ..j }))
 }

@@ -176,7 +176,7 @@ All five apps share one set of screens. The choice is only about radio, storage 
 ### 4.4 Two signal facts that shape the work
 
 - **A 16-bit file cannot hold the raw signal well.** The amplifier's range is ±187.5 mV (4.5 V / 24). Split into 65,536 steps, each is 5.7 µV, which is too coarse for EEG. So the EDF+ file needs slow drift removed first, and must say so in its header. The full 24-bit samples should be kept as well, sealed.
-- **The contact check can use the amplifier itself.** It can send 6 nA, alternating at 31.2 Hz (SBAS499C, p. 10 and p. 49). Across 50 kΩ that gives 300 µV, which is easy to read. Its current is accurate to only ±20 %, so show "good, poor, off" and not a figure. It sits inside the EEG band, so it runs **before** recording. The safety reviewer must accept this current before anyone wears the net.
+- **The contact check can use the amplifier itself.** It can send 6 nA, alternating at 7.8 Hz or 31.2 Hz (SBAS499C, p. 10 and p. 49). **The kit uses 7.8 Hz:** at 31.2 Hz the body's own capacitance spoils the reading. Across 50 kΩ that gives 300 µV, which is easy to read. Its current is accurate to only ±20 %, so the kit measures that current each time. The app then shows a word and an upper figure in kΩ. It sits inside the EEG band, so it runs **before** recording. The safety reviewer must accept this current before anyone wears the net.
 
 ## 5. Data rules
 

@@ -6,7 +6,7 @@
 
 use serde_json::{json, Value};
 
-use crate::eeg_contact::{self, Contact, ContactLimits, ContactTone, Current, Voltage, CYCLES};
+use crate::eeg_contact::Contact;
 use crate::eeg_message::{Description, EegMessage, Source, CHANNELS};
 use crate::eeg_signal::{Check, CheckLimits, DisplayFilter, Mains, Traces};
 use crate::eyes_closed::EyesClosedCheck;
@@ -131,40 +131,11 @@ impl EegLive {
 }
 
 /// See `api::eeg_json`. The operations:
-/// - `contact`: `{"microvolts":[…], "samplesPerCycle":16, "overloadMicrovolts", "beforeKohm", "current": {"nanoamps", "tolerance"} |
-///   {"microvolts":[…], "kohm", "tolerance"}, "goodEnoughKohm"?, "usableKohm"?, "phaseDeg"?}` gives `{"contact": "goodEnough"|"usable"|"poor"|"off"|null, "kohm"}`.
-///   `current` is the data sheet's, or the same check through a known resistance. `null` is "not judged", never good.
 /// - `eyesClosedCheck`: `{"microvolts":[…], "rateHz"}` gives `{"band", "neighbours", "seconds"}` or `null`. For the bench alone: it
 ///   says nothing about the wearer.
 pub fn eeg_json(request: &str) -> Result<String, String> {
     let req = parse(request)?;
     match req["op"].as_str() {
-        Some("contact") => {
-            let voltage = |v: &Value| -> Result<Voltage, String> {
-                let samples = numbers(&v["microvolts"])?;
-                let mut tone = ContactTone::new(req["samplesPerCycle"].as_u64().and_then(|n| u16::try_from(n).ok()).unwrap_or(0), CYCLES, number(&req["overloadMicrovolts"])?)
-                    .map_err(|_| BAD_CHECK)?;
-                samples.iter().for_each(|x| {
-                    tone.push(*x);
-                });
-                tone.voltage().ok_or_else(|| "too few samples for the contact check".into())
-            };
-            let c = &req["current"];
-            let current = if c["microvolts"].is_null() {
-                Some(Current::nominal(number(&c["nanoamps"])?, number(&c["tolerance"])?).map_err(|_| BAD_CHECK)?)
-            } else {
-                Current::measured(voltage(c)?, number(&c["kohm"])?, number(&c["tolerance"])?).map_err(|_| BAD_CHECK)?
-            };
-            let or = |v: &Value, default: f64| if v.is_null() { Ok(default) } else { number(v) };
-            let d = ContactLimits::DEMONSTRATOR;
-            let limits = ContactLimits { good_enough_kohm: or(&req["goodEnoughKohm"], d.good_enough_kohm)?, usable_kohm: or(&req["usableKohm"], d.usable_kohm)?, phase_deg: or(&req["phaseDeg"], d.phase_deg)? };
-            let (v, before) = (voltage(&req)?, number(&req["beforeKohm"])?);
-            let contact = match current {
-                Some(current) => eeg_contact::judge(v, before, current, limits).map_err(|_| BAD_CHECK)?,
-                None => None,
-            };
-            Ok(json!({ "contact": contact.map(|j| contact_name(j.contact)), "kohm": contact.and_then(|j| j.kohm) }).to_string())
-        }
         Some("eyesClosedCheck") => {
             let rate = req["rateHz"].as_u64().and_then(|n| u16::try_from(n).ok()).unwrap_or(0);
             let mut check = EyesClosedCheck::new(rate).map_err(|_| "rateHz is a whole number from 40 to 65535")?;
@@ -184,8 +155,6 @@ pub(crate) fn contact_name(c: Contact) -> &'static str {
         Contact::Off => "off",
     }
 }
-
-const BAD_CHECK: &str = "the contact check's settings cannot work";
 
 fn parse(request: &str) -> Result<Value, String> {
     // Without serde's own message, which can quote the request.

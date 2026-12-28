@@ -7,7 +7,7 @@ use neurone_eeg_kit::store::NoIdentity;
 use neurone_npps_channel::eeg_message::Source;
 use neurone_npps_channel::hub_pairing::{self, FAILURE_LIMIT};
 use neurone_npps_channel::hub_session::{self, KIND_COMMAND, KIND_DESCRIPTION, KIND_EEG, KIND_END};
-use neurone_npps_channel::kit_message::{Ask, KitMessage, Place, Stop};
+use neurone_npps_channel::kit_message::{Ask, KitMessage, Place, Ratio, Stop};
 use support::{App, Bench, Test};
 
 /// @verifies REQ-FWEEG-07#a
@@ -135,6 +135,7 @@ fn nothing_leaves_the_kit_but_the_handshakes_and_what_is_sealed() {
     t.pair(&mut app, "31415926").expect("paired");
     t.run(1.0, None);
     assert!(t.take().is_none(), "no session, no word");
+    assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::ZerosKept));
     t.start(&mut app).expect("started");
     let mut kinds = [0; 256];
     for _ in 0..400 {
@@ -161,17 +162,9 @@ fn nothing_leaves_the_kit_but_the_handshakes_and_what_is_sealed() {
 /// @verifies REQ-FWEEG-06#b
 #[test]
 fn the_contact_check_names_each_electrode_and_gives_its_figures() {
-    let bench = Bench::new();
-    let mut t = Test::on(bench);
-    let mut app = App::new(7);
-    t.connect();
-    t.press();
-    t.pair(&mut app, "31415926").expect("paired");
+    let (mut t, mut app) = Test::paired();
     // The bench first: 0 ohm everywhere.
-    t.start(&mut app).expect("started");
-    let ask = app.ask(Ask::StoreZeros);
-    t.tell(&ask);
-    t.run(46.0, Some(&mut app));
+    assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::ZerosKept));
     assert!(app.had.readings().iter().all(|r| r.zero.is_none() && r.above_zero_ohm().is_none()), "no word without a zero");
     t.drop_link();
     // Then a head, and a converter whose current has drifted.
@@ -195,6 +188,9 @@ fn the_contact_check_names_each_electrode_and_gives_its_figures() {
         let got = r.above_zero_ohm().expect("a current and a zero") as f64;
         assert!((got - want[r.place.index()]).abs() < 500.0, "{:?} {got}", r.place);
         assert_eq!(r.sense_ohm, 201_000);
+        let (ratio, zero) = (r.ratio().unwrap(), r.zero.unwrap());
+        assert!(zero.imaginary < -50_000, "the board's own filter is seen: {zero:?}");
+        assert!((ratio.imaginary - zero.imaginary).abs() < 2_500, "and taken out, a resistor is a resistor: {ratio:?}");
     }
     // While it runs, what is sent says so, and no message claims that an electrode is good (`App::open`).
     let check = app.had.of(Source::ContactCheck);
@@ -232,26 +228,207 @@ fn a_loose_site_is_reported_and_a_dead_current_stops_the_kit() {
 #[test]
 fn a_shorted_resistor_is_refused_and_a_false_zero_is_not_kept() {
     let (mut t, mut app) = Test::in_session();
-    let ask = app.ask(Ask::StoreZeros);
-    t.tell(&ask);
-    t.run(46.0, Some(&mut app));
-    assert_eq!(app.had.stopped(), None);
-    t.drop_link();
-    t.connect();
     t.bench.world().head.guard[4] = 501e3;
-    t.start(&mut app).expect("started");
     // The app cannot go round it.
     let ask = app.ask(Ask::Electrodes);
     t.tell(&ask);
     t.run(46.0, Some(&mut app));
     assert_eq!((app.had.stopped(), app.had.of(Source::Electrodes).len()), (Some(Stop::ResistorShort), 0));
     // A net with 70 kohm at one electrode is not at 0 ohm.
-    let (mut t, mut app) = Test::in_session();
+    let (mut t, mut app) = Test::paired();
     t.bench.world().head.site[2] = 70e3;
-    let ask = app.ask(Ask::StoreZeros);
-    t.tell(&ask);
+    assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::Zero));
+    // Nor is one with a capacitor at an electrode.
+    t.bench.world().head.site[2] = 200e3;
+    t.bench.world().head.site_farad[2] = 200e-9;
+    assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::Zero));
+    assert!(!t.kit.held());
+    // And one with a shorted resistor is found by what the resistors should give, with no zero to compare with.
+    t.bench.world().head.site[2] = 0.0;
+    t.bench.world().head.guard[2] = 501e3;
+    assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::ResistorShort));
+    assert!(t.kit.held());
+}
+
+fn refused(t: &mut Test, app: &mut App, why: Stop) {
+    for ask in [None, Some(Ask::Electrodes), Some(Ask::CheckContact), Some(Ask::TestSignal)] {
+        t.start(app).expect("a session, to say why");
+        if let Some(ask) = ask {
+            let ask = app.ask(ask);
+            t.tell(&ask);
+        }
+        t.run(3.0, Some(app));
+        assert_eq!((app.had.stopped(), app.had.ended, app.had.samples.len()), (Some(why), true, 0), "{ask:?}");
+        assert!(app.had.steps().is_empty(), "no current either");
+    }
+}
+
+/// @verifies REQ-FWEEG-09#a
+/// @verifies REQ-FWEEG-09#b
+#[test]
+fn a_possible_short_is_remembered_until_the_bench_check_passes() {
+    let (mut t, mut app) = Test::in_session();
+    t.bench.world().head.guard[4] = 501e3;
     t.run(46.0, Some(&mut app));
-    assert_eq!(app.had.stopped(), Some(Stop::Zero));
+    assert_eq!(app.had.stopped(), Some(Stop::ResistorShort));
+    // The resistor reads right again, which proves nothing.
+    t.bench.world().head.guard[4] = 601e3;
+    refused(&mut t, &mut app, Stop::ResistorShort);
+    let mut t = t.power_cycle();
+    t.connect();
+    refused(&mut t, &mut app, Stop::ResistorShort);
+    // Another app, newly paired.
+    t.press();
+    let mut other = App::new(8);
+    t.pair(&mut other, "31415926").expect("paired");
+    refused(&mut t, &mut other, Stop::ResistorShort);
+    // New zeros do not clear it.
+    assert_eq!(t.bench_check(&mut other, Ask::StoreZeros), Some(Stop::ZerosKept));
+    refused(&mut t, &mut other, Stop::ResistorShort);
+    // Nor a check that finds an electrode not good enough, or loose, or the short; nor one cut off.
+    for (site, guard, why) in [(60e3, 601e3, Stop::NetNotPassed), (f64::INFINITY, 601e3, Stop::NetNotPassed), (0.0, 501e3, Stop::ResistorShort)] {
+        (t.bench.world().head.site[7], t.bench.world().head.guard[7]) = (site, guard);
+        assert_eq!(t.bench_check(&mut other, Ask::Recheck), Some(why));
+        assert!(t.kit.held());
+    }
+    t.bench.world().head.guard[7] = 601e3;
+    t.start(&mut app).expect("started");
+    for ask in [Ask::Recheck, Ask::Electrodes, Ask::TestSignal] {
+        let ask = app.ask(ask);
+        t.tell(&ask);
+    }
+    t.run(40.0, Some(&mut app));
+    assert_eq!((app.had.stopped(), app.had.of(Source::Electrodes).len(), app.had.of(Source::TestSignal).len()), (None, 0, 0));
+    t.drop_link();
+    t.connect();
+    refused(&mut t, &mut app, Stop::ResistorShort);
+    // The whole check at 0 ohm does, for every app and after a restart.
+    assert_eq!(t.bench_check(&mut app, Ask::Recheck), Some(Stop::NetPassed));
+    let mut t = t.power_cycle();
+    t.connect();
+    assert!(!t.kit.held());
+    t.start(&mut other).expect("started");
+    t.run(46.0, Some(&mut other));
+    assert!(!other.had.of(Source::Electrodes).is_empty());
+}
+
+/// @verifies REQ-FWEEG-09#b
+#[test]
+fn a_damaged_or_missing_record_counts_as_a_possible_short() {
+    type Harm = fn(&mut Vec<u8>);
+    let harms: [Harm; 3] = [|i| i[100] ^= 1, |i| i.fill(0xFF), |i| i[IMAGE_LEN / 2..].fill(0xFF)];
+    for harm in harms {
+        for slot in 0..2 {
+            let (t, mut app) = Test::in_session();
+            harm(&mut t.bench.world().images[slot]);
+            let mut t = t.power_cycle();
+            assert_eq!(t.kit.identity(), Ok(()), "the other image is whole");
+            t.connect();
+            assert!(t.kit.held());
+            // The older image may be the one left, from before the zeros.
+            let why = t.bench_check(&mut app, Ask::Recheck);
+            if why == Some(Stop::NoZeros) {
+                assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::ZerosKept));
+                assert!(t.kit.held());
+                assert_eq!(t.bench_check(&mut app, Ask::Recheck), Some(Stop::NetPassed));
+            } else {
+                assert_eq!(why, Some(Stop::NetPassed));
+            }
+            assert!(!t.power_cycle().kit.held());
+        }
+    }
+    // Both lost, and the code written again: a new identity, and not a clean one.
+    let (t, _) = Test::in_session();
+    t.bench.world().images.iter_mut().for_each(|i| i[0] ^= 1);
+    let t = t.power_cycle();
+    assert_eq!(t.kit.identity(), Err(NoIdentity::NoCode));
+    t.bench.world().bench_code = Some(*support::CODE);
+    assert!(t.power_cycle().kit.held());
+}
+
+/// @verifies REQ-FWEEG-09#a
+#[test]
+fn a_mark_the_flash_does_not_take_still_holds() {
+    let (mut t, mut app) = Test::in_session();
+    t.bench.world().head.guard[4] = 501e3;
+    t.bench.world().flash_dies_after = Some(IMAGE_LEN / 2);
+    t.run(46.0, Some(&mut app));
+    assert_eq!(app.had.stopped(), Some(Stop::ResistorShort));
+    t.bench.world().head.guard[4] = 601e3;
+    refused(&mut t, &mut app, Stop::ResistorShort);
+    // The flash fails again when the mark is to go: it stays.
+    assert_eq!(t.bench_check(&mut app, Ask::Recheck), Some(Stop::NetNotPassed));
+    t.bench.world().flash_dies_after = None;
+    let mut t = t.power_cycle();
+    t.connect();
+    refused(&mut t, &mut app, Stop::ResistorShort);
+}
+
+/// @verifies REQ-FWEEG-09#c
+/// @verifies REQ-FWEEG-09#d
+#[test]
+fn without_zeros_there_are_no_electrodes_and_with_a_net_no_test_signal_before_the_check() {
+    let (mut t, mut app) = Test::paired();
+    refused(&mut t, &mut app, Stop::NoZeros);
+    assert_eq!(t.bench_check(&mut app, Ask::Recheck), Some(Stop::NoZeros));
+    // With no net plugged in nobody can wear one: the test signal, named as that, and nothing else.
+    t.bench.world().net = false;
+    t.start(&mut app).expect("started");
+    for ask in [Ask::TestSignal, Ask::Electrodes, Ask::CheckContact] {
+        let ask = app.ask(ask);
+        t.tell(&ask);
+        t.run(1.5, Some(&mut app));
+    }
+    assert_eq!((app.had.stopped(), app.had.steps().len()), (None, 0));
+    assert!(app.had.samples.len() > 1500 && app.had.samples.iter().all(|s| s.1 == Source::TestSignal));
+    // A net is plugged in under it: the kit goes back to what it may do, and that is nothing.
+    let had = app.had.samples.len();
+    t.bench.world().net = true;
+    t.run(3.0, Some(&mut app));
+    assert_eq!((app.had.stopped(), app.had.ended), (Some(Stop::NoZeros), true));
+    assert!(app.had.samples.len() < had + 60);
+    // With zeros the check comes first, whatever is asked, and again in each session.
+    assert_eq!(t.bench_check(&mut app, Ask::StoreZeros), Some(Stop::ZerosKept));
+    t.start(&mut app).expect("started");
+    for _ in 0..5 {
+        let ask = app.ask(Ask::TestSignal);
+        t.tell(&ask);
+        t.run(1.0, Some(&mut app));
+    }
+    assert!(app.had.samples.iter().all(|s| s.1 == Source::ContactCheck));
+    t.run(42.0, Some(&mut app));
+    let ask = app.ask(Ask::TestSignal);
+    t.tell(&ask);
+    t.run(1.0, Some(&mut app));
+    let mut kinds: Vec<Source> = app.had.samples.iter().map(|s| s.1).collect();
+    kinds.dedup();
+    assert_eq!(kinds, [Source::ContactCheck, Source::Electrodes, Source::TestSignal]);
+}
+
+/// The size and the lag of an electrode that is partly a capacitor come out as they are.
+/// @verifies REQ-FWEEG-06#b
+#[test]
+fn a_capacitor_is_told_from_a_resistor() {
+    let (mut t, mut app) = Test::in_session();
+    {
+        let mut w = t.bench.world();
+        w.head.site[2] = 50e3;
+        w.head.site_farad[2] = 400e-9;
+        w.head.site[3] = 30e3;
+    }
+    t.run(46.0, Some(&mut app));
+    let part = |c: u8| {
+        let r = app.had.readings().into_iter().find(|r| r.place == Place::Channel(c)).unwrap();
+        let (Ratio { real, imaginary }, zero) = (r.ratio().unwrap(), r.zero.unwrap());
+        [(real - zero.real) as f64 * 0.201, (imaginary - zero.imaginary) as f64 * 0.201]
+    };
+    // R over 1 + jwRC at 7.8125 Hz.
+    let wrc = 2.0 * std::f64::consts::PI * 7.8125 * 50e3 * 400e-9;
+    let want = [50e3 / (1.0 + wrc * wrc), -50e3 * wrc / (1.0 + wrc * wrc)];
+    let got = part(2);
+    assert!(got.iter().zip(want).all(|(g, w)| (g - w).abs() < 1_000.0), "{got:?} {want:?}");
+    let got = part(3);
+    assert!((got[0] - 30e3).abs() < 200.0 && got[1].abs() < 200.0, "{got:?}");
 }
 
 /// @verifies REQ-FWEEG-04#c
@@ -357,7 +534,7 @@ fn a_link_that_is_too_small_or_a_net_that_is_out_is_said() {
         t.bench.world().limit = limit;
         // The answer and the last words fit in 60 bytes. The description does not.
         t.start(&mut app).expect("started");
-        t.run(2.0, Some(&mut app));
+        t.run(3.0, Some(&mut app));
         assert_eq!((app.had.stopped(), app.had.ended, app.had.samples.len()), (Some(why), true, 0));
     }
 }

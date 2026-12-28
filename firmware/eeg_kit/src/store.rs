@@ -1,15 +1,18 @@
 //! What the kit keeps across a power cut (`REQ-FWEEG-07`): its own key, its printed code, the count of failed pairings, the apps it is paired
-//! with, and the zeros of the net it was measured with. **No signal, ever.**
+//! with, the zeros of the net it was measured with, and whether a protection resistor may be shorted. **No signal, ever.**
 //!
 //! The record is sealed under a key that the chip makes from its own hardware secret and that no other chip can make
 //! (`kit_record.rs`; `wba55.rs` for the chip's part). Two images are kept, and the older one is written, so a power cut while writing leaves the
 //! other whole.
 //!
+//! **A possible short is remembered until the bench's check has passed**, whatever app asks and however often the kit is switched off. An image that is
+//! damaged, or missing where there was one, may have been the one that said so, and counts as saying it. This memory protects nobody: the resistors do.
+//!
 //! **What this does not do.** A chip whose debug port is open gives its secrets to a programmer that runs its own code on it. The board must be locked
 //! (read-out protection level 1 at least) before a key in it means anything, and that is a bench step nobody has done (NP-FW-HUB-001 §8.2a).
 
 use neurone_npps_channel::hub_pairing::{parse_code, AttemptStore, StoreError, TableEntry, KEY_LEN};
-use neurone_npps_channel::kit_message::PLACES;
+use neurone_npps_channel::kit_message::{Ratio, PLACES};
 use neurone_npps_channel::kit_record::{open_record, seal_record};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -19,7 +22,7 @@ use crate::contact::Zeros;
 /// `UC-493`. Phones and computers the kit remembers. One more pushes out the oldest.
 pub const APPS: usize = 4;
 /// The first byte of a record.
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 /// Why the kit has no identity, and cannot be reached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,6 +42,8 @@ pub struct Record {
     failures: u32,
     apps: [[u8; KEY_LEN]; APPS],
     pub zeros: Option<Zeros>,
+    /// A protection resistor may be shorted ([`crate::contact`]).
+    pub held: bool,
 }
 
 impl Drop for Record {
@@ -60,6 +65,9 @@ impl<'a> Cursor<'a> {
     fn u32(&mut self) -> u32 {
         self.next(4).iter().fold(0, |v, b| v << 8 | *b as u32)
     }
+    fn i32(&mut self) -> i32 {
+        self.u32() as i32
+    }
 }
 
 impl Record {
@@ -68,24 +76,36 @@ impl Record {
         let mut key = Zeroizing::new([0; 32]);
         b.device_key(&mut key).map_err(|_| NoIdentity::Broken)?;
         let mut newest: Option<Record> = None;
+        // Images that open, their turns' difference, and one that does not and is not empty.
+        let (mut whole, mut turns, mut damaged) = (0, 0, false);
         for slot in 0..2 {
             let mut image = Zeroizing::new([0; IMAGE_LEN]);
             b.read_image(slot, &mut image).map_err(|_| NoIdentity::Broken)?;
+            let empty = image.iter().all(|b| *b == 0xFF);
             let read = open_record(&key, &mut image[..]).and_then(Record::read);
+            damaged |= read.is_none() && !empty;
+            if let Some(r) = &read {
+                whole += 1;
+                turns = r.turn.abs_diff(turns);
+            }
             if let Some(r) = read.filter(|r| newest.as_ref().is_none_or(|n| r.turn > n.turn)) {
                 newest = Some(r);
             }
         }
-        if let Some(r) = newest {
+        if let Some(mut r) = newest {
+            // Both are written at the first start, so there are always two, one write apart.
+            r.held |= whole != 2 || turns != 1;
             return Ok(r);
         }
         let code = Zeroizing::new(b.bench_code().ok_or(NoIdentity::NoCode)?);
         if core::str::from_utf8(&code[..]).ok().is_none_or(|c| parse_code(c).is_err()) {
             return Err(NoIdentity::NoCode);
         }
-        let mut r = Record { turn: 0, secret: [0; KEY_LEN], code: *code, failures: 0, apps: [[0; KEY_LEN]; APPS], zeros: None };
+        let mut r = Record { turn: 0, secret: [0; KEY_LEN], code: *code, failures: 0, apps: [[0; KEY_LEN]; APPS], zeros: None, held: damaged };
         b.random(&mut r.secret).map_err(|_| NoIdentity::Broken)?;
-        r.save(b).map_err(|_| NoIdentity::Broken)?;
+        for _ in 0..2 {
+            r.save(b).map_err(|_| NoIdentity::Broken)?;
+        }
         b.erase_bench_code().map_err(|_| NoIdentity::Broken)?;
         Ok(r)
     }
@@ -123,9 +143,11 @@ impl Record {
         for app in &self.apps {
             c.next(KEY_LEN).copy_from_slice(app);
         }
-        for z in self.zeros.unwrap_or([0; PLACES]) {
-            c.next(4).copy_from_slice(&z.to_be_bytes());
+        for z in self.zeros.unwrap_or([Ratio { real: 0, imaginary: 0 }; PLACES]) {
+            c.next(4).copy_from_slice(&z.real.to_be_bytes());
+            c.next(4).copy_from_slice(&z.imaginary.to_be_bytes());
         }
+        c.next(1)[0] = self.held as u8;
     }
 
     fn read(plain: &mut [u8]) -> Option<Record> {
@@ -133,15 +155,16 @@ impl Record {
         if c.next(1)[0] != VERSION {
             return None;
         }
-        let mut r = Record { turn: c.u32(), secret: [0; KEY_LEN], code: [0; 8], failures: 0, apps: [[0; KEY_LEN]; APPS], zeros: None };
+        let mut r = Record { turn: c.u32(), secret: [0; KEY_LEN], code: [0; 8], failures: 0, apps: [[0; KEY_LEN]; APPS], zeros: None, held: true };
         r.secret.copy_from_slice(c.next(KEY_LEN));
         r.code.copy_from_slice(c.next(8));
         r.failures = c.u32();
         for app in &mut r.apps {
             app.copy_from_slice(c.next(KEY_LEN));
         }
-        let zeros = [0; PLACES].map(|_: u32| c.u32());
-        r.zeros = zeros.iter().all(|z| *z != 0).then_some(zeros);
+        let zeros = [0; PLACES].map(|_: u32| Ratio { real: c.i32(), imaginary: c.i32() });
+        r.zeros = zeros.iter().all(|z| z.real != 0).then_some(zeros);
+        r.held = c.next(1)[0] != 0;
         Some(r)
     }
 

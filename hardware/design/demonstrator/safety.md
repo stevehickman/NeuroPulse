@@ -121,7 +121,10 @@ The second review asked for four cells, and three or four resistors. All were wo
 
 These steps help to find a fault early:
 
-- Refuse to start if a contact reading is 60 kΩ or more below its stored zero. A shorted resistor shows as 100 kΩ too little.
+- Refuse to start if a contact reading is 60 kΩ or more below its stored zero. A shorted resistor shows as 100 kΩ too little. **A dry contact can hide it.**
+- Remember that refusal through a restart and for every paired app. Only the bench re-check clears it ([test-plan.md](test-plan.md) §2).
+- Refuse to read electrodes until the net's zeros are stored. Without them a shorted resistor cannot be seen.
+- With a net plugged in, run the contact check before anything else.
 - Stop if the test current on U2 channel 3 is not about 6 nA.
 
 ## 7. What the reviewer must check before first wear

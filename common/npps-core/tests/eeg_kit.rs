@@ -4,7 +4,7 @@ use neurone_npps_core::api::migration_json;
 use neurone_npps_core::eeg_message::{self, Sample, Source, CHANNELS};
 use neurone_npps_core::hub_pairing::{self, AttemptStore, StoreError};
 use neurone_npps_core::hub_session::{self, Content, Session, MAX_SEALED_LEN};
-use neurone_npps_core::kit_message::{self, Ask, KitMessage, Place, Reading, Status, Step, Stop};
+use neurone_npps_core::kit_message::{self, Ask, KitMessage, Place, Ratio, Reading, Status, Step, Stop};
 use serde_json::{json, Value};
 
 const CODE: &str = "31415926";
@@ -114,8 +114,8 @@ fn say(kit: &Value, hub: &mut Session, m: KitMessage) -> Value {
 
 /// The kit's figures for an electrode of `kohm`, with a current of `nanoamps` and what was built in before it.
 fn reading(place: Place, kohm: f64, nanoamps: f64) -> Reading {
-    let nanovolts = |k: f64| (nanoamps * k * 1000.0) as u32;
-    Reading { place, overloaded: false, nanovolts: nanovolts(601.0 + kohm), doubt: 0, sense_nanovolts: nanovolts(201.0), sense_doubt: 0, sense_ohm: 201_000, zero: Some(2_990_050) }
+    let nanovolts = |k: f64| (nanoamps * k * 1000.0) as i32;
+    Reading { place, overloaded: false, in_phase: nanovolts(601.0 + kohm), quadrature: 0, doubt: 0, sense_nanovolts: nanovolts(201.0) as u32, sense_doubt: 0, sense_ohm: 201_000, zero: Some(Ratio { real: 2_990_050, imaginary: 0 }) }
 }
 
 // @verifies REQ-SIMFW-52#c
@@ -125,14 +125,20 @@ fn each_electrode_is_judged_alone_from_the_kits_own_figures() {
     let (kit, mut hub) = session(Value::Null);
     let step = |c: u8| KitMessage::Step(Step { driven: Place::Channel(c), first: 0, picoamperes: 6000, samples_per_cycle: 64, before_ohm: 601_000 });
     assert_eq!(say(&kit, &mut hub, step(3)), json!({ "ok": true, "missing": 0, "what": "step", "place": 3 }));
-    // Plain resistors, whatever the current is within its 20 %. 30 kohm is judged as the electrode at 45 degrees it could be (`UC-479`).
+    // Plain resistors, whatever the current is within its 20 %: each is judged as the resistor it is, with the reading's own error on top.
     for nanoamps in [4.8, 6.0, 7.2] {
-        for (kohm, word) in [(0.0, "goodEnough"), (25.0, "goodEnough"), (30.0, "usable"), (70.0, "usable"), (150.0, "poor")] {
+        for (kohm, word) in [(0.0, "goodEnough"), (25.0, "goodEnough"), (30.0, "goodEnough"), (35.0, "usable"), (70.0, "usable"), (150.0, "poor")] {
             let found = say(&kit, &mut hub, KitMessage::Reading(reading(Place::Channel(3), kohm, nanoamps)));
             assert_eq!((&found["what"], &found["place"], &found["found"]["word"], &found["why"]), (&json!("contact"), &json!(3), &json!(word), &Value::Null), "{kohm}");
-            assert!(found["found"]["kohm"].as_f64().unwrap() >= kohm.max(7.8));
+            assert!(found["found"]["kohm"].as_f64().unwrap() >= kohm + 7.8);
         }
     }
+    // The same size as a capacitor is no better.
+    let mut lagging = |kohm: f64| {
+        let r = Reading { quadrature: (-6.0 * kohm * 1000.0) as i32, ..reading(Place::Channel(3), 0.0, 6.0) };
+        say(&kit, &mut hub, KitMessage::Reading(r))["found"].clone()
+    };
+    assert_eq!([lagging(30.0), lagging(60.0)], [json!({ "word": "goodEnough", "kohm": 38 }), json!({ "word": "usable", "kohm": 68 })]);
     let r = reading(Place::Bias, 10.0, 6.0);
     let mut why = |r: Reading| {
         let found = say(&kit, &mut hub, KitMessage::Reading(r));
@@ -174,7 +180,7 @@ fn a_request_leaves_the_app_sealed_and_the_kit_reads_it() {
     let _turn = turn();
     let (kit, mut hub) = session(Value::Null);
     let request = |name: &str| ask(json!({ "op": "eegKitAsk", "kit": kit, "ask": name }), &[]);
-    for (name, what) in [("checkContact", Ask::CheckContact), ("electrodes", Ask::Electrodes), ("testSignal", Ask::TestSignal), ("storeZeros", Ask::StoreZeros), ("stop", Ask::Stop)] {
+    for (name, what) in [("checkContact", Ask::CheckContact), ("electrodes", Ask::Electrodes), ("testSignal", Ask::TestSignal), ("storeZeros", Ask::StoreZeros), ("recheck", Ask::Recheck), ("stop", Ask::Stop)] {
         let message = unhex(&request(name).unwrap()["message"]);
         let mut plain = [0; MAX_SEALED_LEN];
         let hub_session::What::Message(Content::Command, len) = hub.open(&message, &mut plain).unwrap().what else { panic!("a command") };

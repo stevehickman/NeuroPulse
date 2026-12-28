@@ -128,13 +128,13 @@ The full list is in [claims.md](../../funding/claims.md). The weaker wording win
 | Where | Change |
 |---|---|
 | `common/npps-channel/src/eeg_contact.rs`, demonstrator limits | Two marks, 40 and 100 kΩ, in place of 10 and 100. The words above |
-| Same file, phase limit of 45 degrees | Measure the lag against channel 3, as both share one clock |
+| Same file, measured lag instead of an assumed 45 degrees | **Done, in computer tests only.** The kit sends the lag measured against channel 3, and the app uses it with its error |
 | Same, measured current | Take it from U2 channel 3 across 201 kΩ |
 | Path resistance | 601 kΩ for sites and the reference, 500 kΩ for the bias, from the stored zero |
 | Test frequency | 7.8 Hz (LOFF 0x01), so 64 samples a cycle, not 16 |
 | Kit's message | It must say **which** electrode is driven. Ten steps of about 4 seconds. No brain signal is shown meanwhile |
 | Hum limit | New: hum at 60 Hz on the raw channel, beside the word |
-| Display | **Show 1 to 30 Hz** at start, as a 60 Hz filter alone leaves 120 and 180 Hz. 60 Hz filter on too. The label "1 to 30 Hz, 60 Hz filter on" is always in view. A bar for 8 to 12 Hz power beside the trace. The raw signal is what gets recorded |
+| Display | **Show 1 to 30 Hz** at start, as a 60 Hz filter alone leaves 120 and 180 Hz. 60 Hz filter on too. The label "1 to 30 Hz, 60 Hz filter on" is always in view. **No bar for 8 to 12 Hz:** it would be a measure of the wearer (`REQ-SIMFW-51`). The raw signal is what gets recorded |
 | Driver and [software plan](software/software-plan.md) | No bias drive. Both chips as in §5 |
 
 ## 7. Decisions
