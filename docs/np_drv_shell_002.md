@@ -4,9 +4,9 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-26
+**Date:** 2026-12-28
 
 **Status:** DRAFT
 
@@ -1996,3 +1996,4 @@ pass/fail with supporting evidence.
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 13 | 2026-12-09 | NeurOne Systems Engineering | **§3.2: socket contacts in three free heights. §5.1.6a: NP-HW-HEXTILE-001 §7.3 orders mating by pin height, not pad length. §6.2: the blanking plug inherits the last-to-mate order from the socket's pin heights. §11: SH2-DRC-05a also checks each pin's free height against §7.3's bound (NP-HW-HEXTILE-001 OI-HEXTILE-28).** |
 | 14 | 2026-12-26 | NeurOne Systems Engineering + principal | **OI-HUB-C25 decided (the principal): §5.2 gains conductor 13, PBM_CRANIAL_PERMIT; §3, §4.3, §5.3, §7.1, §7.3 and SH2-DRC-13 follow (13 pins per tail, 234 populated, 260 at 20 positions). SAFE_EN[n]'s source is corrected to the hub (HUB-REQ-C05). §7.1a: the 12 to 11 reduction is closed, not taken. Not re-costed.** |
+| 15 | 2026-12-28 | NeurOne Systems Engineering | **§12: OI-SHELL2-16 raised. The documents bond the outer shield both to the EEG DRL output and to system ground, which are different nets. No requirement or figure changed.** |

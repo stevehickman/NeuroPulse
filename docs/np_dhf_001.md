@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 783
+**Revision:** 784
 
 **Date:** 2026-12-28
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 783 | 2026-12-28 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 784 | 2026-12-28 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 329 | 2026-12-28 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -239,7 +239,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | **NP-COORD-001** | Engineering Gate Definitions and Coordination Item Register | 14 | 2026-12-15 | [np_coord_001.md](./np_coord_001.md) | ACTIVE | COORD |
 | NP-COORD-001 (Rev 11) | Zone Module FPC Engineering Coordination Checklist | 11 (written as Rev A.10; this row read `A.8` until 2026-09-25, and `document-register.md` read `Rev 1.9` — the `.docx` itself was right) | 2026-07-14 | [np_coord_001.docx](./superseded/np_coord_001.docx) | SUPERSEDED 2026-09-25 by NP-COORD-001 Rev 12 | COORD |
 | NP-DRV-SHELL-001 | Shell FPC Routing Review | 2 (written as Rev B) | 2026-05-10 | [np_drv_shell_001.docx](./superseded/np_drv_shell_001.docx) | SUPERSEDED 2026-08-11 by NP-DRV-SHELL-002 and NP-REV-SHELL-001 | COORD |
-| NP-DRV-SHELL-002 | Shell Socket Interconnect Architecture | 14 | 2026-12-26 | [np_drv_shell_002.md](./np_drv_shell_002.md) | DRAFT | SPEC-HW |
+| NP-DRV-SHELL-002 | Shell Socket Interconnect Architecture | 15 | 2026-12-28 | [np_drv_shell_002.md](./np_drv_shell_002.md) | DRAFT | SPEC-HW |
 | **NP-REV-SHELL-001** | Shell Interconnect Design Review Record | 4 | 2026-12-15 | [np_rev_shell_001.md](./np_rev_shell_001.md) | DRAFT | COORD |
 
 **Note on NP-COORD-001:** ~~Rev 1.9 is required to add gate item G3-09 (NP-INT-FHIR-001 [FHIR](GLOSSARY.md#fhir) ImplementationGuide approved before first T2 [EHR](GLOSSARY.md#ehr) integration pilot), per NP-PRIV-REM-001 STEP-14.~~ **Done at Rev 12 (2026-09-25), §5.** The note stood from 2026-06-03 while Rev 11 was issued without G3-09, and `NP-INT-FHIR-001` cited the item as its gate throughout.
@@ -301,7 +301,7 @@ These thirteen documents are the design-study output of the helmet layer-geometr
 | NP-THERM-CFD-C2-001 | NP-THERM-CFD-C2-001 — Case C2 Go/No-Go Run Card (Path-A admissibility) | 1 | 2026-07-21 | [np_therm_cfd_c2_001.md](./np_therm_cfd_c2_001.md) | DRAFT | SPEC-HW |
 | NP-THERM-CFD-R1-001 | NP-THERM-CFD-R1-001 — THERM-1a First-Pass Analysis Results (C2 / C3 / C6) + BN-Boss Conductive-Export Study | 2 | 2026-09-24 | [np_therm_cfd_r1_001.md](./np_therm_cfd_r1_001.md) | DRAFT | SPEC-HW |
 | NP-THERM-CFD-N1-001 | N-Tile Aggregate Thermal Analysis — The Concurrency Ceiling on the Real Lattice | 5 | 2026-12-15 | [np_therm_cfd_n1_001.md](./np_therm_cfd_n1_001.md) | DRAFT | SPEC-HW |
-| NP-THERM-SINK-001 | Rejection Specification at the Via Terminus — What `R_sink` Is, and What Is Attached To It | 7 | 2026-12-15 | [np_therm_sink_001.md](./np_therm_sink_001.md) | DRAFT | SPEC-HW |
+| NP-THERM-SINK-001 | Rejection Specification at the Via Terminus — What `R_sink` Is, and What Is Attached To It | 8 | 2026-12-28 | [np_therm_sink_001.md](./np_therm_sink_001.md) | DRAFT | SPEC-HW |
 | NP-THERM-BOWL-001 | Outer-Bowl Heat Budget After the Layer 4 Deletion — Bowl and Coil Temperature, and the Helmholtz Transfer Function | 4 | 2026-12-15 | [np_therm_bowl_001.md](./np_therm_bowl_001.md) | DRAFT | SPEC-HW |
 | NP-PWR-THERM-001 | The Power Envelope Against a Specified Rejection Path — the T1 Source, the Second Inlet, and the First Electrical Specification of the TMS Coil | 5 | 2026-12-15 | [np_pwr_therm_001.md](./np_pwr_therm_001.md) | DRAFT | SPEC-HW |
 | NP-FMEA-GEOM-001 | NP-FMEA-GEOM-001 — Helmet Layer-Stack Hardware FMEA | 1 | 2026-07-21 | [np_fmea_geom_001.md](./np_fmea_geom_001.md) | DRAFT | RISK |
