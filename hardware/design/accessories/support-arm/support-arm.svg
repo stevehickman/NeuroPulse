@@ -18,8 +18,8 @@
 <line x1="320.7" y1="140" x2="320.7" y2="321.5" stroke="#c0392b" stroke-width="1.6"/>
 <rect x="316.7" y="320.9" width="8" height="15" fill="#c0392b" stroke="#333"/>
 <circle cx="320.7" cy="276.5" r="4" fill="#c0392b"/>
-<path d="M292.5 382.4 C285 325.4 375 319.4 369.9 376.4 Z" fill="#cfd8dc" stroke="#333"/>
-<path d="M307.5 419.9 L306 382.4 L361.5 377.9 L358.5 410.9 L337.5 421.4 L337.5 434.9 L348 458.9 L351 572 L456 572 L456 734 L420 734 L420 611 L291 611 L285 458.9 L307.5 434.9 Z" fill="#f3e9e1" stroke="#8a7a70"/>
+<path d="M292.5 383 C285 326 375 320 369.9 377 Z" fill="#cfd8dc" stroke="#333"/>
+<path d="M307.5 420.5 L306 383 L361.5 378.5 L358.5 411.5 L337.5 422 L337.5 435.5 L348 459.5 L351 572 L456 572 L456 734 L420 734 L420 611 L291 611 L285 459.5 L307.5 435.5 Z" fill="#f3e9e1" stroke="#8a7a70"/>
 <rect x="273" y="611" width="135" height="10" fill="#b9c0c6" stroke="#333"/>
 <rect x="270" y="440" width="9" height="181" fill="#b9c0c6" stroke="#333"/>
 <rect x="336" y="620" width="8" height="120" fill="#b9c0c6" stroke="#333"/>
@@ -89,8 +89,8 @@
 <text x="890" y="583" font-size="12" text-anchor="start" fill="#222">Outer shell with a bonded insert, 24 mm flange</text>
 <line x1="860" y1="603" x2="885" y2="603" stroke="#777" stroke-width="0.8"/>
 <text x="890" y="607" font-size="12" text-anchor="start" fill="#222">Mu-metal and frame below: no hole through them</text>
-<text x="720" y="640" font-size="13" text-anchor="start" fill="#222" font-weight="700">Support 13.7 N on a 2.34 kg helmet: 0.94 kg stays on the neck.</text>
-<text x="720" y="660" font-size="12" text-anchor="start" fill="#222">Seated hang-point height 1178 to 1492. Arm clears a standing hang point of 1915.</text>
+<text x="720" y="640" font-size="13" text-anchor="start" fill="#222" font-weight="700">Support 12.8 N on a 2.15 kg helmet: 0.85 kg stays on the neck.</text>
+<text x="720" y="660" font-size="12" text-anchor="start" fill="#222">Seated hang-point height 1180 to 1494. Arm clears a standing hang point of 1917.</text>
 <text x="720" y="678" font-size="12" text-anchor="start" fill="#222">The cord and coupler insulate, so the shell is not earthed through the arm.</text>
 <text x="720" y="696" font-size="12" text-anchor="start" fill="#222">The helmet's own cable stays on the clothing clip, never on the cord.</text>
 </svg>

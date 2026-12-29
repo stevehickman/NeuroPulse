@@ -363,7 +363,7 @@ Biocompatibility in this section means what the maker says about the raw materia
 
 ## 10. Shell materials
 
-The ceiling is 2.0 kg and the target 1.7 kg (the principal, 2026-12-26). The one-shell helmet is about 2.04 kg worn, of which the carbon sandwich is 289 g and the frame 229 g ([structure.md](../structure/structure.md) §8). The two-bowl figures were 2.3 kg, 468 g and 505 g ([radial-stack.md](../interfaces/radial-stack.md) §6), so density matters as much as strength.
+The ceiling is 2.0 kg and the target 1.7 kg (the principal, 2026-12-26). The one-shell helmet is about 2.15 kg worn, of which the carbon sandwich is 298 g and the frame 240 g ([structure.md](../structure/structure.md) §8). The two-bowl figures were 2.3 kg, 468 g and 505 g ([radial-stack.md](../interfaces/radial-stack.md) §6), so density matters as much as strength.
 
 ### Slots
 
@@ -697,7 +697,7 @@ None of these was searched for in detail. **Still with no part:** the 68-way fle
 
 | Slot | Candidate | Manufacturer | Package and body size | Key figures against requirement | Lifecycle, if seen | Datasheet | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| T-POST | Aluminium post, 13 mm, with a sliding 15 mm cap | Made to order | 13 mm solid post, 13.7 mm long, 3 N spring | 3.95 K/W with a tapered plate and a 20 mm shell insert (calculated, structure.md §4); 6.5 g a tile | not seen | - | - | POSSIBLE. Not tested. 4.55 K/W, a miss, if three thin layers are 50 % worse |
+| T-POST | Aluminium post, 13 mm, with a sliding 15 mm cap | Made to order | 13 mm solid post, 15.3 mm long, 3 N spring | 3.93 K/W with a tapered plate and a 20 mm shell insert (calculated, structure.md §4); 7.1 g a tile | not seen | - | - | POSSIBLE. Not tested. 4.53 K/W, a miss, if three thin layers are 50 % worse |
 | T-SPRING | Cap spring | none found | Stacked wave spring is the likeliest form | No stock part was found. A round-wire coil would have one or two turns and tilt | - | - | - | NONE in stock. Ask a wave-spring maker for a quote |
 
 ### Slots

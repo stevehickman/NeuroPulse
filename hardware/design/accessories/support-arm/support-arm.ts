@@ -7,7 +7,10 @@
 import { join } from "path";
 const HERE = import.meta.dir, G0 = 9.81, RAD = Math.PI / 180;
 const r = (x: number, n = 0) => { const v = Math.round(x * 10 ** n) / 10 ** n; return v === 0 ? 0 : v; };
-const W = (await Bun.file(join(HERE, "../../checks/weight/weight.json")).json()).mass.options.find((o: any) => o.id === "R");
+/** Mass and balance of the present helmet, 16 mm modules: the listed parts plus the small parts missing from the lists. Both from one run of
+ *  module-shape/weight.ts, in the frame the hang point uses. The low end is lighter-2.json's. */
+const NOW = (await Bun.file(join(HERE, "../../module-shape/neck.json")).json()).designs[0], LOW = (await Bun.file(join(HERE, "../../lighter-2/lighter-2.json")).json()).builds.find((b: any) => b.id === "now").low;
+const W = { all: NOW.fits[0].grams, bare: NOW.fits[1].grams, low: LOW, balance: { x: NOW.fits[0].inShell.forwardMm, z: NOW.fits[0].inShell.aboveMm } };
 const HANG = (await Bun.file(join(HERE, "../../structure/structure.json")).json()).hang;
 
 // ── inputs. A = assumed, X = search extract only ─────────────────────────────────────────────────────────────────────
@@ -17,7 +20,7 @@ const I = {
   trimStep: 0.1, carrier: 1.2, trims: 6,        // A
   sitting: [803, 977], seat: [400, 480], slump: 60, // X (NCSU summary table; which column is which sex was inferred), A, A
   standing95: 1880,                             // A
-  hangAboveVertex: 35,                          // hang point z less an average canal-to-crown height of about 133 (A)
+  hangAboveVertex: HANG.at.z - 133,             // hang point z less an average canal-to-crown height of about 133 (A)
   desk: 730, tip: 2000, arm: 650, coupler: 60, park: 150, // A: chosen dimensions
   pole: { od: 35, id: 31 }, armTube: { od: 25, id: 22 }, E: 69000, yield6061: 240, // yield and E: general knowledge
   zinc: 6.6e-6, weightDia: 28,                  // kg/mm3
@@ -31,8 +34,8 @@ const area = (t: { od: number; id: number }) => (Math.PI / 4) * (t.od ** 2 - t.i
 function forces() {
   const set = (m: number) => Math.min(I.carrier + I.trims * I.trimStep, Math.max(I.carrier, Math.round((m * I.share) / I.trimStep) * I.trimStep));
   const row = (name: string, m: number, w = set(m)) => ({ name, helmetKg: m, counterweightKg: r(w, 1), supportN: r(w * G0, 1), neckKg: r(m - w, 2), sharePct: r((100 * w) / m) });
-  const m = W.massOfHelmet / 1000, bare = W.withoutGogglesAndCups / 1000;
-  return { nominal: row("Helmet with goggles and ear cups", m), cases: [row("Helmet with goggles and ear cups", m), row("Same setting, goggles and cups taken off", bare, set(m)), row("Goggles and cups off, reset", bare), row("Lightest estimate, lowest setting", W.onNeck.low / 1000), row("Load range, bottom", I.loadRange[0]!), row("Load range, top", I.loadRange[1]!)] };
+  const m = W.all / 1000, bare = W.bare / 1000;
+  return { nominal: row("Helmet with goggles and ear cups", m), cases: [row("Helmet with goggles and ear cups", m), row("Same setting, goggles and cups taken off", bare, set(m)), row("Goggles and cups off, reset", bare), row("Lightest estimate, lowest setting", W.low / 1000), row("Load range, bottom", I.loadRange[0]!), row("Load range, top", I.loadRange[1]!)] };
 }
 const F = forces(), mH = F.nominal.helmetKg, wC = F.nominal.counterweightKg, FS = wC * G0, WH = mH * G0;
 
@@ -44,12 +47,12 @@ function heights() {
 const H = heights();
 
 function movement() {
-  const c = HANG.balance, h = HANG.at, at = (p: { x: number; z: number }, d: number) => p.x * Math.cos(d * RAD) + p.z * Math.sin(d * RAD);
+  const c = W.balance, h = HANG.at, at = (p: { x: number; z: number }, d: number) => p.x * Math.cos(d * RAD) + p.z * Math.sin(d * RAD);
   const pitch = [-20, 0, 20, 30].map((d) => ({ noseDownDeg: d, unsupportedNm: r((WH * at(c, d)) / 1000, 2), supportedNm: r((WH * at(c, d) - FS * at(h, d)) / 1000, 2) }));
   const side = [50, 100, 200].map((dx) => ({ offsetMm: dx, tallestN: r((FS * dx) / H.cordFree[0]!, 1), shortestN: r((FS * dx) / H.cordFree[1]!, 1) }));
   const net = { x: r((c.x * WH - h.x * FS) / (WH - FS)) };
   const hop = { accel: 1, unsupportedExtraN: r(mH, 1), supportedExtraN: r(mH + wC, 1) };
-  return { neckStillN: r(WH - FS, 1), neckUnsupportedN: r(WH, 1), frictionN: r(I.friction * FS, 1), neckRangeN: [r(WH - FS * (1 + I.friction), 1), r(WH - FS * (1 - I.friction), 1)], balanceOfWhatIsLeftForwardMm: net.x, pitch, side, hop, liftOnFitAtReleaseN: { nominalHelmet: r(I.breakaway[2]! - WH, 1), lightestHelmet: r(I.breakaway[2]! - (W.onNeck.low / 1000) * G0, 1) }, stepWhenSupportStopsN: r(FS, 1) };
+  return { neckStillN: r(WH - FS, 1), neckUnsupportedN: r(WH, 1), frictionN: r(I.friction * FS, 1), neckRangeN: [r(WH - FS * (1 + I.friction), 1), r(WH - FS * (1 - I.friction), 1)], balanceOfWhatIsLeftForwardMm: net.x, pitch, side, hop, liftOnFitAtReleaseN: { nominalHelmet: r(I.breakaway[2]! - WH, 1), lightestHelmet: r(I.breakaway[2]! - (W.low / 1000) * G0, 1) }, stepWhenSupportStopsN: r(FS, 1) };
 }
 
 /** Free weight falling in the tube after a release at the top of travel; the cord end moves at the same speed. No friction, so an upper bound. */
@@ -84,7 +87,7 @@ const checks: [string, boolean][] = [
   ["Counterweight and its travel fit in the pole", H.tubeSpare > 0], ["Arm clears a 95th percentile standing man", H.clearOverStandingMm > 0], ["Break-away stays shut at the heaviest setting with friction", I.breakaway[0]! > (I.carrier + I.trims * I.trimStep) * G0 * (1 + I.friction)],
   ["Support never lifts the lightest helmet", F.cases.every((c) => c.neckKg > 0)], ["A 25 kg desk does not tip before the coupler lets go", S.desk.margin > 1], ["Arm and pole below yield at proof load", Math.max(S.armStressAtProofMPa, S.poleStressAtProofMPa) < I.yield6061], ["What is left on the neck balances within 20 mm of the ear canals", Math.abs(M.balanceOfWhatIsLeftForwardMm) <= 20],
 ];
-const json = JSON.stringify({ _generator: "hardware/design/accessories/support-arm/support-arm.ts", _status: "Calculated on assumed parts and modelled mass. Nothing built or measured. Costs are estimates, not quotes", inputs: I, forces: F, heights: H, movement: M, release: R, structure: S, cost: C, checks: Object.fromEntries(checks) }, null, 1) + "\n";
+const json = JSON.stringify({ _generator: "hardware/design/accessories/support-arm/support-arm.ts", _status: "Calculated on assumed parts and modelled mass. Nothing built or measured. Costs are estimates, not quotes", helmet: W, inputs: I, forces: F, heights: H, movement: M, release: R, structure: S, cost: C, checks: Object.fromEntries(checks) }, null, 1) + "\n";
 
 // ── drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 function draw() {

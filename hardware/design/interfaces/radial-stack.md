@@ -177,7 +177,7 @@ The fine mesh matches the exact answer for one heated disc on a sheet within 0.1
 
 ### The heat post was assumed here
 
-**Superseded:** the post is now designed. A 13 mm solid aluminium post 13.7 mm long, with a 15 mm cap and a 20 mm insert gives 3.95 K/W ([structure.md](../structure/structure.md) §4).
+**Superseded:** the post is now designed. A 13 mm solid aluminium post 15.3 mm long, with a 15 mm cap and a 20 mm insert gives 3.93 K/W in the 16 mm module ([structure.md](../structure/structure.md) §4).
 
 Both models need 4.3 K/W from tile to shell. No such part exists (`OI-SINK-08`, `OI-SINK-12`, `OI-THCOOL-05`).
 

@@ -16,7 +16,7 @@
 - **The heat post is designed:** 3.93 K/W against a target of 4.29, with no cut in the mu-metal (§4). It misses, at 4.53, if three thin layers are 50 % worse than assumed.
 - **The ears clear on about 95 % of modelled adults** with the flared notch to 57 mm. Ear cups must sit on the ear, or be bone conduction.
 - **The brow clears.** A goggle lens 50 mm tall just fits under the front edge, but not with a frame above the lens.
-- **Mass: about 2,100 g** worn with 20 tiles, goggles and ear cups, and 1,910 g without them. The ceiling is 2,000 g and the target 1,700 g, so **it misses both** as worn in full (§6).
+- **Mass: about 2,150 g** worn with 20 tiles, goggles and ear cups, and 1,960 g without them. That is 2,100 g of listed parts, plus 59 g of small parts the list left out, less 6 g listed twice. The ceiling is 2,000 g and the target 1,700 g, so **it misses both** as worn in full (§6).
 - **New faces with no part:** the head cable's break-away, the detachable goggle and cup joints, and the side pads.
 
 ## 2. Every mating face
@@ -180,12 +180,16 @@ Standard fit: 20 tiles and 14 blanks, all 16 mm deep. From [structure.md](../str
 | Palladium fabric (L3) | 8 |
 | 34 contact spacers | 6 |
 | Reserved hang point | 3 |
-| **Worn total** | **about 2,100** |
+| *Listed parts* | *2,102* |
+| Small parts missing from the list: full controller plates 12, copper 8, board screws 8, frame joints and glue 8, insulating film 7, glue 5, finish and labels 5, Layer 5 plate 3, run control and lights 3 | 59 |
+| Listed twice: tail plugs and cable seal | −6 |
+| **Worn total** | **about 2,150** |
 
-- **Likely range 1,990 to 2,320 g.** Without goggles and cups 1,910 g. With all 34 tiles 2,340 g. With the earlier 14 mm sockets, 20 tiles came to 2,040 g.
-- **Two figures here may be low.** [split-architecture.md](split-architecture.md) §6 itemises the head end at 95 g, not 87. The redrawn controller boards add 6 to 18 g ([board-envelopes.md](board-envelopes.md) §2). Together that is 14 to 26 g more.
+- **Likely range 2,030 to 2,360 g.** Without goggles and cups about 1,960 g. With all 34 tiles about 2,390 g. The 59 and 6 g are estimates from [lighter-2.md](../lighter-2/lighter-2.md) §2, which works from slightly different rounding and gives 2,150 and 1,950.
+- **History:** with the earlier 14 mm sockets the listed parts came to 2,040 g. That figure leaves out the same 53 g.
+- **One figure here may be low.** [split-architecture.md](split-architecture.md) §6 itemises the head end at 95 g, not 87. The larger controller boards ([board-envelopes.md](board-envelopes.md) §2) are now counted, at 12 g.
 - **Off the head:** about 130 g for the off-head unit, and its cable.
-- The balance point is about 13 mm behind the ear canals and 72 mm above them.
+- On the median head the balance point is about 10 mm behind the ear canals and 65 mm above them ([neck.json](../module-shape/neck.json)).
 - **Superseded:** the two-bowl total of about 3.59 kg and its list of reductions. Most were taken: sandwich shell, half-open floors, thinner tile walls, and the hub off the head.
 - **Do not cut** the mu-metal or the cancellation coils for mass without the principal and EMC: both are shielding decisions.
 

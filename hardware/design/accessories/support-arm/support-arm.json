@@ -1,6 +1,15 @@
 {
  "_generator": "hardware/design/accessories/support-arm/support-arm.ts",
  "_status": "Calculated on assumed parts and modelled mass. Nothing built or measured. Costs are estimates, not quotes",
+ "helmet": {
+  "all": 2150,
+  "bare": 1960,
+  "low": 1690,
+  "balance": {
+   "x": -11,
+   "z": 80
+  }
+ },
  "inputs": {
   "share": 0.6,
   "loadRange": [
@@ -20,7 +29,7 @@
   ],
   "slump": 60,
   "standing95": 1880,
-  "hangAboveVertex": 35,
+  "hangAboveVertex": 37,
   "desk": 730,
   "tip": 2000,
   "arm": 650,
@@ -52,44 +61,44 @@
  "forces": {
   "nominal": {
    "name": "Helmet with goggles and ear cups",
-   "helmetKg": 2.34,
-   "counterweightKg": 1.4,
-   "supportN": 13.7,
-   "neckKg": 0.94,
+   "helmetKg": 2.15,
+   "counterweightKg": 1.3,
+   "supportN": 12.8,
+   "neckKg": 0.85,
    "sharePct": 60
   },
   "cases": [
    {
     "name": "Helmet with goggles and ear cups",
-    "helmetKg": 2.34,
-    "counterweightKg": 1.4,
-    "supportN": 13.7,
-    "neckKg": 0.94,
+    "helmetKg": 2.15,
+    "counterweightKg": 1.3,
+    "supportN": 12.8,
+    "neckKg": 0.85,
     "sharePct": 60
    },
    {
     "name": "Same setting, goggles and cups taken off",
-    "helmetKg": 2.03,
-    "counterweightKg": 1.4,
-    "supportN": 13.7,
-    "neckKg": 0.63,
-    "sharePct": 69
+    "helmetKg": 1.96,
+    "counterweightKg": 1.3,
+    "supportN": 12.8,
+    "neckKg": 0.66,
+    "sharePct": 66
    },
    {
     "name": "Goggles and cups off, reset",
-    "helmetKg": 2.03,
+    "helmetKg": 1.96,
     "counterweightKg": 1.2,
     "supportN": 11.8,
-    "neckKg": 0.83,
-    "sharePct": 59
+    "neckKg": 0.76,
+    "sharePct": 61
    },
    {
     "name": "Lightest estimate, lowest setting",
-    "helmetKg": 1.67,
+    "helmetKg": 1.69,
     "counterweightKg": 1.2,
     "supportN": 11.8,
-    "neckKg": 0.47,
-    "sharePct": 72
+    "neckKg": 0.49,
+    "sharePct": 71
    },
    {
     "name": "Load range, bottom",
@@ -111,86 +120,86 @@
  },
  "heights": {
   "hangSeated": [
-   1178,
-   1492
+   1180,
+   1494
   ],
-  "hangStanding95": 1915,
+  "hangStanding95": 1917,
   "tip": 2000,
-  "clearOverStandingMm": 25,
+  "clearOverStandingMm": 23,
   "cordFree": [
-   508,
-   822
+   506,
+   820
   ],
   "counterweightTravel": 464,
   "zincStack": 443,
   "tubeRoom": 1180,
   "tubeSpare": 273,
-  "cordLength": 1472
+  "cordLength": 1470
  },
  "movement": {
-  "neckStillN": 9.2,
-  "neckUnsupportedN": 23,
-  "frictionN": 1.1,
+  "neckStillN": 8.3,
+  "neckUnsupportedN": 21.1,
+  "frictionN": 1,
   "neckRangeN": [
-   8.1,
-   10.3
+   7.3,
+   9.4
   ],
-  "balanceOfWhatIsLeftForwardMm": 14,
+  "balanceOfWhatIsLeftForwardMm": 20,
   "pitch": [
    {
     "noseDownDeg": -20,
-    "unsupportedNm": -0.85,
-    "supportedNm": 0.34
+    "unsupportedNm": -0.8,
+    "supportedNm": 0.32
    },
    {
     "noseDownDeg": 0,
-    "unsupportedNm": -0.3,
-    "supportedNm": 0.13
+    "unsupportedNm": -0.23,
+    "supportedNm": 0.16
    },
    {
     "noseDownDeg": 20,
-    "unsupportedNm": 0.28,
-    "supportedNm": -0.1
+    "unsupportedNm": 0.36,
+    "supportedNm": -0.01
    },
    {
     "noseDownDeg": 30,
-    "unsupportedNm": 0.57,
-    "supportedNm": -0.22
+    "unsupportedNm": 0.64,
+    "supportedNm": -0.1
    }
   ],
   "side": [
    {
     "offsetMm": 50,
-    "tallestN": 1.4,
+    "tallestN": 1.3,
     "shortestN": 0.8
    },
    {
     "offsetMm": 100,
-    "tallestN": 2.7,
-    "shortestN": 1.7
+    "tallestN": 2.5,
+    "shortestN": 1.6
    },
    {
     "offsetMm": 200,
-    "tallestN": 5.4,
-    "shortestN": 3.3
+    "tallestN": 5,
+    "shortestN": 3.1
    }
   ],
   "hop": {
    "accel": 1,
-   "unsupportedExtraN": 2.3,
-   "supportedExtraN": 3.7
+   "unsupportedExtraN": 2.2,
+   "supportedExtraN": 3.5
   },
   "liftOnFitAtReleaseN": {
-   "nominalHelmet": 19,
-   "lightestHelmet": 25.6
+   "nominalHelmet": 20.9,
+   "lightestHelmet": 25.4
   },
-  "stepWhenSupportStopsN": 13.7
+  "stepWhenSupportStopsN": 12.8
  },
  "release": {
   "retractsMm": 210,
   "speedAtMost": 2,
   "cordEndEnergyJ": 0.06,
-  "springRetractorWouldGiveJ": 2.9
+  "springRetractorWouldGiveJ": 2.7
  },
  "structure": {
   "momentOnClampNm": {
@@ -257,7 +266,7 @@
   "massKg": {
    "arm": 4.4,
    "shipped": 5.2,
-   "nominalSetting": 4
+   "nominalSetting": 3.9
   }
  },
  "checks": {

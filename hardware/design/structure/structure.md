@@ -23,8 +23,8 @@
 - **The tall LEDs fit.** The light board sits 3.2 mm behind the tile's face. The stack is 27.0 mm; it was 25.0 with 14 mm tiles.
 - **The heat post meets its target with 8 % to spare** (3.93 against 4.29 K/W). If my three least certain layers are half as bad again, it misses at 4.53.
 - **The wider 18 mm cap does not fit.** It meets the contacts. The post is 13 mm with the 15 mm cap instead.
-- **Face temperature misses at 30 °C.** The design case is the six worst neighbouring tiles: 39.7 °C in a 25 °C room and **42.7 °C at 30 °C**, over the 42 °C limit. Those two are for the first post in a 14 mm tile. The chosen post in a 16 mm tile lowers them by about 0.4 °C, which is not enough. The earlier 46.2 °C was a grid fault, now fixed.
-- **Weight:** 2.10 kg with 20 tiles, goggles and ear cups, likely 1.99 to 2.32. That misses the 2.0 kg ceiling. It is 1.91 kg without them. With 34 tiles it misses both ways: 2.34 and 2.14 kg. The deeper sockets add about 60 g.
+- **Face temperature misses at 30 °C.** The design case is the six worst neighbouring tiles: 39.2 °C in a 25 °C room and **42.3 °C at 30 °C**, over the 42 °C limit. With the first post in a 14 mm tile they were 39.7 and 42.7. The earlier 46.2 °C was a grid fault, now fixed.
+- **Weight:** about 2.15 kg with 20 tiles, goggles and ear cups, likely 2.03 to 2.36. That misses the 2.0 kg ceiling. It is 2.10 kg of listed parts, plus 59 g of small parts the list left out, less 6 g listed twice (§8). Without goggles and cups it is 1.96 kg. With 34 tiles it misses both ways: 2.39 and 2.19 kg. The deeper sockets add about 60 g.
 
 ## 2. The socket frame
 
@@ -262,15 +262,17 @@ Only the order of the list changed between the first two rows. No real helmet wo
 
 | Worst six neighbours, 1.3 W each | 25 °C room | 30 °C room |
 |---|---|---|
-| **Design figures: independent solver, first post, 14 mm tile** | **39.7** | **42.7: misses** |
+| **Design figures: independent solver, chosen post, 16 mm tile, now** | **39.2** | **42.3: misses** |
+| *Before:* the same solver, chosen post, 14 mm tile | 39.4 | **42.5** |
+| *Before:* the same solver, first post, 14 mm tile | 39.7 | **42.7** |
 | My fine mesh, first post | 39.4 | **42.5** |
 | My fine mesh, chosen 13 mm post, 14 mm tile, before | 39.1 | **42.2** |
 | My fine mesh, chosen 13 mm post, 16 mm tile, now | 39.0 | **42.1** |
 | Same, all 34 sockets fitted | 39.3 | **42.2** |
 
 - **30 °C misses, with either post and by either method.** A better post is worth 0.3 °C. Room temperature is worth 3 °C.
-- **My figures read about 0.3 °C low,** mainly because they leave out the tile's hotter corners. Use thermal.md's. It has not been run again for the 16 mm tile; my mesh says it would change by about 0.1 °C.
-- **What meets it:** by thermal.md §5, any four of the 20 tiles stay under 42 °C in a 30 °C room, and any six in a 25 °C room. Its 2.5 °C allowance for doubt is met by five tiles at 25 °C and two at 30.
+- **My figures read about 0.3 °C low,** mainly because they leave out the tile's hotter corners. Use thermal.md's, now rerun for the 16 mm tile. It moved by 0.2 °C where my mesh said 0.1.
+- **What meets it:** by thermal.md §5, any five of the 20 tiles stay under 42 °C in a 30 °C room, and any ten in a 25 °C room. Its 2.5 °C allowance for doubt is met by six tiles at 25 °C, by 0.3 °C, and by two at 30.
 - The power check before a session and the face sensor must hold the limit. Neither is built.
 
 ## 6. The shell
@@ -426,6 +428,10 @@ Both are flat in every drawing here. The 87 mm curve of the controlled documents
 
 Ceiling 2,000 g.
 
+**The helmet is about 2,150 g with 20 tiles, goggles and ear cups, likely 2,030 to 2,360.** The table below is the listed parts only, 2,100 g. [lighter-2.md](../lighter-2/lighter-2.md) §2 found 59 g of small parts that no list holds: full controller plates, copper, board screws, frame joints, insulating film, glue, finish, the Layer 5 plate, and the run control and lights. It also found 6 g listed twice. 2,100 + 59 − 6 is about 2,150. All of those are estimates.
+
+**Listed parts only:** add 53 g for the real total.
+
 | Fit | Without goggles and cups, g | Likely range | With both, g | Likely range |
 |---|---|---|---|---|
 | **20 tiles** | 1,910 | 1,800 to 2,100 | **2,100** | 1,990 to 2,320 |
@@ -443,7 +449,7 @@ Ceiling 2,000 g.
 | Thicker heat plate at the post | +12 |
 | Deeper tiles and blanks | +8 |
 
-The key's mass is not counted; it is well under 0.2 g a socket either way. The lighter parts of lighter.md take off about 260 g. A plate of 1.3 mm would save 12 g, and a 12.5 mm post 9 g; with both, the heat path is 4.12 and passes by 4 %.
+The key's mass is not counted; it is well under 0.2 g a socket either way. The lighter parts of lighter.md take off about 260 g. All the rows above are listed parts. A plate of 1.3 mm would save 12 g, and a 12.5 mm post 9 g; with both, the heat path is 4.12 and passes by 4 %.
 
 **Savings already in these figures, 254 g.** Each is measured against a plainer version of the same part.
 
@@ -534,8 +540,8 @@ Hair, splash and swap limits are my proposals; no document sets them.
 
 ## 10. What does not work
 
-1. The 2.0 kg ceiling is missed by about 100 g with goggles and cups on, and by more with 34 tiles.
-2. **Six neighbouring tiles at 1.3 W pass 42 °C in a 30 °C room, at 42.7 °C.** Nothing in this structure fixes that. Fewer tiles, less power or a cooler room does.
+1. The 2.0 kg ceiling is missed by about 150 g with goggles and cups on, and by more with 34 tiles.
+2. **Six neighbouring tiles at 1.3 W pass 42 °C in a 30 °C room, at 42.3 °C.** Nothing in this structure fixes that. Fewer tiles, less power or a cooler room does.
 3. Contact travel meets 0.30 mm at worst case by only 0.01 mm, on assumed tolerances. The seat contact closes by 0.11 mm. The longest travel leaves 0.01 mm before the pin bottoms out.
 4. Contact depth alone cannot guarantee the seat contact's order. With the 0.15 mm step it does not even when the tile goes in straight, at worst case.
 5. The heat post misses if my three uncertain layers are 50 % worse than assumed. The 18 mm cap that would cure it does not fit.
@@ -548,7 +554,7 @@ Hair, splash and swap limits are my proposals; no document sets them.
 
 **For the principal**
 
-1. Is 2.10 kg with goggles and cups, likely 1.99 to 2.32, close enough to the 2.0 kg ceiling to go on to the test piece? I suggest yes.
+1. Is 2.15 kg with goggles and cups, likely 2.03 to 2.36, close enough to the 2.0 kg ceiling to go on to the test piece? I suggest yes.
 2. Should every shell be made with the 3.2 g hang point and patch, or only shells ordered with it? I suggest every shell, because it cannot be added later.
 3. May the three-socket test piece be made before the tile design is frozen? I suggest yes, because it can show a reason to leave one shell, before moulds are paid for.
 

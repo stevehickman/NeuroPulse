@@ -148,7 +148,7 @@ All 39,468 left-right even ways to fill 20 sockets were tried. They were ranked 
 
 Refused files are the same 11 protocols and 4 composites in each row, because each needs more than 20 tiles wherever they sit.
 
-- **Heat:** ten tiles can be lit with no two side by side: 3, 4, 5, 13, 14, 18, 19, 26, 27 and 28. This is a layout property, not a heat limit. By heat, any five tiles may be lit at full design power in a 25 °C room and any two at 30 °C, with the 2.5 °C margin ([thermal.md](../checks/thermal/thermal.md) §5). Also, a Frontal protocol still names neighbouring tiles.
+- **Heat:** ten tiles can be lit with no two side by side: 3, 4, 5, 13, 14, 18, 19, 26, 27 and 28. This is a layout property, not a heat limit. By heat, any six tiles may be lit at full design power in a 25 °C room and any two at 30 °C, with the 2.5 °C margin. Six keeps that margin by only 0.3 °C ([thermal.md](../checks/thermal/thermal.md) §5). Also, a Frontal protocol still names neighbouring tiles.
 - **Eighteen of the 20 do the work.** Sockets 15 and 28 serve no protocol alone. They complete the midline and save two moves for Deep Sleep.
 - **It tolerates the doubtful borders.** If 15 is later called frontal, Frontal still has its tiles. If the temporal four are called parietal, only Autism changes.
 - **The cost is an uneven helmet.** Most of the back is blank, so weight and light sit forward.

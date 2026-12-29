@@ -31,16 +31,17 @@
 | Outside of the helmet, length × breadth × crown, mm | 266 × 220 × 171 | 270 × 224 × 173 |
 | Outside area, cm² | 1,109 | 1,145 |
 | Scalp-side face to outer skin, mm | 25.0 | 27.0 |
-| Mass, 20 modules, with goggles and cups, g (likely range) | 2,040 (1,930 to 2,260) | 2,100 (1,990 to 2,320) |
-| Mass, 20 modules, without them, g | 1,840 | 1,910 |
-| Mass, 34 modules, with goggles and cups, g | 2,260 | 2,340 |
+| Listed parts, 20 modules, with goggles and cups, g (likely range) | 2,040 (1,930 to 2,260) | 2,100 (1,990 to 2,320) |
+| Listed parts, 20 modules, without them, g | 1,840 | 1,910 |
+| Listed parts, 34 modules, with goggles and cups, g | 2,260 | 2,340 |
 | Home light module in use, g | 19.7 | 21.0 |
 | Blank cover, g | 4.0 | 4.2 |
 | Frame, g | 229 | 240 |
 | Heat path, light board to shell, K/W (target 4.29) | 3.94 to 3.95 | 3.93 |
 | Heat path if three layers are half as bad again, K/W | | 4.53, misses |
 | Post length, mm | 13.7 | 15.3 |
-| Face, worst of 20 modules in my mesh, 25 °C and 30 °C room | 39.1 and 42.2 °C | 39.0 and 42.1 °C |
+| **Face, design figures,** worst six of 20 modules, 25 °C and 30 °C room ([thermal.md](../checks/thermal/thermal.md)) | 39.4 and 42.5 °C | 39.2 and 42.3 °C |
+| The same in my mesh | 39.1 and 42.2 °C | 39.0 and 42.1 °C |
 | Contact travel: nominal, by root sum of squares, worst, mm | 0.81, 0.55 to 1.02, 0.31 to 1.26 | The same |
 | Hook to module back, mm, still held to ±0.10 | 11.25 | 13.25 |
 | Tilt of a loose module | 2.9° | 2.5° |
@@ -48,7 +49,9 @@
 
 The 60 g or so is: shell and its layers 18, plate 12, frame 11, posts 11, module and blank walls 8.
 
-**The 42 °C limit is unchanged and is still missed in a 30 °C room.** That was so before. The design figures in [thermal.md](../checks/thermal/thermal.md), 39.7 and 42.7 °C, are for 14 mm and were not rerun.
+**Total mass is about 2,150 g, not 2,100.** The rows above are listed parts. [lighter-2.md](../lighter-2/lighter-2.md) §2 found 59 g of small parts missing from the list and 6 g listed twice. The same 53 g belongs on the 14 mm column.
+
+**The 42 °C limit is unchanged and is still missed in a 30 °C room.** That was so before. The miss is now 0.3 °C, not 0.5.
 
 **Flatness needed.** The floor and board under the contacts must be flat within 0.05 mm. Nothing is spare at worst case (0.056). The wall the seal runs on must be straight within 0.15 mm. The rest of the floor needs no figure. An 87 mm dome on a flat floor would stand off by 0.47 mm across the contacts, so **module and seat must change together**.
 
@@ -109,21 +112,16 @@ F-TH-02, F-TH-03, the gasket and the cluster clamps already differed from this f
 
 `REQ-UPG-03` (`docs/np_reg_upg_001.md`) requires any socket change to land on both tiers. One socket for all does that.
 
-## 5. Files in this folder that still use 14 mm
+## 5. Other files in this folder
 
-I left these alone. They need a rerun or a note.
+**Rerun for 16 mm on 2026-12-29.** These read the new sizes and failed until they were rerun: [thermal.md](../checks/thermal/thermal.md), [support-arm.md](../accessories/support-arm/support-arm.md), [module-shape.md](../module-shape/module-shape.md) §7 and §8, and the [parts register](../parts/parts-register.md). The old figures quoted in [bench-matrix.md](../test/bench-matrix.md) and [decisions-needed.md](../interfaces/decisions-needed.md) were corrected.
 
-**These checks passed before this change and now fail,** because they read the new sizes:
+**Still 14 mm, on purpose or not yet done:**
 
-- [thermal.ts](../checks/thermal/thermal.ts): the design face temperatures.
-- [support-arm.ts](../accessories/support-arm/support-arm.ts): the hanging point moves from 168 to 170 mm.
-- [weight.ts](../module-shape/weight.ts): the neck load.
-- [parts-register.ts](../parts/parts-register.ts): its part masses add up to 2,042 g; [mechanical.md](../interfaces/mechanical.md) §6 now says about 2,100 g.
-
-**These only quote old figures:**
-
-- [bench-matrix.md](../test/bench-matrix.md), [decisions-needed.md](../interfaces/decisions-needed.md) D8 and D31, [layout34.md](../layout34/layout34.md), and the shell surface in `cad/`.
-- [radial-stack.ts](../interfaces/radial-stack.ts) stays as the record of two bowls.
+- [radial-stack.ts](../interfaces/radial-stack.ts) stays as the record of two bowls. The studies in `checks/` other than thermal stay as history.
+- The packing, light and curve studies in module-shape.md §3 to §6. The inner shape did not change.
+- The allowed heat in [tile.md](../tile/tile.md) §5 uses the smaller shell, which is the safe side.
+- The shell surface in `cad/`.
 
 ## 6. What needs a print or a person
 

@@ -1,10 +1,12 @@
 # Support arm: concept, parts and cost
 
-**Status:** Concept, 2026-12-26. Not a controlled document. **Nothing is to be built until there is demand** (the principal, 2026-12-26).
+**Status:** Concept, 2026-12-26; figures rerun 2026-12-29. Not a controlled document. **Nothing is to be built until there is demand** (the principal, 2026-12-26).
 
-**Basis:** One-shell layout in [PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8; option R in [weight-report.md](../../checks/weight/weight-report.md), 2.34 kg nominal with goggles and ear cups; hang point in [structure.json](../../structure/structure.json).
+**Basis:** One-shell layout in [PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8, with 16 mm modules; hang point in [structure.json](../../structure/structure.json).
 
-**Mass since this was written:** the helmet is now 2.04 kg nominal, not 2.34 ([structure.md](../../structure/structure.md) §8). The 2.0 to 3.0 kg range below still covers it, at the 1.2 kg setting. The figures were not rerun, because the arm is a fallback.
+**Mass used: 2.15 kg with goggles and ear cups, 1.96 kg without.** The parts list of [structure.md](../../structure/structure.md) §8 gives 2.10 kg. [lighter-2.md](../../lighter-2/lighter-2.md) §2 found 59 g of small parts missing from it and 6 g listed twice. Mass and balance point come from [neck.json](../../module-shape/neck.json). The first version of this page used 2.34 kg, option R of [weight-report.md](../../checks/weight/weight-report.md).
+
+**The conclusions have not changed.** The setting falls from 1.4 to 1.3 kg. One margin is thinner: what is left on the neck now balances 20 mm in front of the ear canals, the edge of the band in §6.
 
 **Files:** [support-arm.ts](support-arm.ts) makes [support-arm.json](support-arm.json) and [support-arm.svg](support-arm.svg) from [bom.csv](bom.csv). `bun hardware/design/accessories/support-arm/support-arm.ts --check` repeats every figure and design check.
 
@@ -17,7 +19,7 @@
 | Question | Answer |
 |---|---|
 | Chosen concept | A pole clamped to the desk, with a counterweight sliding inside it. A cord runs over a swinging arm to the top of the helmet |
-| Load on the neck | 0.94 kg, down from 2.34 kg, sitting still and upright |
+| Load on the neck | 0.85 kg, down from 2.15 kg, sitting still and upright |
 | Cost of parts and assembly | **$176 to $391 at 100 units; $75 to $159 at 1,000**, plus $19,500 to $48,000 of tooling for 1,000 units. These are estimates, not quotes, and they leave out the items in §4 |
 | How firm is the cost? | Weak. Four of 20 lines have any price behind them, seen only in search results |
 | Mass | 4.4 kg with all weights, about 5.2 kg in its carton |
@@ -38,7 +40,7 @@
 | If it breaks | A released spring arm jumps up | Weight drops inside the pole | Weight drops inside the pole | As the pole | No change |
 | Relative cost | **Lowest.** Complete arm listed at $49.99, plus the coupler | Highest | Middle | High | Low |
 
-A bought spring tool balancer at the arm's tip was also considered: listed at about $19 to $38 for 1 to 2 kg. It is cheaper than the counterweight, but its pull rises as the cord comes out. When released it can throw the cord end upward: up to 2.9 J is stored over the parked travel, against 0.06 J in the cord end with the counterweight.
+A bought spring tool balancer at the arm's tip was also considered: listed at about $19 to $38 for 1 to 2 kg. It is cheaper than the counterweight, but its pull rises as the cord comes out. When released it can throw the cord end upward: up to 2.7 J is stored over the parked travel, against 0.06 J in the cord end with the counterweight.
 
 **The bought monitor arm is cheaper, and I still advise against it.** It sits over the user's head when they stand, it holds the helmet after its lift runs out, and only one model was seen that goes down to 1 kg. Reconsider it if cost decides, and try one before rejecting it for good.
 
@@ -48,10 +50,10 @@ A bought spring tool balancer at the arm's tip was also considered: listed at ab
 
 | Item | Value | Why |
 |---|---|---|
-| Arm height above the floor | 2,000 mm | Clears a tall man standing in the helmet (hang point at 1,915) by 25 mm beyond the coupler |
+| Arm height above the floor | 2,000 mm | Clears a tall man standing in the helmet (hang point at 1,917) by 23 mm beyond the coupler |
 | Pole above a 730 mm desk | 1,270 mm, in two 635 mm lengths | Follows from the row above |
 | Arm | 650 mm, free to turn | Pole stands 611 mm to one side of the user, not in front |
-| Seated hang-point height served | 1,178 to 1,492 mm | Small woman slumped, to tall man on a high seat |
+| Seated hang-point height served | 1,180 to 1,494 mm | Small woman slumped, to tall man on a high seat |
 | Counterweight travel; length of weights in zinc | 464 mm; 443 mm | Both fit in the pole with 273 mm spare |
 | Cord | 2 mm UHMWPE, about 1.5 m working length plus ends | Strong, non-magnetic and insulating |
 | Desk edge | 10 to 60 mm thick, at least 1,250 mm wide | (assumed) |
@@ -66,10 +68,10 @@ The carrier weighs 1.2 kg and takes up to six 100 g weights. The setting is the 
 
 | Case | Helmet | Weights | Upward pull | Left on the neck |
 |---|---|---|---|---|
-| **With goggles and ear cups** | 2.34 kg | 1.4 kg | 13.7 N | **0.94 kg** |
-| Goggles and cups taken off, weights not changed | 2.03 kg | 1.4 kg | 13.7 N | 0.63 kg |
-| The same, weights changed | 2.03 kg | 1.2 kg | 11.8 N | 0.83 kg |
-| Lightest estimate, lowest setting | 1.67 kg | 1.2 kg | 11.8 N | 0.47 kg |
+| **With goggles and ear cups** | 2.15 kg | 1.3 kg | 12.8 N | **0.85 kg** |
+| Goggles and cups taken off, weights not changed | 1.96 kg | 1.3 kg | 12.8 N | 0.66 kg |
+| The same, weights changed | 1.96 kg | 1.2 kg | 11.8 N | 0.76 kg |
+| Lightest estimate, lowest setting | 1.69 kg | 1.2 kg | 11.8 N | 0.49 kg |
 | Bottom of the load range | 2.0 kg | 1.2 kg | 11.8 N | 0.80 kg |
 | Top of the load range | 3.0 kg | 1.8 kg | 17.7 N | 1.20 kg |
 
@@ -77,18 +79,18 @@ No setting can lift the lightest expected helmet off the head.
 
 ### Force on the neck as the head moves
 
-Figures are for 2.34 kg with 1.4 kg of weights.
+Figures are for 2.15 kg with 1.3 kg of weights.
 
 | Movement | Without the arm | With the arm |
 |---|---|---|
-| Upright and still | 23.0 N | 9.2 N |
-| Slow up or down, with pulley friction | 23.0 N | 8.1 to 10.3 N |
-| Turning effect about the ear canals, upright | 0.30 N·m backward | 0.13 N·m forward |
-| The same, nose 30° down | 0.57 N·m forward | 0.22 N·m backward |
-| The same, nose 20° up | 0.85 N·m backward | 0.34 N·m forward |
-| Head 100 mm sideways, arm not following | None | 1.7 to 2.7 N sideways |
-| Head 200 mm sideways, arm not following | None | 3.3 to 5.4 N sideways |
-| Extra force for a quick 1 m/s² bob | 2.3 N | 3.7 N |
+| Upright and still | 21.1 N | 8.3 N |
+| Slow up or down, with pulley friction | 21.1 N | 7.3 to 9.4 N |
+| Turning effect about the ear canals, upright | 0.23 N·m backward | 0.16 N·m forward |
+| The same, nose 30° down | 0.64 N·m forward | 0.10 N·m backward |
+| The same, nose 20° up | 0.80 N·m backward | 0.32 N·m forward |
+| Head 100 mm sideways, arm not following | None | 1.6 to 2.5 N sideways |
+| Head 200 mm sideways, arm not following | None | 3.1 to 5.0 N sideways |
+| Extra force for a quick 1 m/s² bob | 2.2 N | 3.5 N |
 
 - **The arm helps a still head most.** The head must move the counterweight as well, so quick movement feels heavier than without the arm.
 - **The arm follows sideways movement across its length, not along it.** Along it, the cord just leans.
@@ -98,7 +100,7 @@ Figures are for 2.34 kg with 1.4 kg of weights.
 1. Put the helmet on, then clip the coupler to the stud. To take it off, unclip first.
 2. **The coupler opens at 35 N, within 28 to 42 N, in any direction** (assumed). It is also squeezed open with one hand. The lower limit stays above the heaviest setting with friction, 19 N.
 3. **Standing up:** the support carries on for 150 mm, then a stop on the cord ends it. The cord goes slack and the whole helmet weight returns to the neck. Nothing pulls down.
-4. **Falling or walking away:** the cord runs out to its end, then the coupler opens. Until it does, the fit parts may be pulled up by 19 N, or 26 N with the lightest helmet.
+4. **Falling or walking away:** the cord runs out to its end, then the coupler opens. Until it does, the fit parts may be pulled up by 21 N, or 25 N with the lightest helmet.
 5. After release the cord end rises at most 210 mm, at no more than 2 m/s.
 
 **No source was found for a safe pull on the neck. Safety must set the 35 N.** The same gap exists for the helmet's cable in [split-architecture.md](../../interfaces/split-architecture.md) §4.4.
@@ -124,9 +126,9 @@ A magnetic coupler is not allowed: a magnet would sit on the mu-metal and near t
 
 | Event | What happens |
 |---|---|
-| Cord or splice breaks | The weight drops inside the closed pole onto a buffer, up to about 12 J. The neck takes the full helmet, a step of 13.7 N. Nothing falls on the head but the cord |
+| Cord or splice breaks | The weight drops inside the closed pole onto a buffer, up to about 12 J. The neck takes the full helmet, a step of 12.8 N. Nothing falls on the head but the cord |
 | A spring fails | There is no spring |
-| Coupler opens too easily | The same 13.7 N step |
+| Coupler opens too easily | The same 12.8 N step |
 | Coupler does not open | The neck is pulled. This is the worst case, and it is why each unit's release force is tested |
 | Helmet dropped while clipped | It falls at about 4 m/s² until the cord ends, then the coupler opens and it falls freely. **The arm does not catch the helmet**, and must not be used to store it |
 | Fingers | Pulleys are enclosed. The pole joint is closed by screws, not a sliding catch. Weights are changed at the pole's top with the cord parked |
@@ -177,7 +179,7 @@ The network refused every supplier page tried, so no supplier part is chosen. **
 | 2 | Cord round the neck, above all a child's; slack cord near the neck when standing | Coupler; cord parked high; not for use or storage near children. **Needs its own assessment** |
 | 3 | Desk or pole tips | Desk limits; coupler limits the cord's pull. Leaning on the pole is not controlled |
 | 4 | Arm or pole falls on the head | Second collar; load test |
-| 5 | Sudden return of the full weight | 13.7 N step, within what the unsupported helmet does all the time |
+| 5 | Sudden return of the full weight | 12.8 N step, within what the unsupported helmet does all the time |
 | 6 | Longer wear, because the helmet feels light | Session limits do not change |
 | 7 | Wrong weights, so the fit loosens and electrodes or tiles lift | Pull never exceeds the lightest helmet; table of settings |
 | 8 | Arm shakes the helmet and disturbs the EEG | Test |
@@ -218,7 +220,7 @@ I found no risk row or open item for helmet weight or for this accessory. None i
 
 | Item | Reserve |
 |---|---|
-| Place | On the midline, 31 mm behind the ear canals and 168 mm above them, as [structure.json](../../structure/structure.json) has it. It balances well: what is left on the neck acts 14 mm in front of the ear canals, inside the 20 mm band |
+| Place | On the midline, 31 mm behind the ear canals and 170 mm above them, as [structure.json](../../structure/structure.json) has it. What is left on the neck acts 20 mm in front of the ear canals, **at the edge of the 20 mm band I chose.** With the older balance point in structure.json, 13 mm behind and not 11, it is 14 to 15 mm. A setting of 1.2 kg gives the same relief within 0.1 kg and more room |
 | Load | **168 N, straight up and up to 45° off.** That is four times the coupler's 42 N. [structure.md](../../structure/structure.md) now designs for it, 45° included, with a solid carbon patch of 21 mm radius round the insert. Foam alone fails |
 | Form | M4 thread, bonded insert with a 24 mm flange in the outer shell, titanium, no hole through the mu-metal |
 | Clear space outside | 24 mm across and 60 mm high |

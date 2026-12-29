@@ -6,6 +6,8 @@
 
 **Files:** [geom.ts](geom.ts) holds the geometry and margins. [pack.ts](pack.ts) makes [layouts.json](layouts.json), [analyse.ts](analyse.ts) makes [sweep.json](sweep.json), [curvature.ts](curvature.ts) makes [curvature.json](curvature.json), [weight.ts](weight.ts) makes [neck.json](neck.json), [second.ts](second.ts) makes [second.json](second.json), [figures.ts](figures.ts) draws the figures. Each takes `--check`. The full packing run takes about 30 minutes; its check takes under a minute.
 
+**Depth.** Modules are now 16 mm deep, as accepted on 2026-12-29. Sections 2, 7 and 8 were brought up to date for that. The packing, light and curve studies in sections 3 to 6 used 14 mm. They were not rerun, because the inner shape and the 40 mm outline did not change.
+
 **Everything here is calculated. Nothing has been measured.** Head shapes are models, not scans.
 
 ## 1. Results
@@ -14,21 +16,21 @@
 - **Size matters more than shape.** Emitting share runs from 47.6 % with 90 small hexagons to 61.3 % with 29 at 45 mm and 64.2 % with 24 at 50 mm. Today's 34 give 55 %.
 - **Heat sets the upper size.** By my scaling, 45 mm just meets the heat target and 50 mm just misses it.
 - **The fallback is a 45 mm hexagon:** 29 sockets, 15 modules for the light of today's 20.
-- **One module does not yet fit every socket on paper.** The documents disagree on a flat or domed face, Pro modules are 2 mm deeper than the socket, and the key that sets the turn is not drawn.
+- **One module now fits every socket on paper.** The flat face, the 16 mm depth and one key are drawn in [structure.md](../structure/structure.md). Before 2026-12-29 all three were open. The tile and helmet documents under `docs/` still give a domed face.
 - **A flat face beats any fixed curve.** A curve breaks into the fixed inner space and has to move out by more than it gains.
-- **The neck load does not depend on the module shape.** Upright the helmet is nearly balanced, 0.16 N·m. At 40° forward it adds 1.34 N·m, half as much as the head itself. Only less weight or outside support helps.
+- **The neck load does not depend on the module shape.** Upright the helmet is nearly balanced, 0.17 N·m. At 40° forward it adds 1.43 N·m, a little over half as much as the head itself. Only less weight or outside support helps.
 - **All 22 light protocols still run** with every socket filled, and ten with a part fit, for hexagons of 40 and 45 mm.
 
-## 2. Does every module go in every socket today?
+## 2. Does every module go in every socket?
 
-**In intent, yes. In the drawings, not yet.** One pocket is moulded 34 times, and all 34 mating faces are the same. Three things are not settled.
+**In intent, yes. In the drawings, yes since 2026-12-29.** One pocket is moulded 34 times, and all 34 mating faces are the same. Three rows below were open when this study began and are marked.
 
 | Item | Same in all 34? | What differs or is missing |
 |---|---|---|
 | Outline | Yes | 40 mm across flats, one pocket |
-| Skin-side face | **Documents disagree** | `NP-HEX-ZM-001` §3 and `NP-HW-HEXTILE-001` give the module and its seat a dome of 87 mm radius. structure.md and tile.md draw both flat. A domed module does not seat in a flat socket |
-| Depth | **Not for Pro** | Sockets are 14 mm deep. The Pro tiles need 16 mm. Rule `REQ-UPG-03` wants one socket for both tiers |
-| Keying | **Not drawn** | One key, the same on every tile type, sets which of six turns is right. It has no size or place yet ([mechanical.md](../interfaces/mechanical.md)) |
+| Skin-side face | Yes: flat, settled 2026-12-29 | Before that the documents disagreed. `NP-HEX-ZM-001` §3 and `NP-HW-HEXTILE-001` give the module and its seat a dome of 87 mm radius. structure.md and tile.md draw both flat. A domed module does not seat in a flat socket |
+| Depth | Yes: 16 mm, settled 2026-12-29 | Sockets were 14 mm deep, and the Pro tiles need 16. Rule `REQ-UPG-03` wants one socket for both tiers |
+| Keying | Yes: drawn 2026-12-29 | One key, the same on every tile type, sets which of six turns is right. It had no size or place before ([structure.md](../structure/structure.md)) |
 | Turning position | Yes for the module, no for the socket | A module goes in one way round. The pocket itself is turned on the head, socket by socket, for finger room. So the correct turn looks different from place to place, and the key must be easy to feel |
 | Plug | Yes | 20 contacts, same place in the pocket |
 | Catch | Yes, but finger room differs | Two leaves on opposite sides. Least room 2.5 to 4 mm, tightest at sockets 9, 12 and 19 |
@@ -36,9 +38,9 @@
 | Behind the socket | No, and it does not matter to the module | Seven controller boards of different outline; nine narrow gaps between pockets filled; six pockets only 2.4 mm from the ear notch |
 | Blanks | Fit everywhere | A blank has no heat post |
 
-**What to settle:** flat face on both parts (section 3), one depth of 16 mm if Pro modules must fit, and a sized key.
+**Settled since:** a flat face on both parts (section 3), one depth of 16 mm, and a sized key.
 
-Going to 16 mm makes the shell 2 mm larger all round, 270 × 224 × 173 mm, and adds about 55 g (section 7).
+Going to 16 mm made the shell 2 mm larger all round, 270 × 224 × 173 mm, and added about 60 g (section 7).
 
 ## 3. How the socket takes up the curve
 
@@ -186,14 +188,15 @@ The inner shape stays 216 × 170 × 146 mm. The shell must clear the pocket's fa
 
 | Design | Face to outside, mm | Outside, mm | Part fit, g | Every socket filled, g |
 |---|---|---|---|---|
-| Today, 14 mm deep | 25.0 | 266 × 220 × 171 | 2,040 | 2,260 |
-| Today, 16 mm deep for Pro | 27.0 | 270 × 224 × 173 | about 2,095 | about 2,330 |
-| Hexagon 45 | 25.7 | 267 × 221 × 172 | 2,010 | 2,290 |
-| Hexagon 50 | 26.6 | 269 × 223 × 173 | 2,000 | 2,300 |
+| Now: hexagon 40, 16 mm deep | 27.0 | 270 × 224 × 173 | 2,150 | 2,390 |
+| Hexagon 45, 16 mm deep | 27.7 | 271 × 225 × 174 | 2,130 | 2,430 |
+| Hexagon 50, 16 mm deep | 28.6 | 273 × 227 × 175 | 2,110 | 2,430 |
+| *History:* hexagon 40, 14 mm deep, listed parts only | 25.0 | 266 × 220 × 171 | 2,040 | 2,260 |
 
+- **How 2,150 g is made up:** the parts list of [structure.md](../structure/structure.md) §8 gives 2,100 g. [lighter-2.md](../lighter-2/lighter-2.md) §2 found 59 g of small parts missing from it and 6 g listed twice. 2,100 + 59 − 6 is about 2,150. The other rows for 16 mm have the same 53 g added. The likely range is 2,030 to 2,360 g.
 - Goggles and ear cups are included. Without them, take off 197 g.
 - Small modules would save at most 1 mm, because the boards and pins behind the frame keep their height (judgement).
-- The 16 mm line is today's part fit plus about 19 g of shell and 36 g of longer walls and posts.
+- **The history row is not like for like.** It leaves out the 53 g. With it the 14 mm design would be about 2,090 g, so the 16 mm depth costs about 60 g.
 
 ## 8. Weight, balance and the neck
 
@@ -203,37 +206,38 @@ The moment is the turning force the neck muscles must hold, sitting still. Posit
 
 | Design and fit | Mass, g | Balance point from the ear canals, mm | From the head's own balance point, mm | Moment at the skull joint, N·m, upright / 20° / 40° | At the base of the neck |
 |---|---|---|---|---|---|
-| Today: part fit, 20 modules, goggles and ear cups on | 2,040 | 10 behind, 63 above | 19 behind, 35 above | 0.16 / 0.80 / 1.34 | -0.05 / 1.38 / 2.64 |
-| Today: part fit, 20 modules, goggles and ear cups off | 1,840 | 15 behind, 71 above | 23 behind, 43 above | 0.06 / 0.69 / 1.23 | -0.13 / 1.22 / 2.41 |
-| Today: every socket filled, goggles and ear cups on | 2,260 | 16 behind, 64 above | 25 behind, 36 above | 0.05 / 0.77 / 1.39 | -0.18 / 1.41 / 2.84 |
-| Today: every socket filled, goggles and ear cups off | 2,060 | 21 behind, 71 above | 29 behind, 43 above | -0.05 / 0.66 / 1.29 | -0.27 / 1.25 / 2.61 |
-| Hexagon 45: part fit, 15 modules, goggles and ear cups on | 2,010 | 9 behind, 62 above | 17 behind, 34 above | 0.18 / 0.80 / 1.33 | -0.02 / 1.38 / 2.62 |
-| Hexagon 45: part fit, 15 modules, goggles and ear cups off | 1,820 | 14 behind, 70 above | 22 behind, 42 above | 0.08 / 0.70 / 1.22 | -0.10 / 1.22 / 2.39 |
-| Hexagon 45: every socket filled, goggles and ear cups on | 2,290 | 16 behind, 64 above | 24 behind, 36 above | 0.05 / 0.78 / 1.41 | -0.18 / 1.44 / 2.88 |
-| Hexagon 45: every socket filled, goggles and ear cups off | 2,100 | 21 behind, 71 above | 29 behind, 43 above | -0.05 / 0.67 / 1.31 | -0.26 / 1.27 / 2.65 |
-| Hexagon 50: part fit, 12 modules, goggles and ear cups on | 2,000 | 7 behind, 62 above | 15 behind, 34 above | 0.23 / 0.84 / 1.35 | 0.03 / 1.41 / 2.63 |
-| Hexagon 50: part fit, 12 modules, goggles and ear cups off | 1,800 | 11 behind, 70 above | 19 behind, 42 above | 0.13 / 0.73 / 1.25 | -0.05 / 1.25 / 2.40 |
-| Hexagon 50: every socket filled, goggles and ear cups on | 2,300 | 15 behind, 63 above | 23 behind, 35 above | 0.07 / 0.79 / 1.42 | -0.16 / 1.45 / 2.89 |
-| Hexagon 50: every socket filled, goggles and ear cups off | 2,100 | 20 behind, 70 above | 28 behind, 42 above | -0.03 / 0.69 / 1.32 | -0.24 / 1.29 / 2.66 |
+| Now: part fit, 20 modules, goggles and ear cups on | 2,150 | 10 behind, 65 above | 18 behind, 37 above | 0.17 / 0.85 / 1.43 | -0.05 / 1.47 / 2.81 |
+| Now: part fit, 20 modules, goggles and ear cups off | 1,960 | 15 behind, 72 above | 23 behind, 44 above | 0.07 / 0.75 / 1.33 | -0.13 / 1.31 / 2.59 |
+| Now: every socket filled, goggles and ear cups on | 2,390 | 16 behind, 66 above | 25 behind, 38 above | 0.05 / 0.82 / 1.50 | -0.20 / 1.51 / 3.03 |
+| Now: every socket filled, goggles and ear cups off | 2,190 | 21 behind, 73 above | 29 behind, 44 above | -0.05 / 0.71 / 1.39 | -0.28 / 1.34 / 2.80 |
+| Hexagon 45: part fit, 15 modules, goggles and ear cups on | 2,130 | 9 behind, 64 above | 17 behind, 36 above | 0.20 / 0.86 / 1.42 | -0.02 / 1.47 / 2.79 |
+| Hexagon 45: part fit, 15 modules, goggles and ear cups off | 1,930 | 13 behind, 72 above | 21 behind, 43 above | 0.10 / 0.76 / 1.32 | -0.10 / 1.31 / 2.56 |
+| Hexagon 45: every socket filled, goggles and ear cups on | 2,430 | 16 behind, 65 above | 24 behind, 37 above | 0.05 / 0.84 / 1.52 | -0.20 / 1.53 / 3.07 |
+| Hexagon 45: every socket filled, goggles and ear cups off | 2,230 | 21 behind, 72 above | 29 behind, 44 above | -0.05 / 0.73 / 1.42 | -0.28 / 1.37 / 2.84 |
+| Hexagon 50: part fit, 12 modules, goggles and ear cups on | 2,110 | 6 behind, 64 above | 15 behind, 35 above | 0.25 / 0.90 / 1.45 | 0.03 / 1.51 / 2.80 |
+| Hexagon 50: part fit, 12 modules, goggles and ear cups off | 1,910 | 10 behind, 71 above | 19 behind, 43 above | 0.15 / 0.80 / 1.35 | -0.05 / 1.34 / 2.57 |
+| Hexagon 50: every socket filled, goggles and ear cups on | 2,430 | 15 behind, 65 above | 23 behind, 36 above | 0.08 / 0.85 / 1.53 | -0.17 / 1.55 / 3.08 |
+| Hexagon 50: every socket filled, goggles and ear cups off | 2,230 | 19 behind, 71 above | 28 behind, 43 above | -0.02 / 0.74 / 1.42 | -0.25 / 1.39 / 2.85 |
+| *History, 14 mm, listed parts only:* part fit, 20 modules, goggles and ear cups on | 2,040 | 10 behind, 63 above | 19 behind, 35 above | 0.16 / 0.80 / 1.34 | -0.05 / 1.38 / 2.64 |
 
 The head alone, taken as 4.5 kg (judgement), puts on 1.2, 2.0 and 2.6 N·m at the same joint.
 
-- **Upright, the helmet is nearly balanced.** Its balance point is about 10 mm behind the ear canals and 60 mm above them. The head's own is about 8 mm in front and 28 mm above.
-- **Leaning forward, height does the harm.** At 40° today's helmet adds half as much again as the head alone. No design here changes the 40° figure by more than about 5 %.
+- **Upright, the helmet is nearly balanced.** Its balance point is about 10 mm behind the ear canals and 65 mm above them. The head's own is about 8 mm in front and 28 mm above.
+- **Leaning forward, height does the harm.** At 40° the helmet adds a little over half as much again as the head alone. No design here changes the 40° figure by more than about 5 %.
 - **The three designs cannot be told apart.** The differences come from which sockets are filled.
 
 ### What would help
 
-| Change to today's part fit | Mass, g | Moment at the skull joint, N·m, upright / 20° / 40° |
+| Change to the present part fit | Mass, g | Moment at the skull joint, N·m, upright / 20° / 40° |
 |---|---|---|
-| None | 2,040 | 0.16 / 0.80 / 1.34 |
-| 150 g of ballast at the rear rim | 2,190 | 0.00 / 0.67 / 1.26 |
-| Goggles off only | 1,980 | 0.08 / 0.71 / 1.26 |
-| Head end of the cable moved to the off-head unit (Safety forbids: it holds the cut-off) | 1,950 | 0.24 / 0.86 / 1.38 |
-| Fit parts behind the ears (20 mm further back) | 2,040 | 0.12 / 0.76 / 1.31 |
-| An arm taking 60 % of the weight at the balance point | 820 | 0.06 / 0.32 / 0.53 |
+| None | 2,150 | 0.17 / 0.85 / 1.43 |
+| 160 g of ballast at the rear rim | 2,310 | 0.00 / 0.72 / 1.35 |
+| Goggles off only | 2,090 | 0.09 / 0.77 / 1.36 |
+| Head end of the cable moved to the off-head unit (Safety forbids: it holds the cut-off) | 2,070 | 0.25 / 0.92 / 1.48 |
+| Fit parts behind the ears (20 mm further back) | 2,150 | 0.14 / 0.82 / 1.40 |
+| An arm taking 60 % of the weight at the balance point | 860 | 0.07 / 0.34 / 0.57 |
 
-- **Counterweight: no.** It removes the last 0.16 N·m upright, adds 150 g, and helps little at 40°.
+- **Counterweight: no.** It removes the last 0.17 N·m upright, adds 160 g, and helps little at 40°.
 - **Moving the cable's head end off the head makes the balance worse,** though it saves 87 g. It is a useful weight at the rear, and it holds the safety cut-off.
 - **An arm or stand that carries part of the weight is the only change that matters** when leaning. Sitting back against a headrest may do the same, if the rear sockets can bear it.
 
@@ -250,7 +254,7 @@ None was made for a person sitting still at home for 20 to 60 minutes.
 | US Army flight helmet note (search extract) | Under 4.4 lb, 2.0 kg | Flight helmets with displays |
 | [Counterweight study](https://content.iospress.com/articles/occupational-ergonomics/oer245) | A 600 g counterweight did not lower neck muscle work; posture mattered more than helmet set-up | Helicopter crews with night goggles |
 
-All are read as search extracts. The project's own 2.0 kg ceiling and 1.7 kg target are judgement. **Today's 2.04 kg with goggles and ear cups is over both of the first two figures.** Changing the module shape does not fix that.
+All are read as search extracts. The project's own 2.0 kg ceiling and 1.7 kg target are judgement. **The present 2.15 kg with goggles and ear cups is over both of the first two figures.** Changing the module shape does not fix that.
 
 Joint positions: [Chancey 2007](https://scholars.duke.edu/publication/710858) for the skull joint, and [a head model paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC2605616/) for the head's balance and the neck base. That the second paper measures from the ear canal is my reading.
 
@@ -276,7 +280,7 @@ Joint positions: [Chancey 2007](https://scholars.duke.edu/publication/710858) fo
 | Controller boards | Yes, seven new outlines |
 | Firmware and app | Socket count and map tables; protocol files if zones are renamed |
 
-Re-packing the 40 mm module to 36 sockets costs the same list except the first two rows. It is worth doing only if the frame is redrawn anyway, for example for 16 mm depth.
+Re-packing the 40 mm module to 36 sockets costs the same list except the first two rows. It is worth doing only if the frame is redrawn anyway. The 16 mm redraw kept the 34 sockets.
 
 ### A cheap printed test
 

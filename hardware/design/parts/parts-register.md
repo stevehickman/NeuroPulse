@@ -2,7 +2,7 @@
 
 **Status:** Working design input. Not a controlled document. A candidate is not a selection, and nothing here is approved or ordered.
 
-**Date:** 2026-12-26
+**Date:** 2026-12-29
 
 **Register:** [parts-register.csv](parts-register.csv)
 
@@ -16,12 +16,12 @@ A row is one kind of part, not one piece. A few rows are sets, for example a boa
 
 | Group | Decided | Candidate | No candidate | Undesigned | Rows |
 |---|---|---|---|---|---|
-| T1 helmet and box | 3 | 116 | 44 | 80 | 243 |
+| T1 helmet and box | 3 | 116 | 44 | 82 | 245 |
 | T1 accessories and options | 0 | 1 | 3 | 7 | 11 |
 | Not fitted on T1 | 0 | 9 | 0 | 7 | 16 |
 | Module testers | 0 | 4 | 7 | 5 | 16 |
 | T2 reserved | 0 | 3 | 6 | 6 | 15 |
-| **All** | 3 | 133 | 60 | 105 | 301 |
+| **All** | 3 | 133 | 60 | 107 | 303 |
 
 Of the 133 rows with a candidate, the leading one is rated GOOD on 81, POSSIBLE on 42 and LEAD on 10.
 30 of them have no alternative. 13 rows have no quantity, because no source sets one.
@@ -43,7 +43,7 @@ Ratings come from the two candidate files. Only 26 mechanical rows were read on 
 - **"Not fitted"** also holds the two-bowl parts that the one shell removed: inner bowl, clamps, latches, rim bead and blind connector. They return only with the fallback design.
 - **"T1 option"** holds the support arm. It is a fallback and not part of the product.
 - **"Allowance"** in a quantity or package comes from the board outline study, not from a schematic.
-- **Mass** stands on one row for each group of parts. The rows add up to the 2.04 kg worn total in [mechanical.md](../interfaces/mechanical.md) §6. The off-head unit, about 130 g, and its cable are not in it.
+- **Mass** stands on one row for each group of parts. The rows add up to the 2.15 kg worn total in [mechanical.md](../interfaces/mechanical.md) §6. That is 2,100 g of listed parts, plus 59 g of small parts found missing by [lighter-2.md](../lighter-2/lighter-2.md) §2, less 6 g listed twice. The off-head unit, about 130 g, and its cable are not in it.
 - **has_id** follows [module-id.md](../test/module-id.md) and decisions G2-6 to G2-11 in PROGRAM_PLAN.md §8. "Recommended" is left only on the controller boards and T2 parts. The EEG net and nasal probe IDs wait for a privacy ruling.
 
 ## 3. Parts with no candidate
@@ -77,7 +77,7 @@ Only the two goggle micro-LEDs and the cap spring were searched for and not foun
 | Tile | Body; heat post; catch leaf; carrier plate; light board; driver board; small parts; blank and its insert |
 | Socket frame | Frame; socket pocket; contact spacer; edge trim |
 | Controllers | Boards; tails; small parts |
-| Shell | Shell; post inserts; hang point; filter plate; fluxgate mount; coils and formers; coil wiring; temple light wiring |
+| Shell | Shell; insulating film; finish and labels; post inserts; hang point; filter plate; fluxgate mount; coils and formers; coil wiring; temple light wiring |
 | Rear | Node board; EEG amplifier board; EEG input network; node capacitors |
 | EEG net | Electrode holder; mesh or struts; plug board |
 | Head board | Board; debug header; cover and fixing; shield lid; AUX test supply and discharges; hold-up capacitor; dock pads; port covers |
@@ -134,7 +134,7 @@ Only the two goggle micro-LEDs and the cap spring were searched for and not foun
 
 ### Parts with no bench row
 
-**Every T1 row now has a bench row.** The first version had 32 without one, among them the eye-open sensor. Rows were added to the [bench matrix](../test/bench-matrix.md) for them, and for the head cable, the off-head unit, the frame, the catch, the detachable goggles and ear cups, and the optional support arm.
+**Every T1 row but two now has a bench row.** The two are the insulating film inside the shell (PR-0302) and the outside finish and labels (PR-0303), added on 2026-12-29 because no list held them. The first version had 32 without one, among them the eye-open sensor. Rows were added to the [bench matrix](../test/bench-matrix.md) for them, and for the head cable, the off-head unit, the frame, the catch, the detachable goggles and ear cups, and the optional support arm.
 
 - **A bench row is not a test that can pass.** The scalp-facing sensor (A19), the motion sensor (D17) and three of the fit parts (B35) are still not designed, and many rows have no limit.
 - **Rows still without a test** are not T1 parts: spares of the two-bowl design, footprints not fitted, five accessories and three T2 parts.
