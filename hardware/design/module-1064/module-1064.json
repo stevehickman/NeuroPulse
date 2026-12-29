@@ -1,0 +1,2922 @@
+{
+ "_generator": "hardware/design/module-1064/module-1064.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document. No limit and no protocol is changed. Part figures are search extracts.",
+ "freeHeightMm": 6.75,
+ "height": [
+  {
+   "id": "chosen",
+   "name": "Chosen: 1060 nm LEDs beside the red and 810 nm LEDs",
+   "parts": [
+    {
+     "part": "Red LED, the tallest part",
+     "mm": 2.48
+    },
+    {
+     "part": "Light board",
+     "mm": 0.4
+    },
+    {
+     "part": "Heat plate at the post",
+     "mm": 1.7
+    }
+   ],
+   "note": "1060 nm LED 1.95 to 2.0 high",
+   "usedMm": 4.58,
+   "spareMm": 2.17,
+   "moduleDepthNeededMm": 11.83
+  },
+  {
+   "id": "tall",
+   "name": "The same with the tallest 1060 nm LED found and a metal board",
+   "parts": [
+    {
+     "part": "1060 nm LED with a 60° lens",
+     "mm": 2.95
+    },
+    {
+     "part": "Metal-core board",
+     "mm": 1
+    },
+    {
+     "part": "Heat plate at the post",
+     "mm": 1.7
+    }
+   ],
+   "note": "Everything unkind, still LEDs",
+   "usedMm": 5.65,
+   "spareMm": 1.1,
+   "moduleDepthNeededMm": 12.9
+  },
+  {
+   "id": "film",
+   "name": "Chosen, with a diffusing film added",
+   "parts": [
+    {
+     "part": "Film and its air",
+     "mm": 0.75
+    },
+    {
+     "part": "Red LED, the tallest part",
+     "mm": 2.48
+    },
+    {
+     "part": "Light board",
+     "mm": 0.4
+    },
+    {
+     "part": "Heat plate at the post",
+     "mm": 1.7
+    }
+   ],
+   "note": "Film 0.25 and air 0.5, judgement",
+   "usedMm": 5.33,
+   "spareMm": 1.42,
+   "moduleDepthNeededMm": 12.58
+  },
+  {
+   "id": "vcsel",
+   "name": "Laser chips under a 2 mm diffuser, no red LED",
+   "parts": [
+    {
+     "part": "Diffuser",
+     "mm": 2
+    },
+    {
+     "part": "Air to spread the beam",
+     "mm": 1
+    },
+    {
+     "part": "Laser chip package",
+     "mm": 1
+    },
+    {
+     "part": "Metal-core board",
+     "mm": 1
+    },
+    {
+     "part": "Heat plate at the post",
+     "mm": 1.7
+    }
+   ],
+   "note": "Package height is judgement",
+   "usedMm": 6.7,
+   "spareMm": 0.05,
+   "moduleDepthNeededMm": 13.95
+  },
+  {
+   "id": "vcselRed",
+   "name": "The same beside the red LED",
+   "parts": [
+    {
+     "part": "Diffuser",
+     "mm": 2
+    },
+    {
+     "part": "Air to spread the beam",
+     "mm": 1
+    },
+    {
+     "part": "Red LED",
+     "mm": 2.48
+    },
+    {
+     "part": "Metal-core board",
+     "mm": 1
+    },
+    {
+     "part": "Heat plate at the post",
+     "mm": 1.7
+    }
+   ],
+   "note": "The old worst case",
+   "usedMm": 8.18,
+   "spareMm": -1.43,
+   "moduleDepthNeededMm": 15.43
+  }
+ ],
+ "tallestLedThatFitsMm": {
+  "flexBoard": 4.65,
+  "metalBoard": 4.05
+ },
+ "board": {
+  "fit": {
+   "sites": 61,
+   "pitchMm": 4.4,
+   "bodyMm": 3.5,
+   "rowGapMm": 0.31,
+   "outerReachMm": 16.99,
+   "boardLeftAtCatchMm": 0.36,
+   "toSqueezedLeafMm": 1.36,
+   "boardLeftAtKeyMm": 0.35,
+   "roomAtCentreMm": {
+    "along": 5.3,
+    "across": 4.1
+   }
+  },
+  "light": [
+   {
+    "nm1060": {
+     "gapMm": 1,
+     "averageOfRated": 0.83,
+     "evennessPct": 55,
+     "brightestSpotOfRated": 1.24,
+     "ratedThatReaches400": 323
+    },
+    "nm810": {
+     "gapMm": 1,
+     "averageOfRated": 0.83,
+     "evennessPct": 15,
+     "brightestSpotOfRated": 1.91,
+     "ratedThatReaches400": 210
+    },
+    "red": {
+     "gapMm": 1,
+     "averageOfRated": 0.79,
+     "evennessPct": 26,
+     "brightestSpotOfRated": 1.4,
+     "ratedThatReaches400": 286
+    }
+   },
+   {
+    "nm1060": {
+     "gapMm": 3.7,
+     "averageOfRated": 0.7,
+     "evennessPct": 64,
+     "brightestSpotOfRated": 0.98,
+     "ratedThatReaches400": 410
+    },
+    "nm810": {
+     "gapMm": 3.7,
+     "averageOfRated": 0.71,
+     "evennessPct": 43,
+     "brightestSpotOfRated": 1.01,
+     "ratedThatReaches400": 395
+    },
+    "red": {
+     "gapMm": 3.7,
+     "averageOfRated": 0.67,
+     "evennessPct": 71,
+     "brightestSpotOfRated": 0.83,
+     "ratedThatReaches400": 484
+    }
+   },
+   {
+    "nm1060": {
+     "gapMm": 7.9,
+     "averageOfRated": 0.55,
+     "evennessPct": 61,
+     "brightestSpotOfRated": 0.76,
+     "ratedThatReaches400": 526
+    },
+    "nm810": {
+     "gapMm": 7.9,
+     "averageOfRated": 0.56,
+     "evennessPct": 62,
+     "brightestSpotOfRated": 0.7,
+     "ratedThatReaches400": 570
+    },
+    "red": {
+     "gapMm": 7.9,
+     "averageOfRated": 0.53,
+     "evennessPct": 76,
+     "brightestSpotOfRated": 0.63,
+     "ratedThatReaches400": 633
+    }
+   },
+   {
+    "nm1060": {
+     "gapMm": 11.2,
+     "averageOfRated": 0.45,
+     "evennessPct": 62,
+     "brightestSpotOfRated": 0.62,
+     "ratedThatReaches400": 645
+    },
+    "nm810": {
+     "gapMm": 11.2,
+     "averageOfRated": 0.47,
+     "evennessPct": 65,
+     "brightestSpotOfRated": 0.59,
+     "ratedThatReaches400": 674
+    },
+    "red": {
+     "gapMm": 11.2,
+     "averageOfRated": 0.45,
+     "evennessPct": 72,
+     "brightestSpotOfRated": 0.55,
+     "ratedThatReaches400": 726
+    }
+   }
+  ],
+  "partlyLit": [
+   {
+    "slicesLit": 1,
+    "gapMm": 3.7,
+    "averageInLitSlicesOfRated": 0.39,
+    "averageInDarkSlicesOfRated": 0.07,
+    "brightestSpotOfRated": 0.57
+   },
+   {
+    "slicesLit": 1,
+    "gapMm": 7.9,
+    "averageInLitSlicesOfRated": 0.23,
+    "averageInDarkSlicesOfRated": 0.06,
+    "brightestSpotOfRated": 0.3
+   },
+   {
+    "slicesLit": 2,
+    "gapMm": 3.7,
+    "averageInLitSlicesOfRated": 0.52,
+    "averageInDarkSlicesOfRated": 0.1,
+    "brightestSpotOfRated": 0.73
+   },
+   {
+    "slicesLit": 2,
+    "gapMm": 7.9,
+    "averageInLitSlicesOfRated": 0.34,
+    "averageInDarkSlicesOfRated": 0.11,
+    "brightestSpotOfRated": 0.45
+   },
+   {
+    "slicesLit": 3,
+    "gapMm": 3.7,
+    "averageInLitSlicesOfRated": 0.57,
+    "averageInDarkSlicesOfRated": 0.14,
+    "brightestSpotOfRated": 0.78
+   },
+   {
+    "slicesLit": 3,
+    "gapMm": 7.9,
+    "averageInLitSlicesOfRated": 0.4,
+    "averageInDarkSlicesOfRated": 0.15,
+    "brightestSpotOfRated": 0.54
+   },
+   {
+    "slicesLit": 4,
+    "gapMm": 3.7,
+    "averageInLitSlicesOfRated": 0.61,
+    "averageInDarkSlicesOfRated": 0.21,
+    "brightestSpotOfRated": 0.82
+   },
+   {
+    "slicesLit": 4,
+    "gapMm": 7.9,
+    "averageInLitSlicesOfRated": 0.44,
+    "averageInDarkSlicesOfRated": 0.22,
+    "brightestSpotOfRated": 0.6
+   },
+   {
+    "slicesLit": 5,
+    "gapMm": 3.7,
+    "averageInLitSlicesOfRated": 0.64,
+    "averageInDarkSlicesOfRated": 0.35,
+    "brightestSpotOfRated": 0.89
+   },
+   {
+    "slicesLit": 5,
+    "gapMm": 7.9,
+    "averageInLitSlicesOfRated": 0.48,
+    "averageInDarkSlicesOfRated": 0.33,
+    "brightestSpotOfRated": 0.67
+   },
+   {
+    "slicesLit": 6,
+    "gapMm": 3.7,
+    "averageInLitSlicesOfRated": 0.7,
+    "averageInDarkSlicesOfRated": 0.98,
+    "brightestSpotOfRated": 0.98
+   },
+   {
+    "slicesLit": 6,
+    "gapMm": 7.9,
+    "averageInLitSlicesOfRated": 0.55,
+    "averageInDarkSlicesOfRated": 0.76,
+    "brightestSpotOfRated": 0.76
+   }
+  ],
+  "sites": [
+   {
+    "site": 0,
+    "x": 0,
+    "y": 0,
+    "slice": 0,
+    "use": "PD"
+   },
+   {
+    "site": 1,
+    "x": -2.2,
+    "y": -3.81,
+    "slice": 5,
+    "use": "x5"
+   },
+   {
+    "site": 2,
+    "x": 2.2,
+    "y": -3.81,
+    "slice": 6,
+    "use": "x6"
+   },
+   {
+    "site": 3,
+    "x": -4.4,
+    "y": 0,
+    "slice": 4,
+    "use": "x4"
+   },
+   {
+    "site": 4,
+    "x": 4.4,
+    "y": 0,
+    "slice": 1,
+    "use": "x1"
+   },
+   {
+    "site": 5,
+    "x": -2.2,
+    "y": 3.81,
+    "slice": 3,
+    "use": "x3"
+   },
+   {
+    "site": 6,
+    "x": 2.2,
+    "y": 3.81,
+    "slice": 2,
+    "use": "x2"
+   },
+   {
+    "site": 7,
+    "x": 0,
+    "y": -7.62,
+    "slice": 5,
+    "use": "r5"
+   },
+   {
+    "site": 8,
+    "x": -6.6,
+    "y": -3.81,
+    "slice": 4,
+    "use": "r4"
+   },
+   {
+    "site": 9,
+    "x": 6.6,
+    "y": -3.81,
+    "slice": 6,
+    "use": "r6"
+   },
+   {
+    "site": 10,
+    "x": -6.6,
+    "y": 3.81,
+    "slice": 3,
+    "use": "r3"
+   },
+   {
+    "site": 11,
+    "x": 6.6,
+    "y": 3.81,
+    "slice": 1,
+    "use": "r1"
+   },
+   {
+    "site": 12,
+    "x": 0,
+    "y": 7.62,
+    "slice": 2,
+    "use": "r2"
+   },
+   {
+    "site": 13,
+    "x": -4.4,
+    "y": -7.62,
+    "slice": 5,
+    "use": "n5"
+   },
+   {
+    "site": 14,
+    "x": 4.4,
+    "y": -7.62,
+    "slice": 6,
+    "use": "n6"
+   },
+   {
+    "site": 15,
+    "x": -8.8,
+    "y": 0,
+    "slice": 4,
+    "use": "n4"
+   },
+   {
+    "site": 16,
+    "x": 8.8,
+    "y": 0,
+    "slice": 1,
+    "use": "n1"
+   },
+   {
+    "site": 17,
+    "x": -4.4,
+    "y": 7.62,
+    "slice": 3,
+    "use": "n3"
+   },
+   {
+    "site": 18,
+    "x": 4.4,
+    "y": 7.62,
+    "slice": 2,
+    "use": "n2"
+   },
+   {
+    "site": 19,
+    "x": -11,
+    "y": -3.81,
+    "slice": 4,
+    "use": "x4"
+   },
+   {
+    "site": 20,
+    "x": 11,
+    "y": -3.81,
+    "slice": 6,
+    "use": "x6"
+   },
+   {
+    "site": 21,
+    "x": -11,
+    "y": 3.81,
+    "slice": 3,
+    "use": "x3"
+   },
+   {
+    "site": 22,
+    "x": 11,
+    "y": 3.81,
+    "slice": 1,
+    "use": "x1"
+   },
+   {
+    "site": 23,
+    "x": -2.2,
+    "y": -11.43,
+    "slice": 5,
+    "use": "x5"
+   },
+   {
+    "site": 24,
+    "x": 2.2,
+    "y": -11.43,
+    "slice": 5,
+    "use": "x5"
+   },
+   {
+    "site": 25,
+    "x": -8.8,
+    "y": -7.62,
+    "slice": 4,
+    "use": "x4"
+   },
+   {
+    "site": 26,
+    "x": 8.8,
+    "y": -7.62,
+    "slice": 6,
+    "use": "x6"
+   },
+   {
+    "site": 27,
+    "x": -8.8,
+    "y": 7.62,
+    "slice": 3,
+    "use": "x3"
+   },
+   {
+    "site": 28,
+    "x": 8.8,
+    "y": 7.62,
+    "slice": 1,
+    "use": "x1"
+   },
+   {
+    "site": 29,
+    "x": -2.2,
+    "y": 11.43,
+    "slice": 2,
+    "use": "x2"
+   },
+   {
+    "site": 30,
+    "x": 2.2,
+    "y": 11.43,
+    "slice": 2,
+    "use": "x2"
+   },
+   {
+    "site": 31,
+    "x": -6.6,
+    "y": -11.43,
+    "slice": 5,
+    "use": "x5"
+   },
+   {
+    "site": 32,
+    "x": 6.6,
+    "y": -11.43,
+    "slice": 6,
+    "use": "x6"
+   },
+   {
+    "site": 33,
+    "x": -13.2,
+    "y": 0,
+    "slice": 4,
+    "use": "x4"
+   },
+   {
+    "site": 34,
+    "x": 13.2,
+    "y": 0,
+    "slice": 1,
+    "use": "x1"
+   },
+   {
+    "site": 35,
+    "x": -6.6,
+    "y": 11.43,
+    "slice": 3,
+    "use": "x3"
+   },
+   {
+    "site": 36,
+    "x": 6.6,
+    "y": 11.43,
+    "slice": 2,
+    "use": "x2"
+   },
+   {
+    "site": 37,
+    "x": 0,
+    "y": -15.24,
+    "slice": 5,
+    "use": "n5"
+   },
+   {
+    "site": 38,
+    "x": -13.2,
+    "y": -7.62,
+    "slice": 4,
+    "use": "n4"
+   },
+   {
+    "site": 39,
+    "x": 13.2,
+    "y": -7.62,
+    "slice": 6,
+    "use": "n6"
+   },
+   {
+    "site": 40,
+    "x": -13.2,
+    "y": 7.62,
+    "slice": 3,
+    "use": "n3"
+   },
+   {
+    "site": 41,
+    "x": 13.2,
+    "y": 7.62,
+    "slice": 1,
+    "use": "n1"
+   },
+   {
+    "site": 42,
+    "x": 0,
+    "y": 15.24,
+    "slice": 2,
+    "use": "n2"
+   },
+   {
+    "site": 43,
+    "x": -4.4,
+    "y": -15.24,
+    "slice": 5,
+    "use": "r5"
+   },
+   {
+    "site": 44,
+    "x": 4.4,
+    "y": -15.24,
+    "slice": 5,
+    "use": "r5"
+   },
+   {
+    "site": 45,
+    "x": -11,
+    "y": -11.43,
+    "slice": 4,
+    "use": "r4"
+   },
+   {
+    "site": 46,
+    "x": 11,
+    "y": -11.43,
+    "slice": 6,
+    "use": "r6"
+   },
+   {
+    "site": 47,
+    "x": -11,
+    "y": 11.43,
+    "slice": 3,
+    "use": "r3"
+   },
+   {
+    "site": 48,
+    "x": 11,
+    "y": 11.43,
+    "slice": 1,
+    "use": "r1"
+   },
+   {
+    "site": 49,
+    "x": -4.4,
+    "y": 15.24,
+    "slice": 2,
+    "use": "r2"
+   },
+   {
+    "site": 50,
+    "x": 4.4,
+    "y": 15.24,
+    "slice": 2,
+    "use": "r2"
+   },
+   {
+    "site": 51,
+    "x": -15.4,
+    "y": -3.81,
+    "slice": 4,
+    "use": "r4"
+   },
+   {
+    "site": 52,
+    "x": 15.4,
+    "y": -3.81,
+    "slice": 6,
+    "use": "r6"
+   },
+   {
+    "site": 53,
+    "x": -15.4,
+    "y": 3.81,
+    "slice": 3,
+    "use": "r3"
+   },
+   {
+    "site": 54,
+    "x": 15.4,
+    "y": 3.81,
+    "slice": 1,
+    "use": "r1"
+   },
+   {
+    "site": 55,
+    "x": -8.8,
+    "y": -15.24,
+    "slice": 5,
+    "use": "x5"
+   },
+   {
+    "site": 56,
+    "x": 8.8,
+    "y": -15.24,
+    "slice": 6,
+    "use": "x6"
+   },
+   {
+    "site": 57,
+    "x": -17.6,
+    "y": 0,
+    "slice": 4,
+    "use": "x4"
+   },
+   {
+    "site": 58,
+    "x": 17.6,
+    "y": 0,
+    "slice": 1,
+    "use": "x1"
+   },
+   {
+    "site": 59,
+    "x": -8.8,
+    "y": 15.24,
+    "slice": 3,
+    "use": "x3"
+   },
+   {
+    "site": 60,
+    "x": 8.8,
+    "y": 15.24,
+    "slice": 2,
+    "use": "x2"
+   }
+  ]
+ },
+ "efficiency1060": {
+  "cold350mAPct": 46.2,
+  "cold1000mAPct": 36.3,
+  "typicalWarmPct": 43,
+  "worstWarmPct": 23.2
+ },
+ "drive": [
+  {
+   "level": 400,
+   "typical": {
+    "mWPerLed": 157,
+    "mA": 291,
+    "voltsCold": 1.282,
+    "stringVolts": 6.184,
+    "railVolts": 6.684,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.833,
+    "lowRailAmps": 1.747,
+    "feedWatts": 13.162,
+    "heatW": 8.918,
+    "regulatorW": 0.146
+   },
+   "worst": {
+    "mWPerLed": 173,
+    "mA": 435,
+    "voltsCold": 1.826,
+    "stringVolts": 8.905,
+    "railVolts": 9.405,
+    "efficiency": 0.223,
+    "shareReachingLeds": 0.852,
+    "lowRailAmps": 2.609,
+    "feedWatts": 27.264,
+    "heatW": 23.02,
+    "regulatorW": 0.217
+   },
+   "longStrings": {
+    "mWPerLed": 157,
+    "mA": 291,
+    "voltsCold": 1.282,
+    "stringVolts": 18.553,
+    "railVolts": 24,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.773,
+    "lowRailAmps": 0.582,
+    "feedWatts": 14.177,
+    "heatW": 9.933,
+    "regulatorW": 1.586
+   }
+  },
+  {
+   "level": 250,
+   "typical": {
+    "mWPerLed": 98,
+    "mA": 182,
+    "voltsCold": 1.248,
+    "stringVolts": 6.016,
+    "railVolts": 6.516,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.831,
+    "lowRailAmps": 1.092,
+    "feedWatts": 8.243,
+    "heatW": 5.591,
+    "regulatorW": 0.091
+   },
+   "worst": {
+    "mWPerLed": 108,
+    "mA": 264,
+    "voltsCold": 1.774,
+    "stringVolts": 8.643,
+    "railVolts": 9.143,
+    "efficiency": 0.232,
+    "shareReachingLeds": 0.851,
+    "lowRailAmps": 1.586,
+    "feedWatts": 16.355,
+    "heatW": 13.702,
+    "regulatorW": 0.132
+   },
+   "longStrings": {
+    "mWPerLed": 98,
+    "mA": 182,
+    "voltsCold": 1.248,
+    "stringVolts": 18.049,
+    "railVolts": 24,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.752,
+    "lowRailAmps": 0.364,
+    "feedWatts": 9.108,
+    "heatW": 6.455,
+    "regulatorW": 1.083
+   }
+  },
+  {
+   "level": 100,
+   "typical": {
+    "mWPerLed": 39,
+    "mA": 73,
+    "voltsCold": 1.215,
+    "stringVolts": 5.848,
+    "railVolts": 6.348,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.829,
+    "lowRailAmps": 0.437,
+    "feedWatts": 3.305,
+    "heatW": 2.244,
+    "regulatorW": 0.036
+   },
+   "worst": {
+    "mWPerLed": 43,
+    "mA": 106,
+    "voltsCold": 1.725,
+    "stringVolts": 8.399,
+    "railVolts": 8.899,
+    "efficiency": 0.232,
+    "shareReachingLeds": 0.849,
+    "lowRailAmps": 0.634,
+    "feedWatts": 6.552,
+    "heatW": 5.491,
+    "regulatorW": 0.053
+   },
+   "longStrings": {
+    "mWPerLed": 39,
+    "mA": 73,
+    "voltsCold": 1.215,
+    "stringVolts": 17.545,
+    "railVolts": 24,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.731,
+    "lowRailAmps": 0.146,
+    "feedWatts": 3.748,
+    "heatW": 2.687,
+    "regulatorW": 0.47
+   }
+  },
+  {
+   "level": 28,
+   "typical": {
+    "mWPerLed": 11,
+    "mA": 20,
+    "voltsCold": 1.199,
+    "stringVolts": 5.768,
+    "railVolts": 6.268,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.828,
+    "lowRailAmps": 0.122,
+    "feedWatts": 0.926,
+    "heatW": 0.629,
+    "regulatorW": 0.01
+   },
+   "worst": {
+    "mWPerLed": 12,
+    "mA": 30,
+    "voltsCold": 1.701,
+    "stringVolts": 8.282,
+    "railVolts": 8.782,
+    "efficiency": 0.232,
+    "shareReachingLeds": 0.849,
+    "lowRailAmps": 0.178,
+    "feedWatts": 1.836,
+    "heatW": 1.539,
+    "regulatorW": 0.015
+   },
+   "longStrings": {
+    "mWPerLed": 11,
+    "mA": 20,
+    "voltsCold": 1.199,
+    "stringVolts": 17.304,
+    "railVolts": 24,
+    "efficiency": 0.43,
+    "shareReachingLeds": 0.721,
+    "lowRailAmps": 0.041,
+    "feedWatts": 1.064,
+    "heatW": 0.767,
+    "regulatorW": 0.136
+   }
+  }
+ ],
+ "partlyLit": {
+  "plateHottestPointKperW": [
+   2.99,
+   2.35,
+   1.73,
+   1.36,
+   1.06,
+   0.85
+  ],
+  "rows": [
+   {
+    "level": 100,
+    "slicesLit": 1,
+    "heatW": 0.37,
+    "plateExtraC": 0.8,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 32.2,
+      "leftOn": 32.7
+     },
+     {
+      "room": 30,
+      "after8min": 35.3,
+      "leftOn": 35.7
+     }
+    ]
+   },
+   {
+    "level": 100,
+    "slicesLit": 2,
+    "heatW": 0.75,
+    "plateExtraC": 1.1,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 34.2,
+      "leftOn": 35.1
+     },
+     {
+      "room": 30,
+      "after8min": 37.2,
+      "leftOn": 38.1
+     }
+    ]
+   },
+   {
+    "level": 100,
+    "slicesLit": 3,
+    "heatW": 1.12,
+    "plateExtraC": 1,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 35.7,
+      "leftOn": 37.1
+     },
+     {
+      "room": 30,
+      "after8min": 38.8,
+      "leftOn": 40.1
+     }
+    ]
+   },
+   {
+    "level": 100,
+    "slicesLit": 4,
+    "heatW": 1.5,
+    "plateExtraC": 0.8,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 37.2,
+      "leftOn": 39
+     },
+     {
+      "room": 30,
+      "after8min": 40.2,
+      "leftOn": 42
+     }
+    ]
+   },
+   {
+    "level": 100,
+    "slicesLit": 5,
+    "heatW": 1.87,
+    "plateExtraC": 0.4,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 38.5,
+      "leftOn": 40.7
+     },
+     {
+      "room": 30,
+      "after8min": 41.5,
+      "leftOn": 43.7
+     }
+    ]
+   },
+   {
+    "level": 100,
+    "slicesLit": 6,
+    "heatW": 2.24,
+    "plateExtraC": 0,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 39.7,
+      "leftOn": 42.4
+     },
+     {
+      "room": 30,
+      "after8min": 42.8,
+      "leftOn": 45.4
+     }
+    ]
+   },
+   {
+    "level": 250,
+    "slicesLit": 1,
+    "heatW": 0.93,
+    "plateExtraC": 2,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 35.9,
+      "leftOn": 37
+     },
+     {
+      "room": 30,
+      "after8min": 38.9,
+      "leftOn": 40.1
+     }
+    ]
+   },
+   {
+    "level": 250,
+    "slicesLit": 2,
+    "heatW": 1.86,
+    "plateExtraC": 2.8,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 40.8,
+      "leftOn": 43
+     },
+     {
+      "room": 30,
+      "after8min": 43.9,
+      "leftOn": 46
+     }
+    ]
+   },
+   {
+    "level": 250,
+    "slicesLit": 3,
+    "heatW": 2.8,
+    "plateExtraC": 2.4,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 44.6,
+      "leftOn": 47.9
+     },
+     {
+      "room": 30,
+      "after8min": 47.7,
+      "leftOn": 50.9
+     }
+    ]
+   },
+   {
+    "level": 250,
+    "slicesLit": 4,
+    "heatW": 3.73,
+    "plateExtraC": 1.9,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 48.2,
+      "leftOn": 52.5
+     },
+     {
+      "room": 30,
+      "after8min": 51.2,
+      "leftOn": 55.5
+     }
+    ]
+   },
+   {
+    "level": 250,
+    "slicesLit": 5,
+    "heatW": 4.66,
+    "plateExtraC": 1,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 51.4,
+      "leftOn": 56.8
+     },
+     {
+      "room": 30,
+      "after8min": 54.5,
+      "leftOn": 59.8
+     }
+    ]
+   },
+   {
+    "level": 250,
+    "slicesLit": 6,
+    "heatW": 5.59,
+    "plateExtraC": 0,
+    "rooms": [
+     {
+      "room": 25,
+      "after8min": 54.6,
+      "leftOn": 61
+     },
+     {
+      "room": 30,
+      "after8min": 57.6,
+      "leftOn": 64
+     }
+    ]
+   }
+  ]
+ },
+ "narrowBeams": [
+  {
+   "name": "DE-RAY 30 mW chip, 21° beam, one at each of 60 sites",
+   "chips": 60,
+   "ratedMwCm2": 153,
+   "spots": [
+    {
+     "gapMm": 1,
+     "beamAcrossMm": 1,
+     "inThe3p5mmCircle": 281
+    },
+    {
+     "gapMm": 3.7,
+     "beamAcrossMm": 2,
+     "inThe3p5mmCircle": 281
+    }
+   ]
+  },
+  {
+   "name": "Large 3535 chip, 18° beam, 14 chips at 211 mW, 250 mW/cm² rated",
+   "chips": 14,
+   "ratedMwCm2": 250,
+   "spots": [
+    {
+     "gapMm": 1,
+     "beamAcrossMm": 0.9,
+     "inThe3p5mmCircle": 1969
+    },
+    {
+     "gapMm": 3.7,
+     "beamAcrossMm": 1.7,
+     "inThe3p5mmCircle": 1969
+    }
+   ]
+  }
+ ],
+ "heatAllowed": [
+  {
+   "id": "alz",
+   "name": "Alzheimer's 1064 nm, as written",
+   "litModules": 27,
+   "fittedModules": 34,
+   "minutes": 6,
+   "rooms": [
+    {
+     "room": 25,
+     "steadyW": 0.52,
+     "steadyWithMarginW": 0.4,
+     "sessionW": 1.63,
+     "sessionWithMarginW": 1.29
+    },
+    {
+     "room": 30,
+     "steadyW": 0.39,
+     "steadyWithMarginW": 0.28,
+     "sessionW": 1.23,
+     "sessionWithMarginW": 0.89
+    }
+   ]
+  },
+  {
+   "id": "memory",
+   "name": "Memory Boost, as written",
+   "litModules": 6,
+   "fittedModules": 20,
+   "minutes": 8,
+   "rooms": [
+    {
+     "room": 25,
+     "steadyW": 1.09,
+     "steadyWithMarginW": 0.86,
+     "sessionW": 1.85,
+     "sessionWithMarginW": 1.48
+    },
+    {
+     "room": 30,
+     "steadyW": 0.81,
+     "steadyWithMarginW": 0.59,
+     "sessionW": 1.39,
+     "sessionWithMarginW": 1.02
+    }
+   ]
+  },
+  {
+   "id": "two",
+   "name": "Two modules, right forehead (not a shipped protocol)",
+   "litModules": 2,
+   "fittedModules": 20,
+   "minutes": 8,
+   "rooms": [
+    {
+     "room": 25,
+     "steadyW": 1.82,
+     "steadyWithMarginW": 1.44,
+     "sessionW": 2.52,
+     "sessionWithMarginW": 2.01
+    },
+    {
+     "room": 30,
+     "steadyW": 1.36,
+     "steadyWithMarginW": 0.99,
+     "sessionW": 1.89,
+     "sessionWithMarginW": 1.38
+    }
+   ]
+  },
+  {
+   "id": "one",
+   "name": "One module at F4 (not a shipped protocol)",
+   "litModules": 1,
+   "fittedModules": 20,
+   "minutes": 8,
+   "rooms": [
+    {
+     "room": 25,
+     "steadyW": 2.18,
+     "steadyWithMarginW": 1.73,
+     "sessionW": 2.75,
+     "sessionWithMarginW": 2.19
+    },
+    {
+     "room": 30,
+     "steadyW": 1.64,
+     "steadyWithMarginW": 1.19,
+     "sessionW": 2.07,
+     "sessionWithMarginW": 1.51
+    }
+   ]
+  }
+ ],
+ "protocols": [
+  {
+   "id": "alz",
+   "name": "Alzheimer's 1064 nm, as written",
+   "level": 100,
+   "skinDose": 36,
+   "averageTermOf1": 0.1,
+   "sources": [
+    {
+     "id": "ledTypical",
+     "heatW": 2.24,
+     "totalHeatW": 61,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 77.3,
+       "endOfSessionFace": 46.5,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 80.4,
+       "endOfSessionFace": 49.5,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledWorst",
+     "heatW": 5.49,
+     "totalHeatW": 148,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 146.4,
+       "endOfSessionFace": 70.4,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 149.4,
+       "endOfSessionFace": 73.4,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledLong",
+     "heatW": 2.69,
+     "totalHeatW": 73,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 86.7,
+       "endOfSessionFace": 49.8,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 89.8,
+       "endOfSessionFace": 52.7,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "documented",
+     "heatW": 23.9,
+     "totalHeatW": 645,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "flatLed",
+     "heatW": 2.1,
+     "totalHeatW": 57,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 74.2,
+       "endOfSessionFace": 45.5,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 77.3,
+       "endOfSessionFace": 48.4,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "secondLed",
+     "heatW": 1.89,
+     "totalHeatW": 51,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 70.1,
+       "endOfSessionFace": 43.9,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 72.8,
+       "endOfSessionFace": 46.8,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselSmall",
+     "heatW": 3.22,
+     "totalHeatW": 87,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 98.1,
+       "endOfSessionFace": 53.7,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 101.2,
+       "endOfSessionFace": 56.7,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselLarge",
+     "heatW": 5.26,
+     "totalHeatW": 142,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 141.4,
+       "endOfSessionFace": 68.7,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 144.5,
+       "endOfSessionFace": 71.7,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselResearch",
+     "heatW": 1.81,
+     "totalHeatW": 49,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 68.6,
+       "endOfSessionFace": 43.3,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 71.3,
+       "endOfSessionFace": 46.3,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "memory",
+   "name": "Memory Boost, as written",
+   "level": 250,
+   "skinDose": 120,
+   "averageTermOf1": 0.25,
+   "sources": [
+    {
+     "id": "ledTypical",
+     "heatW": 5.59,
+     "totalHeatW": 34,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 89.9,
+       "endOfSessionFace": 66.9,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 92.8,
+       "endOfSessionFace": 70,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledWorst",
+     "heatW": 13.7,
+     "totalHeatW": 82,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledLong",
+     "heatW": 6.46,
+     "totalHeatW": 39,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 98.8,
+       "endOfSessionFace": 72.7,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 101.7,
+       "endOfSessionFace": 75.8,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "documented",
+     "heatW": 59.76,
+     "totalHeatW": 359,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "flatLed",
+     "heatW": 5.25,
+     "totalHeatW": 31,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 86.3,
+       "endOfSessionFace": 64.6,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 89.2,
+       "endOfSessionFace": 67.7,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "secondLed",
+     "heatW": 4.72,
+     "totalHeatW": 28,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 80.8,
+       "endOfSessionFace": 61.1,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 83.8,
+       "endOfSessionFace": 64.2,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselSmall",
+     "heatW": 8.05,
+     "totalHeatW": 48,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 83.3,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 86.4,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselLarge",
+     "heatW": 13.15,
+     "totalHeatW": 79,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselResearch",
+     "heatW": 4.53,
+     "totalHeatW": 27,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 78.8,
+       "endOfSessionFace": 59.8,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 81.8,
+       "endOfSessionFace": 62.9,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "two",
+   "name": "Two modules, right forehead (not a shipped protocol)",
+   "level": 250,
+   "skinDose": 120,
+   "averageTermOf1": 0.25,
+   "sources": [
+    {
+     "id": "ledTypical",
+     "heatW": 5.59,
+     "totalHeatW": 11,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 66.9,
+       "endOfSessionFace": 57,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 69.9,
+       "endOfSessionFace": 60,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledWorst",
+     "heatW": 13.7,
+     "totalHeatW": 27,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 96.5,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 99.6,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledLong",
+     "heatW": 6.46,
+     "totalHeatW": 13,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 72.6,
+       "endOfSessionFace": 61.2,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 75.6,
+       "endOfSessionFace": 64.2,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "documented",
+     "heatW": 59.76,
+     "totalHeatW": 120,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "flatLed",
+     "heatW": 5.25,
+     "totalHeatW": 10,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 64.7,
+       "endOfSessionFace": 55.3,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 67.7,
+       "endOfSessionFace": 58.3,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "secondLed",
+     "heatW": 4.72,
+     "totalHeatW": 9,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 61.2,
+       "endOfSessionFace": 52.7,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 64.2,
+       "endOfSessionFace": 55.8,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselSmall",
+     "heatW": 8.05,
+     "totalHeatW": 16,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 69,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 72,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselLarge",
+     "heatW": 13.15,
+     "totalHeatW": 26,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 93.8,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 96.9,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselResearch",
+     "heatW": 4.53,
+     "totalHeatW": 9,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 60,
+       "endOfSessionFace": 51.8,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 63,
+       "endOfSessionFace": 54.8,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "one",
+   "name": "One module at F4 (not a shipped protocol)",
+   "level": 250,
+   "skinDose": 120,
+   "averageTermOf1": 0.25,
+   "sources": [
+    {
+     "id": "ledTypical",
+     "heatW": 5.59,
+     "totalHeatW": 6,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 61,
+       "endOfSessionFace": 54.6,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 64,
+       "endOfSessionFace": 57.6,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledWorst",
+     "heatW": 13.7,
+     "totalHeatW": 14,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 90.7,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 93.7,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "ledLong",
+     "heatW": 6.46,
+     "totalHeatW": 6,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 65.7,
+       "endOfSessionFace": 58.4,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 68.8,
+       "endOfSessionFace": 61.5,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "documented",
+     "heatW": 59.76,
+     "totalHeatW": 60,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": "over 100",
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "flatLed",
+     "heatW": 5.25,
+     "totalHeatW": 5,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 59,
+       "endOfSessionFace": 53.1,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 62.1,
+       "endOfSessionFace": 56.1,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "secondLed",
+     "heatW": 4.72,
+     "totalHeatW": 5,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 56.1,
+       "endOfSessionFace": 50.7,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 59.2,
+       "endOfSessionFace": 53.8,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselSmall",
+     "heatW": 8.05,
+     "totalHeatW": 8,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 65.5,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 68.6,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselLarge",
+     "heatW": 13.15,
+     "totalHeatW": 13,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 88.2,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": "over 100",
+       "endOfSessionFace": 91.2,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    },
+    {
+     "id": "vcselResearch",
+     "heatW": 4.53,
+     "totalHeatW": 5,
+     "rooms": [
+      {
+       "room": 25,
+       "steadyFace": 55.1,
+       "endOfSessionFace": 49.9,
+       "runs": false,
+       "runsSteady": false
+      },
+      {
+       "room": 30,
+       "steadyFace": 58.1,
+       "endOfSessionFace": 52.9,
+       "runs": false,
+       "runsSteady": false
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "highestAverage": [
+  {
+   "id": "ledTypical",
+   "name": "1060 nm LED, EPIGAP OCI-460, typical, warm",
+   "basis": "extract, with judged warm loss",
+   "watts": 2.24,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 23,
+       "steadyMargin": 18,
+       "session": 73,
+       "sessionMargin": 57
+      },
+      {
+       "room": 30,
+       "steady": 17,
+       "steadyMargin": 12,
+       "session": 55,
+       "sessionMargin": 40
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 48,
+       "steadyMargin": 38,
+       "session": 83,
+       "sessionMargin": 66
+      },
+      {
+       "room": 30,
+       "steady": 36,
+       "steadyMargin": 26,
+       "session": 62,
+       "sessionMargin": 45
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 81,
+       "steadyMargin": 64,
+       "session": 112,
+       "sessionMargin": 89
+      },
+      {
+       "room": 30,
+       "steady": 61,
+       "steadyMargin": 44,
+       "session": 84,
+       "sessionMargin": 62
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 97,
+       "steadyMargin": 77,
+       "session": 123,
+       "sessionMargin": 98
+      },
+      {
+       "room": 30,
+       "steady": 73,
+       "steadyMargin": 53,
+       "session": 92,
+       "sessionMargin": 67
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ledWorst",
+   "name": "The same, worst light, voltage and window",
+   "basis": "maker's highest voltage; light loss is judgement",
+   "watts": 5.49,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 9,
+       "steadyMargin": 7,
+       "session": 30,
+       "sessionMargin": 23
+      },
+      {
+       "room": 30,
+       "steady": 7,
+       "steadyMargin": 5,
+       "session": 22,
+       "sessionMargin": 16
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 20,
+       "steadyMargin": 16,
+       "session": 34,
+       "sessionMargin": 27
+      },
+      {
+       "room": 30,
+       "steady": 15,
+       "steadyMargin": 11,
+       "session": 25,
+       "sessionMargin": 18
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 33,
+       "steadyMargin": 26,
+       "session": 46,
+       "sessionMargin": 37
+      },
+      {
+       "room": 30,
+       "steady": 25,
+       "steadyMargin": 18,
+       "session": 34,
+       "sessionMargin": 25
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 40,
+       "steadyMargin": 31,
+       "session": 50,
+       "sessionMargin": 40
+      },
+      {
+       "room": 30,
+       "steady": 30,
+       "steadyMargin": 22,
+       "session": 38,
+       "sessionMargin": 27
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ledLong",
+   "name": "Typical, on strings of 15 with no slices",
+   "basis": "for comparison: the home module's present way of driving",
+   "watts": 2.69,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 19,
+       "steadyMargin": 15,
+       "session": 60,
+       "sessionMargin": 47
+      },
+      {
+       "room": 30,
+       "steady": 14,
+       "steadyMargin": 10,
+       "session": 45,
+       "sessionMargin": 33
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 40,
+       "steadyMargin": 31,
+       "session": 68,
+       "sessionMargin": 54
+      },
+      {
+       "room": 30,
+       "steady": 30,
+       "steadyMargin": 21,
+       "session": 51,
+       "sessionMargin": 37
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 67,
+       "steadyMargin": 53,
+       "session": 94,
+       "sessionMargin": 74
+      },
+      {
+       "room": 30,
+       "steady": 50,
+       "steadyMargin": 36,
+       "session": 70,
+       "sessionMargin": 51
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 81,
+       "steadyMargin": 64,
+       "session": 103,
+       "sessionMargin": 81
+      },
+      {
+       "room": 30,
+       "steady": 60,
+       "steadyMargin": 44,
+       "session": 77,
+       "sessionMargin": 56
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "documented",
+   "name": "Documented LED, EPITEX L1064-02AU",
+   "basis": "NP-HW-HEXTILE-001 §4.3: 10 mW at 150 mA and 1.40 V",
+   "watts": 23.9,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 2,
+       "steadyMargin": 2,
+       "session": 7,
+       "sessionMargin": 5
+      },
+      {
+       "room": 30,
+       "steady": 2,
+       "steadyMargin": 1,
+       "session": 5,
+       "sessionMargin": 4
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 5,
+       "steadyMargin": 4,
+       "session": 8,
+       "sessionMargin": 6
+      },
+      {
+       "room": 30,
+       "steady": 3,
+       "steadyMargin": 2,
+       "session": 6,
+       "sessionMargin": 4
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 8,
+       "steadyMargin": 6,
+       "session": 11,
+       "sessionMargin": 8
+      },
+      {
+       "room": 30,
+       "steady": 6,
+       "steadyMargin": 4,
+       "session": 8,
+       "sessionMargin": 6
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 9,
+       "steadyMargin": 7,
+       "session": 12,
+       "sessionMargin": 9
+      },
+      {
+       "room": 30,
+       "steady": 7,
+       "steadyMargin": 5,
+       "session": 9,
+       "sessionMargin": 6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "flatLed",
+   "name": "Flat 1050 nm LED, Ushio SMBB1050GD-1100-05",
+   "basis": "750 mW at 1 A, 1.5 V",
+   "watts": 2.1,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 25,
+       "steadyMargin": 19,
+       "session": 78,
+       "sessionMargin": 61
+      },
+      {
+       "room": 30,
+       "steady": 18,
+       "steadyMargin": 13,
+       "session": 59,
+       "sessionMargin": 42
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 52,
+       "steadyMargin": 41,
+       "session": 88,
+       "sessionMargin": 70
+      },
+      {
+       "room": 30,
+       "steady": 39,
+       "steadyMargin": 28,
+       "session": 66,
+       "sessionMargin": 48
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 87,
+       "steadyMargin": 69,
+       "session": 120,
+       "sessionMargin": 96
+      },
+      {
+       "room": 30,
+       "steady": 65,
+       "steadyMargin": 47,
+       "session": 90,
+       "sessionMargin": 66
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 104,
+       "steadyMargin": 82,
+       "session": 131,
+       "sessionMargin": 104
+      },
+      {
+       "room": 30,
+       "steady": 78,
+       "steadyMargin": 57,
+       "session": 99,
+       "sessionMargin": 72
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "secondLed",
+   "name": "Second 1060 to 1080 nm LED, Yingfeng HYR35E42N1060AB-D1",
+   "basis": "700 to 800 mW at 1 A, 1.2 to 1.6 V; middle of both",
+   "watts": 1.89,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 27,
+       "steadyMargin": 21,
+       "session": 86,
+       "sessionMargin": 68
+      },
+      {
+       "room": 30,
+       "steady": 21,
+       "steadyMargin": 15,
+       "session": 65,
+       "sessionMargin": 47
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 58,
+       "steadyMargin": 46,
+       "session": 98,
+       "sessionMargin": 78
+      },
+      {
+       "room": 30,
+       "steady": 43,
+       "steadyMargin": 31,
+       "session": 74,
+       "sessionMargin": 54
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 96,
+       "steadyMargin": 76,
+       "session": 133,
+       "sessionMargin": 106
+      },
+      {
+       "room": 30,
+       "steady": 72,
+       "steadyMargin": 52,
+       "session": 100,
+       "sessionMargin": 73
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 115,
+       "steadyMargin": 92,
+       "session": 146,
+       "sessionMargin": 116
+      },
+      {
+       "room": 30,
+       "steady": 87,
+       "steadyMargin": 63,
+       "session": 110,
+       "sessionMargin": 80
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vcselSmall",
+   "name": "Small laser chips, DE-RAY 30 mW",
+   "basis": "41 % in short pulses at 25 °C; diffuser passes 90 %, judgement",
+   "watts": 3.22,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 16,
+       "steadyMargin": 13,
+       "session": 51,
+       "sessionMargin": 40
+      },
+      {
+       "room": 30,
+       "steady": 12,
+       "steadyMargin": 9,
+       "session": 38,
+       "sessionMargin": 28
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 34,
+       "steadyMargin": 27,
+       "session": 58,
+       "sessionMargin": 46
+      },
+      {
+       "room": 30,
+       "steady": 25,
+       "steadyMargin": 18,
+       "session": 43,
+       "sessionMargin": 32
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 56,
+       "steadyMargin": 45,
+       "session": 78,
+       "sessionMargin": 62
+      },
+      {
+       "room": 30,
+       "steady": 42,
+       "steadyMargin": 31,
+       "session": 59,
+       "sessionMargin": 43
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 68,
+       "steadyMargin": 54,
+       "session": 86,
+       "sessionMargin": 68
+      },
+      {
+       "room": 30,
+       "steady": 51,
+       "steadyMargin": 37,
+       "session": 64,
+       "sessionMargin": 47
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vcselLarge",
+   "name": "Large laser chip in a 3535 package, 2 W at 4 A",
+   "basis": "1.5 to 2.1 V, middle taken; diffuser as above",
+   "watts": 5.26,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 10,
+       "steadyMargin": 8,
+       "session": 31,
+       "sessionMargin": 25
+      },
+      {
+       "room": 30,
+       "steady": 7,
+       "steadyMargin": 5,
+       "session": 23,
+       "sessionMargin": 17
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 21,
+       "steadyMargin": 16,
+       "session": 35,
+       "sessionMargin": 28
+      },
+      {
+       "room": 30,
+       "steady": 15,
+       "steadyMargin": 11,
+       "session": 26,
+       "sessionMargin": 19
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 35,
+       "steadyMargin": 27,
+       "session": 48,
+       "sessionMargin": 38
+      },
+      {
+       "room": 30,
+       "steady": 26,
+       "steadyMargin": 19,
+       "session": 36,
+       "sessionMargin": 26
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 41,
+       "steadyMargin": 33,
+       "session": 52,
+       "sessionMargin": 42
+      },
+      {
+       "room": 30,
+       "steady": 31,
+       "steadyMargin": 23,
+       "session": 39,
+       "sessionMargin": 29
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vcselResearch",
+   "name": "Best research laser chip",
+   "basis": "up to 55 % at 50 °C, one device; diffuser as above",
+   "watts": 1.81,
+   "cases": [
+    {
+     "id": "alz",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 29,
+       "steadyMargin": 22,
+       "session": 90,
+       "sessionMargin": 71
+      },
+      {
+       "room": 30,
+       "steady": 21,
+       "steadyMargin": 15,
+       "session": 68,
+       "sessionMargin": 49
+      }
+     ]
+    },
+    {
+     "id": "memory",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 60,
+       "steadyMargin": 48,
+       "session": 102,
+       "sessionMargin": 82
+      },
+      {
+       "room": 30,
+       "steady": 45,
+       "steadyMargin": 33,
+       "session": 77,
+       "sessionMargin": 56
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 100,
+       "steadyMargin": 80,
+       "session": 139,
+       "sessionMargin": 111
+      },
+      {
+       "room": 30,
+       "steady": 75,
+       "steadyMargin": 55,
+       "session": 105,
+       "sessionMargin": 76
+      }
+     ]
+    },
+    {
+     "id": "one",
+     "rooms": [
+      {
+       "room": 25,
+       "steady": 120,
+       "steadyMargin": 95,
+       "session": 152,
+       "sessionMargin": 121
+      },
+      {
+       "room": 30,
+       "steady": 90,
+       "steadyMargin": 66,
+       "session": 114,
+       "sessionMargin": 83
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "needed": [
+  {
+   "id": "alz",
+   "ledEfficiencyNeededPct": [
+    {
+     "room": 25,
+     "session": 53,
+     "steady": 90
+    },
+    {
+     "room": 30,
+     "session": 62,
+     "steady": 98
+    }
+   ],
+   "feedWattsAllLit": 89
+  },
+  {
+   "id": "memory",
+   "ledEfficiencyNeededPct": [
+    {
+     "room": 25,
+     "session": 79,
+     "steady": 95
+    },
+    {
+     "room": 30,
+     "session": 88,
+     "steady": 102
+    }
+   ],
+   "feedWattsAllLit": 49
+  },
+  {
+   "id": "two",
+   "ledEfficiencyNeededPct": [
+    {
+     "room": 25,
+     "session": 69,
+     "steady": 79
+    },
+    {
+     "room": 30,
+     "session": 78,
+     "steady": 88
+    }
+   ],
+   "feedWattsAllLit": 16
+  },
+  {
+   "id": "one",
+   "ledEfficiencyNeededPct": [
+    {
+     "room": 25,
+     "session": 66,
+     "steady": 73
+    },
+    {
+     "room": 30,
+     "session": 75,
+     "steady": 83
+    }
+   ],
+   "feedWattsAllLit": 8
+  }
+ ],
+ "wholeHead": {
+  "lightLeavingW": 28.6,
+  "feedWattsAtHeatLimit25": 73
+ }
+}
