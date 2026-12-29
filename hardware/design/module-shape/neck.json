@@ -1,0 +1,1372 @@
+{
+ "_generator": "hardware/design/module-shape/weight.ts",
+ "_status": "Calculated, not weighed. Working file, not a controlled document.",
+ "pivots": {
+  "skull": {
+   "x": -18.4,
+   "z": -31,
+   "what": "joint of skull and first neck bone. Chancey 2007, read as a search extract"
+  },
+  "c7": {
+   "x": -8,
+   "z": -145,
+   "what": "lowest neck joint. Table 1 of PMC2605616, read through a page summary; that its origin is the ear canal is my reading"
+  },
+  "head": {
+   "x": 8.2,
+   "z": 28.2,
+   "kg": 4.5,
+   "what": "the head's own centre of gravity, same table; 4.5 kg is my round figure"
+  }
+ },
+ "headAlone": {
+  "skullJointNm": [
+   1.17,
+   2,
+   2.58
+  ],
+  "neckBaseNm": [
+   0.72,
+   3.29,
+   5.46
+  ]
+ },
+ "designs": [
+  {
+   "name": "today: hexagon 40, 34 sockets, 20 filled",
+   "modules": 34,
+   "partFit": 20,
+   "stackMm": 25,
+   "fits": [
+    {
+     "fit": "Part fit, goggles and ear cups on",
+     "grams": 2040,
+     "inShell": {
+      "forwardMm": -11,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -10,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -19,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.16,
+      0.8,
+      1.34
+     ],
+     "neckBaseNm": [
+      -0.05,
+      1.38,
+      2.64
+     ]
+    },
+    {
+     "fit": "Part fit, goggles and ear cups off",
+     "grams": 1840,
+     "inShell": {
+      "forwardMm": -15,
+      "aboveMm": 86
+     },
+     "fromEarCanals": {
+      "forwardMm": -15,
+      "aboveMm": 71
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -23,
+      "aboveMm": 43
+     },
+     "skullJointNm": [
+      0.06,
+      0.69,
+      1.23
+     ],
+     "neckBaseNm": [
+      -0.13,
+      1.22,
+      2.41
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups on",
+     "grams": 2260,
+     "inShell": {
+      "forwardMm": -17,
+      "aboveMm": 80
+     },
+     "fromEarCanals": {
+      "forwardMm": -16,
+      "aboveMm": 64
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -25,
+      "aboveMm": 36
+     },
+     "skullJointNm": [
+      0.05,
+      0.77,
+      1.39
+     ],
+     "neckBaseNm": [
+      -0.18,
+      1.41,
+      2.84
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups off",
+     "grams": 2060,
+     "inShell": {
+      "forwardMm": -21,
+      "aboveMm": 87
+     },
+     "fromEarCanals": {
+      "forwardMm": -21,
+      "aboveMm": 71
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -29,
+      "aboveMm": 43
+     },
+     "skullJointNm": [
+      -0.05,
+      0.66,
+      1.29
+     ],
+     "neckBaseNm": [
+      -0.27,
+      1.25,
+      2.61
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "fit": "Part fit, with 150 g of ballast at the rear rim",
+     "grams": 2190,
+     "inShell": {
+      "forwardMm": -19,
+      "aboveMm": 76
+     },
+     "fromEarCanals": {
+      "forwardMm": -18,
+      "aboveMm": 60
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -27,
+      "aboveMm": 32
+     },
+     "skullJointNm": [
+      0,
+      0.67,
+      1.26
+     ],
+     "neckBaseNm": [
+      -0.22,
+      1.3,
+      2.67
+     ]
+    },
+    {
+     "fit": "Part fit, goggles off only",
+     "grams": 1980,
+     "inShell": {
+      "forwardMm": -14,
+      "aboveMm": 80
+     },
+     "fromEarCanals": {
+      "forwardMm": -14,
+      "aboveMm": 65
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -22,
+      "aboveMm": 37
+     },
+     "skullJointNm": [
+      0.08,
+      0.71,
+      1.26
+     ],
+     "neckBaseNm": [
+      -0.12,
+      1.28,
+      2.52
+     ]
+    },
+    {
+     "fit": "Part fit, head end of the cable moved to the off-head unit (Safety forbids: it holds the cut-off)",
+     "grams": 1950,
+     "inShell": {
+      "forwardMm": -6,
+      "aboveMm": 80
+     },
+     "fromEarCanals": {
+      "forwardMm": -6,
+      "aboveMm": 66
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -14,
+      "aboveMm": 38
+     },
+     "skullJointNm": [
+      0.24,
+      0.86,
+      1.38
+     ],
+     "neckBaseNm": [
+      0.04,
+      1.42,
+      2.63
+     ]
+    },
+    {
+     "fit": "Part fit, fit parts behind the ears (20 mm further back)",
+     "grams": 2040,
+     "inShell": {
+      "forwardMm": -13,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -12,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -20,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.12,
+      0.76,
+      1.31
+     ],
+     "neckBaseNm": [
+      -0.08,
+      1.35,
+      2.61
+     ]
+    },
+    {
+     "fit": "Part fit, an arm taking 60 % of the weight at the balance point",
+     "grams": 820,
+     "inShell": {
+      "forwardMm": -11,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -10,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -19,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.06,
+      0.32,
+      0.53
+     ],
+     "neckBaseNm": [
+      -0.02,
+      0.55,
+      1.06
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "part": "Modules",
+     "g": 263
+    },
+    {
+     "part": "Heat posts",
+     "g": 131
+    },
+    {
+     "part": "Blanks",
+     "g": 56
+    },
+    {
+     "part": "Socket frame: pockets, floors, catch edges",
+     "g": 136
+    },
+    {
+     "part": "Socket frame: skin and ribs between pockets",
+     "g": 61
+    },
+    {
+     "part": "Socket frame: rim ring",
+     "g": 32
+    },
+    {
+     "part": "Controller boards and tails",
+     "g": 71
+    },
+    {
+     "part": "Contacts, spacers",
+     "g": 57
+    },
+    {
+     "part": "Heat inserts",
+     "g": 11
+    },
+    {
+     "part": "Shield L3",
+     "g": 8
+    },
+    {
+     "part": "Shield L2",
+     "g": 225
+    },
+    {
+     "part": "Shield L1",
+     "g": 289
+    },
+    {
+     "part": "Heat spreader",
+     "g": 69
+    },
+    {
+     "part": "Cancellation coils",
+     "g": 61
+    },
+    {
+     "part": "Frame screws, trim",
+     "g": 33
+    },
+    {
+     "part": "Head end of the cable",
+     "g": 87
+    },
+    {
+     "part": "EEG board",
+     "g": 30
+    },
+    {
+     "part": "EEG net",
+     "g": 42
+    },
+    {
+     "part": "Hang point",
+     "g": 3
+    },
+    {
+     "part": "Fit parts and side pads",
+     "g": 180
+    },
+    {
+     "part": "Goggles",
+     "g": 66
+    },
+    {
+     "part": "Ear cups",
+     "g": 131
+    }
+   ]
+  },
+  {
+   "name": "hexagon 40",
+   "modules": 36,
+   "partFit": 20,
+   "stackMm": 24.9,
+   "fits": [
+    {
+     "fit": "Part fit, goggles and ear cups on",
+     "grams": 2050,
+     "inShell": {
+      "forwardMm": -10,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -10,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -18,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.17,
+      0.8,
+      1.34
+     ],
+     "neckBaseNm": [
+      -0.04,
+      1.39,
+      2.66
+     ]
+    },
+    {
+     "fit": "Part fit, goggles and ear cups off",
+     "grams": 1850,
+     "inShell": {
+      "forwardMm": -14,
+      "aboveMm": 86
+     },
+     "fromEarCanals": {
+      "forwardMm": -15,
+      "aboveMm": 71
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -23,
+      "aboveMm": 42
+     },
+     "skullJointNm": [
+      0.07,
+      0.7,
+      1.24
+     ],
+     "neckBaseNm": [
+      -0.12,
+      1.23,
+      2.43
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups on",
+     "grams": 2300,
+     "inShell": {
+      "forwardMm": -16,
+      "aboveMm": 79
+     },
+     "fromEarCanals": {
+      "forwardMm": -16,
+      "aboveMm": 64
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -24,
+      "aboveMm": 36
+     },
+     "skullJointNm": [
+      0.06,
+      0.79,
+      1.42
+     ],
+     "neckBaseNm": [
+      -0.18,
+      1.45,
+      2.9
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups off",
+     "grams": 2110,
+     "inShell": {
+      "forwardMm": -20,
+      "aboveMm": 87
+     },
+     "fromEarCanals": {
+      "forwardMm": -21,
+      "aboveMm": 71
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -29,
+      "aboveMm": 43
+     },
+     "skullJointNm": [
+      -0.04,
+      0.68,
+      1.32
+     ],
+     "neckBaseNm": [
+      -0.26,
+      1.28,
+      2.67
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "fit": "Part fit, with 160 g of ballast at the rear rim",
+     "grams": 2210,
+     "inShell": {
+      "forwardMm": -19,
+      "aboveMm": 75
+     },
+     "fromEarCanals": {
+      "forwardMm": -18,
+      "aboveMm": 60
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -27,
+      "aboveMm": 32
+     },
+     "skullJointNm": [
+      0,
+      0.67,
+      1.27
+     ],
+     "neckBaseNm": [
+      -0.23,
+      1.31,
+      2.68
+     ]
+    },
+    {
+     "fit": "Part fit, goggles off only",
+     "grams": 1990,
+     "inShell": {
+      "forwardMm": -14,
+      "aboveMm": 80
+     },
+     "fromEarCanals": {
+      "forwardMm": -14,
+      "aboveMm": 65
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -22,
+      "aboveMm": 37
+     },
+     "skullJointNm": [
+      0.09,
+      0.72,
+      1.27
+     ],
+     "neckBaseNm": [
+      -0.11,
+      1.29,
+      2.54
+     ]
+    },
+    {
+     "fit": "Part fit, head end of the cable moved to the off-head unit (Safety forbids: it holds the cut-off)",
+     "grams": 1960,
+     "inShell": {
+      "forwardMm": -6,
+      "aboveMm": 80
+     },
+     "fromEarCanals": {
+      "forwardMm": -5,
+      "aboveMm": 66
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -14,
+      "aboveMm": 37
+     },
+     "skullJointNm": [
+      0.25,
+      0.87,
+      1.39
+     ],
+     "neckBaseNm": [
+      0.05,
+      1.44,
+      2.65
+     ]
+    },
+    {
+     "fit": "Part fit, fit parts behind the ears (20 mm further back)",
+     "grams": 2050,
+     "inShell": {
+      "forwardMm": -12,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -12,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -20,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.13,
+      0.77,
+      1.31
+     ],
+     "neckBaseNm": [
+      -0.08,
+      1.36,
+      2.63
+     ]
+    },
+    {
+     "fit": "Part fit, an arm taking 60 % of the weight at the balance point",
+     "grams": 820,
+     "inShell": {
+      "forwardMm": -10,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -10,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -18,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.07,
+      0.32,
+      0.54
+     ],
+     "neckBaseNm": [
+      -0.02,
+      0.56,
+      1.06
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "part": "Modules",
+     "g": 262
+    },
+    {
+     "part": "Heat posts",
+     "g": 131
+    },
+    {
+     "part": "Blanks",
+     "g": 64
+    },
+    {
+     "part": "Socket frame: pockets, floors, catch edges",
+     "g": 143
+    },
+    {
+     "part": "Socket frame: skin and ribs between pockets",
+     "g": 54
+    },
+    {
+     "part": "Socket frame: rim ring",
+     "g": 32
+    },
+    {
+     "part": "Controller boards and tails",
+     "g": 71
+    },
+    {
+     "part": "Contacts, spacers",
+     "g": 60
+    },
+    {
+     "part": "Heat inserts",
+     "g": 12
+    },
+    {
+     "part": "Shield L3",
+     "g": 8
+    },
+    {
+     "part": "Shield L2",
+     "g": 225
+    },
+    {
+     "part": "Shield L1",
+     "g": 289
+    },
+    {
+     "part": "Heat spreader",
+     "g": 69
+    },
+    {
+     "part": "Cancellation coils",
+     "g": 61
+    },
+    {
+     "part": "Frame screws, trim",
+     "g": 33
+    },
+    {
+     "part": "Head end of the cable",
+     "g": 87
+    },
+    {
+     "part": "EEG board",
+     "g": 30
+    },
+    {
+     "part": "EEG net",
+     "g": 42
+    },
+    {
+     "part": "Hang point",
+     "g": 3
+    },
+    {
+     "part": "Fit parts and side pads",
+     "g": 180
+    },
+    {
+     "part": "Goggles",
+     "g": 66
+    },
+    {
+     "part": "Ear cups",
+     "g": 131
+    }
+   ]
+  },
+  {
+   "name": "hexagon 45",
+   "modules": 29,
+   "partFit": 15,
+   "stackMm": 25.7,
+   "fits": [
+    {
+     "fit": "Part fit, goggles and ear cups on",
+     "grams": 2010,
+     "inShell": {
+      "forwardMm": -10,
+      "aboveMm": 77
+     },
+     "fromEarCanals": {
+      "forwardMm": -9,
+      "aboveMm": 62
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -17,
+      "aboveMm": 34
+     },
+     "skullJointNm": [
+      0.18,
+      0.8,
+      1.33
+     ],
+     "neckBaseNm": [
+      -0.02,
+      1.38,
+      2.62
+     ]
+    },
+    {
+     "fit": "Part fit, goggles and ear cups off",
+     "grams": 1820,
+     "inShell": {
+      "forwardMm": -14,
+      "aboveMm": 85
+     },
+     "fromEarCanals": {
+      "forwardMm": -14,
+      "aboveMm": 70
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -22,
+      "aboveMm": 42
+     },
+     "skullJointNm": [
+      0.08,
+      0.7,
+      1.22
+     ],
+     "neckBaseNm": [
+      -0.1,
+      1.22,
+      2.39
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups on",
+     "grams": 2290,
+     "inShell": {
+      "forwardMm": -16,
+      "aboveMm": 79
+     },
+     "fromEarCanals": {
+      "forwardMm": -16,
+      "aboveMm": 64
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -24,
+      "aboveMm": 36
+     },
+     "skullJointNm": [
+      0.05,
+      0.78,
+      1.41
+     ],
+     "neckBaseNm": [
+      -0.18,
+      1.44,
+      2.88
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups off",
+     "grams": 2100,
+     "inShell": {
+      "forwardMm": -20,
+      "aboveMm": 87
+     },
+     "fromEarCanals": {
+      "forwardMm": -21,
+      "aboveMm": 71
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -29,
+      "aboveMm": 43
+     },
+     "skullJointNm": [
+      -0.05,
+      0.67,
+      1.31
+     ],
+     "neckBaseNm": [
+      -0.26,
+      1.27,
+      2.65
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "fit": "Part fit, with 170 g of ballast at the rear rim",
+     "grams": 2180,
+     "inShell": {
+      "forwardMm": -19,
+      "aboveMm": 75
+     },
+     "fromEarCanals": {
+      "forwardMm": -18,
+      "aboveMm": 59
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -26,
+      "aboveMm": 31
+     },
+     "skullJointNm": [
+      0,
+      0.66,
+      1.24
+     ],
+     "neckBaseNm": [
+      -0.22,
+      1.29,
+      2.64
+     ]
+    },
+    {
+     "fit": "Part fit, goggles off only",
+     "grams": 1950,
+     "inShell": {
+      "forwardMm": -13,
+      "aboveMm": 79
+     },
+     "fromEarCanals": {
+      "forwardMm": -13,
+      "aboveMm": 64
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -21,
+      "aboveMm": 36
+     },
+     "skullJointNm": [
+      0.1,
+      0.72,
+      1.25
+     ],
+     "neckBaseNm": [
+      -0.1,
+      1.28,
+      2.5
+     ]
+    },
+    {
+     "fit": "Part fit, head end of the cable moved to the off-head unit (Safety forbids: it holds the cut-off)",
+     "grams": 1930,
+     "inShell": {
+      "forwardMm": -5,
+      "aboveMm": 80
+     },
+     "fromEarCanals": {
+      "forwardMm": -4,
+      "aboveMm": 65
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -13,
+      "aboveMm": 37
+     },
+     "skullJointNm": [
+      0.27,
+      0.87,
+      1.37
+     ],
+     "neckBaseNm": [
+      0.07,
+      1.42,
+      2.61
+     ]
+    },
+    {
+     "fit": "Part fit, fit parts behind the ears (20 mm further back)",
+     "grams": 2010,
+     "inShell": {
+      "forwardMm": -11,
+      "aboveMm": 77
+     },
+     "fromEarCanals": {
+      "forwardMm": -11,
+      "aboveMm": 62
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -19,
+      "aboveMm": 34
+     },
+     "skullJointNm": [
+      0.15,
+      0.77,
+      1.3
+     ],
+     "neckBaseNm": [
+      -0.06,
+      1.35,
+      2.59
+     ]
+    },
+    {
+     "fit": "Part fit, an arm taking 60 % of the weight at the balance point",
+     "grams": 810,
+     "inShell": {
+      "forwardMm": -10,
+      "aboveMm": 77
+     },
+     "fromEarCanals": {
+      "forwardMm": -9,
+      "aboveMm": 62
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -17,
+      "aboveMm": 34
+     },
+     "skullJointNm": [
+      0.07,
+      0.32,
+      0.53
+     ],
+     "neckBaseNm": [
+      -0.01,
+      0.55,
+      1.05
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "part": "Modules",
+     "g": 240
+    },
+    {
+     "part": "Heat posts",
+     "g": 128
+    },
+    {
+     "part": "Blanks",
+     "g": 63
+    },
+    {
+     "part": "Socket frame: pockets, floors, catch edges",
+     "g": 135
+    },
+    {
+     "part": "Socket frame: skin and ribs between pockets",
+     "g": 52
+    },
+    {
+     "part": "Socket frame: rim ring",
+     "g": 32
+    },
+    {
+     "part": "Controller boards and tails",
+     "g": 71
+    },
+    {
+     "part": "Contacts, spacers",
+     "g": 49
+    },
+    {
+     "part": "Heat inserts",
+     "g": 12
+    },
+    {
+     "part": "Shield L3",
+     "g": 8
+    },
+    {
+     "part": "Shield L2",
+     "g": 228
+    },
+    {
+     "part": "Shield L1",
+     "g": 293
+    },
+    {
+     "part": "Heat spreader",
+     "g": 70
+    },
+    {
+     "part": "Cancellation coils",
+     "g": 61
+    },
+    {
+     "part": "Frame screws, trim",
+     "g": 33
+    },
+    {
+     "part": "Head end of the cable",
+     "g": 87
+    },
+    {
+     "part": "EEG board",
+     "g": 30
+    },
+    {
+     "part": "EEG net",
+     "g": 42
+    },
+    {
+     "part": "Hang point",
+     "g": 3
+    },
+    {
+     "part": "Fit parts and side pads",
+     "g": 180
+    },
+    {
+     "part": "Goggles",
+     "g": 66
+    },
+    {
+     "part": "Ear cups",
+     "g": 131
+    }
+   ]
+  },
+  {
+   "name": "hexagon 50",
+   "modules": 24,
+   "partFit": 12,
+   "stackMm": 26.6,
+   "fits": [
+    {
+     "fit": "Part fit, goggles and ear cups on",
+     "grams": 2000,
+     "inShell": {
+      "forwardMm": -7,
+      "aboveMm": 77
+     },
+     "fromEarCanals": {
+      "forwardMm": -7,
+      "aboveMm": 62
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -15,
+      "aboveMm": 34
+     },
+     "skullJointNm": [
+      0.23,
+      0.84,
+      1.35
+     ],
+     "neckBaseNm": [
+      0.03,
+      1.41,
+      2.63
+     ]
+    },
+    {
+     "fit": "Part fit, goggles and ear cups off",
+     "grams": 1800,
+     "inShell": {
+      "forwardMm": -11,
+      "aboveMm": 85
+     },
+     "fromEarCanals": {
+      "forwardMm": -11,
+      "aboveMm": 70
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -19,
+      "aboveMm": 42
+     },
+     "skullJointNm": [
+      0.13,
+      0.73,
+      1.25
+     ],
+     "neckBaseNm": [
+      -0.05,
+      1.25,
+      2.4
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups on",
+     "grams": 2300,
+     "inShell": {
+      "forwardMm": -16,
+      "aboveMm": 78
+     },
+     "fromEarCanals": {
+      "forwardMm": -15,
+      "aboveMm": 63
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -23,
+      "aboveMm": 35
+     },
+     "skullJointNm": [
+      0.07,
+      0.79,
+      1.42
+     ],
+     "neckBaseNm": [
+      -0.16,
+      1.45,
+      2.89
+     ]
+    },
+    {
+     "fit": "Every socket filled, goggles and ear cups off",
+     "grams": 2100,
+     "inShell": {
+      "forwardMm": -19,
+      "aboveMm": 86
+     },
+     "fromEarCanals": {
+      "forwardMm": -20,
+      "aboveMm": 70
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -28,
+      "aboveMm": 42
+     },
+     "skullJointNm": [
+      -0.03,
+      0.69,
+      1.32
+     ],
+     "neckBaseNm": [
+      -0.24,
+      1.29,
+      2.66
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "fit": "Part fit, with 220 g of ballast at the rear rim",
+     "grams": 2220,
+     "inShell": {
+      "forwardMm": -19,
+      "aboveMm": 74
+     },
+     "fromEarCanals": {
+      "forwardMm": -19,
+      "aboveMm": 58
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -27,
+      "aboveMm": 30
+     },
+     "skullJointNm": [
+      0,
+      0.66,
+      1.24
+     ],
+     "neckBaseNm": [
+      -0.23,
+      1.29,
+      2.66
+     ]
+    },
+    {
+     "fit": "Part fit, goggles off only",
+     "grams": 1930,
+     "inShell": {
+      "forwardMm": -11,
+      "aboveMm": 79
+     },
+     "fromEarCanals": {
+      "forwardMm": -10,
+      "aboveMm": 64
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -19,
+      "aboveMm": 36
+     },
+     "skullJointNm": [
+      0.15,
+      0.76,
+      1.27
+     ],
+     "neckBaseNm": [
+      -0.05,
+      1.31,
+      2.51
+     ]
+    },
+    {
+     "fit": "Part fit, head end of the cable moved to the off-head unit (Safety forbids: it holds the cut-off)",
+     "grams": 1910,
+     "inShell": {
+      "forwardMm": -2,
+      "aboveMm": 79
+     },
+     "fromEarCanals": {
+      "forwardMm": -2,
+      "aboveMm": 65
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -10,
+      "aboveMm": 37
+     },
+     "skullJointNm": [
+      0.31,
+      0.91,
+      1.39
+     ],
+     "neckBaseNm": [
+      0.12,
+      1.46,
+      2.62
+     ]
+    },
+    {
+     "fit": "Part fit, fit parts behind the ears (20 mm further back)",
+     "grams": 2000,
+     "inShell": {
+      "forwardMm": -9,
+      "aboveMm": 77
+     },
+     "fromEarCanals": {
+      "forwardMm": -8,
+      "aboveMm": 62
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -17,
+      "aboveMm": 34
+     },
+     "skullJointNm": [
+      0.2,
+      0.81,
+      1.32
+     ],
+     "neckBaseNm": [
+      -0.01,
+      1.38,
+      2.6
+     ]
+    },
+    {
+     "fit": "Part fit, an arm taking 60 % of the weight at the balance point",
+     "grams": 800,
+     "inShell": {
+      "forwardMm": -7,
+      "aboveMm": 77
+     },
+     "fromEarCanals": {
+      "forwardMm": -7,
+      "aboveMm": 62
+     },
+     "fromHeadsOwnBalance": {
+      "forwardMm": -15,
+      "aboveMm": 34
+     },
+     "skullJointNm": [
+      0.09,
+      0.34,
+      0.54
+     ],
+     "neckBaseNm": [
+      0.01,
+      0.57,
+      1.05
+     ]
+    }
+   ],
+   "rows": [
+    {
+     "part": "Modules",
+     "g": 231
+    },
+    {
+     "part": "Heat posts",
+     "g": 130
+    },
+    {
+     "part": "Blanks",
+     "g": 61
+    },
+    {
+     "part": "Socket frame: pockets, floors, catch edges",
+     "g": 130
+    },
+    {
+     "part": "Socket frame: skin and ribs between pockets",
+     "g": 49
+    },
+    {
+     "part": "Socket frame: rim ring",
+     "g": 32
+    },
+    {
+     "part": "Controller boards and tails",
+     "g": 71
+    },
+    {
+     "part": "Contacts, spacers",
+     "g": 40
+    },
+    {
+     "part": "Heat inserts",
+     "g": 13
+    },
+    {
+     "part": "Shield L3",
+     "g": 8
+    },
+    {
+     "part": "Shield L2",
+     "g": 232
+    },
+    {
+     "part": "Shield L1",
+     "g": 298
+    },
+    {
+     "part": "Heat spreader",
+     "g": 71
+    },
+    {
+     "part": "Cancellation coils",
+     "g": 61
+    },
+    {
+     "part": "Frame screws, trim",
+     "g": 33
+    },
+    {
+     "part": "Head end of the cable",
+     "g": 87
+    },
+    {
+     "part": "EEG board",
+     "g": 30
+    },
+    {
+     "part": "EEG net",
+     "g": 42
+    },
+    {
+     "part": "Hang point",
+     "g": 3
+    },
+    {
+     "part": "Fit parts and side pads",
+     "g": 180
+    },
+    {
+     "part": "Goggles",
+     "g": 66
+    },
+    {
+     "part": "Ear cups",
+     "g": 131
+    }
+   ]
+  }
+ ]
+}

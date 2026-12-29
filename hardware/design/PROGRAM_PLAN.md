@@ -314,6 +314,8 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 4. **Inside dimensions come before outside ones.** If a surface has to move, it moves outward.
 5. **Weight and balance matter,** to avoid neck strain and fatigue.
 
+**First study against these priorities, 2026-12-29 ([module-shape.md](module-shape/module-shape.md)). Recommendations, not decided:** keep the 40 mm hexagon and 34 sockets, with a flat face; make every socket 16 mm deep so that Pro modules also fit; draw the key that sets the turn. Fallback: a 45 mm hexagon, 29 sockets. The controlled documents still give the module a dome of 87 mm radius.
+
 **The EEG demonstrator (the principal, 2026-12-27: "accept all three"):**
 
 - **Wet, salt-water electrodes** for the demonstrator's net.
