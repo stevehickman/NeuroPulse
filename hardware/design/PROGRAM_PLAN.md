@@ -330,6 +330,8 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 3. **The part of a module that does not face the brain is not lit.** It would waste energy and add heat.
 4. **So every module must be able to light in pie slices:** sections that start at the middle and run with straight edges to the outer edge.
 
+**Forehead bumper (an idea from the principal, 2026-12-29, under study):** a soft foam bumper at the forehead could close the gap there, keep light from the eyes and help the fit. It could be inflatable to save weight, if it does not wear out.
+
 **Weight (the principal, 2026-12-29, accepting the recommendations of [lighter-2.md](lighter-2/lighter-2.md) §6):**
 
 1. **The 1.7 kg target applies to what a session needs.** The 2.0 kg ceiling stays for everything on, goggles and ear cups included.
