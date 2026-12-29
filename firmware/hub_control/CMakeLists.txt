@@ -844,53 +844,16 @@ if(NP_BUILD_TESTS)
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
     target_link_libraries(np_reset_cmd_tests PRIVATE np_crypto)
 
-    # REQ-FWHUB-110, REQ-FWHUB-111 (c) (NP-FW-HUB-001 §4.8, OI-PRIV-108): the new-token command's verifier, dispatch rule
-    # and the warranty token's replacement, against the shared Rust core's golden blobs.  Real: the verifier, the serial
-    # rule, the Ed25519 check (np_crypto's vendored Monocypher), the upload check, the mailbox and its challenge, the token
-    # module and the reset verifier (for the cross-kind refusals).  Doubles: the admin-key lookup, the Config store's
-    # replicated record (a model of its two copies), the TRNG, the HAL seams.
-    add_executable(np_token_cmd_tests
-        tests/np_token_cmd_tests.c
-        src/np_token_cmd.c
-        src/np_warranty_token.c
-        src/np_reset_cmd.c
-        src/np_protocol.c
-        src/np_proto_verify.c
-        src/np_session_lease.c
-        src/np_upload_check.c
-        src/np_transport.c
-        src/np_upload_challenge.c
-        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c
-    )
-    target_include_directories(np_token_cmd_tests PRIVATE
-        include
-        ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}
-        ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
-        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b))
-    )
-    target_include_directories(np_token_cmd_tests PRIVATE
-        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>   # np_cfg_store.h names lfs.h; nothing is linked
-    )
-    target_compile_definitions(np_token_cmd_tests PRIVATE
-        NP_TOKEN_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/token-blob-golden.json")
-    target_compile_options(np_token_cmd_tests PRIVATE
-        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
-    target_link_libraries(np_token_cmd_tests PRIVATE np_crypto)
-
     # REQ-FWHUB-139 (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004): the profile-unlock command, its verifier,
     # the open profile and its link rule.  Real: the command, the open profile, the profile store and its unlock over
     # their own NPTEST_HOST models (np_uhdr_profile.c, np_uhdr_key.c: models, not cryptography), the serial rule, the
-    # lease, the upload check, the mailbox and its challenge, and the reset and token verifiers (cross-kind refusals).
+    # lease, the upload check, the mailbox and its challenge, and the reset verifier (cross-kind refusals).
     # Doubles: the serial and protocol-key seams, the GATT notify, and the seams only the other verifiers reach.
     add_executable(np_profile_cmd_tests
         tests/np_profile_cmd_tests.c
         src/np_profile_cmd.c
         src/np_profile_open.c
         src/np_reset_cmd.c
-        src/np_token_cmd.c
         src/np_warranty_token.c
         src/np_protocol.c
         src/np_proto_verify.c
@@ -1041,7 +1004,6 @@ set(HUB_SOURCES
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
     src/np_reset_cmd.c            # REQ-FWHUB-102, REQ-FWHUB-101: the factory-reset command (OI-PRIV-27)
-    src/np_token_cmd.c            # REQ-FWHUB-110, REQ-FWHUB-111: the new-token command (OI-PRIV-108)
     src/np_profile_cmd.c          # REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34, NP-PRIV-ANALYSIS-004)
     src/np_profile_open.c         # REQ-FWHUB-139 (d) to (f): the open profile
     src/np_adaptation_log.c

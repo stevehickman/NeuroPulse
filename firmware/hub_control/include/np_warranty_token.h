@@ -16,12 +16,12 @@
  *     REPLICATED np_cfg_store record: two enveloped copies in two metadata
  *     pairs, so one lost entry does not lose it.
  *   - Replaced by a factory reset (§A.6 / §B.3 R-9, R-10 —
- *     np_factory_reset_hal_write_config_defaults()), and otherwise only by the
- *     admin-signed new-token command (§A.4a (3); NP-FW-HUB-001 4.8,
- *     np_token_cmd.c, REQ-FWHUB-110): np_warranty_token_replace(), which
- *     replaces a READABLE token that the command names, and nothing else;
- *     and at a change of hands (NP-FW-HUB-001 6.13 (d), REQ-FWHUB-146):
- *     np_warranty_token_renew(), which replaces the READABLE token held.
+ *     np_factory_reset_hal_write_config_defaults()), and otherwise only at a
+ *     change of hands (NP-FW-HUB-001 6.13 (d), REQ-FWHUB-146):
+ *     np_warranty_token_renew(), which replaces the READABLE token held, and
+ *     nothing else.  The admin-signed new-token command (§A.4a (3);
+ *     NP-FW-HUB-001 4.8, REQ-FWHUB-110) that also replaced it is retired (the
+ *     user's ruling of 2026-12-29 on OI-PRIV-119 Q3, T1).
  *
  * ── The one rule that matters: never regenerate over a token you could not read
  * A token is created ONLY when the store reports it absent — neither copy
@@ -39,15 +39,15 @@
  *
  * ── Concurrency ─────────────────────────────────────────────────────────────
  * Two callers on two tasks: the BLE host task, through np_gatt_server's READ
- * handler (np_warranty_token_get), and task_protocol_rx, through the new-token
- * command (np_warranty_token_replace, REQ-FWHUB-110 (g)).  Each holds the lock
+ * handler (np_warranty_token_get), and task_protocol_rx, through the transfer
+ * secret's hand-over (np_warranty_token_renew, REQ-FWHUB-146).  Each holds the lock
  * np_warranty_token_set_lock() installs across its whole read, draw and write,
  * so a read never sees a token half replaced, and a replacement never acts on a
  * token a concurrent first read is provisioning.  The lock is its own mutex, not
  * the Config store's: the store takes its own inside every call.  Before it is
  * installed (and on host, unless a test installs one) there is no lock.
  * Provisioning blocks on a TRNG draw and one Config write, once per device
- * life.  Pure C, host-testable (np_gatt_server_tests, np_token_cmd_tests).
+ * life.  Pure C, host-testable (np_gatt_server_tests, np_transfer_secret_tests).
  */
 
 #ifndef NP_WARRANTY_TOKEN_H
@@ -84,35 +84,13 @@
 np_hub_status_t np_warranty_token_get(uint8_t out[NP_WARRANTY_TOKEN_LEN]);
 
 /*
- * np_warranty_token_replace — the new-token command's replacement (NP-FW-HUB-001 4.8.4 steps 8 to 10, 4.8.5;
- * NP-FW-EMMC-002 §A.4a (3); REQ-FWHUB-110 (e) to (h)).  Called only by np_token_cmd.c, after the blob's signature,
- * serial and challenge have been verified.  Under the lock, in this order:
- *   1. read the stored record.  Absent: NP_HUB_ERR_TOKEN_MISMATCH (no token to replace; nothing is provisioned).  Not
- *      readable, or refused: that status (STORE_IO / STORE_INTEGRITY), and nothing is written (§A.3: a token that
- *      cannot be read is never overwritten, not even by this command).
- *   2. the stored token equals `old_token`, by a comparison with no early exit; otherwise NP_HUB_ERR_TOKEN_MISMATCH.
- *   3. draw a new token from the TRNG.  A failed draw, one whose bytes are all the same, or one equal to the old token:
- *      NP_HUB_ERR_GENERIC, and nothing is written.
- *   4. write the new record (the token, the session count, zero reserved bytes) as NP_CFG_FILE_WARRANTY_TOKEN, the
- *      only record written.  On NP_HUB_OK the new token is what every later read returns, and `new_out` (if not NULL)
- *      holds it.
- *   5. a write that fails returns its status after writing the old record
- *      back once, and drops the RAM copy, so the next read answers from the store.  The store's replicated write is not
- *      a transaction across its two copies (np_cfg_store.h): a write that failed after copy A landed leaves the new token
- *      readable, and the write back is what returns the old one.  If the write back fails too, the store keeps
- *      whichever copy is newer, and a read reports it; the RAM copy never holds a token the store does not.
- * `old_token` NULL: NP_HUB_ERR_INVALID_ARG.
- */
-np_hub_status_t np_warranty_token_replace(const uint8_t old_token[NP_WARRANTY_TOKEN_LEN],
-                                          uint8_t new_out[NP_WARRANTY_TOKEN_LEN]);
-
-/*
  * np_warranty_token_renew — a new token at a change of hands (NP-FW-HUB-001 6.13 (d); REQ-FWHUB-146; the user's ruling
  * of 2026-12-29 on OI-PRIV-119 Q3, T1: the token is the fleet's era key, and a registration that replaced an
  * earlier transfer secret starts a new era).  Called only by np_transfer_secret.c's hand-over.  Under the lock: no token
  * stored is NP_HUB_OK and nothing is written (none was handed out, so the first read starts the era); a token that
  * cannot be read, or is refused, is that status and nothing is written (§A.3); otherwise the stored token is replaced
- * exactly as np_warranty_token_replace() replaces a named one (its steps 3 to 5).
+ * as the retired command did (NP-FW-HUB-001 4.8.5): a draw that fails, is degenerate or equals the old token writes
+ * nothing, and a write that fails writes the old record back once and drops the RAM copy.
  */
 np_hub_status_t np_warranty_token_renew(void);
 
