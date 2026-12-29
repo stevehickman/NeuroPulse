@@ -317,8 +317,9 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 **One module for every socket (the principal, 2026-12-29: "Accept hexagon & 16 mm").** From [module-shape.md](module-shape/module-shape.md):
 
 1. **The module is a hexagon 40 mm across its flats with a flat skin-side face,** and so is its seat. 34 sockets stay. The fallback is a 45 mm hexagon with 29 sockets.
-2. **All 34 sockets are 16 mm deep,** so home and Pro modules both fit. The inner face stays put; the shell grows outward.
-3. **One key, the same on every module type, sets the turn.** Its shape is still to be drawn.
+2. ~~All 34 sockets are 16 mm deep.~~ **All 34 sockets are 14 mm deep** (the principal, later on 2026-12-29: "Go back to 14 mm"). 16 mm rested on a need that had no calculation behind it and would not have fitted the clinical laser ([laser-module.md](laser-module/laser-module.md)). **The 1170 nm laser becomes a separate applicator,** not a socket module. The drawings in `structure/`, `interfaces/` and `cad/test-piece/` still show 16 mm until they are redrawn.
+3. **One key, the same on every module type, sets the turn:** one corner cut flat ([flat-face-change.md](structure/flat-face-change.md)).
+4. **Two module shapes would be acceptable** if they gave significantly better coverage (the principal, 2026-12-29). Under study; one shape stands until then.
 
 **This replaces, for this folder, decision CURV-1 of 2026-09-21** in [np_hex_zm_001.md](../../docs/np_hex_zm_001.md) §3, which gave module and seat the same dome of 87 mm radius. Its reason, that both faces must match, is kept. The controlled documents still say 87 mm until a change to them is filed.
 
