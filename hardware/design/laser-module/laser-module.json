@@ -1,0 +1,574 @@
+{
+ "_generator": "hardware/design/laser-module/laser-module.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document. No limit or protocol is changed.",
+ "fixedNeedsMm": {
+  "front": 0.75,
+  "driver": 3.5,
+  "back": 3.75,
+  "offset": 0.75,
+  "addToMiddle": 7.25
+ },
+ "depth": [
+  {
+   "module": "Home light, T1-A",
+   "estimate": "as drawn",
+   "middleMm": 4.58,
+   "needsDepthMm": 11.83,
+   "spareIn14": 2.17,
+   "spareIn16": 4.17,
+   "layers": [
+    {
+     "part": "LEDs",
+     "mm": 2.48,
+     "kind": "emitter",
+     "basis": "drawn in structure.json"
+    },
+    {
+     "part": "Light board",
+     "mm": 0.4,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    },
+    {
+     "part": "Heat plate at post",
+     "mm": 1.7,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    }
+   ]
+  },
+  {
+   "module": "1064 nm, T1-C",
+   "estimate": "low",
+   "middleMm": 3.87,
+   "needsDepthMm": 11.12,
+   "spareIn14": 2.88,
+   "spareIn16": 4.88,
+   "layers": [
+    {
+     "part": "ams red LED, sets the height",
+     "mm": 2.17,
+     "kind": "emitter",
+     "basis": "tile.md, datasheet read"
+    },
+    {
+     "part": "Light board",
+     "mm": 0.4,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    },
+    {
+     "part": "Heat plate, thin choice",
+     "mm": 1.3,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    }
+   ]
+  },
+  {
+   "module": "1064 nm, T1-C",
+   "estimate": "likely",
+   "middleMm": 4.58,
+   "needsDepthMm": 11.83,
+   "spareIn14": 2.17,
+   "spareIn16": 4.17,
+   "layers": [
+    {
+     "part": "Cree red LED, sets the height",
+     "mm": 2.48,
+     "kind": "emitter",
+     "basis": "tile.md, datasheet read"
+    },
+    {
+     "part": "Light board",
+     "mm": 0.4,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    },
+    {
+     "part": "Heat plate at post",
+     "mm": 1.7,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    }
+   ]
+  },
+  {
+   "module": "1064 nm, T1-C",
+   "estimate": "high",
+   "middleMm": 8.18,
+   "needsDepthMm": 15.43,
+   "spareIn14": -1.43,
+   "spareIn16": 0.57,
+   "layers": [
+    {
+     "part": "VIAVI EDC-5 diffuser",
+     "mm": 2,
+     "kind": "optics",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Air to spread laser chips",
+     "mm": 1,
+     "kind": "optics",
+     "basis": "judgement"
+    },
+    {
+     "part": "Cree red LED beside 1064 nm VCSELs",
+     "mm": 2.48,
+     "kind": "emitter",
+     "basis": "tile.md, datasheet read"
+    },
+    {
+     "part": "Metal-core board",
+     "mm": 1,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Heat plate at post",
+     "mm": 1.7,
+     "kind": "plate",
+     "basis": "drawn in structure.json"
+    }
+   ]
+  },
+  {
+   "module": "1170 nm laser, T2-D",
+   "estimate": "low",
+   "middleMm": 8.56,
+   "needsDepthMm": 15.81,
+   "spareIn14": -1.81,
+   "spareIn16": 0.19,
+   "layers": [
+    {
+     "part": "Air to spread the beam",
+     "mm": 1,
+     "kind": "optics",
+     "basis": "judgement"
+    },
+    {
+     "part": "Thorlabs 1.5 mm diffuser",
+     "mm": 1.5,
+     "kind": "optics",
+     "basis": "search extract, sheet not opened; listed only to 1100 nm"
+    },
+    {
+     "part": "Laser chip on submount with turning prism",
+     "mm": 2,
+     "kind": "emitter",
+     "basis": "judgement"
+    },
+    {
+     "part": "Cold plate",
+     "mm": 0.5,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Wakefield 9 x 11 cooler",
+     "mm": 2.36,
+     "kind": "cooler",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Hot plate at post",
+     "mm": 1,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Bond lines",
+     "mm": 0.2,
+     "kind": "plate",
+     "basis": "judgement"
+    }
+   ]
+  },
+  {
+   "module": "1170 nm laser, T2-D",
+   "estimate": "likely",
+   "middleMm": 15.6,
+   "needsDepthMm": 22.85,
+   "spareIn14": -8.85,
+   "spareIn16": -6.85,
+   "layers": [
+    {
+     "part": "Air to spread the beam",
+     "mm": 3,
+     "kind": "optics",
+     "basis": "judgement"
+    },
+    {
+     "part": "VIAVI EDC-5 diffuser",
+     "mm": 2,
+     "kind": "optics",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Innolume BA-1160 on C-mount",
+     "mm": 4,
+     "kind": "emitter",
+     "basis": "recalled, no drawing opened"
+    },
+    {
+     "part": "Cold plate",
+     "mm": 1,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Wakefield TEC-30-32-127 cooler",
+     "mm": 3.2,
+     "kind": "cooler",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Hot plate at post",
+     "mm": 1.7,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Bond lines",
+     "mm": 0.3,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Coilcraft XAL7030 choke, over the 2.7 allowed",
+     "mm": 0.4,
+     "kind": "driver",
+     "basis": "search extract, sheet not opened"
+    }
+   ]
+  },
+  {
+   "module": "1170 nm laser, T2-D",
+   "estimate": "high",
+   "middleMm": 22.6,
+   "needsDepthMm": 29.85,
+   "spareIn14": -15.85,
+   "spareIn16": -13.85,
+   "layers": [
+    {
+     "part": "Air to spread the beam",
+     "mm": 6,
+     "kind": "optics",
+     "basis": "judgement"
+    },
+    {
+     "part": "VIAVI EDC-5 diffuser",
+     "mm": 2,
+     "kind": "optics",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Innolume 300 mW lasers in TO-9 cans",
+     "mm": 5.1,
+     "kind": "emitter",
+     "basis": "recalled, no drawing opened"
+    },
+    {
+     "part": "Cold plate",
+     "mm": 1.5,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Wakefield TEC-30-36-127 cooler",
+     "mm": 3.6,
+     "kind": "cooler",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Hot plate at post",
+     "mm": 2.5,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Bond lines",
+     "mm": 0.4,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Taller driver parts",
+     "mm": 1.5,
+     "kind": "driver",
+     "basis": "judgement"
+    }
+   ]
+  },
+  {
+   "module": "1170 nm flat emitter, none on sale",
+   "estimate": "what if",
+   "middleMm": 9.06,
+   "needsDepthMm": 16.31,
+   "spareIn14": -2.31,
+   "spareIn16": -0.31,
+   "layers": [
+    {
+     "part": "Air to spread the beam",
+     "mm": 1,
+     "kind": "optics",
+     "basis": "judgement"
+    },
+    {
+     "part": "VIAVI EDC-5 diffuser",
+     "mm": 2,
+     "kind": "optics",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Flat 1170 nm package",
+     "mm": 0.8,
+     "kind": "emitter",
+     "basis": "judgement"
+    },
+    {
+     "part": "Cold plate",
+     "mm": 1,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Wakefield 9 x 11 cooler",
+     "mm": 2.36,
+     "kind": "cooler",
+     "basis": "search extract, sheet not opened"
+    },
+    {
+     "part": "Hot plate at post",
+     "mm": 1.7,
+     "kind": "plate",
+     "basis": "judgement"
+    },
+    {
+     "part": "Bond lines",
+     "mm": 0.2,
+     "kind": "plate",
+     "basis": "judgement"
+    }
+   ]
+  }
+ ],
+ "largestSquareInsideMm": 26.3,
+ "heat": {
+  "basis": "One module lit alone in the hottest socket of the 14 mm design, long session. Neighbours lit means less.",
+  "room": {
+   "c25": {
+    "idleC": 29.9,
+    "heatAllowedW": 2.11,
+    "heatWithMarginW": 1.68,
+    "KperW": 5.75
+   },
+   "c30": {
+    "idleC": 32.9,
+    "heatAllowedW": 1.59,
+    "heatWithMarginW": 1.15,
+    "KperW": 5.74
+   }
+  },
+  "cases": [
+   {
+    "case": "1064 nm LEDs as documented, 28 mW/cm2 (OI-HEXTILE-21)",
+    "efficiency": 0.048,
+    "lightOutW": 0.3,
+    "electricalW": 6.3,
+    "heatW": 6,
+    "faceNoCooler25": 64,
+    "faceNoCooler30": 67,
+    "overSocketFeed25W": false
+   },
+   {
+    "case": "1064 nm VCSELs, 28 mW/cm2",
+    "efficiency": 0.41,
+    "lightOutW": 0.3,
+    "electricalW": 0.9,
+    "heatW": 0.6,
+    "faceNoCooler25": 33,
+    "faceNoCooler30": 36,
+    "overSocketFeed25W": false
+   },
+   {
+    "case": "1064 nm VCSELs, 250 mW/cm2 steady",
+    "efficiency": 0.41,
+    "lightOutW": 2.65,
+    "electricalW": 8,
+    "heatW": 5.3,
+    "faceNoCooler25": 61,
+    "faceNoCooler30": 64,
+    "overSocketFeed25W": false
+   },
+   {
+    "case": "1170 nm, 1000 mW/cm2 steady, whole 10.61 cm2",
+    "efficiency": 0.357,
+    "lightOutW": 10.61,
+    "electricalW": 36.7,
+    "heatW": 26.1,
+    "faceNoCooler25": 180,
+    "faceNoCooler30": 182,
+    "overSocketFeed25W": true
+   },
+   {
+    "case": "1170 nm, same, best research efficiency",
+    "efficiency": 0.5,
+    "lightOutW": 10.61,
+    "electricalW": 26.2,
+    "heatW": 15.6,
+    "faceNoCooler25": 119,
+    "faceNoCooler30": 122,
+    "overSocketFeed25W": true
+   },
+   {
+    "case": "1170 nm, 1000 mW/cm2 steady, 1 cm2 spot",
+    "efficiency": 0.357,
+    "lightOutW": 1,
+    "electricalW": 3.5,
+    "heatW": 2.5,
+    "faceNoCooler25": 44,
+    "faceNoCooler30": 47,
+    "overSocketFeed25W": false
+   },
+   {
+    "case": "1170 nm, same spot, best research efficiency",
+    "efficiency": 0.5,
+    "lightOutW": 1,
+    "electricalW": 2.5,
+    "heatW": 1.5,
+    "faceNoCooler25": 38,
+    "faceNoCooler30": 41,
+    "overSocketFeed25W": false
+   }
+  ],
+  "mostAverageLightNoCooler": {
+   "laser1170": {
+    "c25": {
+     "lightW": 0.86,
+     "mWcm2Average": 81,
+     "mWcm2WithMargin": 64
+    },
+    "c30": {
+     "lightW": 0.65,
+     "mWcm2Average": 61,
+     "mWcm2WithMargin": 44
+    }
+   },
+   "laser1170bestResearch": {
+    "c25": {
+     "lightW": 1.43,
+     "mWcm2Average": 135,
+     "mWcm2WithMargin": 108
+    },
+    "c30": {
+     "lightW": 1.08,
+     "mWcm2Average": 102,
+     "mWcm2WithMargin": 74
+    }
+   },
+   "vcsel1064": {
+    "c25": {
+     "lightW": 1.05,
+     "mWcm2Average": 99,
+     "mWcm2WithMargin": 79
+    },
+    "c30": {
+     "lightW": 0.79,
+     "mWcm2Average": 74,
+     "mWcm2WithMargin": 54
+    }
+   }
+  },
+  "withCooler": [
+   {
+    "hotSideC": 50,
+    "room": "c25",
+    "coolerBestCop": 1.5,
+    "heatToPostW": 3.5,
+    "lightOutW": 0.9,
+    "mWcm2Average": 85
+   },
+   {
+    "hotSideC": 50,
+    "room": "c30",
+    "coolerBestCop": 1.5,
+    "heatToPostW": 3,
+    "lightOutW": 0.77,
+    "mWcm2Average": 73
+   },
+   {
+    "hotSideC": 60,
+    "room": "c25",
+    "coolerBestCop": 0.93,
+    "heatToPostW": 5.2,
+    "lightOutW": 1.11,
+    "mWcm2Average": 105
+   },
+   {
+    "hotSideC": 60,
+    "room": "c30",
+    "coolerBestCop": 0.93,
+    "heatToPostW": 4.7,
+    "lightOutW": 1,
+    "mWcm2Average": 94
+   }
+  ],
+  "burst": {
+   "note": "60 J/cm2 over the whole field at 1000 mW/cm2 takes 60 s. Heat made, and rise if 10 g of aluminium held it all",
+   "heatJ": 1564,
+   "riseK": 174
+  },
+  "waterLoop": {
+   "note": "Water flow that carries the whole-field heat with a 3 K rise",
+   "litresPerMinute": 0.12
+  }
+ },
+ "options": [
+  {
+   "option": "A. 14 mm, laser still promised as a module",
+   "massG": 2040,
+   "outsideMm": "266 x 220 x 171",
+   "oneShape": 2,
+   "weight": 5,
+   "heat": 1,
+   "outerSize": 5,
+   "costOfBeingWrong": 2,
+   "total": 15
+  },
+  {
+   "option": "B. 16 mm for all",
+   "massG": 2100,
+   "outsideMm": "270 x 224 x 173",
+   "oneShape": 3,
+   "weight": 3,
+   "heat": 1,
+   "outerSize": 3,
+   "costOfBeingWrong": 2,
+   "total": 12
+  },
+  {
+   "option": "C. 14 mm, taller Pro module",
+   "massG": 2040,
+   "outsideMm": "266 x 220 x 171 plus lumps",
+   "oneShape": 1,
+   "weight": 4,
+   "heat": 1,
+   "outerSize": 3,
+   "costOfBeingWrong": 1,
+   "total": 10
+  },
+  {
+   "option": "D. 14 mm, laser is a separate applicator",
+   "massG": 2040,
+   "outsideMm": "266 x 220 x 171",
+   "oneShape": 4,
+   "weight": 5,
+   "heat": 4,
+   "outerSize": 5,
+   "costOfBeingWrong": 3,
+   "total": 21
+  }
+ ]
+}
