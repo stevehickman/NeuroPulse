@@ -1,6 +1,6 @@
 # Questions for the principal: OI-PRIV-119, the helmet ID, the transfer secret and the helmet's keys
 
-**Status:** ANSWERED 2026-12-29 by the user, in chat: Q1 **K**, Q2 **D2**, Q3 **T1**, each as recommended (§4). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-29 by the user, in chat: Q1 **K**, Q2 **D2**, Q3 **[T1](../GLOSSARY.md#t1)**, each as recommended (§4). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-119` in `docs/status/pending-decisions.md`). Drafted 2026-12-28.
 
@@ -124,7 +124,7 @@ rejoin the two databases.
 - **Q2 D2.** Two helmet keys: the recall key's certificate names the serial, the fleet key's names the helmet ID. The
   fleet keeps no per-serial list, and the factory keeps no issuance log pairing them. This restates `OI-PRIV-106` (4).
   The certificate format and the authority's custody stay with the cryptography reviewer (`OI-EMMC2-02`).
-- **Q3 T1.** The warranty token stays, fleet-only, as the era key. A commit of `e′` that replaces an earlier `e` draws a
+- **Q3 T1.** The [warranty token](../GLOSSARY.md#warranty-token) stays, fleet-only, as the era key. A commit of `e′` that replaces an earlier `e` draws a
   new token, and the new-token command (`NP-FW-HUB-001` §4.8) is retired.
 
 Recorded in `NP-FW-HUB-001` §6.13 and `NP-FW-EMMC-002` §A.7 (9); `OI-PRIV-119` in `docs/status/pending-decisions.md`.

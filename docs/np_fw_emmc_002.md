@@ -435,7 +435,7 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    `e`, so it lives in a store outside Config the reset does not touch (`OI-PRIV-126`), and a buyer of a reset helmet
    who registers removes the earlier owner from the registry; **Q2 D2**, two helmet keys, a recall key certified naming
    the serial and a fleet key certified naming the helmet ID, with no per-serial list in the fleet and no factory log
-   pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 T1**, the warranty token stays,
+   pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 [T1](GLOSSARY.md#t1)**, the warranty token stays,
    fleet-only, as the fleet's era key, the commit that replaces an earlier `e` empties the module book and draws a new
    token (`REQ-FWHUB-146`), and the new-token command of §A.4a (3) is retired. An era key derived from `e` is ruled out:
    the registry holds `SHA-256(e)`. **Built 2026-12-29:** the hub's record of `e` and `e′` and the hand-over
