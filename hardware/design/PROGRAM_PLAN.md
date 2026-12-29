@@ -323,6 +323,13 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 **This replaces, for this folder, decision CURV-1 of 2026-09-21** in [np_hex_zm_001.md](../../docs/np_hex_zm_001.md) §3, which gave module and seat the same dome of 87 mm radius. Its reason, that both faces must match, is kept. The controlled documents still say 87 mm until a change to them is filed.
 
+**Cover the brain, light only what faces it (the principal, 2026-12-29, later the same day).** This replaces "share of the usable inner face" as the measure of coverage:
+
+1. **Any part of the brain that a module's light could reach should have a module location over it.** Some modules will therefore reach down past the brain.
+2. **The rim may be extended downward** to protect those modules. **It need not be smooth;** it only has to do all its jobs.
+3. **The part of a module that does not face the brain is not lit.** It would waste energy and add heat.
+4. **So every module must be able to light in pie slices:** sections that start at the middle and run with straight edges to the outer edge.
+
 **Weight (the principal, 2026-12-29, accepting the recommendations of [lighter-2.md](lighter-2/lighter-2.md) §6):**
 
 1. **The 1.7 kg target applies to what a session needs.** The 2.0 kg ceiling stays for everything on, goggles and ear cups included.
