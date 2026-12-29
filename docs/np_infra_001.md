@@ -350,8 +350,9 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 
 > **Rev {NP-INFRA-001 to} ({date}) — new (the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A; `NP-FW-EMMC-002` §A.7 (4);
 > `OI-PRIV-120`).** It replaces the warranty contact of §3.3d, withdrawn. This section is the fleet's side. How the app
-> keeps and shows a prediction is `NP-SW-001`'s, and waits on the user's answers to `OI-PRIV-120`'s questions (reminder
-> class, who sees which prediction, where the set is kept, what the app shows while uploads are refused).
+> keeps and shows a prediction is `NP-SW-001` §6.3.11 (`SWR-PF-01` to `SWR-PF-06`; the user's answers of 2026-12-29):
+> never safety-critical, kept on the helmet, shown to the wearer for a part fitted now and to the owner for every part.
+> Building both is `OI-PRIV-126`.
 
 A fault the fleet predicts for a helmet goes back to that helmet with the answer to its next upload, and the app shows it.
 The owner then decides whether to claim. **NeurOne contacts no owner about a predicted fault** (`REQ-WARR-01` (c)).
