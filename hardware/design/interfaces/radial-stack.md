@@ -2,7 +2,7 @@
 
 **Status:** Working draft, sub-session P7, 2026-12-26. Not a controlled document.
 
-**Superseded in part, 2026-12-26.** The product is now one shell with a light socket frame, 34 sockets and 20 standard tiles. **Live figures:** the stack, envelope, post and mass are in [structure.md](../structure/structure.md) §3 to §8 (25.0 mm with a 14 mm tile, 266 × 220 × 171 mm outside, 2,040 g with 20 tiles, goggles and ear cups); heat is in [thermal.md](../checks/thermal/thermal.md). This file is kept as the record of the two-bowl study. It is also the reference for the fallback of two bowls, if the test piece fails. §7 was recalculated on 2026-12-26 after a grid fault was fixed.
+**Superseded in part, 2026-12-26 and 2026-12-29.** The product is now one shell with a light socket frame, 34 sockets and 20 standard tiles. **Live figures:** the stack, envelope, post and mass are in [structure.md](../structure/structure.md) §3 to §8 (27.0 mm with the 16 mm tile now used in every socket, 270 × 224 × 173 mm outside, 2,100 g with 20 tiles, goggles and ear cups); heat is in [thermal.md](../checks/thermal/thermal.md). Tiles are now flat, so the 87 mm curve in §5 and §6 no longer applies ([flat-face-change.md](../structure/flat-face-change.md)). This file is kept as the record of the two-bowl study. It is also the reference for the fallback of two bowls, if the test piece fails. §7 was recalculated on 2026-12-26 after a grid fault was fixed.
 
 **Basis when written:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8: inside 216 × 170 × 146 mm, 35 tiles on seven controller boards, a soft net for EEG only, T1 first with space kept for T2.
 
@@ -106,7 +106,7 @@ A coil outside this stack is about 40 mm from the scalp. G3 finds the field ther
 
 ## 6. Net and electrodes under the tiles
 
-`fit.json` counts room to a smooth inner face. Real tiles take some of it back: the bezel stands 1 mm proud, and a tile's 87 mm curve differs from the shell, so a corner can stand up to 2.3 mm nearer the head.
+`fit.json` counts room to a smooth inner face. Real tiles take some of it back: the bezel stands 1 mm proud, and a tile's 87 mm curve differs from the shell, so a corner can stand up to 2.3 mm nearer the head. **Since 2026-12-29 the tile is flat:** its corners stand further from the head than its middle, so that part of the loss is gone.
 
 The table gives the room between bare scalp and the first hard surface, before the helmet is raised. The model covers 360 adults in six survey groups. Left and right sites are equal.
 
@@ -296,6 +296,6 @@ Sensitivity of the heat result, corrected grid, five 40 µm sheets, six spread t
 | Question | Recommendation |
 |---|---|
 | Accept the smaller exterior (`OI-SINK-10`)? | Accept |
-| Fix 16 mm tile depth at all sockets? | Yes |
+| Fix 16 mm tile depth at all sockets? | Yes. **Decided 2026-12-29** |
 | Move the stack out 1 mm so that bezels do not use up head room? | Yes, unless tiles can be moved off C3, C4, P3 and P4 |
 | Set a mass limit for the head? | Yes; 2.3 kg before fit parts and goggles is heavy, and no document judges it |

@@ -3,7 +3,7 @@
  "_status": "Calculated, not measured. Working file, not a controlled document.",
  "sizes": {
   "window": 0.75,
-  "body": 14,
+  "body": 16,
   "floor": 1.5,
   "gap": 5.25,
   "L3": 0.1,
@@ -39,7 +39,7 @@
   "tileWall": 0.8,
   "tileBack": 1,
   "tileWindow": 0.5,
-  "plateHub": 1.3,
+  "plateHub": 1.7,
   "plateRim": 0.4,
   "ledHigh": 2.48,
   "ledGap": 0.25,
@@ -70,9 +70,11 @@
   "capOut": 1.5,
   "capOverlap": 4,
   "pinDia": 1.2,
-  "collarR": 10.8,
+  "collarR": 12.8,
   "collarT": 0.8,
   "springT": 3,
+  "driverAt": 9.2,
+  "driverT": 0.8,
   "contactOpen": [
    8.2,
    17.4,
@@ -84,7 +86,15 @@
   "wallMeetsSkin": 2,
   "webGap": 1,
   "webTo": 1.6,
-  "blankRingEnd": 14.75
+  "blankRingEnd": 16.75,
+  "keyCut": 20.6,
+  "keyBoard": 19.7,
+  "keyDriver": 19.5,
+  "keyPip": {
+   "d": 2,
+   "at": 22.5,
+   "top": 0.3
+  }
  },
  "sockets": 34,
  "standardTiles": 20,
@@ -166,15 +176,15 @@
   "ribs": "0.7 x 12",
   "model": {
    "nodes": 264,
-   "beams": 482,
-   "ribsBetweenPockets": 158
+   "beams": 477,
+   "ribsBetweenPockets": 153
   },
   "rimLength": 748,
   "screws": [
    {
     "azimuthDeg": 12,
     "at": [
-     127,
+     129,
      27,
      48
     ]
@@ -182,8 +192,8 @@
    {
     "azimuthDeg": 42,
     "at": [
+     88,
      87,
-     86,
      48
     ]
    },
@@ -191,55 +201,55 @@
     "azimuthDeg": 78,
     "at": [
      19,
-     106,
+     108,
      44
     ]
    },
    {
     "azimuthDeg": 108,
     "at": [
-     -29,
-     104,
+     -30,
+     106,
      65
     ]
    },
    {
     "azimuthDeg": 132,
     "at": [
-     -73,
-     89,
-     17
+     -74,
+     91,
+     16
     ]
    },
    {
     "azimuthDeg": 162,
     "at": [
-     -111,
+     -113,
      37,
-     -2
+     -3
     ]
    },
    {
     "azimuthDeg": 198,
     "at": [
-     -111,
+     -113,
      -37,
-     -2
+     -3
     ]
    },
    {
     "azimuthDeg": 228,
     "at": [
-     -73,
-     -89,
-     17
+     -74,
+     -91,
+     16
     ]
    },
    {
     "azimuthDeg": 252,
     "at": [
-     -29,
-     -104,
+     -30,
+     -106,
      65
     ]
    },
@@ -247,22 +257,22 @@
     "azimuthDeg": 282,
     "at": [
      19,
-     -106,
+     -108,
      44
     ]
    },
    {
     "azimuthDeg": 318,
     "at": [
-     87,
-     -86,
+     88,
+     -87,
      48
     ]
    },
    {
     "azimuthDeg": 348,
     "at": [
-     127,
+     129,
      -27,
      48
     ]
@@ -271,23 +281,23 @@
   "allPostSprings": {
    "force": 126,
    "shortTerm": {
-    "most": 0.02,
+    "most": 0.01,
     "socket": 16,
     "greatestScrewLoadN": 7,
     "stressMPa": 4
    },
-   "longTermMm": 0.04
+   "longTermMm": 0.02
   },
   "oneTilePushed45N": {
-   "most": 0.16,
+   "most": 0.14,
    "socket": 15,
    "stressMPa": 15
   },
   "wholeHelmetDrop200g": {
-   "most": 0.26,
+   "most": 0.25,
    "socket": 16,
-   "greatestScrewLoadN": 125,
-   "stressMPa": 65
+   "greatestScrewLoadN": 131,
+   "stressMPa": 64
   },
   "floorOpening": {
    "capHole": 16.4,
@@ -311,7 +321,7 @@
     "name": "8 screws",
     "allPostSpringsMm": 0.02,
     "onePushed45N": {
-     "most": 0.17,
+     "most": 0.16,
      "socket": 16,
      "stressMPa": 17
     }
@@ -320,7 +330,7 @@
     "name": "16 screws",
     "allPostSpringsMm": 0.01,
     "onePushed45N": {
-     "most": 0.16,
+     "most": 0.14,
      "socket": 15,
      "stressMPa": 15
     }
@@ -329,34 +339,34 @@
     "name": "Joints between segments at 30 % stiffness",
     "allPostSpringsMm": 0.02,
     "onePushed45N": {
-     "most": 0.19,
-     "socket": 15,
-     "stressMPa": 38
+     "most": 0.18,
+     "socket": 21,
+     "stressMPa": 41
     }
    },
    {
     "name": "Walls 1.2, ribs and skin 1.0",
     "allPostSpringsMm": 0.01,
     "onePushed45N": {
-     "most": 0.11,
+     "most": 0.1,
      "socket": 16,
-     "stressMPa": 10
+     "stressMPa": 11
     }
    },
    {
     "name": "Walls, ribs and skin 0.5",
     "allPostSpringsMm": 0.02,
     "onePushed45N": {
-     "most": 0.19,
+     "most": 0.18,
      "socket": 15,
-     "stressMPa": 19
+     "stressMPa": 21
     }
    },
    {
     "name": "PC/ABS, not PBT",
-    "allPostSpringsMm": 0.06,
+    "allPostSpringsMm": 0.05,
     "onePushed45N": {
-     "most": 0.59,
+     "most": 0.54,
      "socket": 15,
      "stressMPa": 15
     }
@@ -364,6 +374,26 @@
   ]
  },
  "contacts": {
+  "flatness": {
+   "seatUnderContacts": {
+    "inTheSum": 0.05,
+    "worstCaseAllows": 0.056,
+    "rssAllows": 0.41,
+    "over": "18.8 x 9.2 at the contact opening"
+   },
+   "seatContactStillClosesIfSeatIsOff": 0.16,
+   "domeOnFlat": {
+    "over18": 0.467,
+    "acrossContactField": 0.47,
+    "acrossFlats40": 2.33,
+    "acrossCorners46": 3.12
+   },
+   "wallForLip": {
+    "bowInTheSum": 0.15,
+    "spareAtWidestGap": 0.06
+   },
+   "note": "the lip presses sideways, so the seat's flatness does not load it; the walls' straightness does"
+  },
   "part": "Mill-Max 0921-1, spring 72, three rows at 2.54 mm (7 + 7 + 6)",
   "padsProud": 0.25,
   "tolerancesMm": {
@@ -461,8 +491,8 @@
     "powerWorst": 0.01,
     "seatWorst": -0.19
    },
-   "tiltInPocketDeg": 2.9,
-   "tiltLift15mm": 0.75,
+   "tiltInPocketDeg": 2.5,
+   "tiltLift15mm": 0.64,
    "readsSeatedOnlyIf": "SEAT# shows the tile's 1 kohm to PGND, steadily. Open, shorted or changing reads as not seated",
    "longerPinWouldNeed": {
     "step": 0.3,
@@ -472,9 +502,9 @@
    }
   },
   "breakAwayMs": {
-   "seatOpensAt": 1.43,
-   "powerOpensAt": 1.59,
-   "gapNominal": 0.15,
+   "seatOpensAt": 1.48,
+   "powerOpensAt": 1.64,
+   "gapNominal": 0.16,
    "gapWorst": -0.1
   }
  },
@@ -507,14 +537,14 @@
     "windowSkirt": 0.2,
     "fingerLipToWindowFront": 0.3,
     "wallFoot": 0.23,
-    "wallAtDriverBoard": 0.49,
+    "wallAtDriverBoard": 0.48,
     "lightSources": 1.38
    },
    "stiffRoot1p5": {
     "windowSkirt": 0.11,
     "fingerLipToWindowFront": 0.3,
     "wallFoot": 0.14,
-    "wallAtDriverBoard": 0.27,
+    "wallAtDriverBoard": 0.24,
     "lightSources": 1.29
    }
   },
@@ -530,8 +560,8 @@
   "loads": {
    "contactsAndPost": 16,
    "withHairPull20N": 26,
-   "withDrop200g": 35.3,
-   "dropForceOnTile": 39
+   "withDrop200g": 36.6,
+   "dropForceOnTile": 41
   },
   "marginOnBuckling": {
    "hair": 2.2,
@@ -539,13 +569,13 @@
   },
   "bearingMPa": {
    "nominal": 3.1,
-   "drop": 11.8
+   "drop": 12.2
   },
   "headPressOnCapN": 0.6
  },
  "tileBody": {
   "wallInsideFace": {
-   "atDriverBoard8p6": 17.99,
+   "atDriverBoard": 17.98,
    "atPlate2": 17.46,
    "atLightSources0p4": 17.18
   },
@@ -580,13 +610,13 @@
    "plate": [
     3.63,
     4.03,
-    4.93
+    5.33
    ],
    "driverBoard": [
-    8.2,
-    9
+    9.2,
+    10
    ],
-   "leftForDriverPartsAtHub": 3.27
+   "leftForDriverPartsAtHub": 3.87
   },
   "mustStayOutside": {
    "driverBoard": 17.3,
@@ -637,59 +667,200 @@
   "splashKPa": 8,
   "waterHeadAtWidest": 1102
  },
+ "key": {
+  "form": "one corner cut flat, over the whole depth of module and pocket",
+  "atDeg": 90,
+  "cutAt": 20.6,
+  "cutOff": 2.49,
+  "cutWidth": 8.6,
+  "pocketAt": 20.9,
+  "clearance": 0.3,
+  "toleranceEach": 0.1,
+  "otherCornersRoundedAtMost": 1,
+  "socketMark": {
+   "d": 2,
+   "at": 22.5,
+   "top": 0.3
+  },
+  "boards": {
+   "lightBoardAndWindowEndAt": 19.7,
+   "driverBoardEndsAt": 19.5,
+   "nearestLedReaches": 19.33,
+   "emittingFieldLostMm2": 0.45
+  },
+  "overlapAtWrongTurn": {
+   "nominal": 2.04,
+   "least": 1.41
+  },
+  "wrongTurns": [
+   {
+    "turnDeg": 60,
+    "deepestPointAt": 11.9,
+    "padsReachAtMost": 9.9,
+    "capReaches": 14.6,
+    "leftToPinTips": 6.2
+   },
+   {
+    "turnDeg": 120,
+    "deepestPointAt": 12.1,
+    "padsReachAtMost": 10,
+    "capReaches": 14.5,
+    "leftToPinTips": 6.1
+   },
+   {
+    "turnDeg": 180,
+    "deepestPointAt": 11.9,
+    "padsReachAtMost": 9.8,
+    "capReaches": 15.1,
+    "leftToPinTips": 6.3
+   },
+   {
+    "turnDeg": 240,
+    "deepestPointAt": 12.7,
+    "padsReachAtMost": 10.6,
+    "capReaches": 15.1,
+    "leftToPinTips": 5.5
+   },
+   {
+    "turnDeg": 300,
+    "deepestPointAt": 13,
+    "padsReachAtMost": 10.9,
+    "capReaches": 15.5,
+    "leftToPinTips": 5.1
+   }
+  ],
+  "leastLeftToPins": 5.1,
+  "force": {
+   "bearingAreaLeastMm2": 2.56,
+   "at45N": {
+    "keyWallMPa": 18,
+    "frameMPa": 15
+   },
+   "at100N": {
+    "keyWallMPa": 39,
+    "frameMPa": 33
+   },
+   "moduleCornerYieldsAtN": 128,
+   "keyWallBreaksAtN": 333,
+   "keyWallBucklesAtMPa": 294,
+   "pressHomeWorstN": 38
+  },
+  "contactSideOfSocket": [
+   3,
+   3,
+   2,
+   0,
+   0,
+   5,
+   1,
+   2,
+   4,
+   0,
+   0,
+   0,
+   4,
+   2,
+   3,
+   5,
+   4,
+   5,
+   1,
+   3,
+   0,
+   5,
+   1,
+   4,
+   2,
+   1,
+   5,
+   3,
+   5,
+   1,
+   5,
+   4,
+   5,
+   1
+  ]
+ },
+ "depth": {
+  "needsOfEveryModule": [
+   {
+    "body": 14,
+    "back": 14.75,
+    "needs": {
+     "windowAndAir": 0.75,
+     "driverPartsAndBoard": 3.5,
+     "contactRibsBackAndPads": 3.75
+    },
+    "leftForSourcePlateAndCooler": 6.75,
+    "t1aUses": 4.58
+   },
+   {
+    "body": 16,
+    "back": 16.75,
+    "needs": {
+     "windowAndAir": 0.75,
+     "driverPartsAndBoard": 3.5,
+     "contactRibsBackAndPads": 3.75
+    },
+    "leftForSourcePlateAndCooler": 8.75,
+    "t1aUses": 4.58
+   }
+  ]
+ },
  "post": {
   "options": [
    {
     "post": 11.5,
     "cap": 15,
-    "KperW": 4.21,
-    "ifThreeLayersHalfAsBadAgain": 4.81,
-    "tile16": 4.32,
-    "gramsATile": 5.41
+    "KperW": 4.19,
+    "ifThreeLayersHalfAsBadAgain": 4.79,
+    "withHub1p3": 4.32,
+    "gramsATile": 5.85
    },
    {
     "post": 12,
     "cap": 15,
-    "KperW": 4.11,
-    "ifThreeLayersHalfAsBadAgain": 4.71,
-    "tile16": 4.22,
-    "gramsATile": 5.77
+    "KperW": 4.1,
+    "ifThreeLayersHalfAsBadAgain": 4.7,
+    "withHub1p3": 4.22,
+    "gramsATile": 6.26
    },
    {
     "post": 12.5,
     "cap": 15,
-    "KperW": 4.02,
-    "ifThreeLayersHalfAsBadAgain": 4.63,
-    "tile16": 4.12,
-    "gramsATile": 6.15
+    "KperW": 4.01,
+    "ifThreeLayersHalfAsBadAgain": 4.61,
+    "withHub1p3": 4.12,
+    "gramsATile": 6.68
    },
    {
     "post": 13,
     "cap": 15,
-    "KperW": 3.95,
-    "ifThreeLayersHalfAsBadAgain": 4.55,
-    "tile16": 4.04,
-    "gramsATile": 6.54
+    "KperW": 3.93,
+    "ifThreeLayersHalfAsBadAgain": 4.53,
+    "withHub1p3": 4.03,
+    "gramsATile": 7.11
    },
    {
     "post": 12.5,
     "cap": 18,
-    "KperW": 3.69,
-    "ifThreeLayersHalfAsBadAgain": 4.2,
-    "tile16": 3.79,
-    "gramsATile": 6.36
+    "KperW": 3.68,
+    "ifThreeLayersHalfAsBadAgain": 4.19,
+    "withHub1p3": 3.79,
+    "gramsATile": 6.89
    },
    {
     "post": 13,
     "cap": 18,
-    "KperW": 3.61,
-    "ifThreeLayersHalfAsBadAgain": 4.13,
-    "tile16": 3.7,
-    "gramsATile": 6.75
+    "KperW": 3.6,
+    "ifThreeLayersHalfAsBadAgain": 4.11,
+    "withHub1p3": 3.7,
+    "gramsATile": 7.32
    }
   ],
   "firstDrawnFlatPlate": {
-   "KperW": 4.4,
+   "KperW": 4.51,
    "plateStep": 0.53
   },
   "chosen": {
@@ -706,8 +877,8 @@
      "KperW": 0.1
     },
     {
-     "part": "Aluminium post, 13 across, 11.7 of 13.7 long",
-     "KperW": 0.53
+     "part": "Aluminium post, 13 across, 13.3 of 15.3 long",
+     "KperW": 0.6
     },
     {
      "part": "Sliding cap, 4 overlap, 0.1 of grease",
@@ -743,83 +914,20 @@
     },
     {
      "part": "Tile plate, sideways to the post",
-     "KperW": 0.41
+     "KperW": 0.32
     }
    ],
-   "total": 3.54,
+   "total": 3.53,
    "hotSpot": 0.4,
-   "withHotSpot": 3.95,
+   "withHotSpot": 3.93,
    "target": 4.29,
    "marginPct": 8,
-   "gramsRodAndCap": 6.54,
+   "gramsRodAndCap": 7.11,
    "gramsInsertNet": 0.33,
-   "length": 13.7
+   "length": 15.3
   },
-  "deep16": {
-   "d": 13,
-   "insert": 20,
-   "spool": true,
-   "tile": 16,
-   "steps": [
-    {
-     "part": "Light board's insulation",
-     "KperW": 0.21
-    },
-    {
-     "part": "Joint to the post",
-     "KperW": 0.1
-    },
-    {
-     "part": "Aluminium post, 13 across, 13.7 of 15.7 long",
-     "KperW": 0.62
-    },
-    {
-     "part": "Sliding cap, 4 overlap, 0.1 of grease",
-     "KperW": 0.2
-    },
-    {
-     "part": "Cap end, spreading",
-     "KperW": 0.1
-    },
-    {
-     "part": "Pad, 0.5, on the 15 cap",
-     "KperW": 0.47
-    },
-    {
-     "part": "Shield fabric (L3)",
-     "KperW": 0.57
-    },
-    {
-     "part": "Mu-metal (L2), uncut",
-     "KperW": 0.06
-    },
-    {
-     "part": "Filler in place of the PETG",
-     "KperW": 0.32
-    },
-    {
-     "part": "Aluminium insert, spool form",
-     "KperW": 0.26
-    },
-    {
-     "part": "Bond to the spreader",
-     "KperW": 0.32
-    },
-    {
-     "part": "Tile plate, sideways to the post",
-     "KperW": 0.41
-    }
-   ],
-   "total": 3.63,
-   "hotSpot": 0.4,
-   "withHotSpot": 4.04,
-   "target": 4.29,
-   "marginPct": 6,
-   "gramsRodAndCap": 7.26,
-   "gramsInsertNet": 0.33,
-   "length": 15.7
-  },
-  "guessesHalfAsLargeAgain": 4.55,
+  "before14mm": 3.94,
+  "guessesHalfAsLargeAgain": 4.53,
   "capRoom": {
    "nearestRow": 9.96,
    "flangeEdge": 8.97,
@@ -895,17 +1003,17 @@
    },
    "herePostAsFirstDrawn": {
     "worstSix": {
-     "room25": 39.4,
-     "room30": 42.5
+     "room25": 39.5,
+     "room30": 42.6
     },
     "wattsATileWorstSix": {
      "room25": 1.63,
-     "room30": 1.23
+     "room30": 1.22
     }
    },
-   "hereChosenPost": {
+   "before14mm": {
     "worstSix": {
-     "room25": 39.2,
+     "room25": 39.1,
      "room30": 42.2
     },
     "wattsATileWorstSix": {
@@ -913,25 +1021,25 @@
      "room30": 1.27
     }
    },
-   "hereChosenPost16mmTile": {
+   "hereChosenPost": {
     "worstSix": {
-     "room25": 39.1,
-     "room30": 42.2
+     "room25": 39,
+     "room30": 42.1
     },
     "wattsATileWorstSix": {
-     "room25": 1.7,
-     "room30": 1.27
+     "room25": 1.72,
+     "room30": 1.28
     }
    }
   },
   "all34Fitted": {
    "worstSix": {
-    "room25": 39.4,
-    "room30": 42.3
+    "room25": 39.3,
+    "room30": 42.2
    },
    "oneBoardOfSix": {
-    "room25": 39,
-    "room30": 41.9
+    "room25": 38.8,
+    "room30": 41.7
    }
   }
  },
@@ -942,45 +1050,27 @@
     "shell": 0.5,
     "frame": 0.3,
     "screwBoss": 0.1,
-    "frameBending": 0.04,
+    "frameBending": 0.02,
     "tilePlay": 0.2
    },
-   "worst": 1.14,
-   "rss": 0.63,
+   "worst": 1.12,
+   "rss": 0.62,
    "capStroke": 2.9,
    "capInward": 1.4,
    "capOutward": 1.5,
-   "marginWorst": 0.26,
+   "marginWorst": 0.28,
    "retention": "collar on the post seats the spring; a 1.2 pin across the post in two slots of the cap stops it",
-   "needs": 2.28,
-   "overlapLeast": 2.86,
-   "atLeastOverlapKperW": 4.05
+   "needs": 2.24,
+   "overlapLeast": 2.88,
+   "atLeastOverlapKperW": 4.04
   },
   "pinsToShell": {
    "nominal": 2.1,
-   "worst": 1.16,
-   "ifTailIsMeasuredFromFarFace": 0.36
+   "worst": 1.18,
+   "ifTailIsMeasuredFromFarFace": 0.38
   }
  },
  "envelope": [
-  {
-   "tile": 14,
-   "movedOut": 0,
-   "stack": 25,
-   "length": 266,
-   "breadth": 220,
-   "crown": 171,
-   "outsideCm2": 1109
-  },
-  {
-   "tile": 14,
-   "movedOut": 1,
-   "stack": 26,
-   "length": 268,
-   "breadth": 222,
-   "crown": 172,
-   "outsideCm2": 1127
-  },
   {
    "tile": 16,
    "movedOut": 0,
@@ -998,15 +1088,24 @@
    "breadth": 226,
    "crown": 174,
    "outsideCm2": 1163
+  },
+  {
+   "tile": 14,
+   "movedOut": 0,
+   "stack": 25,
+   "length": 266,
+   "breadth": 220,
+   "crown": 171,
+   "outsideCm2": 1109
   }
  ],
  "mass": {
   "rows": [
    {
     "part": "Tiles",
-    "low": 184,
-    "nominal": 229,
-    "high": 306,
+    "low": 188,
+    "nominal": 234,
+    "high": 313,
     "basis": "lighter.json, recommended"
    },
    {
@@ -1017,6 +1116,13 @@
     "basis": "52 LEDs of about 0.04 g for 90 of 0.01 g (A); 0.25 g of plastic"
    },
    {
+    "part": "Heat plate, hub 1.7 thick and not 1.3",
+    "low": 8,
+    "nominal": 12,
+    "high": 16,
+    "basis": "keeps the longer heat path at the old figure"
+   },
+   {
     "part": "Tile catches (two leaves on each tile)",
     "low": 7,
     "nominal": 9,
@@ -1025,16 +1131,16 @@
    },
    {
     "part": "Blanks",
-    "low": 45,
-    "nominal": 56,
-    "high": 84,
+    "low": 47,
+    "nominal": 59,
+    "high": 88,
     "basis": "0.8 face, 0.7 skirt, lip, seat insert, two leaves"
    },
    {
     "part": "Heat posts and caps, on tiles",
-    "low": 118,
-    "nominal": 131,
-    "high": 157,
+    "low": 128,
+    "nominal": 142,
+    "high": 171,
     "basis": "13 post, 15 cap"
    },
    {
@@ -1046,9 +1152,9 @@
    },
    {
     "part": "Socket frame",
-    "low": 194,
-    "nominal": 229,
-    "high": 309,
+    "low": 204,
+    "nominal": 240,
+    "high": 324,
     "basis": "walls, floors, skin, ribs, rim ring; from the model"
    },
    {
@@ -1081,23 +1187,23 @@
    },
    {
     "part": "Shield L2, mu-metal and PETG",
-    "low": 211,
-    "nominal": 225,
-    "high": 239,
+    "low": 218,
+    "nominal": 232,
+    "high": 247,
     "basis": "weight.json, not changed"
    },
    {
     "part": "Shield L1, carbon sandwich",
-    "low": 265,
-    "nominal": 289,
-    "high": 349,
+    "low": 273,
+    "nominal": 298,
+    "high": 360,
     "basis": "weight.json, less 0.10 mm of its 0.15 mm glue; the carbon is not changed"
    },
    {
     "part": "Heat spreader, bonds, overwrap",
-    "low": 55,
-    "nominal": 69,
-    "high": 103,
+    "low": 57,
+    "nominal": 71,
+    "high": 106,
     "basis": "weight.json"
    },
    {
@@ -1158,107 +1264,110 @@
    }
   ],
   "per": {
-   "tileInUse": 19.7,
-   "pocketWall": 2.04,
+   "tileInUse": 21,
+   "pocketWall": 2.34,
    "floor": 1.59,
    "skin": 25,
-   "ribsAndRim": 68,
-   "frame": 229,
+   "ribsAndRim": 70,
+   "frame": 240,
    "narrowGapsFilled": {
     "sides": 9,
     "grams": 0.8
    },
    "wallsUpToSkin": 2.5,
    "leafPair": 0.44,
-   "blank": 4
+   "blank": 4.2
   },
+  "plateHubExtra": 0.62,
   "totals": {
    "tiles20": {
     "bare": {
-     "low": 1510,
-     "nominal": 1840,
-     "high": 2500,
+     "low": 1560,
+     "nominal": 1910,
+     "high": 2580,
      "likely": [
-      1740,
-      2040
+      1800,
+      2100
      ]
     },
     "all": {
-     "low": 1640,
-     "nominal": 2040,
-     "high": 2830,
+     "low": 1690,
+     "nominal": 2100,
+     "high": 2910,
      "likely": [
-      1930,
-      2260
+      1990,
+      2320
      ]
     }
    },
    "tiles34": {
     "bare": {
-     "low": 1690,
-     "nominal": 2060,
-     "high": 2780,
+     "low": 1750,
+     "nominal": 2140,
+     "high": 2880,
      "likely": [
-      1940,
-      2290
+      2020,
+      2370
      ]
     },
     "all": {
-     "low": 1820,
-     "nominal": 2260,
-     "high": 3110,
+     "low": 1890,
+     "nominal": 2340,
+     "high": 3210,
      "likely": [
-      2130,
-      2500
+      2210,
+      2590
      ]
     }
    },
-   "tiles20deep16": {
-    "bare": {
-     "low": 1540,
-     "nominal": 1890,
-     "high": 2540,
-     "likely": [
-      1790,
-      2090
-     ]
+   "before14": {
+    "tiles20": {
+     "bare": {
+      "low": 1510,
+      "nominal": 1850,
+      "high": 2510,
+      "likely": [
+       1740,
+       2040
+      ]
+     },
+     "all": {
+      "low": 1640,
+      "nominal": 2040,
+      "high": 2830,
+      "likely": [
+       1930,
+       2260
+      ]
+     }
     },
-    "all": {
-     "low": 1670,
-     "nominal": 2090,
-     "high": 2870,
-     "likely": [
-      1980,
-      2310
-     ]
-    }
-   },
-   "tiles34deep16": {
-    "bare": {
-     "low": 1720,
-     "nominal": 2130,
-     "high": 2830,
-     "likely": [
-      2000,
-      2350
-     ]
-    },
-    "all": {
-     "low": 1860,
-     "nominal": 2320,
-     "high": 3150,
-     "likely": [
-      2190,
-      2560
-     ]
+    "tiles34": {
+     "bare": {
+      "low": 1690,
+      "nominal": 2070,
+      "high": 2790,
+      "likely": [
+       1940,
+       2290
+      ]
+     },
+     "all": {
+      "low": 1820,
+      "nominal": 2260,
+      "high": 3110,
+      "likely": [
+       2130,
+       2510
+      ]
+     }
     }
    }
   },
   "savings": [
    {
     "what": "Pocket walls 0.7, not 1.2",
-    "grams": 50,
-    "cost": "Thin to mould 14 deep; one pushed tile moves 0.16 mm, not 0.11; no UL94 V-0 claim at this thickness"
+    "grams": 57,
+    "cost": "Thin to mould 16 deep; a pushed tile moves more; no UL94 V-0 claim at this thickness"
    },
    {
     "what": "Floors half open",
@@ -1267,7 +1376,7 @@
    },
    {
     "what": "Skin and ribs 0.7, not 1.0",
-    "grams": 34,
+    "grams": 35,
     "cost": "Easier to dent between tiles"
    },
    {
@@ -1287,11 +1396,11 @@
    },
    {
     "what": "Sandwich cured in one step, 0.05 of glue",
-    "grams": 13,
+    "grams": 14,
     "cost": "Needs a lay-up trial; a dry bond line would weaken the shell"
    }
   ],
-  "savedInAll": 245,
+  "savedInAll": 254,
   "faceOpenCm2": 235
  },
  "hang": {
@@ -1302,7 +1411,7 @@
   "at": {
    "x": -31,
    "y": 0,
-   "z": 168
+   "z": 170
   },
   "toNearestLandingCentre": 23,
   "tiltIfHungFreeDeg": -11,
@@ -1315,7 +1424,7 @@
     "degFromShellNormal": 12,
     "pullN": 164,
     "sideN": 35,
-    "momentNmm": 522,
+    "momentNmm": 521,
     "skinPunchMPa": 4.4,
     "skinBendingMPa": 21,
     "glueShearMPa": 0.3,
@@ -1373,8 +1482,54 @@
    12,
    17
   ],
+  "places": {
+   "note": "radius = distance between centres over the angle between their directions",
+   "flat": {
+    "sockets": [
+     9,
+     12,
+     19
+    ],
+    "anglesDeg": [
+     22,
+     12,
+     17
+    ],
+    "meanAngleDeg": 17,
+    "radiusOfFaceMm": 145
+   },
+   "typical": {
+    "sockets": [
+     15,
+     20,
+     21
+    ],
+    "anglesDeg": [
+     23,
+     23,
+     29
+    ],
+    "meanAngleDeg": 25,
+    "radiusOfFaceMm": 100
+   },
+   "tight": {
+    "sockets": [
+     1,
+     4,
+     6
+    ],
+    "anglesDeg": [
+     35,
+     27,
+     31
+    ],
+    "meanAngleDeg": 31,
+    "radiusOfFaceMm": 82
+   },
+   "kinds": 13
+  },
   "heatLimitKperW": 3.89,
   "heatLimitBasis": "the full-shell target less the part of the sum for the hot spot over an insert, which a 34 mm disc cannot show",
-  "heatExpectedKperW": 3.54
+  "heatExpectedKperW": 3.53
  }
 }

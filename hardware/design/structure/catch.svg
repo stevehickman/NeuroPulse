@@ -1,85 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 760" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1180" height="760" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 790" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1180" height="790" fill="#fff"/>
 <text x="24" y="34" font-size="19" font-weight="bold">The tile catch: two leaves on the tile, squeezed together to let go</text>
 <text x="24" y="54" >Section at one catch, to scale, sizes in mm. The head is below. Concept, not tested.</text>
 <text x="62" y="92" font-weight="bold" font-size="15">1. Latched</text>
 <text x="62" y="110" >The contact springs hold the hook on its ledge</text>
-<path d="M149.1 452.7 L181.7 452.7 L181.7 333 L167 316.2 L167 136.6 L91.4 136.6 L91.4 168.2 L152.3 168.2 L152.3 345.6 L166 356.1 L166 406.5 L149.1 406.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
-<path d="M181.7 452.7 L230 452.7 L230 438 L181.7 438 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
-<path d="M7.4 480 L97.7 480 L97.7 469.5 L7.4 469.5 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M87.2 469.5 L97.7 469.5 L97.7 414.9 L87.2 414.9 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M7.4 412.2 L90.4 412.2 L90.4 403.8 L7.4 403.8 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
-<path d="M9.9 412.2 L9.9 425.6 L10.3 425.6 L11.6 435.6 L15.1 444.9 L20.8 452.9 L28.2 459.1 L36.8 462.9 L46 464.3 L55.3 462.9 L63.9 459.1 L71.3 452.9 L77 444.9 L80.5 435.6 L81.7 425.6 L82.2 425.6 L82.2 412.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.5"/>
-<path d="M7.4 403.8 L72.5 403.8 L72.5 395.4 L7.4 395.4 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
-<path d="M92.4 412.8 L108.2 412.8 L110.3 299.4 L110.3 232.2 L93.5 232.2 L93.5 299.4 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M93.5 232.2 L146 232.2 L146 232.2 L135.5 232.2 L135.5 188.1 L146 188.1 L146 170.3 L51.5 170.3 L51.5 191.3 L93.5 191.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M143.9 232.2 L143.9 270 L143.9 312 L143.9 354 L143.9 361 L159.6 383.4 L159.6 406.5 L143.9 406.5 L143.9 438 L143.9 480 L146 480 L146 496.8 L104 496.8 L104 486.3 L133.4 486.3 L132.4 438 L129.2 375 L125 312 L120.8 270 L118.7 232.2 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
-<path d="M135.5 207 L135.5 190.2 L146 192.3 L152.3 215.4 L152.3 225.9 L143.9 209.1 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
-<path d="M234.2 446.4 L234.2 480 L192.2 488.4 L181.7 513.6 L234.2 513.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
-<path d="M51.5 501 L146 501" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+<path d="M149.1 482.7 L181.7 482.7 L181.7 363 L167 346.2 L167 124.6 L91.4 124.6 L91.4 156.1 L152.3 156.1 L152.3 375.6 L166 386.1 L166 436.5 L149.1 436.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
+<path d="M181.7 482.7 L230 482.7 L230 468 L181.7 468 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
+<path d="M7.4 510 L97.7 510 L97.7 499.5 L7.4 499.5 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M87.2 499.5 L97.7 499.5 L97.7 444.9 L87.2 444.9 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M7.4 442.2 L90.4 442.2 L90.4 433.8 L7.4 433.8 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
+<path d="M9.9 442.2 L9.9 455.6 L10.3 455.6 L11.6 465.6 L15.1 474.9 L20.8 482.9 L28.2 489.1 L36.8 492.9 L46 494.3 L55.3 492.9 L63.9 489.1 L71.3 482.9 L77 474.9 L80.5 465.6 L81.7 455.6 L82.2 455.6 L82.2 442.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.5"/>
+<path d="M7.4 433.8 L72.5 433.8 L72.5 425.4 L7.4 425.4 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M92.4 442.8 L108.2 442.8 L110.3 329.4 L110.3 262.2 L93.5 262.2 L93.5 329.4 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M93.5 262.2 L146 262.2 L146 262.2 L135.5 262.2 L135.5 218.1 L146 218.1 L146 158.3 L51.5 158.3 L51.5 179.3 L93.5 179.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M143.9 262.2 L143.9 300 L143.9 342 L143.9 384 L143.9 391 L159.6 413.4 L159.6 436.5 L143.9 436.5 L143.9 468 L143.9 510 L146 510 L146 526.8 L104 526.8 L104 516.3 L133.4 516.3 L132.4 468 L129.2 405 L125 342 L120.8 300 L118.7 262.2 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M135.5 237 L135.5 220.2 L146 222.3 L152.3 245.4 L152.3 255.9 L143.9 239.1 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
+<path d="M234.2 476.4 L234.2 510 L192.2 518.4 L181.7 543.6 L234.2 543.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M51.5 531 L146 531" fill="none" stroke="#888" stroke-dasharray="3 3"/>
 <text x="432" y="92" font-weight="bold" font-size="15">2. Squeezed</text>
 <text x="432" y="110" >About 6.3 N each side, 1.6 mm; the tile also pushed in</text>
-<path d="M519.2 452.7 L551.7 452.7 L551.7 333 L537 316.2 L537 136.6 L461.4 136.6 L461.4 168.2 L522.3 168.2 L522.3 345.6 L536 356.1 L536 406.5 L519.2 406.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
-<path d="M551.7 452.7 L600 452.7 L600 438 L551.7 438 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
-<path d="M377.4 477.9 L467.7 477.9 L467.7 467.4 L377.4 467.4 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M457.2 467.4 L467.7 467.4 L467.7 412.8 L457.2 412.8 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M377.4 410.1 L460.4 410.1 L460.4 401.7 L377.4 401.7 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
-<path d="M379.9 410.1 L379.9 423.5 L380.3 423.5 L381.6 433.5 L385.1 442.8 L390.8 450.8 L398.2 457 L406.8 460.8 L416 462.2 L425.3 460.8 L433.9 457 L441.3 450.8 L447 442.8 L450.5 433.5 L451.7 423.5 L452.2 423.5 L452.2 410.1 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.5"/>
-<path d="M377.4 401.7 L442.5 401.7 L442.5 393.3 L377.4 393.3 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
-<path d="M462.5 410.7 L478.2 410.7 L480.3 297.3 L480.3 230.1 L463.5 230.1 L463.5 297.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M463.5 230.1 L516 230.1 L516 230.1 L505.5 230.1 L505.5 186 L516 186 L516 168.2 L421.5 168.2 L421.5 189.2 L463.5 189.2 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M513.9 230.1 L513.2 267.9 L510.9 309.9 L506.9 351.9 L506 358.9 L518.7 381.3 L514.9 404.4 L499.1 404.4 L493 435.9 L483.1 477.9 L485.2 477.9 L480.6 494.7 L438.6 494.7 L441.5 484.2 L470.9 484.2 L481.5 435.9 L489.4 372.9 L492 309.9 L490.1 267.9 L488.7 230.1 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
-<path d="M505.5 204.9 L505.5 188.1 L516 190.2 L522.3 213.3 L522.3 223.8 L513.9 207 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
-<path d="M604.2 446.4 L604.2 480 L562.2 488.4 L551.7 513.6 L604.2 513.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
-<path d="M421.5 501 L516 501" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+<path d="M519.2 482.7 L551.7 482.7 L551.7 363 L537 346.2 L537 124.6 L461.4 124.6 L461.4 156.1 L522.3 156.1 L522.3 375.6 L536 386.1 L536 436.5 L519.2 436.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
+<path d="M551.7 482.7 L600 482.7 L600 468 L551.7 468 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
+<path d="M377.4 507.9 L467.7 507.9 L467.7 497.4 L377.4 497.4 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M457.2 497.4 L467.7 497.4 L467.7 442.8 L457.2 442.8 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M377.4 440.1 L460.4 440.1 L460.4 431.7 L377.4 431.7 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
+<path d="M379.9 440.1 L379.9 453.5 L380.3 453.5 L381.6 463.5 L385.1 472.8 L390.8 480.8 L398.2 487 L406.8 490.8 L416 492.2 L425.3 490.8 L433.9 487 L441.3 480.8 L447 472.8 L450.5 463.5 L451.7 453.5 L452.2 453.5 L452.2 440.1 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.5"/>
+<path d="M377.4 431.7 L442.5 431.7 L442.5 423.3 L377.4 423.3 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M462.5 440.7 L478.2 440.7 L480.3 327.3 L480.3 260.1 L463.5 260.1 L463.5 327.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M463.5 260.1 L516 260.1 L516 260.1 L505.5 260.1 L505.5 216 L516 216 L516 156.1 L421.5 156.1 L421.5 177.2 L463.5 177.2 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M513.9 260.1 L513.2 297.9 L510.9 339.9 L506.9 381.9 L506 388.9 L518.7 411.3 L514.9 434.4 L499.1 434.4 L493 465.9 L483.1 507.9 L485.2 507.9 L480.6 524.7 L438.6 524.7 L441.5 514.2 L470.9 514.2 L481.5 465.9 L489.4 402.9 L492 339.9 L490.1 297.9 L488.7 260.1 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M505.5 234.9 L505.5 218.1 L516 220.2 L522.3 243.3 L522.3 253.8 L513.9 237 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
+<path d="M604.2 476.4 L604.2 510 L562.2 518.4 L551.7 543.6 L604.2 543.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M421.5 531 L516 531" fill="none" stroke="#888" stroke-dasharray="3 3"/>
 <text x="802" y="92" font-weight="bold" font-size="15">3. Let go</text>
 <text x="802" y="110" >The tile's own springs lift it</text>
-<path d="M889.2 452.7 L921.7 452.7 L921.7 333 L907 316.2 L907 136.6 L831.4 136.6 L831.4 168.2 L892.3 168.2 L892.3 345.6 L906 356.1 L906 406.5 L889.2 406.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
-<path d="M921.7 452.7 L970 452.7 L970 438 L921.7 438 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
-<path d="M747.4 526.2 L837.7 526.2 L837.7 515.7 L747.4 515.7 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M827.2 515.7 L837.7 515.7 L837.7 461.1 L827.2 461.1 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M747.4 458.4 L830.4 458.4 L830.4 450 L747.4 450 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
-<path d="M749.9 458.4 L749.9 471.8 L750.3 471.8 L751.6 481.8 L755.1 491.1 L760.8 499.1 L768.2 505.3 L776.8 509.1 L786 510.5 L795.3 509.1 L803.9 505.3 L811.3 499.1 L817 491.1 L820.5 481.8 L821.7 471.8 L822.2 471.8 L822.2 458.4 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.5"/>
-<path d="M747.4 450 L812.5 450 L812.5 441.6 L747.4 441.6 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
-<path d="M832.5 459 L848.2 459 L850.3 345.6 L850.3 278.4 L833.5 278.4 L833.5 345.6 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M833.5 278.4 L886 278.4 L886 278.4 L875.5 278.4 L875.5 234.3 L886 234.3 L886 216.5 L791.5 216.5 L791.5 237.5 L833.5 237.5 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M883.9 278.4 L883.2 316.2 L880.9 358.2 L876.9 400.2 L876 407.2 L888.7 429.6 L884.9 452.7 L869.1 452.7 L863 484.2 L853.1 526.2 L855.2 526.2 L850.6 543 L808.6 543 L811.5 532.5 L840.9 532.5 L851.5 484.2 L859.4 421.2 L862 358.2 L860.1 316.2 L858.7 278.4 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
-<path d="M875.5 253.2 L875.5 236.4 L886 238.5 L892.3 261.6 L892.3 272.1 L883.9 255.3 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
-<path d="M974.2 446.4 L974.2 480 L932.2 488.4 L921.7 513.6 L974.2 513.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
-<path d="M791.5 501 L886 501" fill="none" stroke="#888" stroke-dasharray="3 3"/>
-<path d="M156.5 396 L242 416 L246 416" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="156.5" cy="396" r="2.2" fill="#222"/>
-<text x="250" y="420" >Hook, 12 wide</text>
-<path d="M120.8 488.4 L42 590 L46 590" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="120.8" cy="488.4" r="2.2" fill="#222"/>
-<text x="50" y="594" >Cap, 0.8 proud of the window, 0.2 below the bezel line (dashed); passes 0.3 in front of the window</text>
-<path d="M131.3 301.5 L242 326 L246 326" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="131.3" cy="301.5" r="2.2" fill="#222"/>
-<text x="250" y="330" >Leaf, POM</text>
-<path d="M146 207 L242 186 L246 186" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="146" cy="207" r="2.2" fill="#222"/>
-<text x="250" y="190" >Seal lip</text>
-<path d="M104 375 L242 376 L246 376" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="104" cy="375" r="2.2" fill="#222"/>
-<text x="250" y="380" >Tile wall</text>
-<path d="M92.4 446.4 L42 522 L46 522" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="92.4" cy="446.4" r="2.2" fill="#222"/>
-<text x="50" y="526" >Window skirt, seals the light board edge</text>
-<path d="M45.2 450.6 L42 544 L46 544" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="45.2" cy="450.6" r="2.2" fill="#222"/>
-<text x="50" y="548" >Outer LED</text>
-<path d="M221.6 480 L254 501 L258 501" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="221.6" cy="480" r="2.2" fill="#222"/>
-<text x="262" y="505" >Next tile</text>
-<path d="M532.8 511.5 L486.6 511.5" fill="none" stroke="#b3261e" stroke-width="2.5"/>
-<path d="M474 511.5 L490.8 503.1 L490.8 519.9 Z" fill="#b3261e" />
-<text x="421.5" y="543" fill="#b3261e">Finger on one side, thumb on the other</text>
-<path d="M823 442.2 L823 492.6" fill="none" stroke="#b3261e" stroke-width="2.5"/>
-<path d="M823 505.2 L814.6 488.4 L831.4 488.4 Z" fill="#b3261e" />
-<path d="M1078 699.3 L1010 738.5 L942 699.3 L942 620.7 L1010 581.5 L1078 620.7 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M1069.5 694.3 L1010 728.7 L950.5 694.3 L950.5 625.7 L1010 591.3 L1069.5 625.7 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M1071.2 636.2 L1078 636.2 L1078 683.8 L1071.2 683.8 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
-<path d="M948.8 636.2 L942 636.2 L942 683.8 L948.8 683.8 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
-<text x="600" y="640" >The tile seen from the head side: the two caps sit in</text>
-<text x="600" y="657" >the border, where there are no light sources. No tool.</text>
-<path d="M930 648 L942.4 660" fill="none" stroke="#555" stroke-width="0.8"/>
+<path d="M889.2 482.7 L921.7 482.7 L921.7 363 L907 346.2 L907 124.6 L831.4 124.6 L831.4 156.1 L892.3 156.1 L892.3 375.6 L906 386.1 L906 436.5 L889.2 436.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
+<path d="M921.7 482.7 L970 482.7 L970 468 L921.7 468 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
+<path d="M747.4 556.2 L837.7 556.2 L837.7 545.7 L747.4 545.7 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M827.2 545.7 L837.7 545.7 L837.7 491.1 L827.2 491.1 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M747.4 488.4 L830.4 488.4 L830.4 480 L747.4 480 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
+<path d="M749.9 488.4 L749.9 501.8 L750.3 501.8 L751.6 511.8 L755.1 521.1 L760.8 529.1 L768.2 535.3 L776.8 539.1 L786 540.5 L795.3 539.1 L803.9 535.3 L811.3 529.1 L817 521.1 L820.5 511.8 L821.7 501.8 L822.2 501.8 L822.2 488.4 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.5"/>
+<path d="M747.4 480 L812.5 480 L812.5 471.6 L747.4 471.6 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M832.5 489 L848.2 489 L850.3 375.6 L850.3 308.4 L833.5 308.4 L833.5 375.6 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M833.5 308.4 L886 308.4 L886 308.4 L875.5 308.4 L875.5 264.3 L886 264.3 L886 204.5 L791.5 204.5 L791.5 225.5 L833.5 225.5 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M883.9 308.4 L883.2 346.2 L880.9 388.2 L876.9 430.2 L876 437.2 L888.7 459.6 L884.9 482.7 L869.1 482.7 L863 514.2 L853.1 556.2 L855.2 556.2 L850.6 573 L808.6 573 L811.5 562.5 L840.9 562.5 L851.5 514.2 L859.4 451.2 L862 388.2 L860.1 346.2 L858.7 308.4 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M875.5 283.2 L875.5 266.4 L886 268.5 L892.3 291.6 L892.3 302.1 L883.9 285.3 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
+<path d="M974.2 476.4 L974.2 510 L932.2 518.4 L921.7 543.6 L974.2 543.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M791.5 531 L886 531" fill="none" stroke="#888" stroke-dasharray="3 3"/>
+<path d="M156.5 426 L242 446 L246 446" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="156.5" cy="426" r="2.2" fill="#222"/>
+<text x="250" y="450" >Hook, 12 wide</text>
+<path d="M120.8 518.4 L42 620 L46 620" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="120.8" cy="518.4" r="2.2" fill="#222"/>
+<text x="50" y="624" >Cap, 0.8 proud of the window, 0.2 below the bezel line (dashed); passes 0.3 in front of the window</text>
+<path d="M131.3 331.5 L242 356 L246 356" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="131.3" cy="331.5" r="2.2" fill="#222"/>
+<text x="250" y="360" >Leaf, POM</text>
+<path d="M146 237 L242 216 L246 216" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="146" cy="237" r="2.2" fill="#222"/>
+<text x="250" y="220" >Seal lip</text>
+<path d="M104 405 L242 406 L246 406" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="104" cy="405" r="2.2" fill="#222"/>
+<text x="250" y="410" >Tile wall</text>
+<path d="M92.4 476.4 L42 552 L46 552" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="92.4" cy="476.4" r="2.2" fill="#222"/>
+<text x="50" y="556" >Window skirt, seals the light board edge</text>
+<path d="M45.2 480.6 L42 574 L46 574" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="45.2" cy="480.6" r="2.2" fill="#222"/>
+<text x="50" y="578" >Outer LED</text>
+<path d="M221.6 510 L254 531 L258 531" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="221.6" cy="510" r="2.2" fill="#222"/>
+<text x="262" y="535" >Next tile</text>
+<path d="M532.8 541.5 L486.6 541.5" fill="none" stroke="#b3261e" stroke-width="2.5"/>
+<path d="M474 541.5 L490.8 533.1 L490.8 549.9 Z" fill="#b3261e" />
+<text x="421.5" y="573" fill="#b3261e">Finger on one side, thumb on the other</text>
+<path d="M823 472.2 L823 522.6" fill="none" stroke="#b3261e" stroke-width="2.5"/>
+<path d="M823 535.2 L814.6 518.4 L831.4 518.4 Z" fill="#b3261e" />
+<path d="M1078 729.3 L1010 768.5 L942 729.3 L942 650.7 L995.3 620 L1024.7 620 L1078 650.7 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M1069.5 724.3 L1010 758.7 L950.5 724.3 L950.5 655.7 L1010 621.3 L1069.5 655.7 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M1071.2 666.2 L1078 666.2 L1078 713.8 L1071.2 713.8 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M948.8 666.2 L942 666.2 L942 713.8 L948.8 713.8 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<text x="600" y="670" >The tile seen from the head side: the two caps sit in</text>
+<text x="600" y="687" >the border, where there are no light sources. No tool.</text>
+<path d="M930 678 L942.4 690" fill="none" stroke="#555" stroke-width="0.8"/>
 </svg>

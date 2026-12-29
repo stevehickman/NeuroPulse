@@ -1,6 +1,6 @@
 # Mechanical interfaces of the large helmet
 
-**Status:** Working draft, brought to the one-shell helmet on 2026-12-26. Not a controlled document.
+**Status:** Working draft, brought to the one-shell helmet on 2026-12-26 and to 16 mm sockets with one key on 2026-12-29. Not a controlled document.
 
 **Basis:** [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8, [structure.md](../structure/structure.md), [split-architecture.md](split-architecture.md), [electrical.md](electrical.md) and the review notes in `../review/`.
 
@@ -12,10 +12,11 @@
 
 - **One shell and a light socket frame** replace the two bowls, the clamp plates and the four latches. Twelve screws at the rim hold the frame.
 - **Each tile has its own catch,** two plastic leaves that a hand can squeeze (§3).
-- **The heat post is designed:** 3.95 K/W against a target of 4.29, with no cut in the mu-metal (§4). It misses, at 4.55, if three thin layers are 50 % worse than assumed.
+- **One module for every socket:** a flat hexagon, 16 mm deep, with one corner cut as the key ([flat-face-change.md](../structure/flat-face-change.md)).
+- **The heat post is designed:** 3.93 K/W against a target of 4.29, with no cut in the mu-metal (§4). It misses, at 4.53, if three thin layers are 50 % worse than assumed.
 - **The ears clear on about 95 % of modelled adults** with the flared notch to 57 mm. Ear cups must sit on the ear, or be bone conduction.
 - **The brow clears.** A goggle lens 50 mm tall just fits under the front edge, but not with a frame above the lens.
-- **Mass: about 2,040 g** worn with 20 tiles, goggles and ear cups, and 1,840 g without them. The ceiling is 2,000 g and the target 1,700 g, so **it misses both** as worn in full (§6).
+- **Mass: about 2,100 g** worn with 20 tiles, goggles and ear cups, and 1,910 g without them. The ceiling is 2,000 g and the target 1,700 g, so **it misses both** as worn in full (§6).
 - **New faces with no part:** the head cable's break-away, the detachable goggle and cup joints, and the side pads.
 
 ## 2. Every mating face
@@ -24,12 +25,12 @@ Status words: **decided** is in a controlled document or is the principal's; **p
 
 | # | Interface | Position (datum) | Envelope, mm | Tolerance | Force | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | Tile to socket | Depth: two hooks and the back face, moulded in one part. Sideways: pocket walls. Turn: key `F-TH-01` | 40 across flats, 14 deep; 16 for T2 | ±0.30 side clearance; 0.1 play in depth | About 30 N to press home, 38 worst; 6.4 N on each leaf to let go, while pressing in with about 13 N | NP-TOOL-HEXTILE-001 | Size decided; catch proposed; **key has no dimensions** |
+| 1 | Tile to socket | Depth: two hooks and the back face, moulded in one part. Sideways: pocket walls. Turn: the key, one corner cut flat 20.6 from the middle (`F-TH-01`) | 40 across flats, flat, 16 deep, every type | 0.30 clearance each side and at the key, cut ±0.1; 0.1 play in depth | About 30 N to press home, 38 worst; 6.3 N on each leaf to let go, while pressing in with about 13 N | NP-TOOL-HEXTILE-001 | Shape and depth decided in PROGRAM_PLAN.md §8, not yet in a controlled document; catch and key proposed |
 | 2 | Tile seal | Silicone lip that wipes the pocket wall 13 deep | Lip in [structure.md](../structure/structure.md) §2 | | Sideways only; adds nothing to the catch | NP-TOOL-HEXTILE-001 | Proposed; the gasket groove is superseded |
-| 3 | Contacts to tile | Contact field 12.5 off the middle, three rows. A 1.0 spacer sits under the pins | 18 × 7.5; travel 0.81 nominal, stroke 1.27 | 0.60 to 1.02 RSS; 0.306 to 1.26 worst, against 0.30 to 1.27 | 0.49 N each, 9.7 N a tile | `OI-SHELL2-12` | Proposed; **passes with only 0.01 to spare at both ends,** on assumed tolerances (§3) |
+| 3 | Contacts to tile | Contact field 12.5 off the middle, three rows. A 1.0 spacer sits under the pins | 18 × 7.5; travel 0.81 nominal, stroke 1.27 | 0.55 to 1.02 RSS; 0.31 to 1.26 worst, against 0.30 to 1.27. Floor flat within 0.05 under the contacts | 0.49 N each, 9.7 N a tile | `OI-SHELL2-12` | Proposed; **passes with only 0.01 to spare at both ends,** on assumed tolerances (§3) |
 | 4 | Controller board to frame | Heat-post hole sets position, contact field sets the turn | Stiff plate 34 across flats a socket, hole 16.4 | ±0.2, assumed | Screws into each pocket floor | `OI-SHELL2-05` | Proposed ([board-envelopes.md](board-envelopes.md) §2) |
-| 5 | Heat post to shell | Tile sets the post; insert is bonded in the shell | 13 post, 15 cap, 20 insert | ±1.14 worst, taken by a sliding cap that moves 1.40 in and 1.50 out | 3 N a post, 3.7 at most; 126 N for 34 | None | Proposed ([structure.md](../structure/structure.md) §4) |
-| 6 | Socket frame to shell | Rim ring, 12 titanium M3 screws into bonded inserts | Ring 17 deep; gap for boards 5.25 | In the stack tolerances | 125 N on the worst screw in a 200 g drop | `MECH-1` | Proposed |
+| 5 | Heat post to shell | Tile sets the post; insert is bonded in the shell | 13 post, 15 cap, 20 insert | ±1.12 worst, taken by a sliding cap that moves 1.40 in and 1.50 out | 3 N a post, 3.7 at most; 126 N for 34 | None | Proposed ([structure.md](../structure/structure.md) §4) |
+| 6 | Socket frame to shell | Rim ring, 12 titanium M3 screws into bonded inserts | Ring 19 deep; gap for boards 5.25 | In the stack tolerances | 131 N on the worst screw in a 200 g drop | `MECH-1` | Proposed |
 | 7 | Bowl to bowl, latches, conductive bead | **Superseded:** one shell has no parting seam | | | | `OI-TSHELL2-02` | Falls away; Safety and EMC to confirm |
 | 8 | Wiring node to head board | One filtered opening at the rear rim | Flex, 68 ways | None | None: never opened by an owner | `OI-SHELL2-02` | Proposed; **parts missing** |
 | 9 | Head board to shell | Screws at the rear, outside the shield | Two halves of 48 × 62 on the curve; corners stand off 6 | None | Board, cover and cable pull | `OI-HTOOL-01` | **Missing** |
@@ -41,7 +42,7 @@ Status words: **decided** is in a controlled document or is the principal's; **p
 | 15 | Goggles to shell, detachable | None | Lens slot 2.5 wide, 3.0 deep, about 38 long | Arm twist 0.5° at most at 5 N | Lens catch 3 to 5 N | NP-TOOL-LENS-001 (lens only) | **Arm-to-shell joint and its connector missing** |
 | 16 | Ear cup to arm, arm to rim, detachable | Quarter-turn mount on the rim | None | None | No figure | `OI-AUDIOHW-05` | Type decided; **sizes missing** |
 | 17 | Temple mount for the vibration unit | Boss `S2-F01`, 34 × 34 × 5, opening 30 | Unit 14 to 20 across, 27 to 35 tall | ±0.3 and ±0.5 | Release 3 to 6 N; holds 15 N and 10 N | NP-TOOL-SHELL2-001 | Decided for the two-bowl shell; open points `OI-TSHELL2-06`, `-08`, `-09`; **not placed on the one shell** |
-| 18 | Hang point for the optional support arm | Centre line, 31 behind the middle, 168 up | Insert, M4, 24 flange, solid patch 21 in radius | None | **168 N** in any direction up to 45° | [support-arm.md](../accessories/support-arm/support-arm.md) | Reserved; the arm is a fallback and not part of the product |
+| 18 | Hang point for the optional support arm | Centre line, 31 behind the middle, 170 up | Insert, M4, 24 flange, solid patch 21 in radius | None | **168 N** in any direction up to 45° | [support-arm.md](../accessories/support-arm/support-arm.md) | Reserved; the arm is a fallback and not part of the product |
 | 19 | Chin strap | None | None | None | None | None | **Missing.** No document mentions one |
 | 20 | EEG net to shell | The net registers on the head, not the shell | Electrodes 4 tall; one keyed plug at the rear rim | No figure | **Must be zero:** the shell may not push an electrode | `NET-CAD-01`, `OI-EEGNET-01` | Net is a working assumption; **plug missing** |
 | 21 | Pads and their cables | Placed on the head by hand | 25 cm² each; no thickness | None | None | `OI-MMSOCK-11`, `OI-ART-11` | **Path under the shell missing** |
@@ -72,26 +73,28 @@ Figures are from [structure.md](../structure/structure.md) §3 and §7. All 20 c
 
 | Contact | Role | Pad | Travel, mm: nominal, RSS least, worst |
 |---|---|---|---|
-| **19, `SEAT#`**, last in the row of six | Seat contact | Set back 0.30 | 0.51, 0.30, **0.01** |
-| **6, `PGND`**, first in the row of six | Return of the seat contact | Not set back | 0.81, 0.60, 0.31 |
-| The other 18 | Power and signals | Not set back | 0.81, 0.60, 0.31 |
+| **19, `SEAT#`**, last in the row of six | Seat contact | Set back 0.15 ± 0.05 | 0.66, 0.39, **0.11** |
+| **6, `PGND`**, first in the row of six | Return of the seat contact | Not set back | 0.81, 0.55, 0.31 |
+| The other 18 | Power and signals | Not set back | 0.81, 0.55, 0.31 |
 
-- **The seat contact makes last and breaks first,** by at least 0.10 mm. Pulling a tile out opens it 0.33 ms before the power contacts, or 0.10 ms at least. Power must be cut within that 0.1 ms.
-- **At the worst case it may not touch at all.** The socket then stays off. That is the safe way to fail, but the tile looks dead. Safety must accept it (D13, D33).
+- **The seat contact makes last and breaks first at nominal sizes,** by 0.15 mm. Pulling a tile out then opens it 0.16 ms before the power contacts. At the worst case one power contact can open first, so depth alone does not guarantee the order. Safety must accept the reader and power cut proposed in structure.md §3 (D13, D33).
+- **It always touches on paper,** with 0.11 mm at the worst case.
+- **A tile at a wrong turn never touches a contact.** Its pads stay at least 5.1 mm away ([structure.md](../structure/structure.md) §3, The key).
 - **The spacer** is 1.0 mm of FR4, 8.6 × 18.2 mm, with 2.1 mm holes. It is bonded to the head side of the controller board in every one of the 34 sockets, and sits inside the 9.2 × 18.8 mm floor opening. With it the board bends 0.01 mm under the springs when clamped, or 0.05 when it only rests. Without it: 0.11 and 0.54.
-- **The driver board** is 35 mm across flats, cut to 17.3 mm from the middle at the two catches so that the squeezed leaves pass.
+- **The driver board** is 35 mm across flats, cut to 17.3 mm from the middle at the two catches so that the squeezed leaves pass, and to 19.5 mm at the key corner.
 
 **Superseded:** the clamp that pulls each tile by a stud, proposed here for two bowls (git history before 2026-12-26). `F-TH-03` in the tile tooling document still describes a plunger that presses from behind, so that document needs the change either way.
 
 ## 4. Heat post
 
-The post belongs to the tile: solid aluminium, 13 mm across and 13.7 mm long, with a sliding cap 15 mm across that a 3 N spring presses against the closed inside of the shell. An insert 20 mm across carries the heat through the carbon sandwich. **The mu-metal is not cut.** Full table: [structure.md](../structure/structure.md) §4.
+The post belongs to the tile: solid aluminium, 13 mm across and 15.3 mm long, with a sliding cap 15 mm across that a 3 N spring presses against the closed inside of the shell. An insert 20 mm across carries the heat through the carbon sandwich. **The mu-metal is not cut.** Full table: [structure.md](../structure/structure.md) §4.
 
 | Case | K/W, target 4.29 |
 |---|---|
-| **13 mm post, 15 mm cap, tapered plate** | **3.95** |
-| Same, 16 mm tile | 4.04 |
-| Same, three uncertain layers 50 % worse | **4.55: misses** |
+| **13 mm post, 15 mm cap, plate 1.7 mm at the post, 16 mm tile** | **3.93** |
+| Same, plate 1.3 mm at the post | 4.03 |
+| Before, 14 mm tile, plate 1.3 mm | 3.94 |
+| As chosen, three uncertain layers 50 % worse | **4.53: misses** |
 | First concept here, 12 mm post, as published | 3.9, **wrong:** it left out the plate |
 | First concept with the plate step (0.53 K/W, flat 1 mm plate) | About 4.4: misses |
 
@@ -152,23 +155,23 @@ With the notch at 57 mm, the edge sits about 43 mm above the canal on the median
 
 ## 6. Mass
 
-Standard fit: 20 tiles of 14 mm, 14 blanks. From [structure.md](../structure/structure.md) §8 and its JSON file. **Ceiling 2,000 g, target 1,700 g.**
+Standard fit: 20 tiles and 14 blanks, all 16 mm deep. From [structure.md](../structure/structure.md) §8 and its JSON file. **Ceiling 2,000 g, target 1,700 g.**
 
 | Part | Grams |
 |---|---|
-| Carbon sandwich shell (L1) | 289 |
-| 20 tiles, without posts and catches | 254 |
-| Socket frame | 229 |
-| Mu-metal and PETG (L2) | 225 |
+| Carbon sandwich shell (L1) | 298 |
+| 20 tiles, without posts and catches | 271 |
+| Socket frame | 240 |
+| Mu-metal and PETG (L2) | 232 |
 | Fit parts and side pads (no design) | 180 |
-| 20 heat posts with caps | 131 |
+| 20 heat posts with caps | 142 |
 | Ear cups and arms | 131 |
 | Controller boards, tails, contacts | 122 |
 | Head end of the cable, with the head board | 87 |
-| Heat spreader, bonds, overwrap | 69 |
+| Heat spreader, bonds, overwrap | 71 |
 | Goggles and arms | 66 |
 | Cancellation coils, fluxgates | 61 |
-| 14 blanks | 56 |
+| 14 blanks | 59 |
 | EEG net | 42 |
 | Frame screws, inserts, edge trim, cable seal | 33 |
 | EEG board and cables | 30 |
@@ -177,9 +180,9 @@ Standard fit: 20 tiles of 14 mm, 14 blanks. From [structure.md](../structure/str
 | Palladium fabric (L3) | 8 |
 | 34 contact spacers | 6 |
 | Reserved hang point | 3 |
-| **Worn total** | **about 2,040** |
+| **Worn total** | **about 2,100** |
 
-- **Likely range 1,930 to 2,260 g.** Without goggles and cups 1,840 g. With all 34 tiles 2,260 g. With 16 mm sockets and tiles, 20 tiles come to 2,090 g.
+- **Likely range 1,990 to 2,320 g.** Without goggles and cups 1,910 g. With all 34 tiles 2,340 g. With the earlier 14 mm sockets, 20 tiles came to 2,040 g.
 - **Two figures here may be low.** [split-architecture.md](split-architecture.md) §6 itemises the head end at 95 g, not 87. The redrawn controller boards add 6 to 18 g ([board-envelopes.md](board-envelopes.md) §2). Together that is 14 to 26 g more.
 - **Off the head:** about 130 g for the off-head unit, and its cable.
 - The balance point is about 13 mm behind the ear canals and 72 mm above them.
@@ -194,11 +197,11 @@ I cannot cite published guidance. The US Army page on head-supported mass and tw
 
 | Question | Recommendation |
 |---|---|
-| Accept about 40 g over the ceiling, up to 70 g with the two low figures above, when goggles and cups are worn? | Accept for the test piece, and make them detachable (D27, D31) |
+| Accept about 100 g over the ceiling, up to 130 g with the two low figures above, when goggles and cups are worn? | Accept for the test piece, and make them detachable (D27, D31) |
 | Is a headrest part of normal use? | Settle before detailed design |
 | Break-away force of the head cable | Safety first. No risk row was found for a cable at the neck |
 | Build the three-socket test piece first? | Yes, before any shell tooling ([structure.md](../structure/structure.md) §9) |
-| 16 mm sockets (about 50 g), 1 mm move, `OI-SINK-10` | Still open (D7 to D9) |
+| 1 mm move outward, `OI-SINK-10` | Still open (D7, D9). 16 mm sockets are now decided, at about 60 g (D8) |
 
 **Decided since the first version:** the ear notch, the mass ceiling, on-ear cups or bone conduction, one shell, and electronics off the head.
 

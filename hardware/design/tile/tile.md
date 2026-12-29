@@ -1,6 +1,6 @@
 # Light tile T1-A with efficient LEDs
 
-**Status:** Working draft, 2026-12-26. Not a controlled document.
+**Status:** Working draft, 2026-12-29: 16 mm deep, with the key corner. Not a controlled document.
 
 **Basis:** The principal decided on 2026-12-26 to close the heat gap with better LEDs first, even if the light board changes. A head fan is the fallback only.
 
@@ -18,7 +18,8 @@
 - **With the worst LEDs and window it is two and none.**
 - **No wellness preset fits as written, at either temperature.** The closest, Deep Sleep, would need its light cut to 60 % at 25 °C and 45 % at 30 °C. A preset over the limit is refused, not dimmed. Clinical would have to write a new one.
 - **The light board must change:** 61 sites at 4.4 mm in place of 91 at 3.80 mm, with 28 near-infrared and 24 red LEDs. Eight near-infrared LEDs in series no longer fit the 24 V feed, so strings are of seven.
-- **The tall LEDs fit inside the 14 mm tile.** The light board and heat plate move back 2.7 mm. Nothing outside the tile changes ([structure.md](../structure/structure.md) §7).
+- **The tall LEDs fit.** The light board and heat plate sit 2.7 mm further back than first drawn. The tile is now 16 mm deep, like every module ([structure.md](../structure/structure.md) §7). The light side did not change for that.
+- **One corner of the light board is cut for the key.** No LED moves.
 - **The 70 °C fuse is real in the documents and missing from the tile.** A resettable fuse cannot do the job. A small temperature switch can (section 6).
 
 ## 2. LEDs
@@ -103,13 +104,15 @@ The dose is counted where light leaves the tile. So the LEDs must give the lost 
 
 | Way to make room | Result |
 |---|---|
-| **Move the board and plate back 2.7 mm inside the same tile** | **Chosen.** 3.3 mm stays between the plate and the driver board. The post is 2.8 mm shorter, 0.12 K/W better and 1 g lighter |
+| **Move the board and plate back 2.7 mm inside the same tile** | **Chosen.** In the 16 mm tile 3.9 mm stays between the plate and the driver board |
 | Thinner domed red, ams CSSRM6.24 | Saves 0.3 mm, but must not run below 100 mA, which bars most protocols |
 | Flat LED | None found with this efficiency |
 | Recessed window | Not needed. It would move the light away from the skin or thin the 1.0 mm border |
-| Deeper tile, 16 mm | Not needed. It would add 50 to 60 g to the helmet |
+| Deeper tile, 16 mm | Not needed for the LEDs. It was chosen on 2026-12-29 for another reason: one module for every socket. It adds about 60 g to the helmet |
 
 - **The catch now has room.** At the LEDs' depth the squeezed leaf passes 1.38 mm away. The board is cut back to 17.35 mm from the middle, over 14.9 mm, on the two catch sides. That leaves 0.38 mm of board outside the LED bodies.
+- **The key corner.** The module's corner is cut 20.6 mm from the middle, on the right as seen from the head with the contacts behind the top catch. The board ends 19.7 mm out there, and the nearest LED reaches 19.3, so 0.37 mm of board is left. Tracks must not rely on that corner.
+- **The room behind.** The driver board moves out by 1 mm, to 9.2 mm deep. The plate is 1.7 mm thick at the post, not 1.3, so the longer post costs no heat path.
 - **The damp slot is closed.** The window has a 0.5 mm skirt at each leaf, from 17.2 to 17.7 mm, that reaches back to the board. The tile's wall takes over behind it. A stiffer 1.5 mm leaf also fits.
 - **Eight sites stay free:** one for the temperature sensor, one for the 70 °C cutoff, six spare. The photodiodes stay at the centre. Tall LEDs now surround them, so their gain needs a bench check.
 - **Mixed parts:** one footprint pattern can serve the Cree, ams and Luminus parts only if their pads agree. That was not checked. The bench coupons avoid the question.
@@ -167,7 +170,7 @@ The dose is counted where light leaves the tile. So the LEDs must give the lost 
 
 ## 5. Which protocols fit
 
-Heat allowed comes from the checked solver, for a long session, with the shorter post. The first post gives the same counts.
+Heat allowed comes from the checked solver, for a long session, with the post and plate of the 16 mm tile. The first post gives the same counts. The solver still uses the smaller shell of the 14 mm tile, which is the safe side.
 
 | LEDs and window | Fit at 25 °C | At 30 °C | 25 °C with margin | 30 °C with margin | Small zones, 25 / 30 °C |
 |---|---|---|---|---|---|
@@ -177,7 +180,7 @@ Heat allowed comes from the checked solver, for a long session, with the shorter
 | Least light, typical volts, 60 °C; 90 % | 4 | 0 | 1 | 0 | 5 / 2 |
 | **Least light and most volts, 60 °C; 82 %** | 2 | 0 | 0 | 0 | 4 / 2 |
 | The same at 80 °C | 2 | 0 | 0 | 0 | 3 / 2 |
-| Typical LEDs, window loss left out, as before | 5 | 5 | 5 | 2 | 6 / 6 |
+| Typical LEDs, window loss left out, as before | 5 | 5 | 5 | 3 | 6 / 6 |
 | Ushio SMBB830D-1100, if it could be fitted; 90 % | 3 | 0 | 0 | 0 | 5 / 2 |
 | *Fallback:* typical with the front cover and fan | 6 | 5 | 5 | 4 | 6 / 6 |
 | *Fallback:* worst with the front cover and fan | 5 | 2 | 3 | 0 | 6 / 3 |
@@ -190,7 +193,7 @@ Heat allowed comes from the checked solver, for a long session, with the shorter
 | Brain injury, Naeser | 0.40 | 0.32 | 0.48 | 0.52 | 0.39 | Fits at both; 25 °C also at the worst |
 | Depression, Cassano | 0.65 | 0.51 | 0.77 | 0.72 | 0.54 | Fits at both on typical figures only |
 | Alzheimer's, Woźniak-Mitał | 0.55 | 0.42 | 0.63 | 0.52 | 0.39 | 25 °C only, on typical figures only |
-| Parkinson's | 2.22 | 0.95 | 1.66 | 1.40 | 1.04 | Fits at both on typical figures only |
+| Parkinson's | 2.22 | 0.95 | 1.66 | 1.41 | 1.05 | Fits at both on typical figures only |
 | Mild impairment, Papi | 1.29 | 0.97 | 1.46 | 0.72 | 0.54 | No; both with small zones on typical figures |
 | Alzheimer's, Chun | 1.36 | 1.02 | 1.54 | 0.52 | 0.39 | No |
 | Deep Sleep | 2.66 | 1.13 | 1.99 | 0.68 | 0.51 | No |

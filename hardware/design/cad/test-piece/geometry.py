@@ -22,19 +22,22 @@ def load(*p):
 
 SJ = load("structure", "structure.json")
 G = SJ["sizes"]
-IDS = SJ["testPiece"]["sockets"]  # J: 9, 12, 19
-BACK = G["window"] + G["body"]  # 14.75, J
+IDS = SJ["testPiece"]["sockets"]  # J: 9, 12, 19, the flat place and the full test piece
+PLACES = {k: SJ["testPiece"]["places"][k] for k in ("flat", "typical", "tight")}  # J: three places for the fit test
+assert PLACES["flat"]["sockets"] == IDS
+KEY = G["keyCut"]  # 20.6, J: the key corner, at +y, a quarter turn from the contacts
+BACK = G["window"] + G["body"]  # 16.75, J
 PLAY = 0.1  # D: tile rests on its hooks 0.1 short of the floor
-FLOOR_IN = BACK + PLAY  # 14.85
-FLOOR_OUT = FLOOR_IN + G["floor"]  # 16.35
-L3AT = BACK + G["floor"] + G["gap"]  # 21.5, inside of the shell
+FLOOR_IN = BACK + PLAY  # 16.85
+FLOOR_OUT = FLOOR_IN + G["floor"]  # 18.35
+L3AT = BACK + G["floor"] + G["gap"]  # 23.5, inside of the shell
 ROOT, CAPR, HOOKR = G["root"], G["cap"], G["hookR"]
 LEAFL = ROOT - CAPR  # 12.3
 DRIVER = SJ["tileBody"]["mustStayOutside"]["driverBoard"]  # 17.3, J
 BOARD_AT = SJ["tileBody"]["depths"]["lightBoardFace"]  # 3.23, J: set by the tallest LED
 PLATE_AT = BOARD_AT + G["lightBoard"]  # 3.63, J
-PADS = BACK + G["padsProud"]  # 15.0, J
-SEAT_PAD = PADS - SJ["contacts"]["seatPad"]["recess"]  # 14.85, J: contact 19's pad is set back 0.15
+PADS = BACK + G["padsProud"]  # 17.0, J
+SEAT_PAD = PADS - SJ["contacts"]["seatPad"]["recess"]  # 16.85, J: contact 19's pad is set back 0.15
 PLATE = SJ["tileBody"]["mustStayOutside"]["plate"]  # 16.5, J
 HOOK_OUT = 20 + G["protrude"]  # 20.65
 LEDGE = 20 + G["clearCatch"]  # 20.15
@@ -77,13 +80,13 @@ def leaf(root):
 
 
 # ── sockets: matched to structure.ts, z up, then placed with the mean outward direction pointing down ─────────────────
-def sockets():
+def sockets(ids):
     W = load("checks", "weight", "weight.json")["repacked"]["layout"]["sockets"]
     M = load("layout34", "np_socket_map_layout34.draft.json")["sockets"]
     flip = lambda v: np.array([v[0], v[1], -v[2]], float)
     B = {c["socket"]: c["onCatchFlat"] for b in load("interfaces", "board-envelopes.json")["controllers"] for c in b["contacts"]}  # which of the two catch flats the contacts are nearest
     out = []
-    for i in IDS:
+    for i in ids:
         m = next(s for s in M if s["id"] == i)
         p = np.array([m["xMm"], m["yMm"], m["zMm"]])
         w = min(W, key=lambda s: np.linalg.norm(np.array(s["p"]) - p))
@@ -107,7 +110,7 @@ def sockets():
     return out
 
 
-SOCK = sockets()
+SOCK = sockets(IDS)
 
 
 def loc(s, shift=0.0):
@@ -125,6 +128,20 @@ def hexa(af, r0, r1):
     R = af / S3
     p = [(R * math.cos(math.radians(30 + 60 * k)), R * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
     return cq.Workplane("XY", origin=(0, 0, r0)).polyline(p).close().extrude(r1 - r0)
+
+
+def keyed(af, r0, r1, at=None):
+    """The module's seven-sided outline: a hexagon with the corner at +y cut flat. Same offset from the edge all round, unless `at` says where the cut is."""
+    at = KEY + (af - 40) / 2 if at is None else at
+    return hexa(af, r0, r1).intersect(cq.Workplane("XY").box(100, 100, r1 - r0 + 2, centered=(True, True, False)).translate((0, at - 50, r0 - 1)))
+
+
+def outline(af=40):
+    """Edges of the same outline: normal direction in degrees, distance from the middle, and the two corners."""
+    e = [(0, af / 2), (60, af / 2), (90, KEY + (af - 40) / 2), (120, af / 2), (180, af / 2), (240, af / 2), (300, af / 2)]
+    cross = lambda p, q: np.linalg.solve([[math.cos(math.radians(a)), math.sin(math.radians(a))] for a, _ in (p, q)], [p[1], q[1]])
+    v = [cross(e[k - 1], e[k]) for k in range(7)]
+    return [(a, d, v[k], v[(k + 1) % 7]) for k, (a, d) in enumerate(e)]
 
 
 def box(x0, x1, y0, y1, r0, r1):
@@ -176,11 +193,11 @@ def leaf_part(root, squeezed=False):
 def body(blank=False):
     """Tile body: 0.8 walls, 1.0 back, slotted at the leaves, two ribs at each. The blank uses 0.7 walls and an 0.8 face."""
     wall = 0.7 if blank else G["tileWall"]
-    b = hexa(40, BZ, BACK).cut(hexa(40 - 2 * wall, 1.7 if blank else PLATE_AT + 0.8, BACK - 1))
+    b = keyed(40, BZ, BACK).cut(keyed(40 - 2 * wall, 1.7 if blank else PLATE_AT + 0.8, BACK - 1))
     if blank:
-        b = b.cut(hexa(37.4, BZ, 0)).cut(hexa(40 - 2 * wall, 0.8, BACK)).union(hexa(40, 11.0, BACK).cut(hexa(36.4, 11.0, BACK)))
+        b = b.cut(keyed(37.4, BZ, 0, 19.9)).cut(keyed(40 - 2 * wall, 0.8, BACK)).union(keyed(40, 11.0, 14.75).cut(keyed(36.4, 11.0, 14.75)))
     else:
-        b = b.cut(hexa(37.4, BZ, PLATE_AT)).cut(hexa(35.8, PLATE_AT, PLATE_AT + 0.8)).union(hexa(40, 11.0, BACK - 0.9).cut(hexa(36.4, 11.0, BACK - 0.9)))
+        b = b.cut(keyed(37.4, BZ, PLATE_AT, 19.9)).cut(keyed(35.8, PLATE_AT, PLATE_AT + 0.8, 19.25)).union(keyed(40, 11.0, 14.75).cut(keyed(36.4, 11.0, 14.75)))  # thick only round the lip and the leaves' feet
     b = b.cut(both(box(17.5 if not blank else 17.9, 21, -6.5, 6.5, BZ - 1, ROOT)))  # room for the leaf
     if blank:
         side = prof([(16.95, 0), (17.65, 0), (18.3, 8.6), (18.3, ROOT), (17.6, ROOT), (17.6, 8.6), (16.95, 0.8)], 7.3)
@@ -190,34 +207,34 @@ def body(blank=False):
     cheek = box(17.45, 19.5, 6.5, 7.3, 0 if blank else 3.2, ROOT).union(box(17.75, 19.5, 6.5, 7.3, 0, 3.3))
     cheek = cheek.union(cheek.mirror("XZ"))
     block = box(15.2, 19.9, -7.3, 7.3, ROOT, BACK if blank else BACK - 0.9)
-    b = b.union(both(side.union(cheek).union(block)).intersect(hexa(40, BZ, BACK)))
+    b = b.union(both(side.union(cheek).union(block)).intersect(keyed(40, BZ, BACK)))
     if not blank:
         ribs = box(8.4, 15.5, 3.6, 4.4, BACK - 3.5, BACK - 0.9)
         b = b.union(both(ribs.union(ribs.mirror("XZ"))))
         tray = box(-7.8, 7.8, 9.0, 16.8, 9.75, BACK - 0.9).cut(box(-7, 7, 9.8, 16, 9, BACK - 1))
-        b = b.union(both(tray)).cut(cyl(16, 0, 20))  # ballast trays; hole for the cap
+        b = b.union(both(tray)).cut(cyl(16, 0, BACK + 5))  # ballast trays; hole for the cap
         b = b.cut(box(7.0, 16.9, -9.1, 9.1, BACK - 0.1, BACK + 1))  # seat for the target sheet
         b = b.cut(cyl(2.6, SEAT_PAD - 0.05, BACK + 1, *SEAT))  # contact 19 only; 0.05 is the foil
     else:
         pil = box(13.4, 14.2, -5, 5, 0.7, BACK - 2)
         for (x, y), top in ((SEAT, SEAT_PAD - 0.05), (RETURN, BACK)):  # only contacts 6 and 19 touch a blank
             pil = pil.union(box(x - 1.7, x + 2.6, y - 1.7, y + 1.7, 0.7, top).cut(box(x - 0.9, x + 0.9, y - 0.9, y + 0.9, 0, top - 0.9)))
-        b = b.union(pil).cut(cyl(3.0, SEAT_PAD - 0.05, 16, *SEAT)).union(cyl(2.4, BACK - 0.5, PADS - 0.05, *RETURN))
+        b = b.union(pil).cut(cyl(3.0, SEAT_PAD - 0.05, BACK + 1.25, *SEAT)).union(cyl(2.4, BACK - 0.5, PADS - 0.05, *RETURN))
     b = b.cut(both(box(16.35, 21, -6.05, 6.05, ROOT - 0.01, 13.7)))  # pocket for the leaf's foot
-    b = b.cut(hexa(41, 13.9 - 1.0 - G["lipReliefHigh"] - 0.01, 13.9).cut(hexa(39, 11.79, 13.9)))  # groove for the lip's root, 1.0 high, and room below it for the folded lip
+    b = b.cut(keyed(41, 13.9 - 1.0 - G["lipReliefHigh"] - 0.01, 13.9).cut(keyed(39, 11.79, 13.9)))  # groove for the lip's root, 1.0 high, and room below it for the folded lip
     for x, y in LEAF_SCREWS:
-        b = b.cut(both(cyl(1.7, 12, 15, x, y).union(cone(1.7, 3.1, BACK - 0.85, BACK - 0.15, x, y)).union(cyl(3.1, BACK - 0.15, 15, x, y))))
+        b = b.cut(both(cyl(1.7, 12, 15, x, y).union(cone(1.7, 3.1, 13.9, 14.6, x, y)).union(cyl(3.1, 14.6, BACK + 1, x, y))))  # the head sits deep, so the same short screw serves
     return b
 
 
 def window():
     """The 0.5 window with a skirt at each leaf that reaches back to the light board."""
-    w = hexa(37, 0, G["tileWindow"]).cut(both(box(SKIRT[1], 20, -7.4, 7.4, -1, 2)))
+    w = keyed(37, 0, G["tileWindow"], G["keyBoard"]).cut(both(box(SKIRT[1], 20, -7.4, 7.4, -1, 2)))
     return w.union(both(box(SKIRT[0], SKIRT[1], -SKIRT[2], SKIRT[2], 0, BOARD_AT - 0.13)))
 
 
 def light_board():
-    return hexa(37, BOARD_AT, PLATE_AT).cut(both(box(G["boardEdge"], 20, -NOTCH, NOTCH, 0, 5)))
+    return keyed(37, BOARD_AT, PLATE_AT, G["keyBoard"]).cut(both(box(G["boardEdge"], 20, -NOTCH, NOTCH, 0, 5)))
 
 
 def leds():
@@ -241,7 +258,7 @@ def spacer():
 
 
 def plate():
-    """Aluminium, 33 across flats, 1.3 at the post thinning to 0.4 at the edge, on the light board at r = 3.63."""
+    """Aluminium, 33 across flats, 1.7 at the post thinning to 0.4 at the edge, on the light board at r = 3.63."""
     a = PLATE_AT
     R = 2 * PLATE / S3 + 0.01
     body_ = cq.Workplane("XZ").polyline([(0, a), (R, a), (R, a + G["plateRim"]), (6.5, a + G["plateHub"]), (0, a + G["plateHub"])]).close().revolve(360, (0, 0, 0), (0, 1, 0))
@@ -251,15 +268,15 @@ def plate():
     return p
 
 
-POST_IN, POST_END = PLATE_AT + G["plateHub"], L3AT - 1.5 - G["capIn"]  # 4.93 and 18.6, J
-PIN_R = 17.55  # T
-COLLAR = (G["collarR"], G["collarR"] + G["collarT"])  # 10.8 and 11.6, J
+POST_IN, POST_END = PLATE_AT + G["plateHub"], L3AT - 1.5 - G["capIn"]  # 5.33 and 20.6, J
+PIN_R = BACK + 2.8  # 19.55, T
+COLLAR = (G["collarR"], G["collarR"] + G["collarT"])  # 12.8 and 13.6, J
 
 
 def post():
     d = SJ["post"]["chosen"]["d"]
     p = cyl(d, POST_IN, POST_END)
-    p = p.cut(cq.Workplane("XZ", origin=(0, 0, 6.5)).circle(0.5).extrude(7)).cut(cq.Workplane("XZ", origin=(0, 0, 13.0)).circle(0.5).extrude(7))  # thermocouples to the axis
+    p = p.cut(cq.Workplane("XZ", origin=(0, 0, 6.5)).circle(0.5).extrude(7)).cut(cq.Workplane("XZ", origin=(0, 0, COLLAR[1] + 1.4)).circle(0.5).extrude(7))  # thermocouples to the axis
     return p.cut(cq.Workplane("XZ", origin=(0, 10, PIN_R)).circle(G["pinDia"] / 2).extrude(20))  # stop pin
 
 
@@ -279,16 +296,16 @@ def pad():
 
 
 def collar():
-    return cyl(15, *COLLAR).cut(cyl(13.1, 10, 12))
+    return cyl(15, *COLLAR).cut(cyl(13.1, COLLAR[0] - 1, COLLAR[1] + 1))
 
 
 def spring():
-    return cyl(14.8, COLLAR[1], COLLAR[1] + G["springT"]).cut(cyl(13.4, 11, 15))  # envelope only
+    return cyl(14.8, COLLAR[1], COLLAR[1] + G["springT"]).cut(cyl(13.4, COLLAR[1] - 1, COLLAR[1] + 4))  # envelope only
 
 
 def gasket(free=True):
     """Silicone ring with a lip 0.5 thick and 1.6 long that points to the head. Free reach 1.0; fitted, it is bent to the 20.3 wall."""
-    base = hexa(39.98, 12.92, 13.88).cut(hexa(39.02, 12.9, 13.9))
+    base = keyed(39.98, 12.92, 13.88).cut(keyed(39.02, 12.9, 13.9))
     reach = 1.0 if free else 0.29
     run = math.sqrt(1.6 ** 2 - reach ** 2)
     u, w = reach / 1.6, run / 1.6  # lip direction, outward and toward the head
@@ -296,16 +313,7 @@ def gasket(free=True):
     pts = [(x0, r0), (x0 + reach, r0 - run), (x0 + reach - 0.5 * w, r0 - run - 0.5 * u), (x0 - 0.5 * w, r0 - 0.5 * u)]
     if not free:  # lies back into the relief below the groove
         pts = [(x0, 13.88), (20.29, 13.3), (20.29, 12.25), (19.79, 12.25), (19.79, 12.92), (19.6, 12.92)]
-    segs = []
-    for k in range(6):  # one mitred bar per side
-        bar = prof([(x, r) for x, r in pts], 20).intersect(cq.Workplane("XY").polyline([(0, 0), (30, 30 / S3 + 1e-4), (30, -30 / S3 - 1e-4)]).close().extrude(30))
-        segs.append(bar.rotate((0, 0, 0), (0, 0, 1), 60 * k))
-    return union([base] + segs).clean()
-
-
-def _hx(af):
-    R = af / S3
-    return [(R * math.cos(math.radians(30 + 60 * k)), R * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+    return union([base, _ring(pts)]).clean()
 
 
 def targets():
@@ -359,9 +367,14 @@ MOULD_BOLTS = [(27 * math.cos(math.radians(a)), 27 * math.sin(math.radians(a))) 
 
 
 def _ring(points):
-    """A profile in (x, r) carried round the hexagon, one mitred bar a side."""
-    wedge = cq.Workplane("XY").polyline([(0, 0), (40, 40 / S3 + 1e-4), (40, -40 / S3 - 1e-4)]).close().extrude(40)
-    return union([prof(points, 26).intersect(wedge).rotate((0, 0, 0), (0, 0, 1), 60 * k) for k in range(6)]).clean()
+    """A profile in (x, r), drawn for a flat 20 from the middle, carried round the seven sides and mitred at each corner."""
+    e, out = outline(), []
+    for k, (a, d, v0, v1) in enumerate(e):
+        t = [math.radians(((e[k + i][0] if k + i < 7 else 360) + a) / 2) if i else math.radians(((e[k - 1][0] - (360 if k == 0 else 0)) + a) / 2) for i in (0, 1)]
+        u0, u1 = (np.array([math.cos(x), math.sin(x)]) for x in t)
+        clip = cq.Workplane("XY").polyline([tuple(v0 - 6 * u0), tuple(v1 - 6 * u1), tuple(v1 + 6 * u1), tuple(v0 + 6 * u0)]).close().extrude(40)
+        out.append(prof([(x + d - 20, r) for x, r in points], 26).rotate((0, 0, 0), (0, 0, 1), a).intersect(clip))
+    return union(out).clean()
 
 
 def lip_mould():
@@ -376,21 +389,22 @@ def lip_mould():
     for x, y in MOULD_BOLTS:
         lower, upper = lower.cut(cyl(3.3, 0, 30, x, y)), upper.cut(cyl(3.3, 0, 30, x, y))
     for a in range(30, 390, 60):  # air holes over the ring, one at each corner
-        upper = upper.cut(cyl(0.8, 13.0, 18, 19.75 / math.cos(math.pi / 6) * math.cos(math.radians(a)), 19.75 / math.cos(math.pi / 6) * math.sin(math.radians(a))))
+        far = KEY - 0.25 if a == 90 else 19.75 / math.cos(math.pi / 6)
+        upper = upper.cut(cyl(0.8, 13.0, 18, far * math.cos(math.radians(a)), far * math.sin(math.radians(a))))
     return lower, upper
 
 
 # ── tools for the force gauge ─────────────────────────────────────────────────────────────────────────────────────────
 def pull_plate():
     """Goes in place of the window and light board of one tile body, glued to the same ledge. M6 for the gauge's stud."""
-    p = hexa(37, -3, PLATE_AT).union(cyl(16, -11, -2)).cut(both(box(16.0, 20, -7.5, 7.5, -5, 5)))
+    p = keyed(37, -3, PLATE_AT, G["keyBoard"]).union(cyl(16, -11, -2)).cut(both(box(16.0, 20, -7.5, 7.5, -5, 5)))
     nut = cq.Workplane("XY", origin=(0, 0, -5.5)).polygon(6, 10.3 / math.cos(math.pi / 6)).extrude(7)
     return p.cut(cyl(6.4, -12, 2)).cut(nut)
 
 
 def push_tool():
     """Bears only on the tile's border at r = -1, never on the window or the leaf caps. M6 for the gauge."""
-    p = hexa(39.4, -5, BZ).cut(hexa(37.6, -3, 0)).cut(both(box(15.5, 21, -7.2, 7.2, -6, 0))).union(cyl(16, -14, -3))
+    p = keyed(39.4, -5, BZ).cut(keyed(37.6, -3, 0, 19.5)).cut(both(box(15.5, 21, -7.2, 7.2, -6, 0))).union(cyl(16, -14, -3))
     nut = cq.Workplane("XY", origin=(0, 0, -8.5)).polygon(6, 10.3 / math.cos(math.pi / 6)).extrude(7)
     return p.cut(cyl(6.4, -15, 0)).cut(nut)
 
@@ -414,8 +428,6 @@ def _corners(af, r):
     return [pt(s, af / S3 * math.cos(math.radians(30 + 60 * k)), af / S3 * math.sin(math.radians(30 + 60 * k)), r) for s in SOCK for k in range(6)]
 
 
-PLAN = _corners(42, 1.3) + _corners(42, FLOOR_OUT)
-ZF = -31.0  # T: underside of the frame's flange, top of the base
 
 
 def _edge_points(r):
@@ -426,9 +438,19 @@ def _terms(x, y):
     return np.array([np.ones_like(x), x, y, x * x, x * y, y * y]).T
 
 
-_q = _edge_points(1.3)
-SKIN = np.linalg.lstsq(_terms(_q[:, 0], _q[:, 1]), _q[:, 2], rcond=None)[0]
-SKIN_MISS = float(np.abs(_terms(_q[:, 0], _q[:, 1]) @ SKIN - _q[:, 2]).max())
+def use(place):
+    """Work on one of the three places from here on. Only the frame, the base and what is placed in them depend on it."""
+    global SOCK, PLAN, ZF, SKIN, SKIN_MISS, PLACE
+    PLACE, SOCK = place, sockets(PLACES[place]["sockets"])
+    PLAN = _corners(42, 1.3) + _corners(42, FLOOR_OUT)
+    # T: underside of the frame's flange, top of the base. The two fit frames stand on it by themselves, so there it is below the deepest floor.
+    ZF = -33.0 if place == "flat" else math.floor(min(p[2] for p in _corners(42, FLOOR_OUT)) - 2)
+    q = _edge_points(1.3)
+    SKIN = np.linalg.lstsq(_terms(q[:, 0], q[:, 1]), q[:, 2], rcond=None)[0]
+    SKIN_MISS = float(np.abs(_terms(q[:, 0], q[:, 1]) @ SKIN - q[:, 2]).max())
+
+
+use("flat")
 
 
 def skin_solid(z0, z1):
@@ -459,29 +481,50 @@ def screw_points():
 
 def pocket_cuts(s):
     """Everything removed from the frame for one socket."""
-    c = hexa(2 * (20 + G["clear"]), -14, FLOOR_IN).union(cyl(G["floorHole"], 10, 19)).union(box(CSLOT[0] - 2, CSLOT[1], -CSLOT[2], CSLOT[2], 14, 19))
+    lo, hi = FLOOR_IN - 0.85, FLOOR_OUT + 2.65
+    c = keyed(2 * (20 + G["clear"]), -14, FLOOR_IN).union(cyl(G["floorHole"], 10, hi)).union(box(CSLOT[0] - 2, CSLOT[1], -CSLOT[2], CSLOT[2], lo, hi))
     for q in (1, -1):
-        c = c.union(box(-6.0, 7.6, min(q * 10.1, q * 16.6), max(q * 10.1, q * 16.6), 14, 19))
-    c = c.union(box(-17.4, -9.6, -6.9, 6.9, 14, 19))
+        c = c.union(box(-6.0, 7.6, min(q * 10.1, q * 16.6), max(q * 10.1, q * 16.6), lo, hi))
+    c = c.union(box(-17.4, -9.6, -6.9, 6.9, lo, hi))
     for x, y in BOARD_SCREWS:
-        c = c.union(cyl(2.2, 14, 19, x, y)).union(cone(4.2, 2.2, FLOOR_IN - 0.001, FLOOR_IN + 1.0, x, y))
+        c = c.union(cyl(2.2, lo, hi, x, y)).union(cone(4.2, 2.2, FLOOR_IN - 0.001, FLOOR_IN + 1.0, x, y))
     rec = prof([(20, HOOKR), (20.95, HOOKR), (20.95, 5.9), (20.3, 6.4), (20, 6.4)], 6.6)
     return place(c, s), place(both(rec), s)
 
 
+def extra():
+    """The two frames made only for the fit test have walls 0.7 thicker outward and no ribs. Inside, every pocket is the same."""
+    return 0.0 if PLACE == "flat" else 0.7
+
+
 def pocket_walls(s, start=-3):
-    return place(hexa(42, start, FLOOR_OUT).union(both(prof([(20, 1.0), (21.7, 1.0), (21.7, 7), (21, 7.8), (20, 7.8)], 7.6))), s)
+    return place(keyed(42 + 2 * extra(), start, FLOOR_OUT).union(both(prof([(20, 1.0), (21.7, 1.0), (21.7, 7), (21, 7.8), (20, 7.8)], 7.6))), s)
+
+
+def narrow():
+    """Pairs of pocket walls that start under 1.0 apart, and the depth at which they are 1.6 apart."""
+    out = []
+    for i in range(3):
+        for j in range(i + 1, 3):
+            slab = lambda s, r: pocket_walls(s, r).intersect(place(hexa(60, r, r + 0.05), s)).val()
+            at = lambda r: slab(SOCK[i], r).distance(slab(SOCK[j], r))
+            if at(G["wallTop"]) < 1.0:
+                a, b = G["wallTop"], 14.0
+                while b - a > 0.02:
+                    a, b = ((a + b) / 2, b) if at((a + b) / 2) < 1.6 else (a, (a + b) / 2)
+                out.append((i, j, round(b, 1)))
+    return out
 
 
 def frame_parts():
     walls = union([pocket_walls(s) for s in SOCK])
     prism = _hull(PLAN, 4).extrude(60).translate((0, 0, -50))
     inner = _hull(PLAN, 2).extrude(60).translate((0, 0, -50))
-    skin = skin_solid(-1.32 * G["skin"], 0).intersect(prism)
+    skin = skin_solid(-1.32 * G["skin"] - 2 * extra(), 0).intersect(prism)
     skirt = prism.cut(inner).cut(skin_solid(-0.3, 60)).cut(cq.Workplane("XY").box(300, 300, 100).translate((0, 0, ZF - 50)))
     flange = _hull(PLAN, 11).extrude(3.5).translate((0, 0, ZF)).cut(inner)
     ribs = []
-    for i in range(3):
+    for i in range(3 if PLACE == "flat" else 0):
         for j in range(i + 1, 3):
             a, b = SOCK[i], SOCK[j]
             cs = sorted((np.linalg.norm(p - q), k, l) for k, p in enumerate(_corners(42, 8)[6 * i:6 * i + 6]) for l, q in enumerate(_corners(42, 8)[6 * j:6 * j + 6]))
@@ -491,6 +534,9 @@ def frame_parts():
                     got.append((k, l))
             for k, l in got:
                 p, q = _corners(41.4, 8)[6 * i + k], _corners(41.4, 8)[6 * j + l]
+                for t, c in ((i, k), (j, l)):
+                    if c == 1:  # a rib that ends at a key corner needs that corner solid outside the pocket, or it hangs free
+                        ribs.append(place(hexa(42, -3, FLOOR_OUT).intersect(box(-15, 15, KEY + G["clear"], 30, -4, 30)), SOCK[t]))
                 n = a["N"] + b["N"]
                 n /= np.linalg.norm(n)
                 u = q - p
@@ -499,7 +545,7 @@ def frame_parts():
                 mid = (p + q) / 2
                 if L < 5.5:  # corners this close leave voids too small to print round a rib: a solid plug instead
                     d = 9.0 if np.linalg.norm(mid[:2]) < 8 else L + 2.6
-                    ribs.append(cq.Workplane("XY", origin=(mid[0], mid[1], -16)).circle(d / 2).extrude(33))
+                    ribs.append(cq.Workplane("XY", origin=(mid[0], mid[1], -18)).circle(d / 2).extrude(35))
                     continue
                 pl = cq.Plane(origin=tuple((p + q) / 2), xDir=tuple(u / L), normal=tuple(n))
                 ribs.append(cq.Workplane(pl).box(L + 1.2, G["rib"], G["ribDepth"]))
@@ -508,19 +554,22 @@ def frame_parts():
         both_ = place(hexa(46, 0, 12), SOCK[i]).intersect(place(hexa(46, 0, 12), SOCK[j]))
         return both_.intersect(place(hexa(60, 0, depth), SOCK[i])).intersect(place(hexa(60, 0, depth), SOCK[j]))
 
-    fill = [web(0, 1, 3.6), web(0, 2, 7.0)]
-    core = union([walls] + ribs + fill)
-    return core, skin, skirt, flange
+    fill = [web(i, j, d) for i, j, d in narrow()]
+    return [walls] + ribs + fill, skin, skirt, flange
 
 
 def frame():
     core, skin, skirt, flange = frame_parts()
-    f = core.union(skin).union(skirt).union(flange).cut(skin_solid(0, 60))
+    f = union([core[0], skin] + core[1:])  # the skin first: joined after the ribs, the kernel once left the two apart
+    assert f.val().Volume() < sum(x.val().Volume() for x in core + [skin]) - 3000, "skin and pockets were not joined"
+    f = f.union(skirt).union(flange).cut(skin_solid(0, 60))
     cuts = [pocket_cuts(s) for s in SOCK]
     for a, b in cuts:
         f = f.cut(a)
     ledge = both(prof([(LEDGE, 1.3), (21.7, 1.3), (21.7, HOOKR), (LEDGE, HOOKR)], 6.6))
-    f = union([f] + [place(ledge, s) for s in SOCK])
+    dot = G["keyPip"]
+    dots = [place(cyl(dot["d"], -6, 9, 0, dot["at"]), s).intersect(skin_solid(-0.5, dot["top"])) for s in SOCK]
+    f = union([f] + [place(ledge, s) for s in SOCK] + dots)
     for a, b in cuts:
         f = f.cut(b)
     for p in screw_points():
@@ -529,7 +578,7 @@ def frame():
 
 
 def base():
-    rear = L3AT + G["L3"] + G["L2"] + G["L1"] + G["spread"]  # 25.0
+    rear = L3AT + G["L3"] + G["L2"] + G["L1"] + G["spread"]  # 27.0
     low = min(pt(s, 21 * math.cos(t), 21 * math.sin(t), rear)[2] for s in SOCK for t in np.linspace(0, 6.3, 40))
     zb = round(min(low - 5, ZF - 18), 1)  # tall enough for wire openings
     b = _hull(PLAN, 11).extrude(4).translate((0, 0, zb))

@@ -1,4 +1,4 @@
-"""Printable CAD of the three-socket test piece (structure.md section 9): sockets 9, 12 and 19.
+"""Printable CAD of the three-socket test piece (structure.md section 9): sockets 9, 12 and 19, and two more frames for the fit test alone.
 
   python test_piece.py            write STEP, STL, drawing, views and results.json
   python test_piece.py --check    write nothing; rebuild, run every check, read the files back; exit 1 if anything fails
@@ -40,7 +40,24 @@ def part(name, material, process, count, make, wall=None, gap=None, stl=True, st
 
 
 SLS = "SLS PA12"
+FRAMES = {"frame-segment": "flat", "fit-frame-typical": "typical", "fit-frame-tight": "tight"}
+
+
+def place_frame(where):
+    """The frame of one place; the module goes back to the full test piece afterwards."""
+    g.use(where)
+    f = g.frame()
+    g.use("flat")
+    return f
+
+
+def make(n):
+    return n, P[n]["make"]().val()
+
+
 part("frame-segment", "PA12", SLS, 1, lambda: g.frame(), 0.7, 0.5)
+part("fit-frame-typical", "PA12", SLS, 1, lambda: place_frame("typical"), 0.7, 0.5)
+part("fit-frame-tight", "PA12", SLS, 1, lambda: place_frame("tight"), 0.7, 0.5)
 part("base", "PA12", SLS, 1, lambda: g.base()[0], 0.7, 0.5)
 part("tile-body", "PA12", SLS, 4, lambda: g.body(), 0.7, 0.5)
 part("blank-cover", "PA12", SLS, 1, lambda: g.body(True), 0.7, 0.5)
@@ -79,8 +96,13 @@ put = lambda s, i, d=0.0: s.moved(g.loc(S[i], d))
 def build():
     """Every solid, once, in the main process. The workers get them through receive()."""
     global V, LEAVES, FIT, tile, fixed, names, every, F, B, FL, BL
-    for p in P.values():
-        p["solid"] = p["make"]().val()
+    with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count() or 1)) as pool:  # the frames take longest, so they are built side by side
+        frames = pool.map_async(make, list(FRAMES), chunksize=1)
+        for n, p in P.items():
+            if n not in FRAMES:
+                p["solid"] = p["make"]().val()
+        for n, v in frames.get():
+            P[n]["solid"] = v
     V = {k: {n: x for n, x in g.leaf(t).items() if not callable(x)} for k, t in g.VARIANTS.items()}
     LEAVES = {k: {"rest": pair(t), "squeezed": pair(t, True)} for k, t in g.VARIANTS.items()}
     FIT = g.gasket(False).val()
@@ -122,7 +144,7 @@ def job_part(n):
     opened, mv = c.closed(m)
     vol, bb = s.Volume(), s.BoundingBox()
     r = {"count": p["count"], "material": p["material"], "process": p["process"], "volumeMm3": round(vol, 1), "gramsEach": round(vol * g.DENS[p["material"]] / 1000, 2), "boxMm": [round(x, 1) for x in (bb.xlen, bb.ylen, bb.zlen)], "valid": s.isValid(), "solids": k, "openEdges": opened, "meshVolumeErrorPct": round(100 * abs(mv / vol - 1), 2)}
-    w, a = c.thinnest(m, 12000 if n == "frame-segment" else 4000)
+    w, a = c.thinnest(m, 12000 if n in FRAMES else 4000)
     r["leastWallMm"], r["leastGapMm"] = round(w[0], 2), (round(a[0], 2) if a[0] < 50 else None)
     r["leastWallAt"], r["leastGapAt"] = w[2], a[2] if a[0] < 50 else None
     RES["parts"][n] = r
@@ -173,7 +195,7 @@ def job_clearances():
     clash("lip mould lower / upper", sol("lip-mould-lower"), sol("lip-mould-upper"))
     C["dome tops to the window"] = {"cad": round(c.dist(leds, sol("window-blank").intersect(g.hexa(33, 0, 0.6).val())), 2), "structure": g.G["ledGap"]}
     C["outer LEDs to the window skirt"] = {"cad": round(c.dist(leds, sol("window-blank").intersect(g.box(-20, 20, -8, 8, 0.6, 4).val())), 2), "structure": round(g.G["skirtIn"] - g.G["ledReach"], 2)}
-    C["plate hub to the driver board's space"] = {"cad": round(8.2 - g.POST_IN, 2), "structure": g.SJ["tileBody"]["depths"]["leftForDriverPartsAtHub"]}
+    C["plate hub to the driver board's space"] = {"cad": round(g.G["driverAt"] - g.POST_IN, 2), "structure": g.SJ["tileBody"]["depths"]["leftForDriverPartsAtHub"]}
     C["pads of a fully pressed tile to the spacer"] = {"cad": round(c.dist(sol("target-sheet"), sol("contact-spacer")) - g.PLAY, 2), "structure": None}
     need(C["pads of a fully pressed tile to the spacer"]["cad"] >= 0.2, "a pressed tile's pads come within 0.2 of the spacer")
     collars = cq.Compound.makeCompound([g.cyl(1.98, g.FLOOR_OUT - 0.76, g.FLOOR_OUT, x, y).val() for x, y in g.CONTACTS])
@@ -190,6 +212,8 @@ def job_socket(i):
     """One socket of the whole piece."""
     s = S[i]
     for n, v in {**tile, **fixed}.items():
+        if n == "leds":  # slow, and inside the outline that job_path sweeps clear of the frame; job_path checks that they are
+            continue
         clash(f"socket {s['id']} {n} / frame", put(v, i), FL[i])
         clash(f"socket {s['id']} {n} / base", put(v, i), BL[i])
     clash(f"socket {s['id']} blank / frame", put(sol("blank-cover"), i), FL[i])
@@ -226,12 +250,15 @@ def job_whole():
 
 
 def job_path():
-    # Every part of the moving tile lies inside a 40.26 hexagon once its leaves are squeezed (the ledges stand 40.3 apart), so the space it sweeps is a prism: one exact test,
+    # Every part of the moving tile lies inside a 40.26 hexagon with its key corner cut once its leaves are squeezed (the ledges stand 40.3 apart), so the space it sweeps is a prism: one exact test,
     # not a list of steps. The cap runs deeper than the tile's back and has its own cylinder, stretched by its 1.5 of outward travel.
     sq = LEAVES["nominal"]["squeezed"]
-    out = sq.cut(g.hexa(40.26, -5, 20).val()).Volume() + sol("tile-body").cut(g.hexa(40.26, -5, 20).val()).Volume()
+    out = sq.cut(g.keyed(40.26, -5, 20).val()).Volume() + sol("tile-body").cut(g.keyed(40.26, -5, 20).val()).Volume()
+    need(max(math.hypot(x, y) for v in every["leds"].Vertices() for x, y, _ in [v.toTuple()]) < 20.13, "an LED stands outside the module")
+    blankOut = sol("blank-cover").cut(g.keyed(40.26, -5, 20).val()).Volume()
+    need(blankOut < TOL, f"blank stands outside its outline by {blankOut:.2f} mm3")
     need(out < TOL, f"squeezed tile stands outside its hexagon by {out:.2f} mm3")
-    sweep, capSweep = g.hexa(40.26, -19, g.FLOOR_IN - 0.001).val(), g.cyl(15, -5, g.L3AT + 1.5).val()
+    sweep, capSweep = g.keyed(40.26, -19, g.FLOOR_IN - 0.001).val(), g.cyl(15, -5, g.L3AT + 1.5).val()
     sheetSweep, freeC = g.box(8.6, 16.8, -9, 9, -4, g.PADS + g.PLAY).val(), g.contact_set(g.FLOOR_OUT - g.G["pinAbove"]).val()
     RES["path"] = {"sweptMm": 18, "clashMm3": {}}
 
@@ -253,23 +280,53 @@ def job_path():
                     path(f"{s['id']}: tile / {n} of {S[j]['id']}", put(sweep, i), put(tile[n], j))
 
 
+def job_place(where):
+    """One place of the fit test: the same module and blank seat in all three sockets, go in and out, and stop at every wrong turn."""
+    g.use(where)
+    K = RES["fit"] = {}
+    f, name = P[next(n for n, w in FRAMES.items() if w == where)]["solid"], where
+    # The module and the blank lie inside a 40.26 outline (job_path proves it), so the space that outline sweeps stands for both, latched and on the way in.
+    leaves = LEAVES["nominal"]["rest"]
+    sweep, block, at = g.keyed(40.26, -19, g.FLOOR_IN - 0.001).val(), g.keyed(40, -1, g.BACK).val(), lambda v, s, d=0.0: v.moved(g.loc(s, d))
+    mouth = [f.intersect(at(g.hexa(50, -2, 6).val(), s)) for s in g.SOCK]
+    wrong = []
+    for i, s in enumerate(g.SOCK):
+        for n, v, b in (("leaves", leaves, mouth[i]), ("way in", sweep, f)):
+            clash(f"{name} {s['id']} {n} / frame", at(v, s), b)
+        for k in range(5):  # pressed square, with the back 3 below the seated face line: that is 1.7 into the pocket
+            v = c.overlap(at(block.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), 60 * (k + 1)), s, 3 - g.BACK), mouth[i])
+            wrong.append(v)
+            need(v > 2, f"{name} {s['id']}: a module turned {60 * (k + 1)} degrees is not stopped at the mouth ({v:.2f} mm3)")
+    gaps = [c.dist(at(block, g.SOCK[i]), at(block, g.SOCK[j])) for i in range(3) for j in range(i + 1, 3)]
+    for i in range(3):
+        for j in range(3):
+            if i != j:
+                clash(f"{name} way in {g.SOCK[i]['id']} / module {g.SOCK[j]['id']}", at(sweep, g.SOCK[i]), at(block, g.SOCK[j]))
+    angles = [round(math.degrees(math.acos(g.SOCK[i]["N"] @ g.SOCK[j]["N"])), 1) for i in range(3) for j in range(i + 1, 3)]
+    need(sorted(round(x) for x in angles) == sorted(g.PLACES[where]["anglesDeg"]), f"{name}: angles differ from structure.json")
+    need(min(gaps) >= 0.5, f"{name}: modules come within 0.5")
+    K[name] = {"sockets": [s["id"] for s in g.SOCK], "anglesDeg": angles, "moduleToModuleMm": [round(x, 2) for x in gaps], "wrongTurnsStoppedAtTheMouth": len(wrong), "leastOverlapMm3": round(min(wrong), 1), "skinMissesPocketEdgeByUpToMm": round(g.SKIN_MISS, 2)}
+    g.use("flat")
+
+
 def job_mass():
     grams = lambda n: P[n]["solid"].Volume() * g.DENS[P[n]["material"]] / 1000
     padG, pinG, sprG = g.pad().val().Volume() * 2.8 / 1000, g.post_pin().val().Volume() * 7.85 / 1000, 0.3
     bare = sum(grams(n) for n in ("tile-body", "window-blank", "light-board", "tile-plate", "post", "post-cap", "spring-collar", "target-sheet", "lip-gasket")) + 2 * grams("leaf-nominal") + padG + pinG + sprG
     target = round(g.SJ["mass"]["per"]["tileInUse"], 1)
     room = g.ballast().val().Volume() / 1000
-    core = g.frame_parts()[0]
+    core, skinAll = g.frame_parts()[:2]
+    core = g.union(core)
     cut = core.cut(g.skin_solid(0, 60))
     for s in S:
         for x in g.pocket_cuts(s):
             cut = cut.cut(x)
-    skinIn = g.frame_parts()[1].intersect(g._hull(g.PLAN, 0.5).extrude(80).translate((0, 0, -50)))
+    skinIn = skinAll.intersect(g._hull(g.PLAN, 0.5).extrude(80).translate((0, 0, -50)))
     for s in S:
-        skinIn = skinIn.cut(g.place(g.hexa(42, -14, 17), s))
+        skinIn = skinIn.cut(g.place(g.hexa(42, -14, g.FLOOR_OUT + 0.65), s))
     RES["mass"] = {"tileWithoutBallastG": round(bare, 1), "tileTargetG": target, "ballastNeededG": round(target - bare, 1), "ballastRoomCm3": round(room, 2), "ballastDensityNeeded": round((target - bare) / room, 1), "blankWithLeavesAndLipG": round(grams("blank-cover") + 2 * grams("leaf-nominal") + grams("lip-gasket"), 1), "blankInStructure": g.SJ["mass"]["per"]["blank"], "postAndCapG": round(grams("post") + grams("post-cap"), 2), "postAndCapStructure": g.SJ["post"]["chosen"]["gramsRodAndCap"], "threeSocketsAsPBT": round((cut.val().Volume() + skinIn.val().Volume()) * g.DENS["PBT"] / 1000, 1), "threeSocketsLimitG": 20, "framePrintedPA12G": round(grams("frame-segment"), 1)}
-    fl = g.hexa(40.6, 0, 1).val().Volume()
-    opened = g.hexa(40.6, 15.5, 16.0).cut(cq.Workplane(obj=g.pocket_cuts(S[0])[0].val().moved(g.loc(S[0]).inverse))).val().Volume() * 2
+    fl = g.keyed(40.6, 0, 1).val().Volume()
+    opened = g.keyed(40.6, g.FLOOR_IN + 0.65, g.FLOOR_IN + 1.15).cut(cq.Workplane(obj=g.pocket_cuts(S[0])[0].val().moved(g.loc(S[0]).inverse))).val().Volume() * 2
     RES["floorOpenPct"] = round(100 * (1 - opened / fl), 0)
     RES["skinMissesPocketEdgeByUpToMm"] = round(g.SKIN_MISS, 2)
     RES["socketAnglesDeg"] = {f"{S[i]['id']}-{S[j]['id']}": round(math.degrees(math.acos(S[i]["N"] @ S[j]["N"])), 1) for i in range(3) for j in range(i + 1, 3)}
@@ -299,18 +356,18 @@ def run(job):
     return job, dict(RES), list(FAIL), kept, time.time() - t
 
 
-JOBS = [("path",), ("whole",), ("part", "frame-segment"), ("clearances",), ("mass",)] + [("socket", i) for i in range(3)] + [("one_tile", k, 3) for k in range(3)] + [("part", n) for n in P if n != "frame-segment"]
+JOBS = [("path",), ("whole",)] + [("part", n) for n in FRAMES] + [("place", w) for w in FRAMES.values()] + [("clearances",), ("mass",)] + [("socket", i) for i in range(3)] + [("one_tile", k, 3) for k in range(3)] + [("part", n) for n in P if n not in FRAMES]
 if CHECK:
     JOBS += [("files", n) for n in P]
 
 
 def main():
-    ORDER = ["parts", "clashMm3", "clearancesMm", "leaves", "pocketWallToPocketWallMm", "touchMm", "hookOnLedgeMm", "squeezeBladeClash", "path", "mass"]
-    say(f"{len(JOBS)} jobs in at most 3 processes")
+    ORDER = ["parts", "clashMm3", "clearancesMm", "leaves", "pocketWallToPocketWallMm", "touchMm", "hookOnLedgeMm", "squeezeBladeClash", "path", "fit", "mass"]
+    say(f"{len(JOBS)} jobs in at most 4 processes")
     build()
     say("solids built")
     HEAD, GOT, DONE = dict(RES), {}, []
-    with multiprocessing.get_context("spawn").Pool(min(3, os.cpu_count() or 1), initializer=receive, initargs=({n: p["solid"] for n, p in P.items()}, {n: globals()[n] for n in SHARED})) as pool:
+    with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count() or 1), initializer=receive, initargs=({n: p["solid"] for n, p in P.items()}, {n: globals()[n] for n in SHARED})) as pool:
         for job, res, fail, kept, took in pool.imap_unordered(run, JOBS, chunksize=1):
             DONE.append(job)
             FAIL.extend(fail)

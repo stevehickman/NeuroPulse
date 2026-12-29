@@ -33,7 +33,7 @@ def step(path, export):
 
     export()
     s = open(path).read()
-    s = re.sub(r"'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d'", "'2026-12-26T00:00:00'", s, count=1)
+    s = re.sub(r"'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d'", "'2026-12-29T00:00:00'", s, count=1)
     open(path, "w").write(s)
 
 
@@ -124,10 +124,20 @@ class Sheet:
         return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {s.w} {s.h}" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="{s.w}" height="{s.h}" fill="#fff"/>{mk}{head}\n' + "\n".join(s.s) + "\n</svg>\n"
 
 
+def plan_outline(S, n):
+    """Modules and sockets of the present place, the key corner drawn heavier."""
+    for af, a in ((40, 'stroke="#333" stroke-width="1.2"'), (40.6, 'stroke="#999" stroke-width="0.6"')):
+        for t in g.SOCK:
+            v = [e[2] for e in g.outline(af)]
+            S.line([n(g.pt(t, *q, 0)) for q in v + v[:1]], a)
+            if af == 40:
+                S.line([n(g.pt(t, *q, 0)) for q in v[2:4]], 'stroke="#1a4f9c" stroke-width="4.5"')
+
+
 def drawing(P, tile, fixed, RES):
-    S = Sheet(1300, 1230)
+    S = Sheet(1300, 1640)
     k = 15.0
-    m = lambda x, r: (650 + x * k, 530 - r * k)
+    m = lambda x, r: (650 + x * k, 550 - r * k)
     s = g.SOCK[1]
     local = P["frame-segment"]["solid"].intersect(g.place(g.hexa(47, -8, 30), s).val()).moved(g.loc(s).inverse)
     S.text(24, 92, "A. Section through socket 12 and both catches, tile latched. The head is below.", 'font-weight="bold"')
@@ -136,23 +146,20 @@ def drawing(P, tile, fixed, RES):
         S.solid(m, v, COL[n])
     S.dim(m(-20, -1), m(20, -1), 34, "40.0 tile across flats", -1)
     S.dim(m(-6.5, 7), m(6.5, 7), 0.01, "13.0 post")
-    S.dim(m(-7.5, 21.5), m(7.5, 21.5), -72, "15.0 cap")
-    S.dim(m(-8.2, 16.35), m(8.2, 16.35), -168, "16.4 hole in floor and board")
-    S.dim(m(34, 0), m(34, 14.75), 76, "14.75", 1)
-    S.dim(m(34, 14.85), m(34, 16.35), 76, "1.5 floor", 1)
-    S.dim(m(34, 16.35), m(34, 21.5), 76, "5.15", 1)
+    S.dim(m(-7.5, g.L3AT), m(7.5, g.L3AT), -72, "15.0 cap")
+    S.dim(m(-8.2, g.FLOOR_OUT), m(8.2, g.FLOOR_OUT), -168, "16.4 hole in floor and board")
+    S.dim(m(34, 0), m(34, g.BACK), 76, f"{g.BACK:.2f}", 1)
+    S.dim(m(34, g.FLOOR_IN), m(34, g.FLOOR_OUT), 76, "1.5 floor", 1)
+    S.dim(m(34, g.FLOOR_OUT), m(34, g.L3AT), 76, "5.15", 1)
     S.dim(m(-22.6, -1), m(-22.6, 0), -30, "1.0 border", -1)
     S.dim(m(-22.6, 0), m(-22.6, 3.5), -30, "3.5 to ledge", -1)
-    for p, q, v, e in [((20.4, 4.2), (1035, 500), "Hook 0.65 proud, holds on 0.50", False), ((17.45, 1.6), (1035, 575), "Window skirt, 17.2 to 17.7", False), ((17.2, 3.45), (1035, 535), "Light board edge, 17.35", False), ((21.3, 5.5), (1035, 470), "Pocket wall 0.7, thicker at the catch", False), ((20.1, 13.2), (1035, 262), "Silicone lip", False), ((18, 6), (1035, 440), "Tile wall 0.8", False), ((13.1, 18.6), (1035, 200), "20 contacts, 2.54 apart", False), ((18.2, 16.8), (1035, 232), "Contact board 0.8", False), ((16.8, 15.8), (1035, 320), "Spacer 1.0", False),
-                       ((-19.4, 8), (255, 400), "Acetal leaf", True), ((-13, 4.0), (255, 440), "Tapered plate, 1.3 to 0.4", True), ((-14, 3.45), (255, 475), "Light board blank, 0.4", True), ((-11.4, 1.6), (255, 572), "LEDs, up to 2.48 high (envelopes)", True), ((-9.5, 0.25), (255, 604), "Window, 0.5", True), ((-6.8, 13), (255, 300), "Spring space, 3.0", True), ((-7.2, 17), (255, 262), "Cap, stop pin in a slot", True), ((-6, 21.2), (255, 215), "Pad 0.5", True), ((-12, 23), (255, 180), "Landing disc, stands in for the shell", True), ((-14, 14.2), (255, 330), "Ribs at the leaf root, 2.5 high", True)]:
+    for p, q, v, e in [((20.4, 4.2), (1035, 520), "Hook 0.65 proud, holds on 0.50", False), ((17.45, 1.6), (1035, 595), "Window skirt, 17.2 to 17.7", False), ((17.2, 3.45), (1035, 555), "Light board edge, 17.35", False), ((21.3, 5.5), (1035, 490), "Pocket wall 0.7, thicker at the catch", False), ((20.1, 13.2), (1035, 345), "Silicone lip", False), ((18, 6), (1035, 460), "Tile wall 0.8", False), ((13.1, 20.6), (1035, 200), "20 contacts, 2.54 apart", False), ((18.2, 18.8), (1035, 232), "Contact board 0.8", False), ((16.8, 17.8), (1035, 270), "Spacer 1.0", False),
+                       ((-19.4, 8), (255, 420), "Acetal leaf", True), ((-13, 4.0), (255, 460), "Tapered plate, 1.7 to 0.4", True), ((-14, 3.45), (255, 495), "Light board blank, 0.4", True), ((-11.4, 1.6), (255, 592), "LEDs, up to 2.48 high (envelopes)", True), ((-9.5, 0.25), (255, 612), "Window, 0.5", True), ((-6.8, 15), (255, 300), "Spring space, 3.0", True), ((-7.2, 19), (255, 262), "Cap, stop pin in a slot", True), ((-6, 23.2), (255, 215), "Pad 0.5", True), ((-12, 25), (255, 180), "Landing disc, stands in for the shell", True), ((-14, 16.2), (255, 330), "Ribs at the leaf root, 2.5 high", True)]:
         S.note(m(*p), q, v, e)
     # B: plan
     S.text(24, 640, "B. Socket plan, seen from the head side", 'font-weight="bold"')
     n = lambda p: (330 + p[0] * 4.0, 900 - p[1] * 4.0)
-    for af, a in ((40, 'stroke="#333" stroke-width="1.2"'), (40.6, 'stroke="#999" stroke-width="0.6"')):
-        for t in g.SOCK:
-            q = [n(g.pt(t, af / g.S3 * math.cos(math.radians(30 + 60 * i)), af / g.S3 * math.sin(math.radians(30 + 60 * i)), 0)) for i in range(7)]
-            S.line(q, a)
+    plan_outline(S, n)
     for t in g.SOCK:
         for q in (1, -1):
             S.line([n(g.pt(t, q * 19, -6, 0)), n(g.pt(t, q * 19, 6, 0))], 'stroke="#b3473e" stroke-width="7"')
@@ -171,7 +178,7 @@ def drawing(P, tile, fixed, RES):
     S.dim(n((bb.xmin, bb.ymin)), n((bb.xmax, bb.ymin)), 14, f"{bb.xlen:.1f}", 1)
     S.dim(n((bb.xmin, bb.ymin)), n((bb.xmin, bb.ymax)), -26, f"{bb.ylen:.1f}", -1)
     y = 1208
-    S.text(24, y, "Centres apart: " + ", ".join(f"{a} {v} mm" for a, v in RES["socketCentresMm"].items()) + ". Axes apart: " + ", ".join(f"{a} {v}°" for a, v in RES["socketAnglesDeg"].items()) + ". Red: leaves. Gold: contacts. Six 3.4 holes for M3 screws.")
+    S.text(24, y, "Centres apart: " + ", ".join(f"{a} {v} mm" for a, v in RES["socketCentresMm"].items()) + ". Axes apart: " + ", ".join(f"{a} {v}°" for a, v in RES["socketAnglesDeg"].items()) + ". Red: leaves. Gold: contacts. Blue: key corner, cut 20.6 from the middle, socket 20.9.")
     # C: leaves
     S.text(690, 640, "C. The three leaves, each 12.0 wide, cut from 12 mm acetal plate", 'font-weight="bold"')
     for i, (name, root) in enumerate(g.VARIANTS.items()):
@@ -188,8 +195,25 @@ def drawing(P, tile, fixed, RES):
     S.dim((720, 985 - 11.8 * 22), (720, 985 - g.CAPR * 22), 14, f"{g.LEAFL:.1f}", 1)
     S.text(690, 1125, "The hook lead is 35° from the tile's axis. The two holes take M1.6 screws from the tile's back.")
     S.text(690, 1143, "Forces are calculated for the leaf alone, with friction 0.2.")
+    # D: the three places of the fit test
+    S.text(24, 1256, "D. The three places of the fit test, from the head side, 0.6 of the scale of B. One module must seat in all nine sockets, one way round only.", 'font-weight="bold"')
+    for i, (w, title) in enumerate((("flat", "Flat: frame-segment"), ("typical", "Typical: fit-frame-typical"), ("tight", "Tight: fit-frame-tight"))):
+        g.use(w)
+        n = lambda p, i=i: (230 + 420 * i + p[0] * 2.4, 1440 - p[1] * 2.4)
+        plan_outline(S, n)
+        edge = g._hull(g.PLAN, 11).wire().val()
+        S.line([n((edge.positionAt(k / 120).x, edge.positionAt(k / 120).y)) for k in range(121)], 'stroke="#666" stroke-width="1"')
+        for t in g.SOCK:
+            c = n(g.pt(t, 0, 0, 0))
+            S.text(c[0], c[1] + 5, str(t["id"]), 'text-anchor="middle" font-size="15" font-weight="bold"')
+            c = n(g.pt(t, 0, g.G["keyPip"]["at"], 0))
+            S.s.append(f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="2.4" fill="#1a4f9c"/>')
+        f = RES["fit"][w]
+        S.text(230 + 420 * i, 1290, title, 'text-anchor="middle" font-weight="bold"')
+        S.text(230 + 420 * i, 1620, "Axes " + ", ".join(f"{a:.0f}°" for a in f["anglesDeg"]) + f" apart. Least gap between modules {min(f['moduleToModuleMm']):.1f}", 'text-anchor="middle"')
+    g.use("flat")
     with open(os.path.join(HERE, "test-piece-drawing.svg"), "w") as f:
-        f.write(S.out("Three-socket test piece: sockets 9, 12 and 19", "Sizes in mm, drawn from the solids. Nothing has been built."))
+        f.write(S.out("Three-socket test piece: sockets 9, 12 and 19, and two fit frames", "Sizes in mm, drawn from the solids. Nothing has been built."))
 
 
 # ── views ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -212,6 +236,22 @@ def pictures(P, tile, fixed, LEAVES):
         ("From below: landing discs, open for a heat sink", views.picture(whole((0, 0, 0)), low)),
         ("Frame alone, from behind", views.picture([(M["frame-segment"], COL["frame-segment"])], low)),
     ], os.path.join(HERE, "views", "assembly.png"), title="Three-socket test piece")
+    def frame_at(where, seen, turned=None):
+        """One frame with a module in the first socket; `turned` offers it at a wrong turn, stopped at the mouth."""
+        g.use(where)
+        n = next(k for k in M if k == {"flat": "frame-segment"}.get(where, "fit-frame-" + where))
+        a = math.radians(turned or 0)
+        spin = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
+        out = [(M[n], COL["frame-segment"])] + [(at(T[t] @ spin, g.SOCK[0], 0 if turned is None else 1.3 - g.BACK), COL[t]) for t in ("tile-body", "leaves", "window-blank", "lip")]
+        g.use("flat")
+        return views.picture(out, seen)
+
+    views.sheet([
+        ("Flat place, sockets 9, 12 and 19", frame_at("flat", up)),
+        ("Typical place, sockets 15, 20 and 21", frame_at("typical", up)),
+        ("Tight place, sockets 1, 4 and 6", frame_at("tight", up)),
+        ("A module offered one sixth of a turn wrong stops at the mouth", frame_at("typical", up, 60)),
+    ], os.path.join(HERE, "views", "places.png"), title="Three places for the fit test. The dot marks the key corner")
     blow = [("tile-body", 0), ("leaves", -14), ("lip", 9), ("window-blank", -26), ("leds", -21), ("light-board", -19), ("tile-plate", -14), ("ballast", -6), ("post", 4), ("spring-collar", 13), ("cap-spring", 17), ("post-cap", 26), ("pad", 33), ("target-sheet", 6), ("seat-shim", 6)]
     ax = lambda n: [(T[n] + np.array([0, 0, d]), COL[n]) for n, d in n]
     e1, e2 = (1.1, -1.4, 0.75), (1.1, -1.4, -0.8)

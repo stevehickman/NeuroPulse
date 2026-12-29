@@ -1,18 +1,22 @@
 # Three-socket test piece
 
-**Status:** Working draft, 2026-12-26. Not a controlled document.
+**Status:** Working draft, 2026-12-29. Not a controlled document. Now 16 mm deep, flat, with the key ([flat-face-change.md](../../structure/flat-face-change.md)).
 
 **Basis:** [structure.md](../../structure/structure.md) §9, with sizes read from [structure.json](../../structure/structure.json), positions from [the draft socket map](../../layout34/np_socket_map_layout34.draft.json), the LEDs and light board of [tile.md](../../tile/tile.md), the tile body of [lighter.md](../../checks/lighter/lighter.md), the heat path of [thermal.md](../../checks/thermal/thermal.md), and parts from [mechanical-candidates.md](../../parts/mechanical-candidates.md).
 
-**Files:** [test_piece.py](test_piece.py) makes the STEP files, the STL files, [the drawing](test-piece-drawing.svg), the views and [results.json](results.json). It uses [geometry.py](geometry.py), [checks.py](checks.py), [output.py](output.py) and [views.py](views.py). `python test_piece.py --check` rebuilds everything in about 50 s and exits 1 on any failure. It builds the solids once, then runs over 50 separate jobs, three at a time. No check was dropped to make it faster.
+**Files:** [test_piece.py](test_piece.py) makes the STEP files, the STL files, [the drawing](test-piece-drawing.svg), the views and [results.json](results.json). It uses [geometry.py](geometry.py), [checks.py](checks.py), [output.py](output.py) and [views.py](views.py). `python test_piece.py --check` rebuilds everything in about 80 s and exits 1 on any failure. It builds the solids once, then runs 69 separate jobs, four at a time. Three frames in place of one make it slower than before.
 
 **Nothing here has been printed or measured.** Depth "r" is the distance outward from the tile's light face. All sizes are in mm.
 
 ![Assembly](views/assembly.png)
 
+![Three places](views/places.png)
+
 ## 1. Results
 
 - **It all fits, on paper.** No two parts overlap when latched, when squeezed, or along the whole way in and out. Every solid is closed and valid.
+- **The module is flat and 16 mm deep, with the key corner.** On paper one module seats in all nine sockets of the three places, and all five wrong turns stop at the mouth in each. That is 45 cases.
+- **Two more frames were added,** for a typical and a tight place. They are for fit and hands only: no contacts, heat or drop.
 - **The ten differences from structure.md are settled.** Every one is now a dimension in structure.md and structure.json, and the solids read it from there (§2).
 - **The seat contact now closes at worst case, by 0.11 mm on assumed tolerances.** Its pad is set back 0.15, not 0.30. Safety must agree ([structure.md](../../structure/structure.md) §3).
 - **The finger lip now passes 0.30 in front of the window.** It was 0.10, less than a print's usual spread.
@@ -32,17 +36,19 @@ The CAD exposed ten places where structure.md did not work as written. Each was 
 | 3 | The tile's wall left the leaf no room | Wall moved in: outside 18.2 to 18.3, inside 17.45 to 17.5. The driver board stops at 17.3 beside it |
 | 4 | The contact pads would hit the floor | Floor open over the contacts, 9.2 × 18.8, joined to the post hole. A 1.0 spacer on the contact board fills it and keeps the board flat |
 | 5 | The lip could not fold into its gap | Relief 0.5 deep and 1.1 high on the head side of its groove |
-| 6 | The post cap had no seat for its spring and no stop | Collar on the post, 10.8 to 11.6 deep; 1.2 pin in two slots of the cap |
+| 6 | The post cap had no seat for its spring and no stop | Collar on the post, 12.8 to 13.6 deep; 1.2 pin in two slots of the cap |
 | 7 | Cap travel was 1.40 inward, not 1.50 | 1.40 is the design figure. The worst case needs 1.14 |
 | 8 | Hook lead drawn at 51°, calculated at 35° | 35°, with a flat tip of 1.1 |
 | 9 | Pocket walls did not reach the skin, and some gaps were too narrow | Walls run up to the skin. Gaps under 1.0 are filled to where they are 1.6 wide |
-| 10 | A pushed blank would bottom out its contacts | Its ring runs to 14.75, like a tile |
+| 10 | A pushed blank would bottom out its contacts | Its ring runs to 16.75, like a tile |
 
 **Smaller points**
 
 - **Seat contacts:** number 19 (SEAT#) and number 6 (PGND), the two ends of the row of six. Only number 19 has its pad set back. The contact field faces the catch flat named in [board-envelopes.json](../../interfaces/board-envelopes.json).
 - **Leaf joint.** The leaves here are separate acetal parts, so the joint at the leaf's foot adds to the contact stack. Hook to tile back must hold ±0.10 for the contacts. Measure it.
 - **My own choices, still open:** two M1.6 screws a leaf and four M2 screws a contact board.
+- **The leaf screws did not get longer.** Their heads sit 2.1 below the tile's back, down a 6.2 hole.
+- **The two fit frames** have walls 1.4 thick outside the pockets and no ribs. Every pocket is the same inside. This is for easy printing, not a design.
 - **The finger lip** is 0.2 below the tile's border, so that it can pass 0.30 in front of the window.
 - **Seat pad.** A 0.20 copper disc in the target sheet's one hole, glue included, sets it 0.15 behind the other pads. Swapping the disc for 0.15 or 0.25 changes the step.
 - The skin is one smooth surface. It misses the pocket edges by up to 0.98, because the three tiles do not lie on one simple curve.
@@ -53,11 +59,12 @@ The CAD exposed ten places where structure.md did not work as written. Each was 
 | Part | File name | Number | Process | Least wall allowed | Least wall found |
 |---|---|---|---|---|---|
 | Frame with three sockets | frame-segment | 1 | SLS PA12 | 0.7 | 0.70 |
+| Fit frames, typical and tight places | fit-frame-typical, fit-frame-tight | 1 each | SLS PA12 | 0.7 | 0.70 |
 | Base | base | 1 | SLS PA12 | 0.7 | 1.99 |
-| Tile body, one spare for pulling | tile-body | 4 | SLS PA12 | 0.7 | 0.75 |
+| Tile body, one spare for pulling | tile-body | 4 | SLS PA12 | 0.7 | 0.70 |
 | Blank cover | blank-cover | 1 | SLS PA12 | 0.7 | 0.70 |
 | Landing disc, stands in for the shell | landing-disc | 3 | SLS PA12 | 0.7 | 3.50 |
-| Pull plate and push tool | pull-plate, push-tool | 1 each | SLS PA12 | 0.7 | 0.90 |
+| Pull plate and push tool | pull-plate, push-tool | 1 each | SLS PA12 | 0.7 | 0.80 |
 | Leaves, nominal | leaf-nominal | 10 | Milled acetal, 12 mm plate | 0.5 | 0.50 |
 | Leaves, soft and stiff | leaf-soft, leaf-stiff | 6 each | Milled acetal, 12 mm plate | 0.5 | 0.50 |
 | Window with its skirt | window-blank | 3 | Milled PETG, 4 mm sheet | 0.5 | 0.50 |
@@ -97,9 +104,9 @@ STL files are in `stl/` for printed, milled plastic and gauge parts. STEP files 
 | Silicone, 40 Shore A, and mould release | 1 set | Five lips |
 | Wig, head form, dye, plastic strips 2.3 high | 1 set | Tests 8 and 10 to 12 |
 | Screws: M1.6 × 3 and M2 × 6 countersunk; M3 × 10; M3 × 12 | 20, 12, 6, 3 | With M2 nuts, six M3 heat-set inserts for 4.0 holes, two M6 nuts |
-| Ballast at 8 g/cm³ or more | 4.2 g a tile | Brings a dummy tile from 15.5 to 19.7 g |
+| Ballast at 8 g/cm³ or more | 3.8 g a tile | Brings a dummy tile from 17.2 to 21.0 g |
 
-**Mass:** a blank with leaves and lip is 4.2 g against 4.0. The post and cap are 5.9 g against 6.5, which also counts the pin, collar and spring. In the real plastic the three empty sockets would be about 16 g, against the 20 g limit.
+**Mass:** a blank with leaves and lip is 4.6 g against 4.2. The post and cap are 6.4 g against 7.1, which also counts the pin, collar and spring. In the real plastic the three empty sockets would be about 18 g, against the 20 g limit.
 
 ## 4. What the printed parts stand for
 
@@ -115,28 +122,28 @@ The real frame is PBT with 30 % glass. SLS PA12 has the same shape and the same 
 - **Measure the print's own stiffness.** Print three strips, 60 × 10 × 0.7, beside the frame and in the same direction. Bend them and use that figure, not 1,700.
 - **Scaling holds only for bending inside the elastic range.** It does not cover long loads, wear, friction, fire rating or impact.
 - **Local movement matters most.** Read the ledge with a dial gauge during every pull. The printed ledge moves about five times as far as the real one, so a hold that passes on the print should pass in PBT, but a hold that fails may not.
-- This piece is held all round its edge. The 0.16 mm for a pushed tile belongs to the whole helmet and cannot be tested here.
+- This piece is held all round its edge. The 0.14 mm for a pushed tile belongs to the whole helmet and cannot be tested here.
 
 ## 5. The three leaves
 
-| Leaf | Root thickness | Squeeze a side, N | Push in, N | Buckles at, N | Margin on 26 N | Margin on 35 N | Gap to skirt | Gap to tile wall | Gap to LEDs |
+| Leaf | Root thickness | Squeeze a side, N | Push in, N | Buckles at, N | Margin on 26 N | Margin on 37 N | Gap to skirt | Gap to tile wall | Gap to LEDs |
 |---|---|---|---|---|---|---|---|---|---|
 | Soft | 1.0 | 3.9 | 23 | 37 | 1.4 | 1.0 | 0.34 | 0.29 | 1.42 |
 | Nominal | 1.2 | 6.3 | 30 | 58 | 2.2 | 1.6 | 0.28 | 0.23 | 1.36 |
-| Stiff | 1.5 | 11.3 | 44 | 101 | 3.9 | 2.9 | 0.19 | 0.13 | 1.28 |
+| Stiff | 1.5 | 11.3 | 44 | 101 | 3.9 | 2.8 | 0.19 | 0.13 | 1.28 |
 
 Gaps are squeezed, from the solids. Structure.md gives 0.20 and 0.11 to the skirt, because it also counts the window's front edge. All pass the window's front by 0.30. **Printed nylon usually varies by 0.2 to 0.3, so measure these gaps on each part before a test counts.** A stiff leaf that rubs on a print may be fine in a moulding, and the reverse.
 
-The stiff leaf is the 1.5 root named in structure.md §9. The soft one is my choice, to learn whether a lighter squeeze cures a slipping finger. It has no margin at 35 N, so it is for the grip test, not a proposed design. All three fit the same tile body, so changing leaves takes four screws.
+The stiff leaf is the 1.5 root named in structure.md §9. The soft one is my choice, to learn whether a lighter squeeze cures a slipping finger. It has no margin at 37 N, so it is for the grip test, not a proposed design. All three fit the same tile body, so changing leaves takes four screws.
 
 ## 6. Putting it together
 
 ![Parts](views/parts.png)
 
 1. Seal the printed frame, tile bodies and blank with a thin penetrating coat. Bare SLS nylon is porous and would spoil the drip test.
-2. Clear all powder. Check the pockets with a 40.0 gauge and the ledges with a caliper: 40.3 apart.
+2. Clear all powder. Check the pockets with a 40.0 gauge, the key corner with a 20.6 one, and the ledges with a caliper: 40.3 apart.
 3. Bond the spacer to the head side of each contact board. Solder 20 contacts into each board. Screw each board behind its floor with four M2 screws from the tile side, heads flush.
-4. Bond the collar to the post at r = 10.8. Grease the post, add the spring and cap, and press the stop pin through the slot. Bond the pad to the cap.
+4. Bond the collar to the post at r = 12.8. Grease the post, add the spring and cap, and press the stop pin through the slot. Bond the pad to the cap.
 5. Bond the post to the plate, then the plate to the light board blank. Feed the thermocouples and heater wires through the tile's back.
 6. Put ballast in the two trays. Bond the light board blank to the ledge 3.63 deep. Then bond the window in, with its skirts at the two leaves.
 7. Fit two leaves with two M1.6 screws each. Seal the joints round the leaf feet with silicone. Bond the target sheet to the back, with the 0.20 copper disc and its wire in the hole, at seat contact 19. Measure the step: 0.15 ± 0.05.
@@ -160,12 +167,19 @@ The stiff leaf is the 1.5 root named in structure.md §9. The soft one is my cho
 | 6 | Contact force | Gauge on each contact at its measured travel, and at 0.10, 0.31, 0.81 and 1.26 mm | 0.25 N or more at 0.31 mm; at 0.10 mm record it | structure.md §9 |
 | 7 | Seat contact order | Record all 20 lines over 100 swaps, tile tilted on purpose | Seat line opens at least 0.1 ms before a whole supply is lost. Count every swap where one power contact opened first. An open, shorted or flickering seat line never reads as seated | structure.md §3; Safety decides, `OI-HEXTILE-28` |
 | 8 | Drip and splash | After 10 swaps, dyed water on the head side, then at 4 m/s. Dry paper behind | No water behind the lip | structure.md §9 |
-| 9 | Drop | First a quick 35 N pull. Then a guided drop onto a stop with a sensor, raised step by step to 200 g | No tile lets go. Record cracks in the print, but do not judge PBT by them | Load from structure.md §3; no drop is specified |
+| 9 | Drop | First a quick 37 N pull. Then a guided drop onto a stop with a sensor, raised step by step to 200 g | No tile lets go. Record cracks in the print, but do not judge PBT by them | Load from structure.md §3; no drop is specified |
 | 10 | One-handed release | 10 people, dry then damp fingers, each leaf type, side strips on | All 10 within 10 s, no tool | structure.md §9 |
 | 11 | Pressing and rubbing | Wig-covered form, 45 N, 1,000 cycles | No release | structure.md §9 |
 | 12 | Hair | 20 swaps on a wig | None caught | structure.md §9 |
 | 13 | Cap past the contacts | 100 swaps with marking ink on the cap | Never touches a contact, collar or tail | structure.md §9 |
 | 14 | Heat path | See below | 3.89 K/W or less on all three | structure.md §4 and §9; thermal.md §9 row 4 |
+| 15 | Wrong turn | All five, in all nine sockets, 45 N by hand | Stops at the mouth. No contact, no latch, no mark | structure.md §9 |
+| 16 | Right turn by feel | 10 people, all three places, no looking | All 10 within 10 s | structure.md §9, module-shape.md §9 |
+| 17 | One module, nine sockets | Each tile and the blank by hand in every socket | Seats, latches, does not rock | module-shape.md §9 |
+| 18 | Release beside two others | 10 people, tile bodies in the other two sockets | All 10, no tool | module-shape.md §9 |
+| 19 | Inner corners | Feeler gauge between seated modules | 0.5 or more; drawn 1.9, 2.2 and 2.9 | module-shape.md §9, judgement |
+
+Tests 16 and 18 need the four tile bodies with their leaves only. The domed module and the 45 mm size that module-shape.md §9 lists are left out, because the decision of 2026-12-29 closed both.
 
 **Sizes to measure for test 5, on every tile and socket**
 
@@ -175,7 +189,7 @@ The stiff leaf is the 1.5 root named in structure.md §9. The soft one is my cho
 | Floor to the base of the contact pins | 1.50 | 0.10 |
 | Contact height above its base | 2.16 | 0.10 |
 | Flatness of the board with its spacer | 0 | 0.05 |
-| Hook to tile back | 11.25 | 0.10 |
+| Hook to tile back | 13.25 | 0.10 |
 | Seat pad behind the other pads | 0.15 | 0.05 |
 
 A size outside its share explains a miss. It does not condemn the design, because the real parts are moulded.
@@ -186,7 +200,7 @@ A size outside its share explains a miss. It does not condemn the design, becaus
 - Lag the tile. Run the heater at about 3 W, wait until it is steady, and repeat at two other powers.
 - Read the plate at its middle, side and corner, the post at two depths, and the outer face of the disc.
 - Divide the temperature drop by the heat that goes down the post, after taking off what the lagging loses.
-- **The limit is 3.89, not 4.29.** The 4.29 includes 0.40 for heat spreading in the full shell, which a 34 disc cannot show. The expected figure is 3.54. Structure.md §9 now states the same limit.
+- **The limit is 3.89, not 4.29.** The 4.29 includes 0.40 for heat spreading in the full shell, which a 34 disc cannot show. The expected figure is 3.53. Structure.md §9 now states the same limit.
 - All three tiles are built alike, with an aluminium light board and a heater each. The result needs all three.
 - This is row 4 of the `THERM-1b` list in thermal.md. The other six rows need a full shell or real light, so this piece cannot answer them, including the 42 °C face limit.
 
@@ -213,15 +227,17 @@ The rule follows structure.md §9. Go back to two bowls if **any one** of these 
 
 | Check | Result |
 |---|---|
-| 26 parts: one valid solid each, closed mesh, mesh volume within 1.5 % | Pass |
+| 28 parts: one valid solid each, closed mesh, mesh volume within 1.5 % | Pass |
 | Overlap of all parts latched, LEDs, light board and spacer included, all three leaf types at rest and squeezed, and the blank | None over 0.05 mm³ |
 | Way in and out: the space each tile sweeps over 18 mm, against frame, boards, spacers, contacts and both neighbours | None |
 | Parts that must bear on each other: hooks on ledges, boards on floors, pads on discs, discs on base | All touch |
-| Socket angles 22°, 12° and 17° | As structure.json |
-| Tile to tile | 1.87, against 1.8 for the tightest pair on the helmet |
+| Socket angles in the three places | As structure.json |
+| Nine sockets: the space a module or blank needs, latched and over 18 mm of travel | Clear of frame and neighbours |
+| Five wrong turns in nine sockets, pressed square | All 45 stopped by the key corner, 1.7 into the mouth. A leaning module is in structure.md §3, by calculation |
+| Tile to tile | 1.93 flat, 2.18 typical, 2.92 tight; 1.8 for the tightest pair on the helmet |
 | Cap to contact collar; cap to board hole | 1.47 and 0.70, as structure.json |
 | Tile to pocket wall | 0.30, as structure.json |
-| Dome tops to the window; plate to the driver board's space | 0.25 and 3.27, as structure.json |
+| Dome tops to the window; plate to the driver board's space | 0.25 and 3.87, as structure.json |
 | Pads of a pressed tile to the spacer | 0.25 |
 | Finger lip to the window's front, squeezed; lip behind the tile's border | 0.30 and 0.20, as structure.json |
 | Seat pad behind the other pads | 0.15, as structure.json |
@@ -232,6 +248,6 @@ The rule follows structure.md §9. Go back to two bowls if **any one** of these 
 
 ## 10. Questions
 
-1. **For the principal:** may the parts be ordered once the print shop confirms 0.7 walls and Safety has seen the 0.15 seat step? I suggest yes. No safety limit was changed.
+1. **For the principal:** may the parts, now with two more frames, be ordered once the print shop confirms 0.7 walls and Safety has seen the 0.15 seat step? I suggest yes. No safety limit was changed.
 2. **For Safety:** is the 0.15 seat step with hold-off, ID read and fast cut acceptable (`OI-HEXTILE-28`)?
 3. **For Safety:** what drop must a tile survive? None is specified.

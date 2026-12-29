@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 740" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1d1d1d"><rect width="1140" height="740" fill="#fff"/><text x="24" y="34" font-size="20" font-weight="bold">Light board: 28 near-infrared and 24 red LEDs on a 4.4 mm lattice</text>
 <text x="24" y="56" fill="#6a6a6a">Seen from the head. To scale. Letters name the string: A to D near-infrared, E and F red.</text>
-<path d="M548.2 85L201.8 85L28.6 385L201.8 685L548.2 685L721.4 385Z" fill="#f4f4f4" stroke="#c9c9c9"/>
-<path d="M535.2 107.5L486.8 107.5L486.8 124.8L263.3 124.8L263.3 107.5L214.8 107.5L54.6 385L214.8 662.5L263.3 662.5L263.3 645.3L486.8 645.3L486.8 662.5L535.2 662.5L695.4 385Z" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/>
+<path d="M548.2 85L201.8 85L28.6 385L201.8 685L548.2 685L684 449.8L684 320.2Z" fill="#f4f4f4" stroke="#c9c9c9"/>
+<path d="M684 449.8V320.2" stroke="#1d4f91" stroke-width="5"/>
+<path d="M535.2 107.5L486.8 107.5L486.8 124.8L263.3 124.8L263.3 107.5L214.8 107.5L54.6 385L214.8 662.5L263.3 662.5L263.3 645.3L486.8 645.3L486.8 662.5L535.2 662.5L670.5 428.2L670.5 341.8Z" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/>
 <path d="M526.6 122.5L223.4 122.5L71.9 385L223.4 647.5L526.6 647.5L678.1 385Z" fill="none" stroke="#6a6a6a" stroke-dasharray="5 4"/>
 <circle cx="375" cy="385" r="97.5" fill="none" stroke="#6a6a6a" stroke-dasharray="2 4"/>
 <rect x="285" y="98.8" width="180" height="9.8" fill="#e8a33d"/>
@@ -146,5 +147,8 @@
 <text x="776" y="425" >Lit field, 10.61 cm²</text>
 <path d="M740 456 h22" stroke="#6a6a6a" stroke-dasharray="2 4"/>
 <text x="776" y="461" >Heat post behind the plate, 13 mm across</text>
+<path d="M751 481 v22" stroke="#1d4f91" stroke-width="5"/>
+<text x="776" y="497" >Key: the cut corner of the module</text>
+<text x="776" y="515" fill="#6a6a6a" font-size="12">The board ends 19.7 mm out here. Contacts: behind the top catch</text>
 <path d="M300 700 H450 M300 695 v10 M450 695 v10" stroke="#1d1d1d" fill="none"/>
 <text x="375" y="722" text-anchor="middle">10 mm</text></svg>
