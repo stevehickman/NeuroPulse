@@ -332,6 +332,14 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 **Forehead bumper (an idea from the principal, 2026-12-29, under study):** a soft foam bumper at the forehead could close the gap there, keep light from the eyes and help the fit. It could be inflatable to save weight, if it does not wear out.
 
+**1064 nm module (the principal, 2026-12-29: "Leave 1064 nm out").** It is left out of the home range for now: neither shipped 1064 nm protocol stays under 42 °C ([module-1064.md](module-1064/module-1064.md)). Its socket fit is kept, so it can return. The controlled documents and the configurations still list it as an upgrade until a change to them is filed.
+
+**Reaching the sides and back (ideas from the principal, 2026-12-29, to be studied):**
+
+- Optional modules over the ears, on the same mount as the earphones, to light the brain from the side.
+- A detachable section at the back and neck, so that a helmet that reaches low can still be put on and taken off by any head size.
+- Adjustable shoulder rests on that section, to help carry the helmet. The principal doubts these: they may add more weight than they take off.
+
 **Weight (the principal, 2026-12-29, accepting the recommendations of [lighter-2.md](lighter-2/lighter-2.md) §6):**
 
 1. **The 1.7 kg target applies to what a session needs.** The 2.0 kg ceiling stays for everything on, goggles and ear cups included.
