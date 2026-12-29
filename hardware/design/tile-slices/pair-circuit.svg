@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 560" width="1150" height="560" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1d1d1d"><rect width="1150" height="560" fill="#fff"/><text x="24" y="34" font-size="20" font-weight="bold">One pair of slices, one colour</text>
+<text x="24" y="56" fill="#5f5f5f">There are three pairs and two colours, so six of these. P1 is shared by both colours of a pair.</text>
+<path d="M60 100H560" fill="none" stroke="#1d1d1d" stroke-width="3" />
+<text x="60" y="90" font-weight="bold">24 V from the socket</text>
+<path d="M200 100V430M400 100V240H200" fill="none" stroke="#1d1d1d" stroke-width="1.5" />
+<rect x="150" y="125" width="100" height="40" rx="4" fill="#cfd9ea" stroke="#1d1d1d"/>
+<text x="200" y="150" text-anchor="middle" font-weight="bold">P1</text>
+<rect x="350" y="125" width="100" height="40" rx="4" fill="#cfd9ea" stroke="#1d1d1d"/>
+<text x="400" y="150" text-anchor="middle" font-weight="bold">P2</text>
+<rect x="130" y="180" width="140" height="44" rx="4" fill="#ece3f7" stroke="#1d1d1d"/>
+<text x="200" y="199" text-anchor="middle" font-weight="bold">Slice A</text>
+<text x="200" y="217" text-anchor="middle" font-size="12">4 near-infrared or 6 red</text>
+<circle cx="200" cy="240" r="4"/>
+<text x="186" y="256" text-anchor="end" fill="#5f5f5f">Joint</text>
+<rect x="130" y="268" width="140" height="44" rx="4" fill="#ece3f7" stroke="#1d1d1d"/>
+<text x="200" y="287" text-anchor="middle" font-weight="bold">Slice B</text>
+<text x="200" y="305" text-anchor="middle" font-size="12">3 near-infrared or 6 red</text>
+<path d="M200 240H60V430H200" fill="none" stroke="#1d1d1d" stroke-width="1.5" />
+<rect x="15" y="350" width="90" height="40" rx="4" fill="#dcebd6" stroke="#1d1d1d"/>
+<text x="60" y="375" text-anchor="middle" font-weight="bold">TA</text>
+<rect x="155" y="350" width="90" height="40" rx="4" fill="#dcebd6" stroke="#1d1d1d"/>
+<text x="200" y="375" text-anchor="middle" font-weight="bold">TB</text>
+<path d="M200 430V520" fill="none" stroke="#1d1d1d" stroke-width="1.5" />
+<circle cx="200" cy="430" r="4"/>
+<rect x="155" y="455" width="90" height="36" rx="4" fill="#f3e6c8" stroke="#1d1d1d"/>
+<text x="200" y="478" text-anchor="middle" font-weight="bold">Rs</text>
+<path d="M180 520h40M187 527h26M194 534h12" fill="none" stroke="#1d1d1d" stroke-width="1.5" />
+<path d="M200 440H330" fill="none" stroke="#5f5f5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<path d="M390 420V370H245M390 370V335H60" fill="none" stroke="#5f5f5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="330" y="420" width="170" height="44" rx="4" fill="#fff" stroke="#1d1d1d"/>
+<text x="415" y="439" text-anchor="middle" font-weight="bold">One amplifier</text>
+<text x="415" y="457" text-anchor="middle" font-size="12">holds the sum at the set level</text>
+<path d="M200 505H330" fill="none" stroke="#5f5f5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="330" y="484" width="170" height="44" rx="4" fill="#fbe3df" stroke="#1d1d1d"/>
+<text x="415" y="503" text-anchor="middle" font-weight="bold">Over-current trip</text>
+<text x="415" y="521" text-anchor="middle" font-size="12">clears the latch</text>
+<text x="620" y="110" font-weight="bold" font-size="16">What each command closes</text>
+<text x="620" y="144" font-weight="bold" font-size="13">Slices lit</text>
+<text x="720" y="144" font-weight="bold" font-size="13">P1</text>
+<text x="770" y="144" font-weight="bold" font-size="13">P2</text>
+<text x="820" y="144" font-weight="bold" font-size="13">TA</text>
+<text x="870" y="144" font-weight="bold" font-size="13">TB</text>
+<text x="930" y="144" font-weight="bold" font-size="13">Volts lost, near-infrared</text>
+<path d="M620 152h500" fill="none" stroke="#c9c9c9" stroke-width="1" />
+<text x="620" y="172" >None</text>
+<text x="720" y="172" ></text>
+<text x="770" y="172" ></text>
+<text x="820" y="172" ></text>
+<text x="870" y="172" ></text>
+<text x="930" y="172" ></text>
+<path d="M620 180h500" fill="none" stroke="#c9c9c9" stroke-width="1" />
+<text x="620" y="200" >A</text>
+<text x="720" y="200" >on</text>
+<text x="770" y="200" ></text>
+<text x="820" y="200" >on</text>
+<text x="870" y="200" ></text>
+<text x="930" y="200" >12.5</text>
+<path d="M620 208h500" fill="none" stroke="#c9c9c9" stroke-width="1" />
+<text x="620" y="228" >B</text>
+<text x="720" y="228" ></text>
+<text x="770" y="228" >on</text>
+<text x="820" y="228" ></text>
+<text x="870" y="228" >on</text>
+<text x="930" y="228" >15.4</text>
+<path d="M620 236h500" fill="none" stroke="#c9c9c9" stroke-width="1" />
+<text x="620" y="256" >A and B</text>
+<text x="720" y="256" >on</text>
+<text x="770" y="256" ></text>
+<text x="820" y="256" ></text>
+<text x="870" y="256" >on</text>
+<text x="930" y="256" >3.9</text>
+<path d="M620 264h500" fill="none" stroke="#c9c9c9" stroke-width="1" />
+<text x="620" y="316" font-weight="bold" font-size="16">Rules the parts themselves keep</text>
+<text x="620" y="344" >Every switch is held off by a resistor until the latch turns it on.</text>
+<text x="620" y="368" >TA and TB share one resistor and one amplifier. Two paths open at once</text>
+<text x="620" y="392" >still add up to the set level, never more.</text>
+<text x="620" y="416" >The latch loads only while 24 V is absent. It is frozen while 24 V is on,</text>
+<text x="620" y="440" >and cleared when 24 V goes away or 3.3 V starts.</text>
+<text x="620" y="464" >A shorted TA or TB is no longer held. The trip must open P1 and P2.</text>
+<text x="620" y="488" >Dark slices get no extra current. The lit ones keep theirs.</text></svg>
