@@ -314,7 +314,13 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 4. **Inside dimensions come before outside ones.** If a surface has to move, it moves outward.
 5. **Weight and balance matter,** to avoid neck strain and fatigue.
 
-**First study against these priorities, 2026-12-29 ([module-shape.md](module-shape/module-shape.md)). Recommendations, not decided:** keep the 40 mm hexagon and 34 sockets, with a flat face; make every socket 16 mm deep so that Pro modules also fit; draw the key that sets the turn. Fallback: a 45 mm hexagon, 29 sockets. The controlled documents still give the module a dome of 87 mm radius.
+**One module for every socket (the principal, 2026-12-29: "Accept hexagon & 16 mm").** From [module-shape.md](module-shape/module-shape.md):
+
+1. **The module is a hexagon 40 mm across its flats with a flat skin-side face,** and so is its seat. 34 sockets stay. The fallback is a 45 mm hexagon with 29 sockets.
+2. **All 34 sockets are 16 mm deep,** so home and Pro modules both fit. The inner face stays put; the shell grows outward.
+3. **One key, the same on every module type, sets the turn.** Its shape is still to be drawn.
+
+**This replaces, for this folder, decision CURV-1 of 2026-09-21** in [np_hex_zm_001.md](../../docs/np_hex_zm_001.md) §3, which gave module and seat the same dome of 87 mm radius. Its reason, that both faces must match, is kept. The controlled documents still say 87 mm until a change to them is filed.
 
 **The EEG demonstrator (the principal, 2026-12-27: "accept all three"):**
 
