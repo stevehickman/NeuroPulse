@@ -306,6 +306,14 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 - **LEDs first, fan as fallback only** (D23). Close the heat gap with more efficient LEDs, even if the light board changes ([heat-options.md](checks/heat-options/heat-options.md)). No fan goes on the head unless that fails.
 
+**Design priorities for the helmet (the principal, 2026-12-29).** They rank above any socket count, tile size or outer dimension written earlier in this folder:
+
+1. **One module shape fits every socket.** All modules have the same outer size, outline and curvature, so a user never has to know which module goes where. The sockets take up the changing curvature of the head, not the modules.
+2. **The number of sockets matters less than that.** 34 sockets and 20 tiles are results, not goals. There is an upper limit: past it, edges and bevels take so much area that the treatment is diluted.
+3. **The module need not be a hexagon or 40 mm wide.** Another shape or size is welcome if it covers the surface better.
+4. **Inside dimensions come before outside ones.** If a surface has to move, it moves outward.
+5. **Weight and balance matter,** to avoid neck strain and fatigue.
+
 **The EEG demonstrator (the principal, 2026-12-27: "accept all three"):**
 
 - **Wet, salt-water electrodes** for the demonstrator's net.
