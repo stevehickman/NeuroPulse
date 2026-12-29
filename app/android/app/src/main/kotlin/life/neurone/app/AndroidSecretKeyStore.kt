@@ -80,7 +80,10 @@ class AndroidSecretKeyStore(
         /** The data key that seals the app's UHDR-class state (SWR-MG-06). */
         val DATA = Names(alias = "np-data-key-wrap", prefs = "np-data-key")
 
-        /** The warranty owner's key (`REQ-SHDR-10` (e)): a user's clear destroys [DATA] and leaves this; an erase destroys both. */
+        /**
+         * The warranty owner's key (`REQ-SHDR-10` (e)): a user's clear destroys [DATA] and leaves this; an erase destroys both. The clear also
+         * overwrites the app's files, and the core knows the one of this key by its name (`OWNER_KEY_FILE_PREFIX`), to leave it.
+         */
         val OWNER = Names(alias = "np-owner-key-wrap", prefs = "np-owner-key")
 
         private const val PROVIDER = "AndroidKeyStore"

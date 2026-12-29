@@ -154,7 +154,7 @@ class EraseDeviceTest {
         val data = life.neurone.core.common.EncryptedKeyValueStore(kv, secrets, emptySet())
         val gated = GatedFake()
 
-        val ok = life.neurone.shared.migration.SharedClearActions(data, gatt(kv), gated).run("destroyEncryptionKey")
+        val ok = life.neurone.shared.migration.SharedClearActions(data::destroyKey, gatt(kv)::forgetHub, gated).run("destroyEncryptionKey")
 
         assertTrue(ok)
         assertNull(secrets.load())

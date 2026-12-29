@@ -28,6 +28,7 @@ import life.neurone.core.analytics.PostHogAnalyticsBackend
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.analytics.WarrantyAnalyticsGate
 import life.neurone.core.analytics.WarrantyOwnerStore
+import life.neurone.core.common.ClearRecord
 import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PassphraseKey
@@ -713,7 +714,7 @@ class AppServices(
      * The clear's two platform steps (SWR-MG-06, SWR-MG-09), written once: destroy the data key in the keystore, and drop the
      * link to the helmet and forget it. Null when the data is not sealed, so there is no key to destroy.
      */
-    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it, gattManager, platform.gatedKeyStore) }
+    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it::destroyKey, gattManager::forgetHub, platform.gatedKeyStore) }
 
     /** The clear once the person has confirmed it, which ends this run as an erase does (SWR-MG-06): restarted in place, or closed by the person. */
     val clearing = life.neurone.shared.migration.ClearingPhone(scope, platform.restartAfterErase.takeIf { platform.endRunAfterErase == null })
@@ -734,8 +735,8 @@ class AppServices(
      * inside them. The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is
      * not known until the person unlocks; locked, only the default folder is left out (`OI-PRIV-19`: an erase never needs the credential).
      *
-     * The key the files were sealed under is always gone by the time they are asked for, whichever run destroyed it, so from then on this run
-     * keeps nothing more ([RunStore]).
+     * The key the files were sealed under is always gone by the time they are asked for, because every try destroys it first, so from then on
+     * this run keeps nothing more ([RunStore]).
      */
     val ownFiles: life.neurone.shared.migration.DeferredFileStore? = platform.migrationFiles?.let { fixed ->
         life.neurone.shared.migration.DeferredFileStore {
@@ -770,6 +771,17 @@ class AppServices(
                 endCloudAccess = cloudAuth?.let { auth -> { auth.signOutAll().any { it.second != life.neurone.core.cloudauth.Revocation.REVOKED } } },
             )
         }
+
+    /**
+     * Closes the app from the page on which a computer says that it was cleared or erased ([PlatformServices.endRunAfterErase]). Whoever closes
+     * it there has read that, so the next launch does not say it again ([RestartableAppServices.lastErase]). Null on a phone.
+     */
+    val closeAfterErase: (() -> Unit)? = platform.endRunAfterErase?.let { endRun ->
+        {
+            runCatching { ClearRecord.wasRead(platform.keyValueStore) }
+            endRun()
+        }
+    }
 
     /**
      * Whether the app's files are being overwritten and deleted now. An app that ended meanwhile would leave some of them behind (SWR-MG-06).

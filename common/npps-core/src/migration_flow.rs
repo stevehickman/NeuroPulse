@@ -33,14 +33,14 @@
 //! | `now` | none | `{seconds}` Unix time, for the pairing code's expiry (`link.rs`) |
 //! | `deriveKey` | `method`, `kdf` | `{key: hex}`, answered by the DRIVER with the core's own `deriveBundleKey` over the secret the driver holds; a host never implements it ; when the backup was started with a fixed `kdf` (the automatic backup), the driver answers with a fresh handle of the key it keeps sealed (`keyUnseal`), and that `kdf` is the one asked for |
 //! | `readKeys` | `keys` | `{values: {key: text}}`, a key this phone holds nothing for left out |
-//! | `writeKeys` | `remove`, `set` | `{ok}`: remove every key in `remove`, then write every `key: text` in `set` |
+//! | `writeKeys` | `remove`, `set` | `{ok}`: remove every key in `remove`, then write every `key: text` in `set`. With `durable: true` it is answered only once the store has it in storage; one that cannot be written is taken back and answered `{failed: true}`, never thrown |
 //! | `readItems` | `names` | `{items: {name: value}}`, a name this phone holds nothing for left out |
 //! | `applyItem` | `name`, `value` | `{ok: true}` |
 //! | `getBundle` / `putBundle` | `bundle` (hex) | `{bundle: hex or null}` / `{ok}` |
 //! | `readClaim` / `createClaim` | `claim` | `{claim: object or null}` / `{created: bool}` |
 //! | `releaseClaim` | none | `{ok}`: remove the claim marker; asked only by a migration backup, after it has written its bundle, for a marker that names an earlier bundle (`OI-PRIV-02`) |
 //! | `writeConfirmation` / `readConfirmation` | `confirmation` (`{bundleHash, tag}`) | `{ok}` / `{confirmation: object or null}` |
-//! | `runClearStep` | `step`: `destroyEncryptionKey` or `forgetPairingRecord` | `{ok: bool}` |
+//! | `runClearStep` | `step`: `destroyEncryptionKey` or `forgetPairingRecord` | `{ok: bool}`, with `keyKept: true` when an erase goes on past a key the platform would not remove |
 //! | `listFiles` | none | `{files: [{path, size}]}`: every UHDR-class file the app holds that is still there |
 //! | `overwriteFile` | `path`, `offset`, `length`, `random` | `{ok}`: overwrite `length` bytes in place, from `offset` on, with `random` fresh bytes from the platform's CSPRNG, repeated. The DRIVER makes them; a host only writes |
 //! | `syncFile` | `path` | `{ok}`: the overwrite has reached storage |
@@ -64,20 +64,26 @@
 //! Of the six steps of `clearPlan`, two are the platform's own (the key store and the pairing record) and are the only
 //! `runClearStep` effects. The files' overwrite is the core's algorithm over four file calls (below). The other three are
 //! storage the core already reaches through `readKeys` and `writeKeys`, so it does them itself and no app writes them: forgetting the last paired helmet id, forgetting every key the lists name,
-//! and writing the cleared marker. Which steps are finished is kept the same way, under a key of the core's own, so a clear
-//! a kill interrupts resumes at the next launch on every platform without a progress store per app. The marker and the
-//! progress key are in no list: the clear must not forget the proof that it ran, and the progress key goes only when the
-//! plan is complete.
+//! and writing the cleared marker.
+//!
+//! **A clear that has begun is finished, and no other goes ahead unconfirmed** (`SWR-MG-08`). The core records that it has begun, under a
+//! key of its own, before the first step destroys anything, and removes the record last. An app that finds one at its launch asks for
+//! the clear with `params.resume`, before anything else reads the store, and so does the person's next try. The confirmation is not
+//! asked for again, and could not be: what it is checked against was sealed under the key that is gone. Every try takes all six steps
+//! from the first, each being safe to repeat, because the run that failed goes on and may have made a key or a file since; the steps in
+//! the record skip nothing. A clear asked for by its `bundleHash` waits for the confirmation whatever record it finds, and an erase
+//! writes its own. The record and the marker are in no list: the clear must not forget them with the rest.
 //!
 //! **An erase** (`SWR-MG-17`) is the same plan asked for by the person with no move under way: `params.erase` is true, `bundleHash`
-//! is not needed and the flow does not wait for a confirmation. The order (the key first) is the same. **One thing differs: what
+//! is not needed and the flow does not wait for a confirmation. The order (the key first) is the same. **What differs is what
 //! is the warranty owner's.** A user's clear leaves the owner's keys and staged SHDR records, which are sealed under the owner's own
-//! key and belong to no user (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them with everything else.
+//! key and belong to no user (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them with everything else. The record says which
+//! of the two it is.
 //!
 //! **The files' overwrite** (`SWR-MG-06`): the core lists the files, and for each one overwrites every byte, run by run, syncs,
-//! then deletes it; a call that fails ends the clear at that step and the next launch resumes by listing what is left. A host
+//! then deletes it; a call that fails ends the clear at that step, and the next try lists what is left. A host
 //! implements only the four file calls (the `FileStore` role). The app goes on beside these calls, so the core lists again as it
-//! goes, and overwrites what was written meanwhile too.
+//! goes, and overwrites what was written meanwhile too. Where the app's store is itself a file, it goes last, with the record in it.
 //!
 //! Releasing a claim is the person's explicit act and is not a flow: the platform calls its route directly (`SWR-MG-07`).
 
@@ -89,10 +95,21 @@ type R<T> = Result<T, String>;
 const CONFIRM_ATTEMPTS: u64 = 3;
 /// The one key the app holds for the pairing (`SWR-MG-09`); it is in the `perInstall` list, which a test checks.
 const LAST_HUB_KEY: &str = "ble.last-hub-id";
-/// Written last by the clear. Names no user and no device: it says only that a clear ran.
-const CLEARED_MARKER_KEY: &str = "np.migration.cleared";
-/// The finished clear steps, comma-separated, so an interrupted clear resumes (`SWR-MG-08`).
+/// The last step's: which clear ran, [`CLEAR`] or [`ERASE`], and what the person has yet to be told of this device ([`KEY_KEPT`],
+/// [`BOND_LEFT`]), as words joined by commas. The app says it at every launch until it has been read, and then removes it (`SWR-MG-06`,
+/// `SWR-MG-17` (d)). It names no user and no device, and says nothing of the person: it is in the clear on a phone that was emptied. An
+/// earlier version wrote `true`, from which the app says nothing.
+pub(crate) const CLEARED_MARKER_KEY: &str = "np.migration.cleared";
+/// There from before a clear's first step until its last is done (`SWR-MG-08`): [`CLEAR`] or [`ERASE`], and the steps this try has done,
+/// joined by commas. An earlier version wrote the steps alone, once the first was done; that one is finished as a user's clear, which
+/// leaves the warranty owner's data, because it does not say which it was.
 pub(crate) const CLEAR_PROGRESS_KEY: &str = "np.migration.clear-progress";
+const CLEAR: &str = "clear";
+const ERASE: &str = "erase";
+/// An erase went on past a key the platform's key store would not give up.
+const KEY_KEPT: &str = "key";
+/// The helmet is still to be removed from the operating system's Bluetooth list, by the person.
+const BOND_LEFT: &str = "bond";
 /// What the old phone records when it seals a migration bundle, and the only thing its clear trusts a confirmation against
 /// (`SWR-MG-08`): `{"bundleHash","tag"}` as text. It holds the tag a phone that opened the bundle will write, not the key. It
 /// is in the `perInstall` list, so it is sealed at rest, is never carried, and is forgotten with every other key by the clear.
@@ -163,8 +180,15 @@ fn seen_epoch_key(kind: &Value) -> &'static str {
 fn wrong_kind(asked: &Value, found: &Value) -> bool {
     (asked == "owner") != (found == "owner")
 }
+/// The step that destroys the key, before every other (`SWR-MG-06`).
+const KEY_STEP: &str = "destroyEncryptionKey";
 /// The step that overwrites and deletes the app's files (`SWR-MG-06`).
 const WIPE_STEP: &str = "overwriteAndDeleteFiles";
+/// The file a host keeps the app's store in, where that is a file of the app's: `np-app.xml` on Android, `np-app.properties` on a computer,
+/// and what either writes beside it. The record that a clear has begun is in it, so it is overwritten after every other.
+const STORE_FILE_PREFIX: &str = "np-app.";
+/// The file Android keeps the warranty owner's wrapped key in (`AndroidSecretKeyStore.OWNER`). It is the owner's, as what it opens is.
+const OWNER_KEY_FILE_PREFIX: &str = "np-owner-key.";
 /// How it is cut (`UC-089`). A turn costs what its text holds and is taken on the app's main thread, so one call overwrites a long run, the
 /// random bytes for it never come through the core, and the state holds only the next few files, however many there are.
 const WIPE_RUN: u64 = 1024 * 1024;
@@ -770,10 +794,8 @@ fn plan_next(st: Value) -> R<Value> {
     let plan = dispatch("clearPlan", &json!({ "done": st["done"], "canRemoveOsBond": st["canRemoveOsBond"] }))?;
     let mut st = st;
     if plan["complete"] == true {
-        // Every step is done: the progress key goes, so a later clear on a phone that is reused starts fresh.
-        st["osBondInstruction"] = plan["osBondInstruction"].clone();
         st["step"] = json!("finish");
-        return effect(st, write_keys(&[CLEAR_PROGRESS_KEY], json!({})));
+        return effect(st, durably(write_keys(&[CLEAR_PROGRESS_KEY], json!({}))));
     }
     let step = plan["remaining"][0].clone();
     st["cur"] = step.clone();
@@ -787,41 +809,81 @@ fn plan_next(st: Value) -> R<Value> {
         "forgetLastPairedHelmetId" => effect(st, write_keys(&[LAST_HUB_KEY], json!({}))),
         "clearAppHeldState" => {
             // A user's clear leaves the warranty owner's keys (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them too.
-            let all = if st["erase"] == true { erase_keys() } else { all_keys() };
+            let all = if st["kind"] == ERASE { erase_keys() } else { all_keys() };
             let names: Vec<&str> = all.iter().map(String::as_str).collect();
             effect(st, write_keys(&names, json!({})))
         }
-        "writeClearedMarker" => effect(st, write_keys(&[], json!({ CLEARED_MARKER_KEY: "true" }))),
+        "writeClearedMarker" => {
+            let left = [(KEY_KEPT, st["keyKept"] == true), (BOND_LEFT, plan["osBondInstruction"] == true)];
+            let words: Vec<&str> = st["kind"].as_str().into_iter().chain(left.into_iter().filter(|(_, said)| *said).map(|(word, _)| word)).collect();
+            let marker = words.join(",");
+            st["osBondInstruction"] = plan["osBondInstruction"].clone();
+            effect(st, write_keys(&[], json!({ CLEARED_MARKER_KEY: marker })))
+        }
         _ => effect(st, json!({ "type": "runClearStep", "step": step })),
     }
 }
 
-/// A clear step is finished: record it, so an interrupted clear resumes after it (`SWR-MG-08`).
+/// Nothing is destroyed before the record that a clear has begun is in storage (`SWR-MG-08`): a clear with no record would be asked for a
+/// confirmation that can no longer be checked, for good.
+fn begin(mut st: Value) -> R<Value> {
+    st["step"] = json!("begun");
+    record(st)
+}
+
+/// A clear step is finished: say so in the record, for a host that must know whether the key is gone ([`clear_record`]).
 fn complete_step(mut st: Value) -> R<Value> {
-    let mut finished: Vec<Value> = st["done"].as_array().cloned().unwrap_or_default();
-    finished.push(st["cur"].clone());
-    let text = finished.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(",");
-    st["done"] = json!(finished);
+    let finished = st["cur"].take();
+    st["done"].as_array_mut().ok_or("a clear has no steps")?.push(finished);
     st["wipe"] = Value::Null;
     st["step"] = json!("marked");
-    effect(st, write_keys(&[], json!({ CLEAR_PROGRESS_KEY: text })))
+    record(st)
 }
 
-/// A staged SHDR record of the warranty owner's (`REQ-SHDR-08` (f)), or its partial write: named by [`OWNER_FILE_PREFIX`] in its last
-/// path segment, whichever separator the host uses.
+fn record(st: Value) -> R<Value> {
+    let words: Vec<&str> = st["kind"].as_str().into_iter().chain(st["done"].as_array().into_iter().flatten().filter_map(Value::as_str)).collect();
+    let text = words.join(",");
+    effect(st, durably(write_keys(&[], json!({ CLEAR_PROGRESS_KEY: text }))))
+}
+
+/// What the text under [`CLEAR_PROGRESS_KEY`] or [`CLEARED_MARKER_KEY`] says, for a host that must know before it runs any flow. `kind` is
+/// null in what an earlier version wrote under either.
+pub(crate) fn clear_record(req: &Value) -> Value {
+    let text = req["text"].as_str().unwrap_or("");
+    let says = |word: &str| text.split(',').any(|w| w == word);
+    let kind = [CLEAR, ERASE].into_iter().find(|kind| says(kind));
+    json!({
+        "begun": !text.is_empty(),
+        "kind": kind,
+        "keyDestroyed": says(KEY_STEP),
+        "keyKept": says(KEY_KEPT),
+        "removeOsBond": says(BOND_LEFT),
+    })
+}
+
+fn file_name(path: &str) -> &str {
+    path.rsplit(['/', '\\']).next().unwrap_or(path)
+}
+
+/// The warranty owner's: a staged SHDR record (`REQ-SHDR-08` (f)), its partial write, or the file with the owner's key.
 fn is_owner_file(path: &str) -> bool {
-    path.rsplit(['/', '\\']).next().is_some_and(|name| name.starts_with(OWNER_FILE_PREFIX))
+    [OWNER_FILE_PREFIX, OWNER_KEY_FILE_PREFIX].iter().any(|prefix| file_name(path).starts_with(prefix))
 }
 
-fn wipe_failed() -> R<Value> {
-    done(json!({ "ok": false, "reason": "step_failed", "step": WIPE_STEP }))
+/// The order the files go in: by their paths, and the one the store is in after every other ([`STORE_FILE_PREFIX`]).
+fn wipe_order(path: &str) -> (bool, &str) {
+    (file_name(path).starts_with(STORE_FILE_PREFIX), path)
 }
 
-/// Take up the next files of the overwrite from a fresh listing: in the order of their paths, from the last one deleted on. With none after
-/// it, what is listed now was written behind the overwrite, and is gone through from the start ([`WIPE_PASSES`]).
+fn step_failed(step: &str) -> R<Value> {
+    done(json!({ "ok": false, "reason": "step_failed", "step": step }))
+}
+
+/// Take up the next files of the overwrite from a fresh listing: in their order ([`wipe_order`]), from the last one deleted on. With none
+/// after it, what is listed now was written behind the overwrite, and is gone through from the start ([`WIPE_PASSES`]).
 fn wipe_list(mut st: Value, listed: &Value) -> R<Value> {
     // A user's clear leaves the warranty owner's staged SHDR records (`OI-PRIV-63`); an erase overwrites them with the rest.
-    let erase = st["erase"] == true;
+    let erase = st["kind"] == ERASE;
     let mut files = Vec::new();
     for f in listed.as_array().into_iter().flatten() {
         let path = f["path"].as_str().ok_or("a listed file has no path")?;
@@ -830,8 +892,8 @@ fn wipe_list(mut st: Value, listed: &Value) -> R<Value> {
             files.push((path, size));
         }
     }
-    files.sort_unstable();
-    let mut next = st["wipe"]["after"].as_str().map_or(0, |after| files.partition_point(|(path, _)| *path <= after));
+    files.sort_unstable_by_key(|(path, _)| wipe_order(path));
+    let mut next = st["wipe"]["after"].as_str().map_or(0, |after| files.partition_point(|(path, _)| wipe_order(path) <= wipe_order(after)));
     if next == files.len() {
         let pass = st["wipe"]["pass"].as_u64().unwrap_or(1) + 1;
         if files.is_empty() || pass > WIPE_PASSES {
@@ -867,32 +929,47 @@ fn write_keys(remove: &[&str], set: Value) -> Value {
     json!({ "type": "writeKeys", "remove": remove, "set": set })
 }
 
+/// The same, answered only once it is in storage, and taken back if it cannot be: what the store says is then what the next launch reads.
+fn durably(mut write: Value) -> Value {
+    write["durable"] = json!(true);
+    write
+}
+
 fn clear(req: &Value) -> R<Value> {
     let mut st = req["state"].clone();
     match step_of(req) {
         "start" => {
             let p = &req["params"];
-            // `erase`: the person asks to erase this device, with no move under way, so there is no bundle and no confirmation to
-            // wait for (`SWR-MG-17`). The same ordered plan runs: the key first, the files overwritten, everything forgotten.
-            let erase = p["erase"].as_bool().unwrap_or(false);
-            effect(
-                json!({
-                    "step": "progress",
-                    "bundleHash": if erase { String::new() } else { s(p, "bundleHash")?.to_string() },
-                    "erase": erase,
-                    "canRemoveOsBond": p["canRemoveOsBond"].as_bool().unwrap_or(false),
-                }),
-                json!({ "type": "readKeys", "keys": [CLEAR_PROGRESS_KEY, PENDING_CLEAR_KEY] }),
-            )
-        }
-        "progress" => {
-            let saved = req["result"]["values"][CLEAR_PROGRESS_KEY].as_str().unwrap_or("");
-            let done: Vec<&str> = saved.split(',').filter(|d| !d.is_empty()).collect();
-            st["done"] = json!(done);
-            if !done.is_empty() || st["erase"] == true {
-                // A clear already under way resumes without asking again: by now the old state is half gone (SWR-MG-08).
-                return plan_next(st);
+            let asked = |flag: &str| p[flag].as_bool().unwrap_or(false);
+            st = json!({ "kind": CLEAR, "done": [], "canRemoveOsBond": asked("canRemoveOsBond") });
+            if asked("erase") {
+                // The person asks to erase this device, with no move under way, so there is no bundle and no confirmation to wait
+                // for (`SWR-MG-17`). The same ordered plan runs: the key first, the files overwritten, everything forgotten.
+                st["kind"] = json!(ERASE);
+                return begin(st);
             }
+            let key = if asked("resume") {
+                st["step"] = json!("resume");
+                CLEAR_PROGRESS_KEY
+            } else {
+                st["bundleHash"] = json!(s(p, "bundleHash")?);
+                st["step"] = json!("asked");
+                PENDING_CLEAR_KEY
+            };
+            effect(st, json!({ "type": "readKeys", "keys": [key] }))
+        }
+        "resume" => {
+            // What has begun is finished without asking again: by now the old state is half gone (SWR-MG-08).
+            let found = clear_record(&json!({ "text": req["result"]["values"][CLEAR_PROGRESS_KEY] }));
+            if found["begun"] != true {
+                return refused("no_confirmation");
+            }
+            if found["kind"] == ERASE {
+                st["kind"] = json!(ERASE);
+            }
+            plan_next(st)
+        }
+        "asked" => {
             // SWR-MG-08: what this phone recorded when it sealed the bundle; text that does not parse is no record.
             let record = req["result"]["values"][PENDING_CLEAR_KEY].as_str().and_then(|t| serde_json::from_str::<Value>(t).ok());
             st["expected"] = record.unwrap_or(Value::Null);
@@ -904,23 +981,28 @@ fn clear(req: &Value) -> R<Value> {
             if d["clear"] != true {
                 return done(json!({ "ok": false, "reason": d["reason"] }));
             }
-            plan_next(st)
+            begin(st)
         }
+        // An erase goes on without its record: it may be how the person makes room on a full disk, and it asks for no confirmation again.
+        "begun" if req["result"]["ok"] != true && st["kind"] != ERASE => step_failed("record"),
         "ran" => {
             if req["result"]["ok"] != true {
-                return done(json!({ "ok": false, "reason": "step_failed", "step": st["cur"] }));
+                return step_failed(s(&st, "cur")?);
+            }
+            if req["result"]["keyKept"] == true {
+                st["keyKept"] = json!(true);
             }
             complete_step(st)
         }
         "wipeList" => {
             if req["result"]["failed"] == true {
-                return wipe_failed();
+                return step_failed(WIPE_STEP);
             }
             wipe_list(st, &req["result"]["files"])
         }
         step @ ("wipeWrote" | "wipeSynced" | "wipeDeleted") => {
             if req["result"]["ok"] != true {
-                return wipe_failed();
+                return step_failed(WIPE_STEP);
             }
             let files = st["wipe"]["files"].as_array_mut().filter(|f| !f.is_empty()).ok_or("no file is being overwritten")?;
             match step {
@@ -930,7 +1012,10 @@ fn clear(req: &Value) -> R<Value> {
             }
             wipe_next(st)
         }
-        "marked" => plan_next(st),
+        // A step that could not be marked is no reason to stop: the record that is there says that the clear has begun.
+        "begun" | "marked" => plan_next(st),
+        // Not done while the record is there: the next launch would finish the clear again, over what was saved after it.
+        "finish" if req["result"]["ok"] != true => step_failed("record"),
         "finish" => done(json!({ "ok": true, "removeOsBond": st["osBondInstruction"] })),
         other => Err(format!("unknown clear step '{other}'")),
     }
@@ -945,7 +1030,7 @@ mod tests {
 
     // A route and a phone as an app would implement them: dumb storage that performs the effect it is asked for. The
     // flows are tested here once; each app's own tests only prove its driver and its storage reach the same effects.
-    #[derive(Default)]
+    #[derive(Default, Clone)]
     struct Route {
         bundle: Option<String>,
         claim: Option<Value>,
@@ -959,7 +1044,7 @@ mod tests {
         route_calls: u32,
     }
 
-    #[derive(Default)]
+    #[derive(Default, Clone)]
     struct Phone {
         /// The key-value store: the four items that are plain keys live here.
         kv: BTreeMap<String, String>,
@@ -980,10 +1065,18 @@ mod tests {
         /// The most files a state held at once.
         files_held: usize,
         fail_on: Option<String>,
+        /// A key the platform's key store does not give up, though the step that destroys it goes on.
+        key_stays: bool,
+        /// The writes of the clear's record asked for so far, its removal included, and which of them, from 0, find the disk full.
+        record_writes: usize,
+        full_at: Vec<usize>,
         corrupt_on_write: bool,
         counter: u8,
         last_key: String,
     }
+
+    const RECORD: &str = "np.migration.clear-progress";
+    const MARKER: &str = "np.migration.cleared";
 
     /// What the random bytes of an overwrite are here. No file starts with a byte of it.
     const OVERWRITTEN: u8 = 0x99;
@@ -1037,6 +1130,13 @@ mod tests {
                 json!({ "values": m })
             }
             "writeKeys" => {
+                if e["set"].get(RECORD).is_some() || e["remove"].as_array().unwrap().contains(&json!(RECORD)) {
+                    p.record_writes += 1;
+                    if p.full_at.contains(&(p.record_writes - 1)) {
+                        // A store throws when it cannot write. A driver answers that only for a write it was asked to see into storage.
+                        return if e["durable"] == true { json!({ "failed": true }) } else { json!({ "thrown": true }) };
+                    }
+                }
                 for k in e["remove"].as_array().unwrap() {
                     p.kv.remove(k.as_str().unwrap());
                 }
@@ -1099,8 +1199,9 @@ mod tests {
                 );
                 if p.fail_on.as_deref() == Some(step.as_str()) { return json!({ "ok": false }); }
                 p.events.push(format!("run:{step}"));
+                let kept = p.key_stays && step == "destroyEncryptionKey";
                 p.ran.push(step);
-                json!({ "ok": true })
+                json!({ "ok": true, "keyKept": kept })
             }
             "listFiles" => json!({ "files": p.files.iter().map(|(path, b)| json!({ "path": path, "size": b.len() })).collect::<Vec<_>>() }),
             "overwriteFile" | "syncFile" | "deleteFile" => {
@@ -1133,10 +1234,15 @@ mod tests {
 
     /// Drive a flow to its end, and check on every turn that no state holds the secret or the key (SWR-MG-02).
     fn run(flow: &str, params: Value, route: &mut Route, p: &mut Phone, secret: &str) -> Value {
+        drive(flow, params, route, p, secret, 400).expect("a flow did not end")
+    }
+
+    /// The same for no more than `effects` of its effects. `None` when it had not ended by then: the app was killed there.
+    fn drive(flow: &str, params: Value, route: &mut Route, p: &mut Phone, secret: &str, effects: usize) -> Option<Value> {
         let mut a = ask(json!({ "op": "flow", "flow": flow, "params": params }));
-        for _ in 0..400 {
+        for _ in 0..effects {
             if let Some(d) = a.get("done") {
-                return d.clone();
+                return Some(d.clone());
             }
             let state = a["state"].clone();
             let text = state.to_string();
@@ -1144,9 +1250,12 @@ mod tests {
             assert!(p.last_key.is_empty() || !text.contains(&p.last_key), "the key is in a flow state");
             p.files_held = p.files_held.max(state["wipe"]["files"].as_array().map_or(0, Vec::len));
             let result = perform(&a["effect"], route, p, secret);
+            if result["thrown"] == true {
+                return Some(json!({ "ok": false, "reason": "step_failed" })); // what every app makes of a store that throws
+            }
             a = ask(json!({ "op": "flow", "flow": flow, "state": state, "result": result }));
         }
-        panic!("a flow did not end");
+        a.get("done").cloned()
     }
 
     /// What a phone holds that a migration may carry: everything but its own record of the bundle it sealed (`SWR-MG-08`).
@@ -1962,7 +2071,45 @@ mod tests {
         old.kv.insert("np.warranty-owner.known-bundles".into(), "known-sealed".into());
         old.files.insert(format!("files/{}{}.bin", super::OWNER_FILE_PREFIX, "ab".repeat(32)), vec![0x5A; 64]);
         old.files.insert(format!("files\\{}{}.bin.part", super::OWNER_FILE_PREFIX, "cd".repeat(32)), vec![0x5B; 8]);
+        old.files.insert("shared_prefs/np-owner-key.xml".into(), vec![0x5C; 40]);
     }
+
+    fn is_owners(name: &str) -> bool {
+        name.starts_with("np.warranty-owner.") || name == "np.shdr.device-token" || name.contains(super::OWNER_FILE_PREFIX) || name.contains("np-owner-key.")
+    }
+
+    /// Everything a clear had to take is gone, and the owner's is where it was unless the clear was an erase.
+    fn assert_cleared(p: &Phone, erase: bool, case: &str) {
+        let user_kv: Vec<&String> = p.kv.keys().filter(|k| !is_owners(k) && *k != MARKER).collect();
+        let user_files: Vec<&String> = p.files.keys().filter(|f| !is_owners(f)).collect();
+        assert!(user_kv.is_empty() && user_files.is_empty(), "{case}: left {user_kv:?} {user_files:?}");
+        assert!(p.kv.contains_key(MARKER), "{case}: the proof that it ran");
+        let owners = p.kv.keys().filter(|k| is_owners(k)).count() + p.files.keys().filter(|f| is_owners(f)).count();
+        assert_eq!(owners, if erase { 0 } else { 11 }, "{case}: what is the owner's");
+    }
+
+    fn clear_of(hash: &str) -> Value {
+        json!({ "bundleHash": hash, "canRemoveOsBond": false })
+    }
+
+    /// What the next launch asks for, and the person's next try.
+    fn resume(p: &mut Phone) -> Value {
+        p.ran.clear();
+        run("clear", json!({ "resume": true, "canRemoveOsBond": false }), &mut Route::default(), p, SECRET)
+    }
+
+    /// An old phone whose move the new phone has confirmed, holding everything a clear or an erase can meet.
+    fn moved_phone() -> (Route, Phone, String) {
+        let (mut route, mut old, hash) = confirmed_route();
+        with_files(&mut old);
+        with_owner_state(&mut old);
+        assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["confirmed"], true);
+        (route, old, hash)
+    }
+
+    /// Records a clear can have left behind. The first two are an earlier version's: the steps it had done, and nothing before them.
+    const LEFT_BEHIND: [&str; 5] =
+        ["destroyEncryptionKey", "destroyEncryptionKey,overwriteAndDeleteFiles,forgetPairingRecord", "clear", "clear,destroyEncryptionKey", "erase,destroyEncryptionKey"];
 
     // @verifies REQ-SHDR-10#e
     // @verifies SWR-MG-09
@@ -1973,12 +2120,12 @@ mod tests {
         let (mut route, mut old, hash) = confirmed_route();
         with_files(&mut old);
         with_owner_state(&mut old);
-        let owner_files: Vec<String> = old.files.keys().filter(|p| p.contains(super::OWNER_FILE_PREFIX)).cloned().collect();
+        let owner_files: Vec<String> = old.files.keys().filter(|p| is_owners(p)).cloned().collect();
         assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
         let r = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": false }), &mut route, &mut old, SECRET);
         assert_eq!(r["ok"], true, "{r}");
         assert_eq!(old.ran, ["destroyEncryptionKey", "forgetPairingRecord"]);
-        assert_eq!(old.files.keys().cloned().collect::<Vec<_>>(), owner_files, "the user's files are gone and the owner's staged records stay");
+        assert_eq!(old.files.keys().cloned().collect::<Vec<_>>(), owner_files, "the user's files are gone; the owner's staged records and the file Android keeps the owner's key in stay");
         assert_eq!(
             old.kv.keys().map(String::as_str).collect::<Vec<_>>(),
             [
@@ -2105,47 +2252,213 @@ mod tests {
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
     #[test]
-    fn a_file_call_that_fails_stops_the_clear_at_that_step_and_the_next_launch_finishes_what_is_left() {
+    fn a_file_call_that_fails_stops_the_clear_at_that_step_and_every_further_try_starts_with_the_key_again() {
         let (mut route, mut old, hash) = confirmed_route();
         with_files(&mut old);
         assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
-        for call in ["overwriteFile", "syncFile", "deleteFile"] {
+        for (n, call) in ["overwriteFile", "syncFile", "deleteFile"].into_iter().enumerate() {
             old.fail_file = Some((call.into(), "c-small.db".into()));
-            let r1 = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": true }), &mut route, &mut old, SECRET);
-            assert_eq!((r1["ok"].clone(), r1["step"].clone()), (json!(false), json!("overwriteAndDeleteFiles")), "{call}");
+            let r = if n == 0 { run("clear", clear_of(&hash), &mut route, &mut old, SECRET) } else { resume(&mut old) };
+            assert_eq!((r["ok"].clone(), r["step"].clone()), (json!(false), json!("overwriteAndDeleteFiles")), "{call}");
             assert_eq!(old.files.keys().collect::<Vec<_>>(), ["c-small.db"], "{call}: what was not reached is left");
-            assert_eq!(old.ran, ["destroyEncryptionKey"], "{call}: the pairing is not forgotten until the files are gone");
+            assert_eq!(old.ran, ["destroyEncryptionKey"], "{call}: the run may have made a key since; the pairing waits for the files");
         }
-
         old.fail_file = None;
-        old.ran.clear();
-        let mut gone = Route::default();
-        let r2 = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": true }), &mut gone, &mut old, SECRET);
-        assert_eq!(r2["ok"], true);
+        assert_eq!(resume(&mut old)["ok"], true);
         assert!(old.files.is_empty());
-        assert_eq!(old.ran, ["forgetPairingRecord"], "the key is not destroyed twice");
+        assert_eq!(old.ran, ["destroyEncryptionKey", "forgetPairingRecord"]);
+    }
+
+    // The old run goes on after a clear that failed, and can save what it had in flight: a new key, a value, a file.
+    // @verifies SWR-MG-08
+    #[test]
+    fn a_clear_that_stopped_is_finished_from_its_first_step_without_asking_again() {
+        let (mut route, mut old, hash) = moved_phone();
+        old.fail_on = Some("forgetPairingRecord".into());
+        let r = run("clear", clear_of(&hash), &mut route, &mut old, SECRET);
+        assert_eq!((r["ok"].clone(), r["step"].clone()), (json!(false), json!("forgetPairingRecord")));
+        assert_eq!(old.kv[RECORD], "clear,destroyEncryptionKey,overwriteAndDeleteFiles", "what it is, and the steps it has done");
+
+        old.fail_on = None;
+        old.files.insert("saved-since.db".into(), vec![0xDD; 9]);
+        fill(&mut old);
+        let r = resume(&mut old); // on a route that no longer answers
+        assert_eq!((r["ok"].clone(), r["removeOsBond"].clone()), (json!(true), json!(true)), "{r}");
+        assert_eq!(old.ran, ["destroyEncryptionKey", "forgetPairingRecord"]);
+        assert_cleared(&old, false, "resumed");
+    }
+
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-17#a
+    #[test]
+    fn wherever_the_app_is_killed_the_next_launch_finds_nothing_changed_or_finishes_what_had_begun() {
+        let (route, old, hash) = moved_phone();
+        for (asked, erase) in [(clear_of(&hash), false), (json!({ "erase": true, "canRemoveOsBond": false }), true)] {
+            let mut finished_later = 0;
+            for effects in 0.. {
+                let (mut route, mut killed) = (route.clone(), old.clone());
+                let ended = drive("clear", asked.clone(), &mut route, &mut killed, SECRET, effects);
+                let case = format!("erase {erase}, killed after {effects}");
+                if killed.kv.contains_key(RECORD) {
+                    assert_eq!(resume(&mut killed)["ok"], true, "{case}");
+                    assert_eq!(killed.ran, ["destroyEncryptionKey", "forgetPairingRecord"], "{case}");
+                    finished_later += 1;
+                } else if ended.is_none() {
+                    assert!(killed.ran.is_empty() && killed.kv == old.kv && killed.files == old.files, "{case}: something is gone and nothing says so");
+                    continue;
+                }
+                assert_cleared(&killed, erase, &case);
+                assert!(!killed.kv.contains_key(RECORD), "{case}");
+                if ended.is_some() {
+                    break;
+                }
+            }
+            assert!(finished_later > 15, "only {finished_later} of the kills came while it was under way");
+        }
+    }
+
+    // Shown on 2026-12-26: a phone that was used again made a new backup, and its clear erased the only copy.
+    // @verifies SWR-MG-08
+    #[test]
+    fn what_a_stopped_clear_left_behind_never_stands_in_for_the_new_phones_confirmation() {
+        let (route, mut old, hash) = confirmed_route();
+        with_files(&mut old);
+        for left in LEFT_BEHIND {
+            let (mut route, mut again) = (route.clone(), old.clone());
+            again.kv.insert(RECORD.into(), left.into());
+            let before = again.kv.clone();
+            let r = run("clear", clear_of(&hash), &mut route, &mut again, SECRET);
+            assert_eq!((r["ok"].clone(), r["reason"].clone()), (json!(false), json!("no_confirmation")), "{left}");
+            assert!(again.ran.is_empty() && again.kv == before && again.files == old.files, "{left}: nothing is erased");
+        }
     }
 
     // @verifies SWR-MG-08
     #[test]
-    fn a_clear_that_stops_part_way_resumes_from_the_step_it_reached_without_asking_again() {
-        let (mut route, mut old, hash) = confirmed_route();
-        assert_eq!(restore(&mut route, &mut phone(&ADAPTER, 50), SECRET)["ok"], true);
-        old.fail_on = Some("forgetPairingRecord".into());
-        let r1 = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": true }), &mut route, &mut old, SECRET);
-        assert_eq!((r1["ok"].clone(), r1["step"].clone()), (json!(false), json!("forgetPairingRecord")));
-        assert_eq!(old.ran, ["destroyEncryptionKey"]);
-        assert_eq!(old.kv["np.migration.clear-progress"], "destroyEncryptionKey,overwriteAndDeleteFiles", "the progress is kept as a key");
+    fn a_clear_that_has_not_begun_is_never_finished_without_the_confirmation() {
+        let (_, mut old, _) = moved_phone();
+        let before = old.kv.clone();
+        let r = resume(&mut old);
+        assert_eq!((r["ok"].clone(), r["reason"].clone()), (json!(false), json!("no_confirmation")));
+        assert!(old.ran.is_empty() && old.kv == before);
+    }
 
-        // Next launch: the route no longer answers, but the clear is already under way.
-        old.fail_on = None;
-        old.ran.clear();
-        let mut gone = Route::default();
-        let r2 = run("clear", json!({ "bundleHash": hash, "canRemoveOsBond": true }), &mut gone, &mut old, SECRET);
-        assert_eq!((r2["ok"].clone(), r2["removeOsBond"].clone()), (json!(true), json!(false)));
-        assert_eq!(old.ran[0], "forgetPairingRecord");
-        assert!(!old.ran.contains(&"destroyEncryptionKey".to_string()));
-        assert!(!old.kv.contains_key("np.migration.clear-progress"), "the progress key goes when the plan is complete");
+    // Shown on 2026-12-26: the erase skipped the steps the clear had done, and left the key, the owner's key and what was written since.
+    // @verifies SWR-MG-17#a
+    #[test]
+    fn an_erase_does_every_step_whatever_an_earlier_clear_left_behind() {
+        let (_, old, _) = moved_phone();
+        for left in LEFT_BEHIND {
+            let mut again = old.clone();
+            again.kv.insert(RECORD.into(), left.into());
+            erase(&mut again);
+            assert_eq!(again.ran, ["destroyEncryptionKey", "forgetPairingRecord"], "{left}");
+            assert_cleared(&again, true, left);
+        }
+    }
+
+    // Shown on 2026-12-26: a disk that was full right after the key had gone left a clear every later try was refused.
+    // @verifies SWR-MG-08
+    #[test]
+    fn whichever_write_of_the_record_finds_the_disk_full_the_clear_can_still_be_finished() {
+        let (route, old, hash) = moved_phone();
+        const REMOVAL: usize = 7; // one write before the first step, one after each of the six, and then it is removed
+        for full in 0..=REMOVAL {
+            let (mut route, mut again) = (route.clone(), old.clone());
+            again.full_at = vec![full];
+            let r = run("clear", clear_of(&hash), &mut route, &mut again, SECRET);
+            let begun = again.kv.contains_key(RECORD);
+            match full {
+                0 => {
+                    assert_eq!((r["reason"].clone(), begun), (json!("step_failed"), false));
+                    assert!(again.ran.is_empty() && again.kv == old.kv && again.files == old.files, "nothing goes before the record is there");
+                    assert_eq!(run("clear", clear_of(&hash), &mut route, &mut again, SECRET)["ok"], true, "asked again, and confirmed as it was");
+                }
+                REMOVAL => {
+                    assert_eq!((r["reason"].clone(), begun), (json!("step_failed"), true), "the next launch would erase what was saved after a 'done'");
+                    assert_eq!(resume(&mut again)["ok"], true);
+                }
+                _ => assert_eq!(r["ok"], true, "write {full}: the record that is there still says that it has begun"),
+            }
+            assert_cleared(&again, false, &format!("write {full}"));
+            assert!(!again.kv.contains_key(RECORD));
+        }
+    }
+
+    // Erasing is how the person makes room on a full phone.
+    // @verifies SWR-MG-17#a
+    #[test]
+    fn an_erase_goes_on_when_its_record_cannot_be_written() {
+        let (_, mut old, _) = moved_phone();
+        old.full_at = vec![0, 1];
+        erase(&mut old);
+        assert_cleared(&old, true, "full disk");
+    }
+
+    // An earlier version wrote the steps alone, and only once the first was done. It did not say which of the two it was.
+    // @verifies SWR-MG-08
+    // @verifies REQ-SHDR-10#e
+    #[test]
+    fn a_record_of_an_earlier_version_counts_as_begun_and_is_finished_with_the_owners_data_left() {
+        let (_, old, _) = moved_phone();
+        for left in &LEFT_BEHIND[..2] {
+            let mut again = old.clone();
+            again.kv.insert(RECORD.into(), left.to_string());
+            assert_eq!(resume(&mut again)["ok"], true, "{left}");
+            assert_eq!(again.ran, ["destroyEncryptionKey", "forgetPairingRecord"], "{left}");
+            assert_cleared(&again, false, left);
+        }
+    }
+
+    // On Android and on a computer the app's store is one of the files, and in it is the record that a clear has begun.
+    // @verifies SWR-MG-08
+    #[test]
+    fn the_stores_own_file_is_overwritten_after_every_other() {
+        let stores = ["np-app.properties", "shared_prefs/np-app.xml", "shared_prefs/np-app.xml.bak"];
+        let mut others: Vec<String> = (0..40).map(|n| format!("recordings/{n:02}.edf")).collect();
+        others.extend(["files/UHDR/a.edf".into(), "shared_prefs/np-data-key.xml".into(), "z.db".into()]);
+        others.sort();
+        let mut old = phone(&ADAPTER, 1);
+        old.files = others.iter().cloned().chain(stores.map(String::from)).map(|path| (path, vec![0xAA; 10])).collect();
+        erase(&mut old);
+        let deleted: Vec<&str> = old.events.iter().filter_map(|e| e.strip_prefix("delete:")).collect();
+        assert_eq!(deleted[..others.len()], others, "every other file, each once");
+        assert_eq!(deleted[others.len()..], stores);
+    }
+
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-17#d
+    #[test]
+    fn the_marker_says_what_was_done_and_what_is_left_to_say_and_nothing_about_the_person() {
+        let (_, moved, _) = moved_phone();
+        let said = |erase: bool, can_remove: bool, key_stays: bool| {
+            let mut p = moved.clone();
+            p.key_stays = key_stays;
+            p.kv.insert(RECORD.into(), if erase { "erase" } else { "clear" }.into());
+            assert_eq!(run("clear", json!({ "resume": true, "canRemoveOsBond": can_remove }), &mut Route::default(), &mut p, SECRET)["ok"], true);
+            ask(json!({ "op": "clearRecord", "text": p.kv[ask(json!({ "op": "itemKeys" }))["clearedMarkerKey"].as_str().unwrap()] }))
+        };
+        let what = |r: &Value| (r["kind"].clone(), r["keyKept"].clone(), r["removeOsBond"].clone());
+        assert_eq!(what(&said(false, false, false)), (json!("clear"), json!(false), json!(true)));
+        assert_eq!(what(&said(false, true, false)), (json!("clear"), json!(false), json!(false)));
+        assert_eq!(what(&said(true, false, true)), (json!("erase"), json!(true), json!(true)));
+        // What an earlier version wrote says only that a clear ran, and no notice is made up from it.
+        assert_eq!(what(&ask(json!({ "op": "clearRecord", "text": "true" }))), (Value::Null, json!(false), json!(false)));
+    }
+
+    // @verifies SWR-MG-08
+    // @verifies REQ-PRES-11#b
+    #[test]
+    fn a_host_can_read_from_the_record_what_has_begun_and_whether_the_key_is_gone() {
+        for (text, begun, kind, key_destroyed) in [
+            ("", false, Value::Null, false),
+            ("clear", true, json!("clear"), false),
+            ("erase,destroyEncryptionKey", true, json!("erase"), true),
+            ("destroyEncryptionKey,overwriteAndDeleteFiles", true, Value::Null, true),
+        ] {
+            let r = ask(json!({ "op": "clearRecord", "text": text }));
+            assert_eq!((r["begun"].clone(), r["kind"].clone(), r["keyDestroyed"].clone()), (json!(begun), kind, json!(key_destroyed)), "{text}");
+        }
     }
 
     // @verifies SWR-MG-09

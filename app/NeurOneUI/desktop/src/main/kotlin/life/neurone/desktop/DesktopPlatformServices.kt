@@ -208,6 +208,12 @@ class FileKeyValueStore(
     @Synchronized override fun remove(key: String) {
         properties.remove(key); persist()
     }
+
+    /** Written again, in case an earlier write failed and only the memory has it, and then forced to the disk with its new name. */
+    @Synchronized override fun sync() {
+        persist()
+        java.nio.channels.FileChannel.open(file.toPath(), java.nio.file.StandardOpenOption.WRITE).use { it.force(true) }
+    }
 }
 
 /** The folder `backups` inside the data folder, which is where a backup goes until another is chosen. */

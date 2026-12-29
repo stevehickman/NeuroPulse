@@ -643,7 +643,7 @@
   "MIGRATION_CLEAR_LOOKING": "Checking the backup...",
   "MIGRATION_CLEAR_NOT_AVAILABLE": "This device cannot clear itself yet.",
   "MIGRATION_CLEAR_READY": "The backup on file is {0}. This cannot be undone.",
-  "MIGRATION_CLEAR_RETRY_NOTE": "Trying again is safe: a clear that stopped part way carries on from where it stopped.",
+  "MIGRATION_CLEAR_RETRY_NOTE": "Trying again is safe: a clear that stopped part way is done again from the start.",
   "MIGRATION_CLEAR_RUNNING": "Clearing...",
   "MIGRATION_CLEAR_TITLE": "Clear this phone",
   "MIGRATION_FILE_NOT_OPENED": "No backup file was chosen.",

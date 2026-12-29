@@ -48,7 +48,7 @@ sealed interface EraseStep {
      */
     class Done(val keyKept: Boolean, val analyticsIdsNotErased: Int = 0, val cloudAccessMayRemain: Boolean = false) : EraseStep, Wiped
 
-    /** The core's reason code (`step_failed`, ...). The erase stops at the step and carries on at the next try (`SWR-MG-08`). */
+    /** The core's reason code (`step_failed`, ...). The erase stopped at a step, and the next try, or the next launch, does every step again (`SWR-MG-08`). */
     class Failed(val reason: String) : EraseStep
 }
 
@@ -60,13 +60,13 @@ sealed interface EraseStep {
  */
 class EraseActions(
     private val secrets: SecretKeyStore?,
-    private val gatt: NeurOneGattManager,
+    private val forgetHub: () -> Unit,
     /** The presence gate's key, when the host has one: an erase removes it with the data key it guarded (`OI-PRES-10`, issue 935). */
     private val gated: GatedSecretKeyStore? = null,
     /** The warranty owner's key, when the host has one: a user's clear leaves it, an erase removes it (`SWR-MG-17`, `OI-PRIV-63`). */
     private val owner: SecretKeyStore? = null,
 ) : ClearActions {
-    var keyKept: Boolean = false
+    override var keyKept: Boolean = false
         private set
 
     override suspend fun run(step: String): Boolean {
@@ -78,7 +78,7 @@ class EraseActions(
                 try { owner?.destroy() } catch (ignored: Exception) { keyKept = true }
             }
             "forgetPairingRecord" -> try {
-                gatt.forgetHub()
+                forgetHub()
             } catch (ignored: Exception) {
                 // The link to the helmet is forgotten with the stored keys; the central's own record is not worth stopping for.
             }
@@ -164,7 +164,7 @@ class EraseDeviceModel(
         } catch (ignored: Exception) {
             true
         }
-        val actions = EraseActions(secrets, gatt, gated, owner)
+        val actions = EraseActions(secrets, gatt::forgetHub, gated, owner)
         val params = buildJsonObject {
             put("erase", true)
             put("canRemoveOsBond", false)
