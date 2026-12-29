@@ -322,6 +322,15 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 **This replaces, for this folder, decision CURV-1 of 2026-09-21** in [np_hex_zm_001.md](../../docs/np_hex_zm_001.md) §3, which gave module and seat the same dome of 87 mm radius. Its reason, that both faces must match, is kept. The controlled documents still say 87 mm until a change to them is filed.
 
+**Weight (the principal, 2026-12-29, accepting the recommendations of [lighter-2.md](lighter-2/lighter-2.md) §6):**
+
+1. **The 1.7 kg target applies to what a session needs.** The 2.0 kg ceiling stays for everything on, goggles and ear cups included.
+2. **Set (a) is adopted:** a 125 g fit system, a frame in glass-filled PA12, 11 mm heat posts with plated foil, formed blanks, 0.5 mm driver boards in the modules, and the cable's break-away plug at the clothing clip. **Two are conditional:** Safety must review the plug, EMC the foil. The safety processor, cut-off and every enable stay on the head.
+3. **Thinner mu-metal waits** for the home weight test and a field test. **No coil is designed until then.** Thinner carbon skins wait for a specified and tested drop.
+4. **No in-ear phones, and contacts stay in all 34 sockets.**
+
+Set (a) alone reaches about 1.97 kg with everything on, and 1.78 kg without goggles and cups. It does not meet the target by itself.
+
 **The EEG demonstrator (the principal, 2026-12-27: "accept all three"):**
 
 - **Wet, salt-water electrodes** for the demonstrator's net.
