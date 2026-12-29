@@ -24,7 +24,7 @@
  *
  * WHERE (the user's ruling of 2026-12-29 on OI-PRIV-119 Q1, K).  A factory reset keeps e, so the record lives outside
  * Config, in a store the reset does not touch and the hub can write: np_xfer_hal_store_read() / _write().  That store
- * does not exist yet (OI-PRIV-126; the recall certification needs the same one, OI-PRIV-106), so no hub image links
+ * does not exist yet (OI-PRIV-127; the recall certification needs the same one, OI-PRIV-106), so no hub image links
  * this module and the seams are defined only by the host tests.
  *
  * FAILING CLOSED.  One record, written whole: magic "NPXS", version 1, flags, two zero bytes, e (32), e' (32).  A record
@@ -95,7 +95,7 @@ np_hub_status_t np_xfer_settle(void);
 
 /* ── Seams ───────────────────────────────────────────────────────────────────── */
 
-/* The store outside Config that a factory reset does not touch (OI-PRIV-126).  Read: NP_HUB_OK with exactly `len`
+/* The store outside Config that a factory reset does not touch (OI-PRIV-127).  Read: NP_HUB_OK with exactly `len`
  * bytes, NP_HUB_ERR_NOT_PRESENT when never written, NP_HUB_ERR_STORE_IO or NP_HUB_ERR_STORE_INTEGRITY.  Write: the whole
  * record, NP_HUB_OK only once it is durable. */
 extern np_hub_status_t np_xfer_hal_store_read(uint8_t *buf, size_t len);

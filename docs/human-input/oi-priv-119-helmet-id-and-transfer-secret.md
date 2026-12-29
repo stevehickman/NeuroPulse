@@ -120,7 +120,7 @@ rejoin the two databases.
 "Accept K D2 T1": every recommendation above.
 
 - **Q1 K.** A factory reset keeps `e`. It lives in a store outside Config that the reset does not touch; that store
-  does not exist yet and is raised as `OI-PRIV-126`, which the recall certification (`OI-PRIV-106`) shares.
+  does not exist yet and is raised as `OI-PRIV-127`, which the recall certification (`OI-PRIV-106`) shares.
 - **Q2 D2.** Two helmet keys: the recall key's certificate names the serial, the fleet key's names the helmet ID. The
   fleet keeps no per-serial list, and the factory keeps no issuance log pairing them. This restates `OI-PRIV-106` (4).
   The certificate format and the authority's custody stay with the cryptography reviewer (`OI-EMMC2-02`).

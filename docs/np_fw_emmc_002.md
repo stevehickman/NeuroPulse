@@ -432,7 +432,7 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    admin-signed *commit* naming `SHA-256(e′)`; the app reads only the digest of `e′`, and `e` only to transfer. A
    commit that replaces an earlier `e` is the hub's sign of a change of hands. **Ruled 2026-12-29 by the user, each as
    recommended** (`docs/human-input/oi-priv-119-helmet-id-and-transfer-secret.md` §4): **Q1 K**, a factory reset keeps
-   `e`, so it lives in a store outside Config the reset does not touch (`OI-PRIV-126`), and a buyer of a reset helmet
+   `e`, so it lives in a store outside Config the reset does not touch (`OI-PRIV-127`), and a buyer of a reset helmet
    who registers removes the earlier owner from the registry; **Q2 D2**, two helmet keys, a recall key certified naming
    the serial and a fleet key certified naming the helmet ID, with no per-serial list in the fleet and no factory log
    pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 [T1](GLOSSARY.md#t1)**, the warranty token stays,

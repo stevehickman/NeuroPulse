@@ -978,7 +978,7 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-145, REQ-FWHUB-146 (NP-FW-HUB-001 §6.13 (c), (d); OI-PRIV-119): the transfer secret's prepare, commit
     # and discard, and the hand-over a commit over an earlier secret owes.  Real: the module, the module book, module_ref
     # and the warranty token, with the host build of common/npps-boot (np_transfer_digest, np_module_ref_derive).
-    # Doubles: the store outside Config (OI-PRIV-126), the Config store's replicated record, the TRNG.
+    # Doubles: the store outside Config (OI-PRIV-127), the Config store's replicated record, the TRNG.
     add_executable(np_transfer_secret_tests
         tests/np_transfer_secret_tests.c
         src/np_transfer_secret.c
