@@ -71,9 +71,14 @@ class AndroidSecretKeyStore(
 
     override fun destroy() {
         // The Keystore entry first: with it gone the wrapped bytes open under nothing, whatever becomes of the preferences file.
-        val ks = keystore()
-        if (ks.containsAlias(names.alias)) ks.deleteEntry(names.alias)
-        prefs.edit().remove(WRAPPED).commit()
+        try {
+            val ks = keystore()
+            if (ks.containsAlias(names.alias)) ks.deleteEntry(names.alias)
+        } finally {
+            // Also when the Keystore keeps it: these stay in memory while the erase overwrites their file, so the fresh run would seal what is
+            // saved from now on under a key that ends with the process.
+            prefs.edit().remove(WRAPPED).commit()
+        }
     }
 
     companion object {

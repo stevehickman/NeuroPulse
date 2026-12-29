@@ -576,6 +576,8 @@ internal class EraseTexts(
     val done: StringResource,
     val failed: StringResource,
     val keyKept: StringResource,
+    /** The same once there is a fresh run, which may use that key: it does not say how to delete it. */
+    val keyStillKept: StringResource,
     val analyticsKept: StringResource,
     val analyticsLocked: StringResource,
     val cloudKept: StringResource,
@@ -584,12 +586,14 @@ internal class EraseTexts(
 private val ERASE_COMPUTER_TEXT = EraseTexts(
     Res.string.settings_erase_device_title, Res.string.settings_erase_device_body, Res.string.settings_erase_device_button,
     Res.string.settings_erase_device_done, Res.string.settings_erase_device_failed, Res.string.settings_erase_device_key_kept,
+    Res.string.settings_erase_device_key_still_kept,
     Res.string.settings_erase_device_analytics_kept, Res.string.settings_erase_device_analytics_locked, Res.string.settings_erase_device_cloud_kept,
 )
 
 private val ERASE_PHONE_TEXT = EraseTexts(
     Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_body, Res.string.settings_erase_phone_button,
     Res.string.settings_erase_phone_done, Res.string.settings_erase_phone_failed, Res.string.settings_erase_phone_key_kept,
+    Res.string.settings_erase_phone_key_kept,
     Res.string.settings_erase_phone_analytics_kept, Res.string.settings_erase_phone_analytics_locked, Res.string.settings_erase_phone_cloud_kept,
 )
 
@@ -670,20 +674,20 @@ internal suspend fun eraseThenRestart(model: EraseDeviceModel, restart: ((EraseS
 /**
  * What the erase reported, shown by the first run after it (SWR-MG-17 (d)): the screen that made the erase went with the old run, so this is
  * where the person learns it finished and what it could not do (a key the system kept, analytics IDs the relay did not take, a cloud provider
- * that did not confirm). A computer's comes only at a launch, so it leaves out the line that asks for the app to be closed. Dismissed by the
- * person.
+ * that did not confirm). A computer's comes only at a launch, so it leaves out the line that asks for the app to be closed. Only its button
+ * dismisses it, as with [ClearedNotice].
  */
 @Composable
 internal fun ErasedNotice(done: EraseStep.Done, platform: life.neurone.shared.PlatformServices, onDismiss: () -> Unit) {
     val text = eraseTexts(platform)
     val phone = platform.endRunAfterErase == null
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {},
         title = { Text(stringResource(Res.string.settings_erase_phone_done_title)) },
         text = if (!phone && !done.keyKept) null else ({
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (phone) Text(stringResource(text.done))
-                if (done.keyKept) Text(stringResource(text.keyKept), style = MaterialTheme.typography.bodySmall)
+                if (done.keyKept) Text(stringResource(text.keyStillKept), style = MaterialTheme.typography.bodySmall)
                 if (done.analyticsIdsNotErased > 0) Text(stringResource(text.analyticsKept), style = MaterialTheme.typography.bodySmall)
                 if (done.cloudAccessMayRemain) Text(stringResource(text.cloudKept), style = MaterialTheme.typography.bodySmall)
             }

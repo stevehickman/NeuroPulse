@@ -9,8 +9,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import life.neurone.core.common.ClearRecord
+import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.KeyValueStore
+import life.neurone.core.common.ProtectedStorage
 import life.neurone.shared.migration.ClearStep
+import life.neurone.shared.migration.DeviceKeys
 import life.neurone.shared.migration.EraseStep
 import life.neurone.shared.migration.StoppedClear
 import life.neurone.shared.migration.Wiped
@@ -69,9 +72,23 @@ class RestartableAppServices(
     }
 
     private fun start() {
+        removeAKeyLeftBehind()
         erased.value = recorded(ClearRecord::finished)?.let { if (it.isErase) EraseStep.Done(it.keyKept) else ClearStep.Done(it.removeOsBond) }
         services.value = build(runScope)
     }
+
+    /**
+     * Tries again for a key that an erase of this device had to leave ([EraseStep.Done.keyKept]), and answers whether it is gone now. Asked
+     * before a run is built, and only until a run has sealed something: from then on the key can be the one that opens it.
+     */
+    private fun removeAKeyLeftBehind(): Boolean = runCatching {
+        val host = platform.keyValueStore
+        if (!ClearRecord.leftAKey(host)) return false
+        val sealedAtRest = EncryptedKeyValueStore.uhdrKeys() + EncryptedKeyValueStore.warrantyOwnerKeys()
+        if (ProtectedStorage.holdsSealedValue(host, sealedAtRest) || DeviceKeys(platform).destroy(leftBefore = true)) return false
+        ClearRecord.keyIsGone(host)
+        true
+    }.getOrDefault(false)
 
     /** Null also when the core does not load. The run then says what is wrong, as it does whenever it cannot open what is stored. */
     private fun recorded(read: (KeyValueStore) -> ClearRecord?): ClearRecord? = runCatching { read(platform.keyValueStore) }.getOrNull()
@@ -98,7 +115,7 @@ class RestartableAppServices(
             // The helmet is already forgotten; a central that cannot disconnect now is not worth stopping the restart for.
         }
         runScope = childScope()
-        erased.value = after
+        erased.value = if (after is EraseStep.Done && removeAKeyLeftBehind()) after.copy(keyKept = false) else after
         services.value = build(runScope)
     }
 

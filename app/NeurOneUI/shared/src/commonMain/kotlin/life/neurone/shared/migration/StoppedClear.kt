@@ -54,8 +54,8 @@ class StoppedClear(private val platform: PlatformServices, val isErase: Boolean)
             platform.bleCentral.disconnect()
             platform.bleCentral.forgetHub()
         }
-        if (isErase) return EraseActions(platform.secretKeyStore, forgetHub, platform.gatedKeyStore, platform.ownerKeyStore)
-        // Only a run that has a key store can begin a clear. A launch that has none now cannot say that the key is gone.
+        if (isErase) return EraseActions(DeviceKeys(platform), forgetHub)
+        // Only a run that has a key store can begin a clear. A try that finds none now cannot say that the key is gone.
         return SharedClearActions({ checkNotNull(platform.secretKeyStore).destroy() }, forgetHub, platform.gatedKeyStore)
     }
 }

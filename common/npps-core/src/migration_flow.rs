@@ -97,8 +97,8 @@ const CONFIRM_ATTEMPTS: u64 = 3;
 const LAST_HUB_KEY: &str = "ble.last-hub-id";
 /// The last step's: which clear ran, [`CLEAR`] or [`ERASE`], and what the person has yet to be told of this device ([`KEY_KEPT`],
 /// [`BOND_LEFT`]), as words joined by commas. The app says it at every launch until it has been read, and then removes it (`SWR-MG-06`,
-/// `SWR-MG-17` (d)). It names no user and no device, and says nothing of the person: it is in the clear on a phone that was emptied. An
-/// earlier version wrote `true`, from which the app says nothing.
+/// `SWR-MG-17` (d)), all but [`KEY_KEPT`]: that stays until the key is gone (`SWR-MG-17` (b)). It names no user and no device, and says
+/// nothing of the person: it is in the clear on a phone that was emptied. An earlier version wrote `true`, from which the app says nothing.
 pub(crate) const CLEARED_MARKER_KEY: &str = "np.migration.cleared";
 /// There from before a clear's first step until its last is done (`SWR-MG-08`): [`CLEAR`] or [`ERASE`], and the steps this try has done,
 /// joined by commas. An earlier version wrote the steps alone, once the first was done; that one is finished as a user's clear, which
@@ -840,17 +840,24 @@ fn complete_step(mut st: Value) -> R<Value> {
     record(st)
 }
 
+/// Which of the two it is, and the steps that are done. A key that an erase had to leave is not gone, so the word for that stands in the
+/// place of its step.
 fn record(st: Value) -> R<Value> {
-    let words: Vec<&str> = st["kind"].as_str().into_iter().chain(st["done"].as_array().into_iter().flatten().filter_map(Value::as_str)).collect();
+    let kept = st["keyKept"] == true;
+    let steps = st["done"].as_array().into_iter().flatten().filter_map(Value::as_str);
+    let said = steps.map(|step| if kept && step == KEY_STEP { KEY_KEPT } else { step });
+    let words: Vec<&str> = st["kind"].as_str().into_iter().chain(said).collect();
     let text = words.join(",");
     effect(st, durably(write_keys(&[], json!({ CLEAR_PROGRESS_KEY: text }))))
 }
 
 /// What the text under [`CLEAR_PROGRESS_KEY`] or [`CLEARED_MARKER_KEY`] says, for a host that must know before it runs any flow. `kind` is
-/// null in what an earlier version wrote under either.
+/// null in what an earlier version wrote under either. `onceRead` and `onceKeyIsGone` are the text of the marker after the person has read
+/// it and after a key that was kept is gone; with none, there is no marker any more.
 pub(crate) fn clear_record(req: &Value) -> Value {
     let text = req["text"].as_str().unwrap_or("");
     let says = |word: &str| text.split(',').any(|w| w == word);
+    let without_key: Vec<&str> = text.split(',').filter(|w| *w != KEY_KEPT).collect();
     let kind = [CLEAR, ERASE].into_iter().find(|kind| says(kind));
     json!({
         "begun": !text.is_empty(),
@@ -858,6 +865,8 @@ pub(crate) fn clear_record(req: &Value) -> Value {
         "keyDestroyed": says(KEY_STEP),
         "keyKept": says(KEY_KEPT),
         "removeOsBond": says(BOND_LEFT),
+        "onceRead": if says(KEY_KEPT) { KEY_KEPT } else { "" },
+        "onceKeyIsGone": without_key.join(","),
     })
 }
 
@@ -1008,12 +1017,30 @@ fn clear(req: &Value) -> R<Value> {
             match step {
                 "wipeWrote" => files[0]["off"] = json!(files[0]["off"].as_u64().unwrap_or(0) + WIPE_RUN),
                 "wipeSynced" => files[0]["synced"] = json!(true),
-                _ => st["wipe"]["after"] = files.remove(0)["path"].take(),
+                _ => {
+                    st["wipe"]["after"] = files.remove(0)["path"].take();
+                    // A record the disk had no room for has it now, before the rest goes: an erase with none is not finished by a launch.
+                    if st["unrecorded"] == true {
+                        st["step"] = json!("noted");
+                        return record(st);
+                    }
+                }
             }
             wipe_next(st)
         }
         // A step that could not be marked is no reason to stop: the record that is there says that the clear has begun.
-        "begun" | "marked" => plan_next(st),
+        step @ ("begun" | "marked" | "noted") => {
+            let is_stored = req["result"]["ok"] == true;
+            st["unrecorded"] = json!(!is_stored);
+            if step != "noted" {
+                return plan_next(st);
+            }
+            // The store can be one of the files that are listed, and it has just become longer.
+            if is_stored {
+                st["wipe"]["files"] = json!([]);
+            }
+            wipe_next(st)
+        }
         // Not done while the record is there: the next launch would finish the clear again, over what was saved after it.
         "finish" if req["result"]["ok"] != true => step_failed("record"),
         "finish" => done(json!({ "ok": true, "removeOsBond": st["osBondInstruction"] })),
@@ -2108,8 +2135,10 @@ mod tests {
     }
 
     /// Records a clear can have left behind. The first two are an earlier version's: the steps it had done, and nothing before them.
-    const LEFT_BEHIND: [&str; 5] =
-        ["destroyEncryptionKey", "destroyEncryptionKey,overwriteAndDeleteFiles,forgetPairingRecord", "clear", "clear,destroyEncryptionKey", "erase,destroyEncryptionKey"];
+    const LEFT_BEHIND: [&str; 6] = [
+        "destroyEncryptionKey", "destroyEncryptionKey,overwriteAndDeleteFiles,forgetPairingRecord", "clear", "clear,destroyEncryptionKey", "erase,destroyEncryptionKey",
+        "erase,key,overwriteAndDeleteFiles",
+    ];
 
     // @verifies REQ-SHDR-10#e
     // @verifies SWR-MG-09
@@ -2375,7 +2404,8 @@ mod tests {
                     assert_eq!(run("clear", clear_of(&hash), &mut route, &mut again, SECRET)["ok"], true, "asked again, and confirmed as it was");
                 }
                 REMOVAL => {
-                    assert_eq!((r["reason"].clone(), begun), (json!("step_failed"), true), "the next launch would erase what was saved after a 'done'");
+                    assert_eq!((r["reason"].clone(), r["step"].clone()), (json!("step_failed"), json!("record")), "asked for, and answered, in storage");
+                    assert!(begun, "the next launch would erase what was saved after a 'done'");
                     assert_eq!(resume(&mut again)["ok"], true);
                 }
                 _ => assert_eq!(r["ok"], true, "write {full}: the record that is there still says that it has begun"),
@@ -2393,6 +2423,44 @@ mod tests {
         old.full_at = vec![0, 1];
         erase(&mut old);
         assert_cleared(&old, true, "full disk");
+    }
+
+    // The key is gone by then, so a launch that found no record would open an app that looks new, over what is left of the old one.
+    // @verifies SWR-MG-17#a
+    #[test]
+    fn an_erase_that_found_the_disk_full_is_recorded_once_a_deleted_file_has_made_room() {
+        let (_, old, _) = moved_phone();
+        let mut finished_later = 0;
+        for effects in 0.. {
+            let mut killed = old.clone();
+            killed.full_at = vec![0, 1];
+            // The store is one of the files on some hosts, and the record makes it longer once it has been listed.
+            killed.written_meanwhile = vec![("delete:a-big.db".into(), "c-small.db".into(), 200)];
+            let ended = drive("clear", json!({ "erase": true, "canRemoveOsBond": false }), &mut Route::default(), &mut killed, SECRET, effects);
+            if ended.is_some() {
+                break;
+            }
+            let deleted = killed.events.iter().filter(|e| e.starts_with("delete:")).count();
+            assert!(deleted < 2 || killed.kv.contains_key(RECORD), "killed after {effects}: {:?}", killed.events);
+            if killed.kv.contains_key(RECORD) {
+                assert_eq!(resume(&mut killed)["ok"], true);
+                assert_cleared(&killed, true, &format!("killed after {effects}"));
+                finished_later += 1;
+            }
+        }
+        assert!(finished_later > 10, "only {finished_later}");
+    }
+
+    // @verifies SWR-MG-17#b
+    // @verifies REQ-PRES-11#b
+    #[test]
+    fn an_erase_that_had_to_leave_a_key_records_that_and_not_that_the_key_is_gone() {
+        let (_, mut old, _) = moved_phone();
+        (old.key_stays, old.fail_on) = (true, Some("forgetPairingRecord".into()));
+        let r = run("clear", json!({ "erase": true, "canRemoveOsBond": false }), &mut Route::default(), &mut old, SECRET);
+        assert_eq!(r["step"], "forgetPairingRecord", "it went on past the key");
+        let record = ask(json!({ "op": "clearRecord", "text": old.kv[RECORD] }));
+        assert_eq!((record["keyKept"].clone(), record["keyDestroyed"].clone()), (json!(true), json!(false)), "{}", old.kv[RECORD]);
     }
 
     // An earlier version wrote the steps alone, and only once the first was done. It did not say which of the two it was.
@@ -2442,6 +2510,12 @@ mod tests {
         assert_eq!(what(&said(false, false, false)), (json!("clear"), json!(false), json!(true)));
         assert_eq!(what(&said(false, true, false)), (json!("clear"), json!(false), json!(false)));
         assert_eq!(what(&said(true, false, true)), (json!("erase"), json!(true), json!(true)));
+        // What is still to be done outlives what was to be read, and the other way round.
+        let left = said(true, false, true);
+        let then = |once: &str| ask(json!({ "op": "clearRecord", "text": left[once] }));
+        assert_eq!(what(&then("onceRead")), (Value::Null, json!(true), json!(false)));
+        assert_eq!(what(&then("onceKeyIsGone")), (json!("erase"), json!(false), json!(true)));
+        assert_eq!(said(true, false, false)["onceRead"], "", "with nothing left, there is no marker");
         // What an earlier version wrote says only that a clear ran, and no notice is made up from it.
         assert_eq!(what(&ask(json!({ "op": "clearRecord", "text": "true" }))), (Value::Null, json!(false), json!(false)));
     }

@@ -5,9 +5,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +57,8 @@ class StoppedClearLaunchTest {
         Res.string.migration_clear_done_title, Res.string.migration_clear_bond_notice, Res.string.migration_restore_try_again,
         Res.string.settings_erase_device_running, Res.string.settings_erase_phone_failed, Res.string.settings_erase_device_failed,
         Res.string.settings_erase_phone_done_title, Res.string.settings_erase_phone_done, Res.string.settings_erase_phone_key_kept,
-        Res.string.settings_erase_device_key_kept, Res.string.settings_erase_device_done, Res.string.settings_erase_device_close,
+        Res.string.settings_erase_device_key_kept, Res.string.settings_erase_device_key_still_kept,
+        Res.string.settings_erase_device_done, Res.string.settings_erase_device_close,
         Res.string.age_gate_declaration, Res.string.common_back, Res.string.common_ok,
     )
 
@@ -76,16 +80,20 @@ class StoppedClearLaunchTest {
     /** How often a computer's app was closed from a page that offers it. */
     private var closed = 0
 
-    private fun start(computer: Boolean = false, key: SecretKeyStore? = secrets, files: FileStore = recording) {
+    /** Whether the key stores can be reached: a computer's credential store may be locked at one moment and not at the next. */
+    private var keysCanBeReached = true
+
+    private fun start(computer: Boolean = false, key: SecretKeyStore = secrets, files: FileStore = recording) {
         process = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        app = RestartableAppServices(
-            process,
-            TestHost(
-                stored, key, migrationPlace = place, migrationFiles = files, ownerKeyStore = ownersKey,
-                endRunAfterErase = if (computer) ({ closed++ }) else null,
-                restartAfterErase = if (computer) null else ({ done -> holder.restart(done) }),
-            ),
-        )
+        val host = object : TestHost(
+            stored, migrationPlace = place, migrationFiles = files,
+            endRunAfterErase = if (computer) ({ closed++ }) else null,
+            restartAfterErase = if (computer) null else ({ done -> holder.restart(done) }),
+        ) {
+            override val secretKeyStore get() = key.takeIf { keysCanBeReached }
+            override val ownerKeyStore get() = ownersKey.takeIf { keysCanBeReached }
+        }
+        app = RestartableAppServices(process, host)
     }
 
     /** The system ends the app, or the person does. */
@@ -166,6 +174,7 @@ class StoppedClearLaunchTest {
         shown(Res.string.migration_clear_bond_notice)
         shown(Res.string.age_gate_declaration)
         assertEquals(nothing, run.held())
+        assertNull(stored.getString("np.session.history"))
         assertContentEquals(owners, ownersKey.load())
         assertEquals("{}", run.installStore.getString(EncryptedKeyValueStore.OWNER_ROLE_KEY))
     }
@@ -187,7 +196,7 @@ class StoppedClearLaunchTest {
         waitFor(words[Res.string.settings_erase_phone_done_title])
         shown(Res.string.settings_erase_phone_done)
         assertEquals(nothing, run.held())
-        assertNull(run.installStore.getString(EncryptedKeyValueStore.OWNER_ROLE_KEY))
+        assertNull(stored.getString(EncryptedKeyValueStore.OWNER_ROLE_KEY))
         assertFalse(owners.contentEquals(ownersKey.load() ?: byteArrayOf()))
     }
 
@@ -227,26 +236,139 @@ class StoppedClearLaunchTest {
         recording.ends(well = true)
         waitFor(words[Res.string.settings_erase_phone_done_title])
         assertFalse(holder.isWiping)
-        shown(Res.string.settings_erase_device_key_kept)
+        shown(Res.string.settings_erase_device_key_still_kept)
+        notShown(Res.string.settings_erase_device_key_kept) // It says how to delete the key, and the run that is there by now may use it.
         notShown(Res.string.settings_erase_phone_done)
         notShown(Res.string.settings_erase_device_done)
         shown(Res.string.age_gate_declaration)
     }
 
-    // A computer's credential store can fail its check at one launch and pass it at the next.
+    /** A computer whose app was ended as an erase of Ann's data began, before its first step. */
+    private fun endedAsAnEraseBegan() {
+        annsApp(computer = true)
+        stored.putString(EncryptedKeyValueStore.clearProgressKey(), "erase")
+        end()
+    }
+
+    // The key still opens what an overwrite can miss.
+    // @verifies SWR-MG-17#b
+    @Test fun a_key_that_an_erase_had_to_leave_goes_at_the_next_launch_that_can_remove_it() = runComposeUiTest {
+        showTheApp()
+        for (read in listOf(true, false)) {
+            recording.isThereAgain()
+            endedAsAnEraseBegan()
+            val anns = assertNotNull(secrets.load())
+
+            keysCanBeReached = false
+            start(computer = true)
+            recording.ends(well = true)
+            waitFor(words[Res.string.settings_erase_phone_done_title])
+            shown(Res.string.settings_erase_device_key_still_kept)
+            assertContentEquals(anns, secrets.load())
+            if (read) readTheNotice()
+            end()
+
+            keysCanBeReached = true
+            start(computer = true)
+            waitForIdle()
+            assertFalse(anns.contentEquals(secrets.load() ?: byteArrayOf()), "it is not the next person's key")
+            if (read) notShown(Res.string.settings_erase_phone_done_title) else shown(Res.string.settings_erase_phone_done_title)
+            notShown(Res.string.settings_erase_device_key_still_kept)
+            end()
+        }
+    }
+
+    // The erase of the run before destroyed them, and this launch cannot reach the credential store to see that.
+    // @verifies SWR-MG-17#b
+    @Test fun a_launch_that_cannot_reach_the_key_store_does_not_say_that_a_key_was_kept_which_the_erase_had_destroyed() = runComposeUiTest {
+        endedInTheMiddleOf(::erase)
+        keysCanBeReached = false
+        start(computer = true)
+        showTheApp()
+        recording.ends(well = true)
+        waitFor(words[Res.string.settings_erase_phone_done_title])
+        notShown(Res.string.settings_erase_device_key_still_kept)
+    }
+
+    // The data it opened is gone by then, so only the record tells of it.
+    // @verifies SWR-MG-17#b
+    @Test fun a_launch_that_cannot_reach_the_key_store_says_that_a_key_was_kept_which_the_erase_had_to_leave() = runComposeUiTest {
+        stored.putString(EncryptedKeyValueStore.clearProgressKey(), "erase,key,overwriteAndDeleteFiles,clearAppHeldState")
+        keysCanBeReached = false
+        start(computer = true)
+        showTheApp()
+        recording.ends(well = true)
+        waitFor(words[Res.string.settings_erase_phone_done_title])
+        shown(Res.string.settings_erase_device_key_still_kept)
+    }
+
+    // The last chance before the next person's data can be sealed under it.
+    // @verifies SWR-MG-17#b,d
+    @Test fun a_phone_tries_again_for_a_key_that_an_erase_had_to_leave_before_it_starts_afresh() = runComposeUiTest {
+        var refusals = 1
+        val reluctant = object : SecretKeyStore by secrets {
+            override fun destroy() {
+                check(refusals-- <= 0) { "the key store is busy" }
+                secrets.destroy()
+            }
+        }
+        start(key = reluctant)
+        run.belongsToAnn()
+        val anns = assertNotNull(secrets.load())
+        erase()
+        recording.ends(well = true)
+        showTheApp()
+        shown(Res.string.settings_erase_phone_done_title)
+        notShown(Res.string.settings_erase_phone_key_kept)
+        assertFalse(anns.contentEquals(secrets.load() ?: byteArrayOf()))
+    }
+
+    // @verifies SWR-MG-17#b
+    @Test fun a_key_that_an_erase_had_to_leave_stays_once_what_the_next_person_saved_is_sealed_under_it() {
+        val stuck = object : SecretKeyStore by secrets { override fun destroy() = error("the key store is locked") }
+        start(key = stuck)
+        run.belongsToAnn()
+        erase()
+        recording.ends(well = true)
+        run.saveOneMoreOfEach()
+        val saved = run.held()
+        end()
+
+        start()
+        assertEquals(saved, run.held())
+        end()
+        start()
+        assertEquals(saved, run.held())
+    }
+
+    // It comes up by itself, and says it only once.
+    // @verifies SWR-MG-17#d
+    @Test fun only_its_button_dismisses_what_an_erase_has_to_say() = runComposeUiTest {
+        annsApp()
+        erase()
+        recording.ends(well = true)
+        showTheApp()
+        onNodeWithText(words[Res.string.settings_erase_phone_done_title]).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        shown(Res.string.settings_erase_phone_done_title)
+        readTheNotice()
+        notShown(Res.string.settings_erase_phone_done_title)
+    }
+
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
-    @Test fun a_clear_is_not_finished_by_a_launch_that_has_no_key_store_to_destroy_the_key_in() = runComposeUiTest {
+    @Test fun a_clear_is_not_finished_without_the_key_store_to_destroy_the_key_in_and_another_try_asks_for_it_again() = runComposeUiTest {
         endedInTheMiddleOf(::clear)
 
-        start(key = null)
+        keysCanBeReached = false
+        start()
         showTheApp()
         shown(Res.string.migration_clear_failed_title)
         assertNull(holder.current.value)
         assertFalse(recording.isBeingOverwritten, "the key goes first")
 
-        end()
-        start()
+        keysCanBeReached = true
+        press(words[Res.string.migration_restore_try_again])
         recording.ends(well = true)
         waitFor(words[Res.string.migration_clear_done_title])
     }

@@ -227,6 +227,24 @@ class StoppedClearTests {
         assertNull(ClearRecord.finished(phone.disk))
     }
 
+    // The next launch tries to remove it again, whether the person has read of it or not.
+    // @verifies SWR-MG-17#b
+    @Test fun that_an_erase_had_to_leave_a_key_stays_written_down_until_the_key_is_gone() {
+        val marker = EncryptedKeyValueStore.clearedMarkerKey()
+        val disk = Disk(mapOf(marker to "erase,key,bond"))
+        assertTrue(ClearRecord.leftAKey(disk))
+        ClearRecord.wasRead(disk)
+        assertNull(ClearRecord.finished(disk), "it is not said again")
+        assertTrue(ClearRecord.leftAKey(disk))
+        ClearRecord.keyIsGone(disk)
+        assertNull(disk.getString(marker))
+
+        disk.putString(marker, "erase,key,bond")
+        ClearRecord.keyIsGone(disk)
+        assertFalse(ClearRecord.leftAKey(disk))
+        assertEquals(ClearRecord(isErase = true, keyDestroyed = false, keyKept = false, removeOsBond = true), ClearRecord.finished(disk))
+    }
+
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
     @Test fun a_record_of_an_earlier_version_counts_as_begun_and_its_marker_says_nothing() = runTest {

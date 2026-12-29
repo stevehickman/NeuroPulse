@@ -67,7 +67,7 @@ import kotlin.time.TimeSource
 // move carries, and the hands that work the app's screens.
 
 /** A host with only what a test gives it. */
-internal class TestHost(
+internal open class TestHost(
     override val keyValueStore: KeyValueStore,
     override val secretKeyStore: SecretKeyStore? = null,
     override val linkTransport: LinkTransport? = null,

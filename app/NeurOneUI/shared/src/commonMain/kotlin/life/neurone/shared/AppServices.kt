@@ -97,6 +97,10 @@ class AppServices(
     /** Keeps the window out of capture while a screen that asks is on show (REQ-SW03-36 (b)); the screens reach it through [LocalScreenCaptureGuard]. */
     val screenCaptureGuard = ScreenCaptureGuard(platform.screenCaptureBlocker)
 
+    /** The host's key stores as this run found them, asked for once: a computer that has none looks again each time, which can take a minute. */
+    private val dataKeyStore = platform.secretKeyStore
+    private val ownerKeyStore = platform.ownerKeyStore
+
     /**
      * The person's presence for UHDR (`NP-APP-PRESENCE-001`), or null when the gate is not on: no host supplies [PlatformServices.gatedKeyStore]
      * yet, and a host that does answers [GatedSecretKeyStore.isEnabled] false until the person turns it on, so this is null and storage opens as before.
@@ -112,7 +116,7 @@ class AppServices(
      * then does not open the person's data ungated, where the next write would seal it again under a key the device releases alone.
      */
     private fun gateIsOn(gated: life.neurone.core.common.GatedSecretKeyStore): Boolean {
-        val secrets = platform.secretKeyStore ?: return false
+        val secrets = dataKeyStore ?: return false
         if (gated.isEnabled) return true
         val keys = runCatching { EncryptedKeyValueStore.uhdrKeys() }.getOrNull() ?: return false
         return runCatching { ProtectedStorage.holdsValueSealedElsewhere(platform.keyValueStore, secrets, keys) }.getOrDefault(true)
@@ -129,7 +133,7 @@ class AppServices(
     private val protectedStorage: ProtectedStorage = run {
         val gated = platform.gatedKeyStore?.let { hostStore.keys(it) }
         val lock = presenceLock
-        val secrets = platform.secretKeyStore?.let { hostStore.keys(it) }
+        val secrets = dataKeyStore?.let { hostStore.keys(it) }
         val users = if (gated != null && lock != null && secrets != null) {
             ProtectedStorage.openGated(hostStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
         } else if (gated != null) {
@@ -141,7 +145,7 @@ class AppServices(
         // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
         // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). Named first, never chained onto the last branch: a call after
         // the closing brace belongs to the inner `if` alone, and the gated run then opened with no owner's tier at all.
-        users.withOwnerTier(hostStore, platform.ownerKeyStore?.let { hostStore.keys(it) }, secrets)
+        users.withOwnerTier(hostStore, ownerKeyStore?.let { hostStore.keys(it) }, secrets)
     }
 
     /** What turning the gate on or off came to. */
@@ -754,9 +758,9 @@ class AppServices(
     val eraseDevice: life.neurone.shared.migration.EraseDeviceModel? =
         (platform.endRunAfterErase ?: platform.restartAfterErase)?.let {
             life.neurone.shared.migration.EraseDeviceModel(
-                platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
+                platform.keyValueStore, ownFiles, dataKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
-                owner = platform.ownerKeyStore,
+                owner = ownerKeyStore,
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {

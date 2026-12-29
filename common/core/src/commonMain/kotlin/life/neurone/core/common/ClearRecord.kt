@@ -1,5 +1,6 @@
 package life.neurone.core.common
 
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -27,11 +28,26 @@ data class ClearRecord(
         /** The clear that this device has finished and whose notice nobody has read yet, or null. An earlier version's says nothing. */
         fun finished(host: KeyValueStore): ClearRecord? = read(host, EncryptedKeyValueStore.clearedMarkerKey(), unlessUnnamed = true)
 
-        /** The person has read what a finished clear had to say. */
-        fun wasRead(host: KeyValueStore) = host.remove(EncryptedKeyValueStore.clearedMarkerKey())
+        /** The person has read what a finished clear had to say. That a key was left stays written until it is gone ([leftAKey]). */
+        fun wasRead(host: KeyValueStore) = keepOfTheMarker(host, "onceRead")
+
+        /** Whether an erase of this device had to leave a key that nobody has removed since. */
+        fun leftAKey(host: KeyValueStore): Boolean = read(host, EncryptedKeyValueStore.clearedMarkerKey())?.keyKept == true
+
+        /** That key has been removed. */
+        fun keyIsGone(host: KeyValueStore) = keepOfTheMarker(host, "onceKeyIsGone")
+
+        private fun keepOfTheMarker(host: KeyValueStore, what: String) {
+            val key = EncryptedKeyValueStore.clearedMarkerKey()
+            val left = asked(host, key)[what]!!.jsonPrimitive.content
+            if (left.isEmpty()) host.remove(key) else host.putString(key, left)
+        }
+
+        private fun asked(host: KeyValueStore, key: String): JsonObject =
+            NppsCore.migration(buildJsonObject { put("op", "clearRecord"); put("text", host.getString(key) ?: "") })
 
         private fun read(host: KeyValueStore, key: String, unlessUnnamed: Boolean = false): ClearRecord? {
-            val said = NppsCore.migration(buildJsonObject { put("op", "clearRecord"); put("text", host.getString(key) ?: "") })
+            val said = asked(host, key)
             fun says(what: String) = said[what]!!.jsonPrimitive.boolean
             val kind = said["kind"]!!.jsonPrimitive.contentOrNull
             if (!says("begun") || (unlessUnnamed && kind == null)) return null
