@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 42
+**Revision:** 43
 
-**Date:** 2026-12-28
+**Date:** 2026-12-29
 
 **Status:** DRAFT
 
@@ -1276,3 +1276,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 40 | 2026-12-15 | NeurOne Software Engineering | **§4c.1 and §4c.10: the Azure sign-in asks for the one storage account the person names, and its backup place for the container only. New §4c.20, with the Microsoft pages read on 2026-12-11: what the one-account scope narrows and what it does not (the refresh token), that it has not been tried against Azure, and the `https`-only check in the Android and iOS transports, each test failing with its check taken out. The two questions left in §4c.19 are marked answered (`OI-PRIV-15` (vii), (ix), (xi)).** |
 | 41 | 2026-12-26 | NeurOne Software Engineering | **The list of object names the core fixes gains `np-owner-bundle-<id>.npbk`, a warranty owner's bundle, with a random id for each owner (`REQ-SHDR-10` (s)).** |
 | 42 | 2026-12-28 | NeurOne Software Engineering | **§2: a call that fails at the confirmation of a restore counts as a confirmation that did not land, and no longer ends the flow `route_unavailable` (`SWR-MG-08`).** |
+| 43 | 2026-12-29 | NeurOne Software Engineering | **§4c.9: what the app does with a cloud service that goes silent (`SWR-MG-21` (f)): what was wrong in Android's and the computer's transport and how it was measured, how each platform keeps the limit, and what the limit costs: on Android and on a computer a bundle that takes longer than 120 s to download is not restored.** |

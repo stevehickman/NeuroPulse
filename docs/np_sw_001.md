@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 332
+**Revision:** 333
 
-**Date:** 2026-12-28
+**Date:** 2026-12-29
 
 **Status:** ACTIVE
 
@@ -1118,3 +1118,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 330 | 2026-12-28 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-02`: the run of the app holds a backup and a restore, not a screen, so turning the phone, pressing a tab or a page that comes up ends neither, also while the system's file dialog is open; a backup can be cancelled while it is made and a restore cannot be left while it runs; the recovery code goes with its page and a lock ends both. `SWR-MG-03`: what a restore did is always said on the page that stays until it is read. `SWR-MG-10`: the running app reads its stores again also after a restore that failed once it could write, and a restore whose storage throws ends with a message. `SWR-MG-12`: the place is checked when the page is asked for and when the place changes, not at each turn of the phone. Tested on the desktop target, not on a phone.** |
 | 331 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (h): the app's screens for the warranty owner role and its hand-over within an install, built; one person at a time is recorded as an owner on an install, and a holder whose profile is gone can be replaced. (f): the hand-over without the backups is built to its end, the new holder's code and first backup included.** |
 | 332 | 2026-12-28 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-06`: the app goes on answering the person while the files are overwritten, the panic control included, and an overwrite of any size finishes in one go: the file stores work on another thread, one call overwrites up to 1 MiB, and the random bytes no longer cross the core's boundary as text (64 MiB: 2.9 s with the screens standing still before, 0.06 to 0.10 s beside them now, on a busy Mac). Because the app goes on meanwhile, the run that makes the clear puts nothing more in the store and makes no key from the first file on, the files are listed again as it goes and gone through up to three times, a file that is gone meanwhile is passed over, and a computer's app is not closed while they are overwritten. `SWR-MG-17`: new part (e), the same for an erase, which is now the only page from the moment the person has asked for it: leaving Settings or turning the phone does not stop it, and one that failed is tried again, with no way back to the app. `SWR-SS-09`: the erase's page ends above the panic control too.** |
+| 333 | 2026-12-29 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-21` (f), new: a call to a cloud service that is not answered, or whose answer stops part way, ends by the time its limit has passed and counts as no answer. Android's and the computer's transport did this only up to the answer's headers; both now do it for the whole call, and one set of checks runs against both. iOS's limit is its system's and has no test.** |
