@@ -975,6 +975,28 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_shdr_record_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-145, REQ-FWHUB-146 (NP-FW-HUB-001 §6.13 (c), (d); OI-PRIV-119): the transfer secret's prepare, commit
+    # and discard, and the hand-over a commit over an earlier secret owes.  Real: the module, the module book, module_ref
+    # and the warranty token, with the host build of common/npps-boot (np_transfer_digest, np_module_ref_derive).
+    # Doubles: the store outside Config (OI-PRIV-126), the Config store's replicated record, the TRNG.
+    add_executable(np_transfer_secret_tests
+        tests/np_transfer_secret_tests.c
+        src/np_transfer_secret.c
+        src/np_modref_book.c
+        src/np_module_ref.c
+        src/np_warranty_token.c
+    )
+    add_dependencies(np_transfer_secret_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_transfer_secret_tests PRIVATE
+        ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_transfer_secret_tests PRIVATE pthread m)
+    endif()
+    target_include_directories(np_transfer_secret_tests PRIVATE include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_options(np_transfer_secret_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
     # Links the real np_cervical_vns library sources directly (host build).
     set(NP_CVNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns)

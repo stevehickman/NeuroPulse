@@ -19,7 +19,9 @@
  *     np_factory_reset_hal_write_config_defaults()), and otherwise only by the
  *     admin-signed new-token command (§A.4a (3); NP-FW-HUB-001 4.8,
  *     np_token_cmd.c, REQ-FWHUB-110): np_warranty_token_replace(), which
- *     replaces a READABLE token that the command names, and nothing else.
+ *     replaces a READABLE token that the command names, and nothing else;
+ *     and at a change of hands (NP-FW-HUB-001 6.13 (d), REQ-FWHUB-146):
+ *     np_warranty_token_renew(), which replaces the READABLE token held.
  *
  * ── The one rule that matters: never regenerate over a token you could not read
  * A token is created ONLY when the store reports it absent — neither copy
@@ -103,6 +105,16 @@ np_hub_status_t np_warranty_token_get(uint8_t out[NP_WARRANTY_TOKEN_LEN]);
  */
 np_hub_status_t np_warranty_token_replace(const uint8_t old_token[NP_WARRANTY_TOKEN_LEN],
                                           uint8_t new_out[NP_WARRANTY_TOKEN_LEN]);
+
+/*
+ * np_warranty_token_renew — a new token at a change of hands (NP-FW-HUB-001 6.13 (d); REQ-FWHUB-146; the user's ruling
+ * of 2026-12-29 on OI-PRIV-119 Q3, T1: the token is the fleet's era key, and a registration that replaced an
+ * earlier transfer secret starts a new era).  Called only by np_transfer_secret.c's hand-over.  Under the lock: no token
+ * stored is NP_HUB_OK and nothing is written (none was handed out, so the first read starts the era); a token that
+ * cannot be read, or is refused, is that status and nothing is written (§A.3); otherwise the stored token is replaced
+ * exactly as np_warranty_token_replace() replaces a named one (its steps 3 to 5).
+ */
+np_hub_status_t np_warranty_token_renew(void);
 
 /* The lock both entry points hold (above, "Concurrency").  Install once at bring-up, before any task runs; NULL, NULL
  * removes it (host tests). */

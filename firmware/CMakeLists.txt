@@ -116,6 +116,7 @@
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
 #                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
 #                             → np_shdr_record_tests      (REQ-FWHUB-125..127 the SHDR fleet record)
+#                             → np_transfer_secret_tests  (REQ-FWHUB-145, -146 the transfer secret)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
@@ -637,6 +638,11 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-125..127: the SHDR fleet record's writer and its golden records (NP-FW-HUB-001 §6.12, OI-FLEET-02).
     add_test(NAME np_shdr_record_tests
         COMMAND np_shdr_record_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-145, REQ-FWHUB-146: the transfer secret and the hand-over its commit owes (NP-FW-HUB-001 §6.13, OI-PRIV-119).
+    add_test(NAME np_transfer_secret_tests
+        COMMAND np_transfer_secret_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.

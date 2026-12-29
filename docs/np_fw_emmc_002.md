@@ -420,25 +420,26 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    read of the digest, the look-up and re-bind calls and their signed form (the reviewer's, `OI-EMMC2-02`), the new
    unit's commit of its secret, and whether a NeurOne-authorized override covers an owner with neither the app nor the
    registered email.
-9. **The helmet ID and the transfer secret on the hub** (`OI-PRIV-119`; designed {date}, not built; `NP-FW-HUB-001`
+9. **The helmet ID and the transfer secret on the hub** (`OI-PRIV-119`; designed {date}, the record of `e` built; `NP-FW-HUB-001`
    §6.13, `REQ-FWHUB-144` to `REQ-FWHUB-146`). This replaces the *Not designed* sentences of (2) and (5), which are
    retained as written. **(a)** The helmet ID is 128 bits from the helmet's own TRNG, drawn at the step that writes the
    tier record (`REQ-UPG-04`), written once where no reset step and no field path reaches (the main processor's fuses
    recommended, the factory region of `OI-RESET-07` the fallback; the part's fuse map is not yet read), recorded by no
    factory record beside the serial, and read only by the admin pairing. **(b)** The fleet record's format 2 carries it
-   once in its header, with a signature block over the record whose form waits on the key chosen in (d). **(c)** The hub
+   once in its header, with a signature block over the record by the fleet key of Q2 below. **(c)** The hub
    keeps `e` and at most one pending `e′` in one record; a registration is an admin-signed *prepare* (which reuses a
    pending `e′`, so a lost answer is retried with the same value) and, once the registry answers `registered`, an
    admin-signed *commit* naming `SHA-256(e′)`; the app reads only the digest of `e′`, and `e` only to transfer. A
-   commit that replaces an earlier `e` is the hub's sign of a change of hands and empties the module book
-   (`REQ-FWHUB-143` (d)). **Asked of the principal, not assumed**
-   (`docs/human-input/oi-priv-119-helmet-id-and-transfer-secret.md`): **Q1**, whether a factory reset keeps `e` (K, kept
-   in a store outside Config, recommended; L, in Config); **Q2**, the helmet's keys, item (d) of `OI-PRIV-119` (two keys,
-   each with a certificate naming only what its relying service already holds, recommended; two keys with two lists; one
-   key with a certificate naming neither; an unlinkable signature); **Q3**, item (e): whether the fleet keeps the warranty
-   token, fleet-only, as its era key, drawing a new one at a commit that replaces `e` and retiring the new-token command
-   (recommended), keeps it unchanged, or drops it. An era key derived from `e` is ruled out whatever the answer: the
-   registry holds `SHA-256(e)`.
+   commit that replaces an earlier `e` is the hub's sign of a change of hands. **Ruled 2026-12-29 by the user, each as
+   recommended** (`docs/human-input/oi-priv-119-helmet-id-and-transfer-secret.md` §4): **Q1 K**, a factory reset keeps
+   `e`, so it lives in a store outside Config the reset does not touch (`OI-PRIV-126`), and a buyer of a reset helmet
+   who registers removes the earlier owner from the registry; **Q2 D2**, two helmet keys, a recall key certified naming
+   the serial and a fleet key certified naming the helmet ID, with no per-serial list in the fleet and no factory log
+   pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 T1**, the warranty token stays,
+   fleet-only, as the fleet's era key, the commit that replaces an earlier `e` empties the module book and draws a new
+   token (`REQ-FWHUB-146`), and the new-token command of §A.4a (3) is retired. An era key derived from `e` is ruled out:
+   the registry holds `SHA-256(e)`. **Built 2026-12-29:** the hub's record of `e` and `e′` and the hand-over
+   (`np_transfer_secret.c`), over a seam for the store that does not exist yet.
 ---
 
 ## §B — Device Factory Reset Procedure
