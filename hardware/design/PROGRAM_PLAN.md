@@ -330,7 +330,12 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 3. **The part of a module that does not face the brain is not lit.** It would waste energy and add heat.
 4. **So every module must be able to light in pie slices:** sections that start at the middle and run with straight edges to the outer edge.
 
-**Forehead bumper (an idea from the principal, 2026-12-29, under study):** a soft foam bumper at the forehead could close the gap there, keep light from the eyes and help the fit. It could be inflatable to save weight, if it does not wear out.
+**First trial shell (the principal, 2026-12-29: "Try both on the shell").** From [brain-cover.md](brain-cover/brain-cover.md), the first printed trial shell tries both:
+
+- **Lower temples:** the rim drops from 42 to 18 mm there, with a soft lower edge. Check easy entry, spectacle arms and side view.
+- **A forehead pad:** removable foam in three thicknesses with a thin opaque silicone lip, and no air. It is a second barrier only; the eye limits and interlocks do not change. If it holds, it takes the place of the forehead bridge.
+
+The main rim at the back stays as it is. Both are trials, not yet the design. **The print itself waits: purchases are on hold.**
 
 **1064 nm module (the principal, 2026-12-29: "Leave 1064 nm out").** It is left out of the home range for now: neither shipped 1064 nm protocol stays under 42 °C ([module-1064.md](module-1064/module-1064.md)). Its socket fit is kept, so it can return. The controlled documents and the configurations still list it as an upgrade until a change to them is filed.
 
