@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 518" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#191919"><rect width="1080" height="518" fill="#ffffff"/><text x="24" y="32" font-size="18" font-weight="bold">Mass on the head, and what the neck holds</text><text x="24" y="52" fill="#666666">Dot: nominal. Thick bar: likely range. Thin line: every part at its low or high. Right: turning force at the skull joint, helmet only, N·m. Calculated.</text>
+<path d="M370 90V494" stroke="#e7e7e7" />
+<text x="370" y="84" text-anchor="middle" fill="#666666">1.2 kg</text>
+<path d="M430 90V494" stroke="#e7e7e7" />
+<text x="430" y="84" text-anchor="middle" fill="#666666">1.4 kg</text>
+<path d="M520 90V494" stroke="#666666" stroke-dasharray="5 4"/>
+<text x="520" y="84" text-anchor="middle" fill="#666666">target 1.7</text>
+<path d="M610 90V494" stroke="#666666" stroke-dasharray="5 4"/>
+<text x="610" y="84" text-anchor="middle" fill="#666666">ceiling 2.0</text>
+<path d="M700 90V494" stroke="#e7e7e7" />
+<text x="700" y="84" text-anchor="middle" fill="#666666">2.3 kg</text>
+<path d="M790 90V494" stroke="#e7e7e7" />
+<text x="790" y="84" text-anchor="middle" fill="#666666">2.6 kg</text>
+<path d="M880 90V494" stroke="#e7e7e7" />
+<text x="880" y="84" text-anchor="middle" fill="#666666">2.9 kg</text>
+<text x="940" y="84" text-anchor="end" fill="#666666">upright</text>
+<text x="998" y="84" text-anchor="end" fill="#666666">20°</text>
+<text x="1056" y="84" text-anchor="end" fill="#666666">40°</text>
+<text x="350" y="115" text-anchor="end">Present design, everything on</text>
+<path d="M517 110H880" stroke="#257de0" stroke-width="1.5"/>
+<path d="M619 110H718" stroke="#257de0" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="655" cy="110" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="655" y="101" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">2.15</text>
+<text x="940" y="115" text-anchor="end">0.17</text>
+<text x="998" y="115" text-anchor="end">0.85</text>
+<text x="1056" y="115" text-anchor="end">1.42</text>
+<text x="350" y="147" text-anchor="end">Present design, no goggles or cups</text>
+<path d="M478 142H814" stroke="#257de0" stroke-width="1.5"/>
+<path d="M565 142H655" stroke="#257de0" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="595" cy="142" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="595" y="133" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.95</text>
+<text x="940" y="147" text-anchor="end">0.07</text>
+<text x="998" y="147" text-anchor="end">0.74</text>
+<text x="1056" y="147" text-anchor="end">1.32</text>
+<text x="350" y="179" text-anchor="end">Set (a), everything on</text>
+<path d="M478 174H841" stroke="#00b894" stroke-width="1.5"/>
+<path d="M571 174H661" stroke="#00b894" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="601" cy="174" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="601" y="165" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.97</text>
+<text x="940" y="179" text-anchor="end">0.18</text>
+<text x="998" y="179" text-anchor="end">0.81</text>
+<text x="1056" y="179" text-anchor="end">1.33</text>
+<text x="350" y="211" text-anchor="end">Set (a), ear cups only</text>
+<path d="M466 206H811" stroke="#00b894" stroke-width="1.5"/>
+<path d="M553 206H640" stroke="#00b894" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="583" cy="206" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="583" y="197" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.91</text>
+<text x="940" y="211" text-anchor="end">0.10</text>
+<text x="998" y="211" text-anchor="end">0.72</text>
+<text x="1056" y="211" text-anchor="end">1.26</text>
+<text x="350" y="243" text-anchor="end">Set (a), no goggles or cups</text>
+<path d="M439 238H745" stroke="#00b894" stroke-width="1.5"/>
+<path d="M517 238H595" stroke="#00b894" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="544" cy="238" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="544" y="229" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.78</text>
+<text x="940" y="243" text-anchor="end">0.08</text>
+<text x="998" y="243" text-anchor="end">0.70</text>
+<text x="1056" y="243" text-anchor="end">1.23</text>
+<text x="350" y="275" text-anchor="end">Set (b), everything on</text>
+<path d="M421 270H787" stroke="#f47230" stroke-width="1.5"/>
+<path d="M517 270H607" stroke="#f47230" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="547" cy="270" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="547" y="261" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.79</text>
+<text x="940" y="275" text-anchor="end">0.17</text>
+<text x="998" y="275" text-anchor="end">0.72</text>
+<text x="1056" y="275" text-anchor="end">1.19</text>
+<text x="350" y="307" text-anchor="end">Set (b), ear cups only</text>
+<path d="M409 302H754" stroke="#f47230" stroke-width="1.5"/>
+<path d="M496 302H586" stroke="#f47230" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="526" cy="302" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="526" y="293" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.72</text>
+<text x="940" y="307" text-anchor="end">0.09</text>
+<text x="998" y="307" text-anchor="end">0.64</text>
+<text x="1056" y="307" text-anchor="end">1.11</text>
+<text x="350" y="339" text-anchor="end">Set (b), goggles only</text>
+<path d="M394 334H721" stroke="#f47230" stroke-width="1.5"/>
+<path d="M478 334H562" stroke="#f47230" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="508" cy="334" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="508" y="325" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.66</text>
+<text x="940" y="339" text-anchor="end">0.15</text>
+<text x="998" y="339" text-anchor="end">0.70</text>
+<text x="1056" y="339" text-anchor="end">1.17</text>
+<text x="350" y="371" text-anchor="end">Set (b), no goggles or cups</text>
+<path d="M382 366H688" stroke="#f47230" stroke-width="1.5"/>
+<path d="M460 366H541" stroke="#f47230" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="487" cy="366" r="6" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="487" y="357" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.59</text>
+<text x="940" y="371" text-anchor="end">0.07</text>
+<text x="998" y="371" text-anchor="end">0.62</text>
+<text x="1056" y="371" text-anchor="end">1.09</text>
+<text x="350" y="403" text-anchor="end">Set (b+), everything on</text>
+<path d="M403 398H748" stroke="#6a4ce2" stroke-width="1.5"/>
+<path d="M493 398H577" stroke="#6a4ce2" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="520" cy="398" r="6" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<text x="520" y="389" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.70</text>
+<text x="940" y="403" text-anchor="end">0.15</text>
+<text x="998" y="403" text-anchor="end">0.70</text>
+<text x="1056" y="403" text-anchor="end">1.16</text>
+<text x="350" y="435" text-anchor="end">Set (b+), no goggles or phones</text>
+<path d="M376 430H682" stroke="#6a4ce2" stroke-width="1.5"/>
+<path d="M454 430H535" stroke="#6a4ce2" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="481" cy="430" r="6" fill="#6a4ce2" stroke="#ffffff" stroke-width="2"/>
+<text x="481" y="421" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.57</text>
+<text x="940" y="435" text-anchor="end">0.07</text>
+<text x="998" y="435" text-anchor="end">0.61</text>
+<text x="1056" y="435" text-anchor="end">1.07</text>
+<text x="350" y="467" text-anchor="end">Set (b+), no mu-metal or coils: NOT advised</text>
+<path d="M361 462H679" stroke="#666666" stroke-width="1.5"/>
+<path d="M442 462H523" stroke="#666666" stroke-width="8" stroke-opacity="0.45"/>
+<circle cx="469" cy="462" r="6" fill="#666666" stroke="#ffffff" stroke-width="2"/>
+<text x="469" y="453" stroke="#ffffff" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12">1.53</text>
+<text x="940" y="467" text-anchor="end">0.14</text>
+<text x="998" y="467" text-anchor="end">0.62</text>
+<text x="1056" y="467" text-anchor="end">1.03</text>
+<text x="24" y="510" font-size="12" fill="#666666">Thin lines are cut at 2.9 kg where they run further.</text>
+</svg>
