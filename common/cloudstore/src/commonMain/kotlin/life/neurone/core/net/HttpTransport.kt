@@ -3,7 +3,8 @@ package life.neurone.core.net
 /**
  * One HTTPS request: the full URL, its headers and its body. [method] is `POST` unless the caller needs another: `GET` (the firmware
  * manifest and image, which carry no body), or the `DELETE` and `GET` of the cloud object stores (`life.neurone.core.cloud`); a
- * `GET` or `HEAD` carries no body. [timeoutSeconds] is how long the whole call may take, longer for an image than for a POST.
+ * `GET` or `HEAD` carries no body. [timeoutSeconds] is how long the whole call may take, to the last byte of its answer (on iOS, how long
+ * nothing may come); longer for an image than for a POST.
  */
 class HttpRequest(
     val url: String,
@@ -26,7 +27,8 @@ class HttpResponse(val status: Int, val headers: Map<String, String>, val body: 
  *
  * A transport keeps no cookies, no cache and no credentials, and follows no redirect: a request that is redirected is answered
  * with the 3xx. It returns `null` when there was no answer (no network, a timeout, a certificate that did not verify, a pin that
- * did not match), which callers treat as "try again later", never as a refusal.
+ * did not match, an answer that stopped part way), which callers treat as "try again later", never as a refusal. **It always returns**
+ * (SWR-MG-21 (f)): most platforms report the headers of an answer before its body, and what goes wrong after them must end the call too.
  *
  * **A transport never logs or surfaces the request URL** (SWR-MG-30 (e)), in whole or in part: not to a log, the console, a crash or analytics
  * report, a cache, or the text of anything it throws. Two providers take their credentials in the query string, by their own design (CloudKit's

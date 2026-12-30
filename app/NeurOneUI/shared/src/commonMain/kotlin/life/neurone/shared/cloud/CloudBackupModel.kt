@@ -92,8 +92,16 @@ class CloudBackupModel(
             useDevice()
             return
         }
+        // The same place while the choice is the same: a backup in hand starts again in a new one ([life.neurone.shared.migration.BackingUpPhone]),
+        // and the page it is on reads the accounts each time it is drawn.
+        val choice = account?.let { listOf(it.id, it.storageAccount, _target.value?.values) }
+        if (choice != null && choice == placed && _place.value != null) return
+        placed = choice
         _place.value = account?.let { place(it) }
     }
+
+    /** What [place] was made for: the account, and its bucket or container. */
+    private var placed: List<Any?>? = null
 
     /**
      * Keep the backup in [accountId], in the bucket or container [values] name when the service needs one. Returns false, and changes nothing, for an

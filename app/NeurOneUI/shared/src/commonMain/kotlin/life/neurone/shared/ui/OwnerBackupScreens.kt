@@ -39,16 +39,33 @@ import org.jetbrains.compose.resources.stringResource
 // They show the place the install's backups are kept and offer no way to change it: that choice is also a person's.
 
 @Composable
-internal fun OwnerBackupScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OwnerBackupScreen(
+    app: AppServices,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The first backup of someone who has just taken the role over ([OwnerTakeOverScreen]). */
+    first: Boolean = false,
+) {
     val transfer = app.platform.rememberFileTransfer()
     val place by app.backupPlace.collectAsState()
-    val model = remember(place, transfer) { OwnerBackupModel(app.ownerBackup, place, transfer) }
+    val me by app.openProfile.idFlow.collectAsState()
+    val model = remember(place, transfer, me) {
+        val holder = me
+        OwnerBackupModel(
+            app.ownerBackup, place, transfer,
+            firstOwed = { app.ownerHandOver.owesFirstBackup(holder) }, onMade = { app.ownerHandOver.firstBackupMade(holder) },
+        )
+    }
     val step by model.step.collectAsState()
     val scope = rememberCoroutineScope()
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.warranty_owner_backup_screen_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
+        if (first) {
+            Text(stringResource(Res.string.warranty_owner_take_over_backup), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+        }
         Text(stringResource(Res.string.warranty_owner_backup_intro), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(16.dp))
         when (val s = step) {

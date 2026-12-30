@@ -47,7 +47,7 @@ fun MigrationClearScreen(
     place: MigrationPlace? = app.sending.clearPlace,
 ) {
     val model = remember {
-        MigrationClearModel(place ?: app.backupPlace.value, app.installStore, app.clearActions, app.ownFiles, app.migrationItems,
+        MigrationClearModel(place ?: app.backupPlace.value, app.clearStore, app.clearActions, app.ownFiles, app.migrationItems,
             idsBeforeClear = { app.researchAnalyticsGate.idsOnThisInstall() },
             afterClear = { ids ->
                 app.stopAfterClear()

@@ -1,15 +1,21 @@
 package life.neurone.core.migration
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.FileAlreadyExistsException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributeView
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
 
 // A folder on disk as the app's two storage roles (SWR-MG-06, SWR-MG-10, issue #569 package 6k): [DirectoryObjectStore] is the
@@ -104,7 +110,8 @@ class DirectoryObjectStore(private val root: Path) : ObjectStore {
 
 /**
  * A [FileStore] over one folder tree: [list] reports every regular file under it with its path relative to the folder (forward
- * slashes), and no path may leave the folder. [write] overwrites in place and [sync] forces the file to storage.
+ * slashes), and no path may leave the folder. [write] overwrites in place and [sync] forces the file to storage. All of it is done on
+ * the threads for blocking work, never on the caller's (`SWR-MG-06`).
  *
  * **No call follows a symbolic link** (`OI-PRIV-10` (3)). The clear overwrites every file [list] reports, so a link planted in the
  * folder would otherwise have it overwrite a file somewhere else. A link is not a regular file and is not listed; a path is refused
@@ -127,30 +134,39 @@ class DirectoryFileStore(root: Path) : FileStore {
         return p
     }
 
-    override suspend fun list(): List<StoredFile> {
-        if (!Files.isDirectory(base)) return emptyList()
-        // `Files.walk` does not enter a linked folder, and NOFOLLOW_LINKS keeps a link to a file from counting as that file.
-        return Files.walk(base).use { s ->
-            s.iterator().asSequence().filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
-                .map { StoredFile(base.relativize(it).joinToString("/") { seg -> seg.toString() }, Files.size(it)) }
-                .sortedBy { it.path }.toList()
-        }
+    private fun unlessGone(work: () -> Unit) = try { work() } catch (gone: NoSuchFileException) { }
+
+    override suspend fun list(): List<StoredFile> = withContext(Dispatchers.IO) {
+        val files = mutableListOf<StoredFile>()
+        // The walk does not enter a linked folder, and a link to a file does not count as that file.
+        Files.walkFileTree(base, object : SimpleFileVisitor<Path>() {
+            private fun goOn(work: () -> Unit): FileVisitResult { unlessGone(work); return FileVisitResult.CONTINUE }
+
+            // The size is asked of the file: what Windows keeps of it in the folder lags behind one that is being written.
+            override fun visitFile(file: Path, attrs: BasicFileAttributes) = goOn {
+                if (attrs.isRegularFile) files += StoredFile(base.relativize(file).joinToString("/"), Files.size(file))
+            }
+            override fun visitFileFailed(file: Path, ex: IOException) = goOn { throw ex }
+            override fun postVisitDirectory(folder: Path, ex: IOException?) = goOn { if (ex != null) throw ex }
+        })
+        files.sortedBy { it.path }
     }
 
-    override suspend fun write(path: String, offset: Long, bytes: ByteArray) {
-        FileChannel.open(resolve(path), setOf(StandardOpenOption.WRITE, StandardOpenOption.CREATE, LinkOption.NOFOLLOW_LINKS)).use { f ->
+    /** Does [work] on a file off the caller's thread, or nothing when the file has gone. */
+    private suspend fun onDisk(work: () -> Unit) = withContext(Dispatchers.IO) { unlessGone(work) }
+
+    private fun open(path: String) = FileChannel.open(resolve(path), setOf(StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS))
+
+    override suspend fun write(path: String, offset: Long, bytes: ByteArray) = onDisk {
+        open(path).use { f ->
             val buffer = ByteBuffer.wrap(bytes)
             var at = offset
             while (buffer.hasRemaining()) at += f.write(buffer, at)
         }
     }
 
-    override suspend fun sync(path: String) {
-        FileChannel.open(resolve(path), setOf(StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)).use { it.force(true) }
-    }
+    override suspend fun sync(path: String) = onDisk { open(path).use { it.force(true) } }
 
-    override suspend fun delete(path: String) {
-        // Deleting a link removes the link and never what it points at, so the last name need not be checked twice.
-        Files.deleteIfExists(resolve(path))
-    }
+    // Deleting a link removes the link and never what it points at, so the last name need not be checked twice.
+    override suspend fun delete(path: String) = onDisk { Files.delete(resolve(path)) }
 }

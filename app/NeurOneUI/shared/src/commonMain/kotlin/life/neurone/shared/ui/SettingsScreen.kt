@@ -23,7 +23,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +64,7 @@ fun SettingsScreen(
     /** True until hardware setup has finished once: the wizard opens at once and Session is blocked. */
     setupRequired: Boolean = false,
     onSetupFinished: () -> Unit = {},
-    /** Told while the owner's backup or restore screen is open ([WarrantyOwnerScreen]). */
+    /** Told while a screen of the owner's page is open that another page must not replace ([WarrantyOwnerScreen]). */
     onOwnerBusy: (Boolean) -> Unit = {},
 ) {
     var showBipa by remember { mutableStateOf(false) }
@@ -79,8 +78,7 @@ fun SettingsScreen(
     var showShapes by remember { mutableStateOf(false) }
     var showProfiles by remember { mutableStateOf(false) }
     var showOwner by remember { mutableStateOf(false) }
-    var showMigration by remember { mutableStateOf(false) }
-    var showRestore by remember { mutableStateOf(false) }
+    val files = app.platform.rememberFileTransfer()
     var showClear by remember { mutableStateOf(false) }
     var showCloud by remember { mutableStateOf(false) }
     // Set when the person withdraws the EEG release: the dialog says what stays and offers to delete it (REQ-SW03-37).
@@ -104,19 +102,9 @@ fun SettingsScreen(
             modifier = modifier,
         )
         showCloud -> CloudAccountsScreen(app = app, onDone = { showCloud = false }, modifier = modifier)
-        showRestore -> MigrationRestoreScreen(
-            app = app,
-            onDone = { showRestore = false },
-            modifier = modifier,
-        )
         showClear -> MigrationClearScreen(
             app = app,
             onDone = { showClear = false },
-            modifier = modifier,
-        )
-        showMigration -> MigrationBackupScreen(
-            app = app,
-            onDone = { showMigration = false },
             modifier = modifier,
         )
         showOwner -> WarrantyOwnerScreen(
@@ -133,6 +121,7 @@ fun SettingsScreen(
                 modifier = modifier,
                 stealthLockedByOwner = app.stealthForbidden(hub),
                 onRemove = { app.removeProfile(it) },
+                removalBlocked = app::removalBlocked,
             )
         }
         showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier, scanner = app.platform.qrScanner)
@@ -228,10 +217,10 @@ fun SettingsScreen(
                 onManageShapes = { showShapes = true },
                 onManageProfiles = { showProfiles = true },
                 onManageOwner = { showOwner = true },
-                onManageMigration = { showMigration = true },
-                onRestore = { showRestore = true },
                 onClear = { showClear = true },
                 // Each opens a page in place of the whole app (`Root`), so nothing replaces it part way.
+                onManageMigration = { app.backingUp.begin(files) },
+                onRestore = { app.restoring.begin(files) },
                 onLinkSend = app.sending::begin,
                 onLinkReceive = app.receiving::begin,
                 onManageCloud = { showCloud = true },
@@ -431,18 +420,10 @@ private fun SettingsContent(
             EraseLocalDataSection(erase)
         }
 
-        // Erase this device's copy of everything the app keeps (SWR-MG-17): a computer ends the run afterwards (c), a phone starts
-        // afresh in place (d). A host with neither has no erase model.
+        // Erase this device's copy of everything the app keeps (SWR-MG-17).
         app.eraseDevice?.let { model ->
-            val endRun = app.platform.endRunAfterErase
-            val restart = app.platform.restartAfterErase
-            if (endRun != null) {
-                Spacer(Modifier.height(24.dp))
-                EraseDeviceSection(model, ERASE_COMPUTER_TEXT) { endRun() }
-            } else if (restart != null) {
-                Spacer(Modifier.height(24.dp))
-                EraseDeviceSection(model, ERASE_PHONE_TEXT, restartAfterErase = restart)
-            }
+            Spacer(Modifier.height(24.dp))
+            EraseDeviceSection(app, model)
         }
 
         Spacer(Modifier.height(24.dp))
@@ -600,13 +581,13 @@ internal class EraseTexts(
     val cloudKept: StringResource,
 )
 
-internal val ERASE_COMPUTER_TEXT = EraseTexts(
+private val ERASE_COMPUTER_TEXT = EraseTexts(
     Res.string.settings_erase_device_title, Res.string.settings_erase_device_body, Res.string.settings_erase_device_button,
     Res.string.settings_erase_device_done, Res.string.settings_erase_device_failed, Res.string.settings_erase_device_key_kept,
     Res.string.settings_erase_device_analytics_kept, Res.string.settings_erase_device_analytics_locked, Res.string.settings_erase_device_cloud_kept,
 )
 
-internal val ERASE_PHONE_TEXT = EraseTexts(
+private val ERASE_PHONE_TEXT = EraseTexts(
     Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_body, Res.string.settings_erase_phone_button,
     Res.string.settings_erase_phone_done, Res.string.settings_erase_phone_failed, Res.string.settings_erase_phone_key_kept,
     Res.string.settings_erase_phone_analytics_kept, Res.string.settings_erase_phone_analytics_locked, Res.string.settings_erase_phone_cloud_kept,
@@ -615,20 +596,21 @@ internal val ERASE_PHONE_TEXT = EraseTexts(
 /**
  * Erase this device's copy of everything the app keeps (SWR-MG-17). It cannot be undone, so the button stays disabled until the
  * person has said they understand that. The run still holds the old state in memory and must not carry on and write it back, so:
- * on a computer ([endRun]), when it has finished the person closes the app, which the host does (SWR-MG-17 (c)); on a phone
- * ([restartAfterErase]), the host drops the run and starts a fresh one the moment the erase is done, and the fresh run says what the
- * erase reported ([ErasedNotice], SWR-MG-17 (d)). A failed erase restarts nothing: it stops at the step and the person tries again.
+ * on a computer ([life.neurone.shared.PlatformServices.endRunAfterErase]), when it has finished the person closes the app, which the host
+ * does (SWR-MG-17 (c)); on a phone ([life.neurone.shared.PlatformServices.restartAfterErase]), the host drops the run and starts a fresh one
+ * the moment the erase is done, and the fresh run says what the erase reported ([ErasedNotice], SWR-MG-17 (d)). A failed erase restarts
+ * nothing: it stops at the step and the person tries again.
+ *
+ * The run does the erasing, not the screen it was asked for on: that screen makes way for [ErasePage].
  */
 @Composable
-internal fun EraseDeviceSection(
-    model: EraseDeviceModel,
-    text: EraseTexts,
-    restartAfterErase: ((EraseStep.Done) -> Unit)? = null,
-    endRun: (() -> Unit)? = null,
-) {
-    var understood by remember { mutableStateOf(false) }
+internal fun EraseDeviceSection(app: AppServices, model: EraseDeviceModel) {
+    val endRun = app.platform.endRunAfterErase
+    val text = if (endRun != null) ERASE_COMPUTER_TEXT else ERASE_PHONE_TEXT
+    val restart = if (endRun != null) null else app.platform.restartAfterErase
     val step by model.step.collectAsState()
-    val scope = rememberCoroutineScope()
+    // Said already, by a person whose erase failed.
+    var understood by remember { mutableStateOf(step != EraseStep.Idle) }
     Text(stringResource(text.title), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(text.body), style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(8.dp))
@@ -643,9 +625,10 @@ internal fun EraseDeviceSection(
                 Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
             }
         }
+        EraseStep.Running -> Busy(Res.string.settings_erase_device_running)
         else -> {
             if (s is EraseStep.Failed) Text(stringResource(text.failed), color = MaterialTheme.colorScheme.error)
-            if (s !is EraseStep.Running && model.analyticsUnreadable > 0) {
+            if (model.analyticsUnreadable > 0) {
                 Text(stringResource(text.analyticsLocked), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
             }
@@ -655,11 +638,20 @@ internal fun EraseDeviceSection(
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
-                enabled = understood && s !is EraseStep.Running,
-                onClick = { scope.launch { eraseThenRestart(model, restartAfterErase) } },
+                enabled = understood,
+                onClick = { app.scope.launch { eraseThenRestart(model, restart) } },
             ) { Text(stringResource(text.button)) }
         }
     }
+}
+
+/**
+ * The erase as the only page there is, from the moment the person has asked for it (SWR-MG-17). Any other would show what is being erased,
+ * and what is done there is not kept. One that failed is tried again, as a clear that has begun is.
+ */
+@Composable
+internal fun ErasePage(app: AppServices, model: EraseDeviceModel, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) { EraseDeviceSection(app, model) }
 }
 
 /**

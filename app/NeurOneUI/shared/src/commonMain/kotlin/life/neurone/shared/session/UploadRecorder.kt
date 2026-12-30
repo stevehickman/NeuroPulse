@@ -91,7 +91,7 @@ class UploadRecorder(
     /**
      * Record every upload still waited for as it stands, now and not when the helmet answers. An erase does this before it empties the store: a
      * computer's run goes on until the person closes the app, and would write the outcome into it (`SWR-MG-17` (c)). If the erase is given
-     * up or fails, the record stands, and what the helmet decides is still told.
+     * up or fails, the record stands.
      */
     fun settle() {
         waits.forEach { record(it, unanswered(it)) }
