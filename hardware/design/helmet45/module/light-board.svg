@@ -4,8 +4,10 @@
 <path d="M612 436.6 L612 333.4 L485.9 115 L174.1 115 L18.2 385 L174.1 655 L485.9 655 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
 <path d="M601.2 395.3 L601.2 374.7 L468.6 145 L191.4 145 L52.9 385 L191.4 625 L468.6 625 Z" fill="#dde8f5" stroke="#8aa3b8" stroke-width="0.8"/>
 <path d="M601.2 419.3 L601.2 350.7 L475.5 133 L419.4 133 L419.4 146.8 L240.6 146.8 L240.6 133 L184.5 133 L39 385 L184.5 637 L240.6 637 L240.6 623.2 L419.4 623.2 L419.4 637 L475.5 637 Z" fill="#68af88" fill-opacity="0.45" stroke="#333" stroke-width="0.8"/>
-<path d="M258 140.2 L402 140.2 L402 116.2 L258 116.2 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
-<path d="M258 653.8 L402 653.8 L402 629.8 L258 629.8 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M258 145 L402 145 L402 115 L258 115 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M270 136.6 L390 136.6 L390 124.6 L270 124.6 Z" fill="#6f211c" />
+<path d="M258 655 L402 655 L402 625 L258 625 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M270 645.4 L390 645.4 L390 633.4 L270 633.4 Z" fill="#6f211c" />
 <circle cx="330" cy="385" r="72" fill="none" stroke="#666" stroke-dasharray="5 4"/>
 <path d="M283 390.5 L324.4 390.5 L324.4 349.1 L283 349.1 Z" fill="#fff" stroke="#555" stroke-width="0.8"/>
 <text x="303.7" y="374.3" text-anchor="middle" font-size="12">light</text>

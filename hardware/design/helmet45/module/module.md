@@ -1,10 +1,10 @@
 # 45 mm home light module: near-infrared and red, one flat hexagon
 
-**Status:** working draft of 2026-12-30, interface version 2. Calculated, not measured. Not a controlled document. It changes no limit, no protocol and no controlled part list.
+**Status:** working draft of 2026-12-30, interface version 3. Calculated, not measured. Not a controlled document. It changes no limit, no protocol and no controlled part list.
 
 **Basis:** decisions of 2026-12-29 and 2026-12-30 in [PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8. One hexagon, 45.0 mm across flats, 14 mm deep, one cut corner, 2.5 mm border, the whole module lights together.
 
-**Files:** [interface.json](interface.json) for whoever draws the socket, [module.json](module.json), [module-parts.csv](module-parts.csv), five drawings below. `bun hardware/design/helmet45/module/module.ts --check` reproduces all of them in about 40 seconds.
+**Files:** [interface.json](interface.json) for whoever draws the socket, [module.json](module.json), [module-parts.csv](module-parts.csv), five drawings below. `bun hardware/design/helmet45/module/module.ts --check` reproduces all of them in about 50 seconds.
 
 **Terms:** "rated" is all the light divided by the 13.86 cm² light field.
 
@@ -19,7 +19,7 @@
 | Six worst neighbours, 1.7 W electrical each | 41.7 °C at 25 °C. **44.7 °C at 30 °C, over the limit** |
 | Contacts | 20 are enough. 0.29 A each at both peaks, 0.43 A with one lost |
 | Contact travel | 0.31 to 1.26 mm at worst, limits 0.30 and 1.27. It passes by 0.01 |
-| Key | No wrong turn reaches a pin. The least gap is 1.9 mm, for a module leant and twisted by force |
+| Key | At a wrong turn no gold pad comes within 2.1 mm of a pin, at any lean. **Plastic can touch a pin** once the module is leant by about 24° |
 | Bright spot | Over 400 mW/cm² for 9 protocols **if the border touches skin**. None from 3.7 mm away |
 | Weight | 22 g a module, 18 to 29. 353 g for 16, 683 g for 31 |
 
@@ -41,19 +41,40 @@
 - **An example to test with:** at the crown, with the cut corner to the front, the contacts are toward the wearer's right.
 - The generator checks the first rule on every socket of [recommended-layout.json](../../two-shapes/recommended-layout.json).
 
-**Wrong turns.** Pressed square, only turns within 1.5° of the right one go in. At any other the full corner overlaps the pocket by 2.0 mm, 1.4 at the worst sizes, and the module stops at the mouth. A module can also be leant and twisted so that one corner dips in. The table is a search for the worst way.
+**Wrong turns.** Pressed square, only turns within 1.5° of the right one go in. At any other the full corner overlaps the pocket by 2.0 mm, 1.4 at the worst sizes, and the module stops at the mouth. A module can also be leant and twisted so that one corner dips in. Version 2 checked this up to 20° of lean only, a judgement of the 40 mm design. The search now covers every lean up to 75°. It samples; it is not a proof. It leaves out the heat post, which can only stop the module sooner. Millimetres to the pin tips, least of all poses found:
 
 | Turned by | 60° | 120° | 180° | 240° | 300° |
 |---|---|---|---|---|---|
-| Gold pads to pin tips, mm | 2.0 | 2.4 | 3.2 | 3.6 | 3.1 |
-| Plastic back to pin tips, mm | 2.1 | 2.1 | 2.1 | 1.9 | 2.2 |
+| Gold pad, at any lean | 2.1 | 4.5 | 6.2 | 3.6 | 3.0 |
+| Plastic, up to 20° | 2.1 | 2.2 | 2.1 | 1.9 | 2.2 |
+| Plastic, up to 24° | 0.1 | 0.1 | **−0.3** | 0.0 | 0.0 |
 
-- **This gap is smaller than the 5.1 mm of the 40 mm, 16 mm deep design.** The shallower module costs 2 mm of it and the wider one about 1. It still holds. The search samples; it is not a proof.
-- **An old 40 mm module drops into this pocket** at most turns, because the 45 mm pocket is almost as wide as the old module is from corner to corner. Never mix the two sizes in one helmet. None has been built, so this costs nothing today.
+- **So the key does not keep plastic off the pins.** From about 24° a corner of the module can go through the opening in the floor and press a pin. The test piece found the same angle.
+- **It does keep gold off.** The test piece reports gold within 0.5 mm at 26°, but that is depth only. The pads there lie beside the pins, not over them. In true distance the least is 2.1 mm.
+- **A pin is not crushed.** The plastic stops on the 1.0 mm spacer after pushing the pin in by 1.26 mm at worst. The pin's stroke is 1.27, so 0.01 is left. A sideways push has not been worked out.
+
+**No small guard restores a clear gap:**
+
+- **A wall on three sides of the contacts,** 1.2 or 5 mm high: plastic still presses a pin fully, because the corner goes in between the walls. It costs about 0.2 or 1 g, and a groove in every module, blank and later 1064 module (J).
+- **A taller ledge at the key:** a first trial gave no gain. The module tips over it.
+- **Bars between the rows of pins,** about 0.5 mm above the tips: should work, but I have not calculated it. It needs narrower pads and slots in every contact board, so it is a new contact design.
+
+**Nothing is adopted. A person must choose:** accept plastic on the pins, which I recommend, or ask for the bars. A pen or a fingertip can reach the same pins in an empty socket, so the power rule has to protect the user in either case.
+
+**What protects the user electrically:**
+
+- **24 V is off until every socket of the group reads "seated".** That is `REQ-SKT-02` in [NP-DRV-SHELL-002](../../../../docs/np_drv_shell_002.md) §6.1. It is formed in hardware and no software can override it. In no pose found can a wrongly turned module give the seated signal, because its pads do not reach the pins.
+- **It is written, not built.** The risk file calls it unverified ([NP-FMEA-GEOM-001](../../../../docs/np_fmea_geom_001.md), FMEA-G03-02).
+- **No controlled document holds 24 V back until the module is identified.** The same FMEA row says light modules are never authenticated. [structure.md](../../structure/structure.md) §3 asks for that wait, as a design wish only.
+- **3.3 V stays live on an open socket.** That question is with Safety (NP-DRV-SHELL-002 §6.1).
+
+**An old 40 mm module drops into this pocket** at most turns, because the 45 mm pocket is almost as wide as the old module is from corner to corner. Never mix the two sizes in one helmet. None has been built, so this costs nothing today.
 
 ## 3. Inside
 
 ![Section](section.svg)
+
+**The frame floor is at 14.85 to 16.35 mm.** Version 2 of the interface file said 14.75 to 16.25, and that was wrong: it left out the 0.1 mm by which the module hangs in front of the floor. The contact travel of 0.81 was always worked out from the right floor. The boards behind it have 5.15 mm; the shell does not move.
 
 Every size in depth is that of the 14 mm design at commit 6a8f15fa. Everything beside a flat moved out by 2.5 mm. So the catch, seal, window skirt and contact stack keep their sizes and their proof.
 
@@ -135,7 +156,6 @@ The path adds up to 3.26 K/W from the light board to the graphite.
 |---|---|---|---|
 | 11 / 15 / 20, the adopted post unchanged | 4.05 | 8.3 | 42.1, 43.8: Maiello is lost |
 | **12 / 18 / 23, chosen** | **3.26** | **9.9** | **41.8, 43.5** |
-| 14 / 20 / 23 | 2.94 | 11.5 | 41.7, 43.4 |
 | 15 / 20 / 23, plate 2.0 | 2.72 | 13.2 | 41.6, 43.2 |
 
 - **A heavier post buys very little.** Another 3.3 g a module lowers the face by 0.2 °C. No post here brings Cassano back at 30 °C.
@@ -164,11 +184,19 @@ Faces in °C on the 31-socket trial layout (search 6 in `two-shapes`), long sess
 | Seat contact closes later than the rest by | 0.15 | 0.00 | **−0.10** | above 0 |
 | Hook holds on | 0.50 | 0.32 | 0.25 | above 0 |
 
-- **At the worst sizes the seat contact closes first.** This is carried over from the 40 mm design. It says "seated" 0.10 mm early. The controller must also check the module's identity before it sends power.
+- **At the worst sizes the seat contact closes first.** This is carried over from the 40 mm design. It says "seated" 0.10 mm early. I recommend that 24 V also waits for the module's identity. No controlled document asks for that yet (§2).
 - **Force on the module:** 9.7 N from 20 contacts, 17.4 N at worst. The hook beside the contacts carries 16.4 N at worst, since the contacts moved out.
 - **Leaf buckling at 57.7 N:** margin 2.2 with a hair pull of 10 N, and 1.5 for a drop at 200 g. A 14 mm wide leaf would add a sixth, if a test asks for it.
 - **By hand:** 30 N to press home, 38 at worst. Squeeze 6.3 N a side; each cap moves 1.6 mm.
-- **Finger room:** at least 2.5 mm to the next module over 14 mm of flat, 3.5 mm deep. The trial layout has 2.8 at its tightest.
+
+**Finger room counts at the face, not at the hook.** The sockets lean together, so 2.6 mm at the hook can be 1.0 at the face.
+
+- **The hand never needs to get beside the catch.** The cap is squeezed toward the middle of its own module, and it can be drawn there from the head side. No fingertip fits into 2.5 mm either (J).
+- **The old flat cap needed friction:** 6.3 N drawn sideways asks for 8 to 13 N of press. Much of that press would land on the border and the neighbour. I do not trust it.
+- **Changed cap, now drawn:** a groove for the nail, 10 long, 1.0 wide and 0.4 deep, with an upright inner wall. Thumb and one finger set a nail in each groove and draw together. The pull is then on an edge, not on friction.
+- **With it, 1.0 to 1.4 mm at the face should be enough** (J). The nail works inside the module's own outline, and the finger slants over its own window. The gap only has to clear the back of the nail, about 0.5 mm. Below 1.0 I make no claim.
+- **What it costs:** the cap reaches 0.5 mm further in, to the edge of the light, and stands 0.9 proud of the window, still 0.1 behind the border. Its weight barely changes. The grip is thin: 0.2 mm of plastic is left under the groove.
+- **Only hands can settle it.** Very short nails and stiff fingers are the hard cases. Wider gaps still help.
 
 ## 8. Could the border be 1.5 mm?
 
@@ -183,20 +211,22 @@ Not with this catch. It would raise the light field from 13.86 to 15.28 cm² and
 1. Where the 400 mW/cm² peak is judged, and whether the module needs a diffuser or a stand-off. Optics and Safety, `OI-HEXTILE-04`.
 2. Whether a protocol at 41.8 °C at 30 °C may run, when the design margin is 2.5 °C. With that margin none runs at 30 °C. Safety and Clinical.
 3. Whether the plated foil is accepted. Without it this post misses the heat target. EMC.
-4. Whether 0.1 mm of early "seated" at the worst sizes is accepted with the identity check. Safety.
-5. Which pads carry the seat signal and its return: I put 19 at the right end and 6 at the left end of the outer row, seen from the head. EE.
+4. Whether 0.1 mm of early "seated" at the worst sizes is accepted. Safety.
+5. Whether plastic may touch a pin when a module is forced in leant and wrongly turned (§2), and whether 24 V must also wait for the module's identity. Safety and EE.
+6. Which pads carry the seat signal and its return: I put 19 at the right end and 6 at the left end of the outer row, seen from the head. EE.
 
 ## 11. Weakest points
 
 - The heat margin: 0.2 °C for Maiello, 0.02 K/W on the path, all calculated.
 - The contact travel at worst case: 0.01 mm at each end, on tolerances nobody has quoted.
 - The LED curves start at 100 mA. The protocols that run need about 6 to 57 mA a string, so their efficiency is held flat below the data.
-- The 14 mm depth took most of the key's reserve. A printed pocket and module should be tried by hand, with force, at all six turns.
+- The key does not keep plastic off the pins past about 24° of lean, and the pins then have 0.01 mm of stroke left.
+- The nail groove is untried. Try it on the test piece, with the module at all six turns too.
 
 ## 12. Values with no source, for the unjustified-choices register
 
 I have not edited the register. The first group is new here; the second is carried over from the 40 mm design.
 
-**New:** contact field at 15.0 mm · post 12, cap 18, insert 23, plate 1.7 · post joint 0.1 K/W and cap end 0.1 K/W at the new sizes · pitch 4.39 mm and at least 0.2 mm between bodies · 36 red and 35 near-infrared LEDs · weights of the pattern search (0.4, 1.0, 0.8) · mean weight 0.04 g an LED · weight ranges in the parts list · 8 extra and 3 a string small parts · 0.25 mm between parts · 18 ways in the flexible link · screw bosses at 20.5 mm · finger dot at 25.4 mm.
+**New:** contact field at 15.0 mm · post 12, cap 18, insert 23, plate 1.7 · post joint 0.1 K/W and cap end 0.1 K/W at the new sizes · pitch 4.39 mm and at least 0.2 mm between bodies · 36 red and 35 near-infrared LEDs · weights of the pattern search (0.4, 1.0, 0.8) · mean weight 0.04 g an LED · weight ranges in the parts list · 8 extra and 3 a string small parts · 0.25 mm between parts · 18 ways in the flexible link · screw bosses at 20.5 mm · finger dot at 25.4 mm · nail groove 10 × 1.0 × 0.4 mm, cap 0.9 proud, 1.0 mm wanted at the face · pad 1.8 and pin tip 1.0 mm across in the key search.
 
 **Carried over:** all tolerances (0.10, 0.05) · clearance 0.3 and 0.15 · seat step 0.15 · hook 0.65 out · leaf 0.5 to 1.2 thick and 12 wide · hair pull 10 N · drop 200 g · 2.5 mm finger room · window passes 90 %, 82 % at worst · 60 °C at the LED · 5 % and 0.3 V on the 24 V rail · 2.5 °C margin · 1.3 W electrical in the six-neighbour case · 1.0 mm rounding of corners · 24 V capacitor height 2.5 mm.

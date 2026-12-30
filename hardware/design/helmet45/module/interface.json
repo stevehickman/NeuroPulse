@@ -1,10 +1,11 @@
 {
  "_generator": "hardware/design/helmet45/module/module.ts",
  "_status": "Working draft, calculated, not measured. Not a controlled document.",
- "version": "2, 2026-12-30",
+ "version": "3, 2026-12-30",
  "changes": [
   "1, 2026-12-30: first issue, with a 14 mm post, a 20 mm cap and a 21.4 mm hole.",
-  "2, 2026-12-30: post 12, cap 18, hole in the floor and controller board 19.4, plate 1.7 at the post. It is 1.6 g lighter and costs 0.1 °C. The insert stays 23. Nothing else moved."
+  "2, 2026-12-30: post 12, cap 18, hole in the floor and controller board 19.4, plate 1.7 at the post. It is 1.6 g lighter and costs 0.1 °C. The insert stays 23. Nothing else moved.",
+  "3, 2026-12-30: the frame floor is 14.85 to 16.35, not 14.75 to 16.25, because the hanging module has 0.1 of play in front of it. The boards behind it have 5.15, not 5.25; the shell does not move. Pin tips, pads and travel were already worked out from the right floor. The finger cap is 0.9 proud of the window with a groove for the nail. The room wanted beside a catch is now also given at the face. The key is checked at every lean."
  ],
  "frame": {
   "origin": "module's middle line, outer face of the window",
@@ -59,47 +60,180 @@
    "wrongTurns": [
     {
      "turnDeg": 60,
-     "deepestPointAt": 14.3,
-     "padsReachAtMost": 12.1,
-     "capReaches": 16.3,
-     "leftToPinTips": 2,
-     "plasticBackToPinTips": 2.1
-    },
-    {
-     "turnDeg": 120,
-     "deepestPointAt": 14.1,
-     "padsReachAtMost": 11.7,
-     "capReaches": 16,
-     "leftToPinTips": 2.4,
-     "plasticBackToPinTips": 2.1
-    },
-    {
-     "turnDeg": 180,
-     "deepestPointAt": 13.3,
-     "padsReachAtMost": 10.9,
-     "capReaches": 16.1,
+     "leantUpToDeg": 20,
      "leftToPinTips": 3.2,
      "plasticBackToPinTips": 2.1
     },
     {
+     "turnDeg": 120,
+     "leantUpToDeg": 20,
+     "leftToPinTips": 10.4,
+     "plasticBackToPinTips": 2.2
+    },
+    {
+     "turnDeg": 180,
+     "leantUpToDeg": 20,
+     "leftToPinTips": 16.8,
+     "plasticBackToPinTips": 2.1
+    },
+    {
      "turnDeg": 240,
-     "deepestPointAt": 13.9,
-     "padsReachAtMost": 10.5,
-     "capReaches": 15.9,
-     "leftToPinTips": 3.6,
+     "leantUpToDeg": 20,
+     "leftToPinTips": 9.9,
      "plasticBackToPinTips": 1.9
     },
     {
      "turnDeg": 300,
-     "deepestPointAt": 14.1,
-     "padsReachAtMost": 11,
-     "capReaches": 16.1,
-     "leftToPinTips": 3.1,
+     "leantUpToDeg": 20,
+     "leftToPinTips": 4.6,
      "plasticBackToPinTips": 2.2
     }
    ],
-   "leastLeftToPinTips": 2,
    "turnsThatEnterPressedSquareDeg": [-1.5, 1.5],
+   "leant": {
+    "how": "mm from a module at a wrong turn to the pin tips, least of all poses found. gold: true distance. plastic: depth on the line of a pin; below 0 the plastic pushes the pin in. any: every lean up to 75 degrees",
+    "leastGoldAtAnyLean": 2.1,
+    "plasticTouchesAPinFromAbout": "24 degrees of lean",
+    "pinPushedInAtMost": 1.26,
+    "pinStroke": 1.27,
+    "turns": [
+     {
+      "turnDeg": 60,
+      "at20": {
+       "gold": 3.2,
+       "goldAtLean": 20,
+       "plastic": 2.1,
+       "plasticAtLean": 20
+      },
+      "at22": {
+       "gold": 2.5,
+       "goldAtLean": 22,
+       "plastic": 0.9,
+       "plasticAtLean": 22
+      },
+      "at24": {
+       "gold": 2.2,
+       "goldAtLean": 24,
+       "plastic": 0.1,
+       "plasticAtLean": 24
+      },
+      "any": {
+       "gold": 2.1,
+       "goldAtLean": 24,
+       "plastic": -1.3,
+       "plasticAtLean": 54
+      }
+     },
+     {
+      "turnDeg": 120,
+      "at20": {
+       "gold": 10.4,
+       "goldAtLean": 20,
+       "plastic": 2.2,
+       "plasticAtLean": 20
+      },
+      "at22": {
+       "gold": 9.6,
+       "goldAtLean": 22,
+       "plastic": 1,
+       "plasticAtLean": 22
+      },
+      "at24": {
+       "gold": 9.1,
+       "goldAtLean": 24,
+       "plastic": 0.1,
+       "plasticAtLean": 23
+      },
+      "any": {
+       "gold": 4.5,
+       "goldAtLean": 75,
+       "plastic": -1.3,
+       "plasticAtLean": 48
+      }
+     },
+     {
+      "turnDeg": 180,
+      "at20": {
+       "gold": 16.8,
+       "goldAtLean": 20,
+       "plastic": 2.1,
+       "plasticAtLean": 20
+      },
+      "at22": {
+       "gold": 15.6,
+       "goldAtLean": 22,
+       "plastic": 1,
+       "plasticAtLean": 22
+      },
+      "at24": {
+       "gold": 14.7,
+       "goldAtLean": 24,
+       "plastic": -0.3,
+       "plasticAtLean": 24
+      },
+      "any": {
+       "gold": 6.2,
+       "goldAtLean": 75,
+       "plastic": -1.3,
+       "plasticAtLean": 41
+      }
+     },
+     {
+      "turnDeg": 240,
+      "at20": {
+       "gold": 9.9,
+       "goldAtLean": 20,
+       "plastic": 1.9,
+       "plasticAtLean": 20
+      },
+      "at22": {
+       "gold": 9.3,
+       "goldAtLean": 22,
+       "plastic": 0.7,
+       "plasticAtLean": 22
+      },
+      "at24": {
+       "gold": 8.6,
+       "goldAtLean": 24,
+       "plastic": 0,
+       "plasticAtLean": 24
+      },
+      "any": {
+       "gold": 3.6,
+       "goldAtLean": 58,
+       "plastic": -1.3,
+       "plasticAtLean": 41
+      }
+     },
+     {
+      "turnDeg": 300,
+      "at20": {
+       "gold": 4.6,
+       "goldAtLean": 20,
+       "plastic": 2.2,
+       "plasticAtLean": 20
+      },
+      "at22": {
+       "gold": 4,
+       "goldAtLean": 22,
+       "plastic": 0.9,
+       "plasticAtLean": 22
+      },
+      "at24": {
+       "gold": 4,
+       "goldAtLean": 23,
+       "plastic": 0,
+       "plasticAtLean": 24
+      },
+      "any": {
+       "gold": 3,
+       "goldAtLean": 37,
+       "plastic": -1.2,
+       "plasticAtLean": 46
+      }
+     }
+    ]
+   },
    "old40mmModuleEntersThisPocketAtTurnsDeg": "297 degrees of 360, in 7 bands"
   }
  },
@@ -119,19 +253,22 @@
   "wall": 0.7,
   "wallThickerAtHooksBy": 0.8,
   "wallFromR": 2,
-  "wallToR": 16.25,
+  "wallToR": 16.35,
   "outsideAcrossFlats": 47,
   "mouthAtR": 1.3
  },
  "depth": {
+  "modulePressedHomeStopsAtR": 14.85,
   "faceOfBorderAtR": -1,
   "windowAtR": 0,
   "back": 14.75,
   "socketDepthName": 14,
-  "floor": [14.75, 16.25],
+  "floor": [14.85, 16.35],
+  "boardsBehindTheFloor": 5.15,
+  "shellInsideAtR": 21.5,
   "playOnHooks": 0.1,
   "faceToOutside": 25,
-  "stack": "0.75 + 14 + floor 1.5 + boards 5.25 + L3 0.1 + L2 0.5 + L1 2.5 + spreader 0.4"
+  "stack": "0.75 + 14 + play 0.1 + floor 1.5 + boards 5.15 + L3 0.1 + L2 0.5 + L1 2.5 + spreader 0.4"
  },
  "backFloor": {
   "thick": 1.5,
@@ -214,8 +351,12 @@
   "padsProudOfBack": 0.25,
   "part": "Mill-Max 0921-1, spring 72, on the controller board behind the frame floor",
   "pinHeightAboveBoard": 2.16,
+  "controllerBoardFaceAtR": 16.35,
+  "freePinTipAtR": 14.19,
+  "padFaceAtR": 15,
   "spacer": {
    "thick": 1,
+   "headSideAtR": 15.35,
    "x": [-9.1, 9.1],
    "y": [11, 19.6]
   },
@@ -223,6 +364,8 @@
   "springForceAllWorstN": 17.4
  },
  "catches": {
+  "capFrom": -0.5,
+  "capFromMeans": "the depth at which the squeeze force is worked out; the drawn front is cap.frontAtR",
   "where": "the flats at +y (beside the contacts) and -y",
   "leafWide": 12,
   "middleOfFlat": true,
@@ -232,11 +375,26 @@
    "nominal": 0.5,
    "worst": 0.25
   },
-  "capFrom": -0.5,
-  "capWideForFinger": 14,
+  "cap": {
+   "frontAtR": -0.9,
+   "backAtR": -0.3,
+   "y": [20, 22.5],
+   "groove": {
+    "y": [20.7, 21.7],
+    "deep": 0.4,
+    "long": 10
+   },
+   "use": "a nail in each groove, drawn toward the middle of the module from the head side"
+  },
   "fingerRoomToNextModuleAtR3p5": {
    "wanted": 2.5,
    "over": 14
+  },
+  "fingerRoomAtTheFace": {
+   "measuredAtR": -0.9,
+   "wantedWithTheGroove": 1,
+   "over": 14,
+   "basis": "judgement, to be tried on the test piece"
   },
   "squeezeEachSideN": 6.3,
   "capMoves": 1.6,
