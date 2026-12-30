@@ -27,8 +27,8 @@ The first four hold up other work.
 
 | # | Question | Recommendation | Source |
 |---|---|---|---|
-| D28 | May the storage chip sit on the head? The decision of 2026-12-26 put storage off the head | **Yes.** The main processor cannot run its storage over the cable. It adds about 1 g, and user data stays in the helmet if the cable unit is lost or lent | [split-architecture.md](split-architecture.md) §2 |
-| D29 | Does the encryption rule, CLAUDE.md §23, cover the cable between the helmet and the off-head unit? | **Yes, treat it as covered:** encrypt all data on it. Confirm that power and the "USB is present" tone carry no data, so they need none | [split-architecture.md](split-architecture.md) §5 |
+| D28 | May the storage chip sit on the head? The decision of 2026-12-26 put storage off the head | **Decided 2026-12-30: yes.** **Yes.** The main processor cannot run its storage over the cable. It adds about 1 g, and user data stays in the helmet if the cable unit is lost or lent | [split-architecture.md](split-architecture.md) §2 |
+| D29 | Does the encryption rule, CLAUDE.md §23, cover the cable between the helmet and the off-head unit? | **Decided 2026-12-30: yes.** **Yes, treat it as covered:** encrypt all data on it. Confirm that power and the "USB is present" tone carry no data, so they need none | [split-architecture.md](split-architecture.md) §5 |
 | D31 | The helmet is about 2.15 kg with everything on (likely 2.03 to 2.36), against the 2.0 kg ceiling. That is 2,100 g of listed parts, plus 59 g of small parts the list left out, less 6 g listed twice. It was put at 2.04 kg before the 16 mm sockets and before those parts were found. Go on? | **Yes, to the test piece.** It is about 1.96 kg without goggles and ear cups. Keep the ceiling, and do not thin the shield to meet it | [structure.md](../structure/structure.md) §8 |
 | D37 | Release the money for the test piece? Its sizes are settled | **Yes, after the order is checked line by line against the drawing.** It decides between one shell and two bowls | [test-piece.md](../cad/test-piece/test-piece.md) §3 |
 | D27 | Goggles and ear cups that detach, worn only when a protocol uses them | Yes | [mechanical.md](mechanical.md) §5 |
@@ -65,7 +65,7 @@ Safety must review [safety-circuits.md](safety-circuits.md) with the independent
 | # | Question | Recommendation | With |
 |---|---|---|---|
 | D25 | Wellness presets that ask for far more heat than the helmet can shed. **None fits as written.** The closest, Deep Sleep, would need 76 % of its light at 25 °C and 57 % at 30 °C | Write dimmer ones as new protocols. Never dim the present ones to fit | The principal |
-| D26 | Vascular Baseline and the two 1064 nm files. Vascular Baseline stands at 2.59 against a limit of 1 | Withdraw for now | The principal |
+| D26 | Vascular Baseline and the two 1064 nm files. Vascular Baseline stands at 2.59 against a limit of 1 | **Decided 2026-12-30, if Clinical agrees:** Withdraw for now | The principal |
 | D35 | Stimulation pads cover 5 to 13 of the tiles that four protocols and one composite light, and nothing detects it | Hold those protocols back until the pads have a design (`OI-MMSOCK-11`, `OI-ART-11`). ADHD Focus is the first case. Never raise the charge limit to shrink a pad | Safety |
 | D14 | Damp insert in the EEG electrodes | Yes, for a trial. No thin, gel-free electrode that works through hair was found | EE |
 | D19 | Contact limit: 10 kΩ in firmware, 5 kΩ in two requirements | Use the stricter until ruled | Safety |

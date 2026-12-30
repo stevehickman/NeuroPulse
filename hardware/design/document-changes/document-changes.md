@@ -28,6 +28,8 @@
 
 ## 2. Questions only you can answer
 
+**Answered 2026-12-30: all recommendations accepted** ([PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8). Rows marked "principal" for questions 2 to 7 no longer wait for that. Those on the EEG net and on the three protocols now wait for Clinical.
+
 | # | Question | My recommendation |
 |---|---|---|
 | 1 | May these changes be filed while the repository is public? | **No.** Make it private first. Then file packages 1 to 5 |

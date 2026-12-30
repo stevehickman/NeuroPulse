@@ -259,7 +259,7 @@ I will design around these with marked provisional values where that is reasonab
 | 4 | **Open choices** such as the emitter | Allow marked provisional values, each with a register row, so work continues |
 | 5 | **EEG path** (`OI-EEGNET-01`) | **Working assumption since 2026-12-26: a soft net**, see decision 7. It replaces electrodes in the tiles, set the same day pending the fit analysis ([coupling-report.md](checks/coupling-report.md)) |
 | 6 | **Outer shell shape** (`OI-SINK-10`, yours to decide): accept the 3 mm inward move, or keep the original exterior | Still open. P7 brings the numbers for the new shape |
-| 7 | **What holds the electrodes on the scalp** | **Gate 1, 2026-12-26: a soft net inside the hard shell, for EEG only, with electrodes about 4 mm thick.** Stimulation stays on separate pads. A working assumption for the design; the `OI-EEGNET-01` row is not closed by it |
+| 7 | **What holds the electrodes on the scalp** | **Gate 1, 2026-12-26: a soft net inside the hard shell, for EEG only, with electrodes about 4 mm thick.** Stimulation stays on separate pads. A working assumption then; the decision since 2026-12-30 if Clinical agrees, see "Six document questions" below. The `OI-EEGNET-01` row is not closed yet |
 | 8 | **Helmet size and tile count** | **Gate 1, 2026-12-26: the large shape, 216 × 170 × 146 mm inside, is the design basis** ([large-shape-report.md](cad/large/large-shape-report.md)). The 75 % target covers getting the helmet on and adjusted (85 % calculated), not tile closeness (69 %). **Plan on 35 tiles on seven controller boards.** Keep a small size possible, as the end of [TWO_SIZE_REPORT.md](TWO_SIZE_REPORT.md) §8 lists |
 
 Decisions 1, 7 and 8 are made, and 5 is a working assumption. Decisions 2, 3, 4 and 6 are open; 2 and 3 are needed from Phase 4.
@@ -345,6 +345,17 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 - **The border stays 2.5 mm for now.** The socket is drawn so that 1.5 mm can follow; that is decided after the LED bench test.
 - The test piece carries one finger-catch socket as well, to compare by hand.
 - The lever clusters of the two-bowl design do not return: they need the gap between two bowls.
+
+**Six document questions (the principal, 2026-12-30: "Accept all six").** On the recommendations in [document-changes.md](document-changes/document-changes.md) §2, questions 2 to 7:
+
+1. **The standard fit is 16 modules** of 45 mm. This replaces "Keep 20 as standard", which was said of the 40 mm modules. What Home Lite and the Pro models hold is still open.
+2. **The soft EEG net is the decision,** not a working assumption, if Clinical agrees. Stimulation stays on separate pads.
+3. **The main processor and the storage chip sit on the head** (D28), and all data on the cable to the off-head unit is encrypted (D29). This replaces "storage off the head" of 2026-12-26. Safety still reviews the split.
+4. **The two 1064 nm protocols and Vascular Baseline leave the shipped library** (D26), if Clinical agrees. The files are kept. No protocol is dimmed or reshaped.
+5. **"52 to 62 cm" is marked unproven,** and replaced only when people have worn the trial shell.
+6. **The new socket map comes in as helmet version 2.** Version 1 is not edited.
+
+Nothing is filed while the repository is public.
 
 **Details settled in the redraw (design choices, not decisions of the principal; each can be reopened):** a gap of 0.9 mm between modules at the tightest pairs is accepted in place of 1.0, which was itself a judgement; seven controller boards, which leaves 2 mm on the 50 mm trace rule and one spare place; the wiring node and EEG board at 60 × 18 mm, for the wiring review to confirm. No controller board is laid out before the trial shell has been worn, because the sockets change if the lowered temples fail.
 
