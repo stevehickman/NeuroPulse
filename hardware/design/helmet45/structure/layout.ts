@@ -1,0 +1,23 @@
+/**
+ * The 31 sockets for one 45 mm hexagon module, 14 mm deep. Writes layout45.json.   bun hardware/design/helmet45/structure/layout.ts [--check]
+ * Reads boards45.json for the side the contacts are on, so run boards.ts first. CALCULATED; nothing is measured. Not a released socket map.
+ */
+import { dot, flip, H0, len, place, rimOf, sub, type V3 } from "../../module-shape/geom";
+import { bodyMargin } from "../../brain-cover/target";
+import { measure } from "../../two-shapes/measure";
+import type { Body } from "../../two-shapes/mix";
+import { finish, IF, plan, rd, read, SERVED, CASE, START } from "./plan";
+import { net } from "./routes";
+
+const P = await plan(), B = read("boards45.json"), R = net(P), r4 = (v: V3) => v.map((x) => rd(x, 4)), rim = rimOf(P.s, 2);
+const sockets = P.M.map((m, i) => { const c = B.contactDirection[i]; return { id: i + 1, centre: m.p.map((x) => rd(x, 2)), heightMm: rd(-m.p[2], 1), normal: r4(m.n), cutCorner: c.cutCorner, contacts: c.contacts, mirrorOf: P.mate[i]! + 1, zones: P.zones[i]!, inPartFit: P.part.includes(i), board: c.board, neighbours: P.M.map((o, j) => ({ j, d: len(sub(o.p, m.p)) })).filter(({ j }) => R.near(i, j)).sort((a, b) => a.d - b.d).map(({ j }) => j + 1), catchRoomMm: c.catchRoomMm, edgeToRimMm: rd(Math.min(...rim.map(([u, v]) => bodyMargin(place(m, u, v)))), 1), atLoweredTemple: P.low[i]! }; });
+// the same thing by hand: a quarter turn anticlockwise from the cut corner, seen from the head, is the contact side
+for (const s of sockets) { const k = s.cutCorner as V3, c = s.contacts as V3, n = s.normal as V3, x: V3 = [k[1] * n[2]! - k[2] * n[1]!, k[2] * n[0]! - k[0] * n[2]!, k[0] * n[1]! - k[1] * n[0]!]; if (len(sub(x, c)) > 0.001 || Math.abs(dot(k, n)) > 0.001) throw new Error(`socket ${s.id}: key and contacts disagree`); }
+const cover = measure([P.s, P.s], P.M.map((m): Body => ({ ...m, k: 0 as const })), "new"), count = (z: string) => P.zones.filter((q) => q.includes(z)).length, back = Math.max(...P.M.flatMap((m) => rim.map(([u, v]) => H0.nearest(flip(place(m, u, v, 0))).d)));
+const head = { _generator: "hardware/design/helmet45/structure/layout.ts", _status: "Calculated, not measured. A working layout, not a released socket map. The lowered temples are a trial.", source: `../../two-shapes/brain.json, case "${CASE}", start ${START}`, moduleInterface: `../module/interface.json, version ${IF.version}`,
+  frame: { units: "mm", x: "forward", y: "to the wearer's right", z: "DOWN; heightMm is -z, up from the ear canals", handedness: "right-handed", origin: "midway between the shell's ear canals", centre: "on the inner face of the shell, where the module's window sits", normal: "unit vector out of the head", cutCorner: "unit vector from the middle of the module to its cut corner", contacts: "unit vector from the middle to the flat the contacts lie beside; the catches are on this flat and the opposite one", rule: "contacts = cutCorner x normal: a quarter turn anticlockwise from the cut corner, seen from the head", forCad: "for a right-handed frame with z up use (x, -y, -z): forward, LEFT, up. Never (x, y, -z), which is the mirror image", mirror: "twins have mirrored places and mirrored contact sides, so their cut corners are NOT mirrored: one key fits both sides" },
+  module: { acrossFlatsMm: IF.outline.acrossFlats, deepMm: IF.depth.socketDepthName, lightFieldCm2: IF.outline.lightFieldCm2 }, rules: { betweenModulesMm: 1, edgeToRimMm: 5, keptClear: "rear strip, 30 mm each side of the middle, up to 20 mm high: dial, net plug, cable" }, rim: "../../brain-cover/target.json",
+  coverage: { underModulePct: cover.underBodyPct, underLightPct: cover.underLitPct, darkGapMm: cover.darkGapMm, note: "share of the brain area within reach, on the small, median and large head; the light figure still leaves out the few parts of a module that face no brain, as the study did" }, partFit: { modules: P.part.length, sockets: P.part.map((i) => i + 1), protocols: P.served, sameAsTodays20: SERVED.length === P.served.length && SERVED.every((f) => P.served.includes(f)) }, modulesPerZone: Object.fromEntries([...new Set(P.zones.flat())].sort().map((z) => [z, count(z)])), deepestFaceBowMm: rd(back, 1) };
+const js = `{\n${Object.entries(head).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n")},\n "sockets": [\n${sockets.map((s) => "  " + JSON.stringify(s)).join(",\n")}\n ]\n}\n`;
+console.log(P.part.length, P.served.length, JSON.stringify(cover.underLitPct), JSON.stringify(head.modulesPerZone), "rim least", Math.min(...sockets.map((s) => s.edgeToRimMm)), "catch least", Math.min(...sockets.map((s) => s.catchRoomMm)));
+await finish({ "layout45.json": js });

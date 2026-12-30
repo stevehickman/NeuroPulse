@@ -1,0 +1,733 @@
+{
+ "_generator": "hardware/design/helmet45/structure/structure.ts",
+ "_status": "Calculated, not built or weighed. Working draft.",
+ "interfaceVersion": "2, 2026-12-30",
+ "frameOfReference": "+x forward, +y right, +z DOWN, mm; heights are -z",
+ "frame": {
+  "material": "PA12 with 30 % glass, 1.24 g/cm3, 5,500 MPa damp (J)",
+  "pieces": 7,
+  "wall": 0.7,
+  "wallFromTo": [
+   2,
+   16.25
+  ],
+  "skin": 0.7,
+  "ribs": "0.7 x 12",
+  "floorOpenPct": 50,
+  "rimLengthMm": 750,
+  "model": {
+   "nodes": 258,
+   "beams": 474
+  },
+  "loads": {
+   "postSprings": {
+    "eachN": 3.7,
+    "mostMm": 0.02,
+    "socket": 14,
+    "greatestScrewLoadN": 5,
+    "stressMPa": 4
+   },
+   "oneModulePushed45N": {
+    "mostMm": 0.39,
+    "socket": 17,
+    "stressMPa": 19
+   },
+   "wholeHelmetDrop200g": {
+    "eachModuleN": 43,
+    "mostMm": 0.26,
+    "socket": 14,
+    "greatestScrewLoadN": 63,
+    "stressMPa": 41
+   }
+  },
+  "others": [
+   {
+    "name": "Joints between the seven pieces at 30 % stiffness",
+    "pushed45N": {
+     "mostMm": 0.49,
+     "socket": 17,
+     "stressMPa": 52
+    }
+   },
+   {
+    "name": "18 screws",
+    "pushed45N": {
+     "mostMm": 0.39,
+     "socket": 17,
+     "stressMPa": 19
+    },
+    "drop": {
+     "mostMm": 0.27,
+     "socket": 14,
+     "greatestScrewLoadN": 62,
+     "stressMPa": 41
+    }
+   }
+  ],
+  "screws": [
+   {
+    "alongRimMm": 31,
+    "onInnerFace": [
+     103.9,
+     30.8,
+     -47.3
+    ],
+    "outward": [
+     0.95,
+     0.308,
+     -0.043
+    ],
+    "heightMm": 47
+   },
+   {
+    "alongRimMm": 94,
+    "onInnerFace": [
+     60.7,
+     75.5,
+     -39.5
+    ],
+    "outward": [
+     0.384,
+     0.923,
+     0.032
+    ],
+    "heightMm": 40
+   },
+   {
+    "alongRimMm": 156,
+    "onInnerFace": [
+     25.3,
+     82.9,
+     -25.7
+    ],
+    "outward": [
+     0.11,
+     0.985,
+     0.133
+    ],
+    "heightMm": 26
+   },
+   {
+    "alongRimMm": 219,
+    "onInnerFace": [
+     -20.1,
+     83.1,
+     -62
+    ],
+    "outward": [
+     -0.076,
+     0.987,
+     -0.145
+    ],
+    "heightMm": 62
+   },
+   {
+    "alongRimMm": 281,
+    "onInnerFace": [
+     -60.4,
+     73.7,
+     -23.1
+    ],
+    "outward": [
+     -0.391,
+     0.904,
+     0.174
+    ],
+    "heightMm": 23
+   },
+   {
+    "alongRimMm": 344,
+    "onInnerFace": [
+     -96.1,
+     27.5,
+     -6.3
+    ],
+    "outward": [
+     -0.867,
+     0.253,
+     0.428
+    ],
+    "heightMm": 6
+   },
+   {
+    "alongRimMm": 406,
+    "onInnerFace": [
+     -96.1,
+     -27.5,
+     -6.3
+    ],
+    "outward": [
+     -0.867,
+     -0.253,
+     0.428
+    ],
+    "heightMm": 6
+   },
+   {
+    "alongRimMm": 469,
+    "onInnerFace": [
+     -60.4,
+     -73.7,
+     -23.1
+    ],
+    "outward": [
+     -0.391,
+     -0.904,
+     0.174
+    ],
+    "heightMm": 23
+   },
+   {
+    "alongRimMm": 531,
+    "onInnerFace": [
+     -20.1,
+     -83.1,
+     -62
+    ],
+    "outward": [
+     -0.076,
+     -0.987,
+     -0.145
+    ],
+    "heightMm": 62
+   },
+   {
+    "alongRimMm": 594,
+    "onInnerFace": [
+     25.3,
+     -82.9,
+     -25.7
+    ],
+    "outward": [
+     0.11,
+     -0.985,
+     0.133
+    ],
+    "heightMm": 26
+   },
+   {
+    "alongRimMm": 656,
+    "onInnerFace": [
+     60.7,
+     -75.5,
+     -39.5
+    ],
+    "outward": [
+     0.384,
+     -0.923,
+     0.032
+    ],
+    "heightMm": 40
+   },
+   {
+    "alongRimMm": 719,
+    "onInnerFace": [
+     103.9,
+     -30.8,
+     -47.3
+    ],
+    "outward": [
+     0.95,
+     -0.308,
+     -0.043
+    ],
+    "heightMm": 47
+   }
+  ],
+  "grams": {
+   "total": 187,
+   "onePocketWall": 1.9,
+   "oneFloor": 1.6,
+   "hookSeats": 5,
+   "skin": 16,
+   "ribsAndRim": 55
+  },
+  "openFaceCm2": 188,
+  "faceCm2": 732
+ },
+ "templeFlap": {
+  "deepMm": 24.3,
+  "wideMm": 44,
+  "thickMm": 2.5,
+  "forceN": 45,
+  "movesMm": 0.08,
+  "stressMPa": 24
+ },
+ "outer": {
+  "chosen": {
+   "stackMm": 25,
+   "length": 266,
+   "breadth": 220,
+   "crown": 171
+  },
+  "ifCornersKeepTheOldRoom": {
+   "stackMm": 25.7,
+   "length": 267,
+   "breadth": 221,
+   "crown": 172
+  },
+  "before16mmModule": {
+   "length": 270,
+   "breadth": 224,
+   "crown": 173
+  }
+ },
+ "rearStrip": {
+  "underTheMiddlePocketMm": 19.5,
+  "freeEachSide": [
+   {
+    "heightMm": 4,
+    "mm": 43.3
+   },
+   {
+    "heightMm": 8,
+    "mm": 37.5
+   },
+   {
+    "heightMm": 12,
+    "mm": 34.8
+   },
+   {
+    "heightMm": 16,
+    "mm": 32
+   },
+   {
+    "heightMm": 19,
+    "mm": 30
+   }
+  ]
+ },
+ "places": [
+  {
+   "part": "Dial, with its lace ends",
+   "at": "outside, rear rim, middle, below the head board (J)",
+   "xyz": [
+    -124,
+    0,
+    -4
+   ]
+  },
+  {
+   "part": "Net plug",
+   "at": "rear strip, inside, lower edge, right of the middle",
+   "xyz": [
+    -97,
+    20,
+    -5
+   ]
+  },
+  {
+   "part": "Cable entry",
+   "at": "rear, middle, through the solid rim below the mu-metal",
+   "xyz": [
+    -118,
+    0,
+    -5
+   ]
+  },
+  {
+   "part": "Wiring node, EEG board behind it",
+   "at": "rear strip, inside the shield, 10 mm above the ear canals, 60 x 18 not 60 x 20",
+   "xyz": [
+    -114.9,
+    0,
+    -1.3
+   ]
+  },
+  {
+   "part": "Head board: main processor, safety processor, power cut-off, every enable line",
+   "at": "rear, outside the shield, two halves each side of the middle",
+   "xyz": [
+    -128,
+    0,
+    -45
+   ]
+  },
+  {
+   "part": "Forehead pad seat",
+   "at": "inside, front, 35 to 47 mm high, 97 mm each way round from the middle",
+   "xyz": [
+    107,
+    0,
+    -41
+   ]
+  },
+  {
+   "part": "Side pads",
+   "at": "on the frame's rim, over the ears",
+   "xyz": [
+    -13,
+    80,
+    -62
+   ]
+  },
+  {
+   "part": "Ear cup mounts, quarter turn",
+   "at": "outside, front end of the ear notch (J)",
+   "xyz": [
+    16,
+    106,
+    -40
+   ]
+  },
+  {
+   "part": "Hang point, reserved",
+   "at": "crown, middle, clear of every heat insert",
+   "xyz": [
+    -21,
+    0,
+    -170
+   ]
+  }
+ ],
+ "hang": {
+  "x": -21,
+  "heightMm": 170,
+  "toNearestInsertMiddleMm": 26,
+  "was": {
+   "x": -31,
+   "heightMm": 170
+  }
+ },
+ "heat": {
+  "limitC": 42,
+  "moduleInterfaceKperW": 3.26,
+  "solverKperW": 3.25,
+  "wholeHelmetW": {
+   "room25W": 16.5,
+   "room30W": 12.4
+  },
+  "fits25": [
+   "Alzheimer's, Woźniak-Mitał",
+   "Depression, Cassano",
+   "Anxiety, Maiello",
+   "Brain injury, Naeser",
+   "Parkinson's"
+  ],
+  "fits30": [
+   "Anxiety, Maiello",
+   "Brain injury, Naeser",
+   "Parkinson's"
+  ],
+  "lines": [
+   {
+    "name": "Gamma Focus",
+    "modules": 23,
+    "inPartFit": false,
+    "face25": 65.5,
+    "face30": 68.2,
+    "askW": 1.949,
+    "allow25": 0.607,
+    "allow30": 0.456
+   },
+   {
+    "name": "Alpha Calm",
+    "modules": 31,
+    "inPartFit": false,
+    "face25": 67.2,
+    "face30": 70,
+    "askW": 1.83,
+    "allow25": 0.533,
+    "allow30": 0.4
+   },
+   {
+    "name": "Deep Sleep",
+    "modules": 15,
+    "inPartFit": false,
+    "face25": 53.2,
+    "face30": 56,
+    "askW": 1.48,
+    "allow25": 0.735,
+    "allow30": 0.553
+   },
+   {
+    "name": "Anxiety Relief",
+    "modules": 14,
+    "inPartFit": true,
+    "face25": 54.6,
+    "face30": 57.5,
+    "askW": 1.597,
+    "allow25": 0.76,
+    "allow30": 0.568
+   },
+   {
+    "name": "Flow State",
+    "modules": 29,
+    "inPartFit": false,
+    "face25": 67,
+    "face30": 69.7,
+    "askW": 1.949,
+    "allow25": 0.572,
+    "allow30": 0.43
+   },
+   {
+    "name": "Vascular Baseline",
+    "modules": 31,
+    "inPartFit": false,
+    "face25": 188.3,
+    "face30": 191.3,
+    "askW": 7.793,
+    "allow25": 0.533,
+    "allow30": 0.4
+   },
+   {
+    "name": "ADHD Focus",
+    "modules": 14,
+    "inPartFit": true,
+    "face25": 56.3,
+    "face30": 59.2,
+    "askW": 1.713,
+    "allow25": 0.76,
+    "allow30": 0.568
+   },
+   {
+    "name": "Focus Prime",
+    "modules": 31,
+    "inPartFit": false,
+    "face25": 69.4,
+    "face30": 72.4,
+    "askW": 1.949,
+    "allow25": 0.533,
+    "allow30": 0.4
+   },
+   {
+    "name": "Gamma + Theta",
+    "modules": 29,
+    "inPartFit": false,
+    "face25": 64.9,
+    "face30": 67.6,
+    "askW": 1.83,
+    "allow25": 0.573,
+    "allow30": 0.43
+   },
+   {
+    "name": "Full T1 Immersive",
+    "modules": 31,
+    "inPartFit": false,
+    "face25": 67.2,
+    "face30": 70,
+    "askW": 1.83,
+    "allow25": 0.533,
+    "allow30": 0.4
+   },
+   {
+    "name": "Alzheimer's, Chun",
+    "modules": 23,
+    "inPartFit": false,
+    "face25": 54.8,
+    "face30": 57.6,
+    "askW": 1.326,
+    "allow25": 0.607,
+    "allow30": 0.456
+   },
+   {
+    "name": "Alzheimer's, Woźniak-Mitał",
+    "modules": 23,
+    "inPartFit": false,
+    "face25": 40.9,
+    "face30": 43.7,
+    "askW": 0.547,
+    "allow25": 0.607,
+    "allow30": 0.456
+   },
+   {
+    "name": "Mild impairment, Papi",
+    "modules": 14,
+    "inPartFit": true,
+    "face25": 49.6,
+    "face30": 52.5,
+    "askW": 1.262,
+    "allow25": 0.76,
+    "allow30": 0.568
+   },
+   {
+    "name": "Depression, Cassano",
+    "modules": 14,
+    "inPartFit": true,
+    "face25": 40.6,
+    "face30": 43.6,
+    "askW": 0.671,
+    "allow25": 0.76,
+    "allow30": 0.568
+   },
+   {
+    "name": "Depression, Schiffer",
+    "modules": 14,
+    "inPartFit": true,
+    "face25": 80.3,
+    "face30": 83.2,
+    "askW": 4.439,
+    "allow25": 1.014,
+    "allow30": 0.76
+   },
+   {
+    "name": "Anxiety, Maiello",
+    "modules": 14,
+    "inPartFit": true,
+    "face25": 38.9,
+    "face30": 41.9,
+    "askW": 0.562,
+    "allow25": 0.76,
+    "allow30": 0.568
+   },
+   {
+    "name": "Anxiety, Wang",
+    "modules": 6,
+    "inPartFit": true,
+    "face25": 85.6,
+    "face30": 88.5,
+    "askW": 5.475,
+    "allow25": 1.139,
+    "allow30": 0.854
+   },
+   {
+    "name": "Brain injury, Naeser",
+    "modules": 23,
+    "inPartFit": false,
+    "face25": 38.5,
+    "face30": 41.2,
+    "askW": 0.415,
+    "allow25": 0.607,
+    "allow30": 0.456
+   },
+   {
+    "name": "Parkinson's",
+    "modules": 3,
+    "inPartFit": true,
+    "face25": 38,
+    "face30": 40.9,
+    "askW": 1.245,
+    "allow25": 1.877,
+    "allow30": 1.409
+   }
+  ]
+ },
+ "mass": {
+  "standardFitWorn": {
+   "modules": 16,
+   "grams": 1960,
+   "fromEarCanals": {
+    "forwardMm": -4,
+    "aboveMm": 63
+   },
+   "skullJointNm": [
+    0.28,
+    0.88,
+    1.37
+   ]
+  },
+  "standardFitNoGogglesNoCups": {
+   "modules": 16,
+   "grams": 1760,
+   "fromEarCanals": {
+    "forwardMm": -8,
+    "aboveMm": 71
+   },
+   "skullJointNm": [
+    0.18,
+    0.77,
+    1.27
+   ]
+  },
+  "allFilledWorn": {
+   "modules": 31,
+   "grams": 2240,
+   "fromEarCanals": {
+    "forwardMm": -12,
+    "aboveMm": 63
+   },
+   "skullJointNm": [
+    0.13,
+    0.83,
+    1.43
+   ]
+  },
+  "includes": "set (a) of lighter-2.md: fit parts 125 g, lighter frame, plated foil, formed blanks, 0.5 mm driver boards, cable plug off the head",
+  "listStandardFitWorn": [
+   {
+    "part": "Modules with heat posts",
+    "g": 352
+   },
+   {
+    "part": "Blanks",
+    "g": 47
+   },
+   {
+    "part": "Controller boards and tails",
+    "g": 78
+   },
+   {
+    "part": "Contacts, spacers",
+    "g": 52
+   },
+   {
+    "part": "Heat inserts",
+    "g": 17
+   },
+   {
+    "part": "Shield L3",
+    "g": 8
+   },
+   {
+    "part": "Shield L2",
+    "g": 224
+   },
+   {
+    "part": "Shield L1",
+    "g": 287
+   },
+   {
+    "part": "Heat spreader",
+    "g": 68
+   },
+   {
+    "part": "Cancellation coils",
+    "g": 61
+   },
+   {
+    "part": "Frame screws, trim",
+    "g": 33
+   },
+   {
+    "part": "Head end of the cable",
+    "g": 74
+   },
+   {
+    "part": "EEG board",
+    "g": 30
+   },
+   {
+    "part": "EEG net",
+    "g": 42
+   },
+   {
+    "part": "Hang point",
+    "g": 3
+   },
+   {
+    "part": "Fit parts and side pads",
+    "g": 125
+   },
+   {
+    "part": "Goggles",
+    "g": 66
+   },
+   {
+    "part": "Ear cups",
+    "g": 131
+   },
+   {
+    "part": "Small parts not in the lists",
+    "g": 53
+   },
+   {
+    "part": "Shell and skin of the lowered temples",
+    "g": 20
+   },
+   {
+    "part": "Socket frame",
+    "g": 187
+   }
+  ]
+ }
+}

@@ -1,0 +1,109 @@
+{
+ "_generator": "hardware/design/helmet45/structure/verify.ts",
+ "_status": "Calculated from the written files, by a second method. Nothing is measured.",
+ "modules": 31,
+ "bodies": {
+  "wantedMm": 1,
+  "wanted2mmDeepMm": 1.3,
+  "cornersRounded2AsThePackingTook": {
+   "leastSidewaysMm": 1,
+   "between": [
+    9,
+    5
+   ],
+   "pairsUnder1Mm": 0,
+   "least2mmDeepAndMoreMm": 2.2,
+   "betweenThere": [
+    13,
+    18
+   ]
+  },
+  "cornersRounded1AsTheInterfaceAllows": {
+   "leastSidewaysMm": 0.9,
+   "between": [
+    19,
+    14
+   ],
+   "pairsUnder1Mm": 6,
+   "least2mmDeepAndMoreMm": 2.1,
+   "betweenThere": [
+    19,
+    14
+   ]
+  },
+  "cornersSharp": {
+   "leastSidewaysMm": 0.7,
+   "between": [
+    19,
+    14
+   ],
+   "pairsUnder1Mm": 12,
+   "least2mmDeepAndMoreMm": 1.9,
+   "betweenThere": [
+    19,
+    14
+   ]
+  },
+  "note": "1.3 at 2 mm deep is one shared wall of 0.7 with 0.3 of clearance each side"
+ },
+ "rim": {
+  "leastMm": 5.7,
+  "socket": 6,
+  "wanted": 5
+ },
+ "rearStrip": {
+  "leastMm": 0,
+  "wanted": 0
+ },
+ "innerFace": {
+  "borderReachesInsideMm": 0,
+  "atSocket": 15,
+  "windowCornerStandsOffMm": 4.8,
+  "atSocketToo": 7
+ },
+ "back": {
+  "shieldLineAtMm": 21.5,
+  "farthestPocketCornerAtMm": 20.5,
+  "socket": 30,
+  "leftMm": 1
+ },
+ "coverage": {
+  "targetCm2": [
+   698,
+   757,
+   810
+  ],
+  "underModulePct": {
+   "small": 75.4,
+   "median": 72.1,
+   "large": 67.6
+  },
+  "underLightPct": {
+   "small": 59.7,
+   "median": 57.1,
+   "large": 53.4
+  },
+  "study": {
+   "small": 59.2,
+   "median": 56.7,
+   "large": 52.9
+  },
+  "areaOfTheLightsCm2": 430
+ },
+ "twins": {
+  "farthestApartMm": 0
+ },
+ "key": {
+  "worstDisagreement": 0.0001
+ },
+ "pass": {
+  "gapsWithCornersRounded2": true,
+  "gapsWithCornersRounded1": false,
+  "wall": true,
+  "rim": true,
+  "strip": true,
+  "back": true,
+  "coverage": true,
+  "key": true
+ }
+}

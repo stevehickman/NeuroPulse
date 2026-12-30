@@ -338,6 +338,8 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 - The redraw is in `helmet45/`. Earlier 40 mm drawings are history and must not be printed or ordered from.
 - Contacts stay in every socket, now 31.
 
+**Details settled in the redraw (design choices, not decisions of the principal; each can be reopened):** a gap of 0.9 mm between modules at the tightest pairs is accepted in place of 1.0, which was itself a judgement; seven controller boards, which leaves 2 mm on the 50 mm trace rule and one spare place; the wiring node and EEG board at 60 × 18 mm, for the wiring review to confirm. No controller board is laid out before the trial shell has been worn, because the sockets change if the lowered temples fail.
+
 **First trial shell (the principal, 2026-12-29: "Try both on the shell").** From [brain-cover.md](brain-cover/brain-cover.md), the first printed trial shell tries both:
 
 - **Lower temples:** the rim drops from 42 to 18 mm there, with a soft lower edge. Check easy entry, spectacle arms and side view.
