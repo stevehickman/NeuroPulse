@@ -146,8 +146,7 @@ def drawing(P, mod, fix, R):
             S.note(q(21.78, 6.36), (q(24.6, 0)[0], q(0, 7.2)[1]), "Nib 0.15 grips behind it")
             S.note(q(20.75, 9.0), (q(24.6, 0)[0], q(0, 9.4)[1]), "Free: at least 0.5")
         else:
-            S.note(q(22.3, 5.55), (q(24.6, 0)[0], q(0, 5.0)[1]), "Front edge clears by 0.45")
-            S.note(q(22.33, 5.98), (q(24.6, 0)[0], q(0, 7.4)[1]), "Back edge clears by 0.32")
+            S.note(q(22.17, 5.52), (q(24.6, 0)[0], q(0, 5.0)[1]), f"Whole hook clears by {R['wholeHookClearsMm']['U tool']['drawn']:.2f}")
 
     # E: tool
     S.text(24, 1235, "E. The tool", B)
@@ -164,7 +163,7 @@ def drawing(P, mod, fix, R):
     S.note(t(22.4, 0.5), (t(24, 0)[0], t(0, 0.5)[1]), "Shank 0.65")
     S.note(t(22.4, 5.6), (t(24, 0)[0], t(0, 5.4)[1]), f"Tip 0.92, from 5.0 to {K['fullTo']} deep")
     S.note(t(21.72, 6.36), (t(24, 0)[0], t(0, 6.9)[1]), "Nib 0.15 high, 3 wide")
-    S.note(t(22.6, 9.8), (t(24, 0)[0], t(0, 9.8)[1]), f"Slope {K['rampDeg']}°, end 0.31 at {K['bladeEnd']}")
+    S.note(t(22.6, 9.8), (t(24, 0)[0], t(0, 9.8)[1]), f"Slope {K['rampDeg']}°, end 0.30 at {K['bladeEnd']}")
     S.note(t(21, -1.6), (t(24, 0)[0], t(0, -1.6)[1]), "Step, 1.2 high")
     for i, v in enumerate(["Best: 2 blades cut by wire from 316 plate, 5.0 mm thick.", "The whole profile is one cut; the plate's thickness is the blade's width.", "Then file the nib from 5 to 3 wide and take off the sharp edges.", "By hand: 0.65 strip, thin shims soldered on the tip, then filed to the slope.", "First trial: printed in one piece, tough resin.", "Backup: a 0.9 mm hex key, one side at a time.", "Check each blade with a magnet."]):
         S.text(790, 1300 + 22 * i, v)

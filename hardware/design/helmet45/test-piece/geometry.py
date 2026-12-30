@@ -18,8 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 load = lambda *p: json.load(open(os.path.join(HERE, "..", *p)))
 I, LAYOUT, MODULE = load("module", "interface.json"), load("structure", "layout45.json"), load("module", "module.json")
 K = MODULE["catchSizes"]
-assert I["version"].startswith("4"), "interface.json has changed: read it again"
-IDS = (27, 25, 30)  # named by the structure session: the least tool clearance on the helmet, 1.2, is at 25; all three are neighbours of each other
+assert I["version"].startswith("4.2"), "interface.json has changed: read it again"
+IDS = (27, 25, 30)  # named by the structure session: 25 has the least room for the tool; all three are neighbours of each other
 S3, HALF, KEY = math.sqrt(3), I["outline"]["acrossFlats"] / 2, I["key"]["cutFromMiddle"]
 PHALF, PKEY = I["pocket"]["insideAcrossFlats"] / 2, I["key"]["pocketFromMiddle"]
 FACE, BACK, PLAY = I["depth"]["faceOfBorderAtR"], I["depth"]["back"], I["depth"]["playOnHooks"]
@@ -182,10 +182,10 @@ def swap(name, mu):
     """Largest push on the U tool, and push past both hooks, at this friction: the method of ../easy-swap. The blade's back rubs on the wall, and its nib lifts the ridge a little further."""
     m = leaf(name)
     w = lambda deg: (math.tan(math.radians(deg)) + mu) / (1 - mu * math.tan(math.radians(deg)))
-    return {"letGo": round(2 * m["forceN"] * (1 + K["nib"] / m["ridgeMoves"]) * (w(K["rampDeg"]) + mu), 1), "pastTheHooks": round(2 * m["snapEachN"] * w(K["leadDeg"]), 1)}
+    return {"letGo": round(2 * m["forceN"] * (1 + K["nib"] / m["ridgeMoves"]) * (w(K["rampDeg"]) + mu), 1), "pastTheHooks": round(2 * m["snapEachN"] * max((1 - K["hookSlope"] / (HOOK_OUT - LEDGE)) * w(K["leadDeg"]), w(math.degrees(math.atan(K["hookSlope"] / K["hookLand"])))), 1)}
 
 
-HOOK_IN = 3.6  # T: inner edge of each hook. interface.json has 3.0, but the wall between the recesses begins at 3.3 and the module can slide 0.3: see test-piece45.md section 7
+HOOK_IN = K["hookIn"]
 LEAF_SCREWS = [(20.1, 4.2), (20.1, -4.2)]  # T: the real leaf is glued or clipped in; here two screws M1.6 hold it, so that it can be changed
 
 
@@ -201,9 +201,10 @@ def leaf_part(name, opened=False, thick=None):
     base = M([(front(noseR), noseR), (out, at)] + [(out, r) for r in rs[::-1]] + [(out, ROOT)]) + [(out, 13.65), (18.7, 13.65), (18.7, ROOT)]
     base += M([(inner(ROOT), ROOT)] + [(inner(r), r) for r in rs] + [(inner(HOOKR + 0.2), HOOKR + 0.2), (front(noseR) - noseT, noseR)])
     w = prof(base, LEAFW / 2)
-    end = HOOKR + K["hookLand"] + (HOOK_OUT - out) / math.tan(math.radians(K["leadDeg"]))
+    top = HOOK_OUT - K["hookSlope"]  # the hook's tip slopes back, because an open hook leans
+    end = HOOKR + K["hookLand"] + (top - out) / math.tan(math.radians(K["leadDeg"]))
     x0 = out - 0.25
-    hook = prof(M([(x0, HOOKR), (HOOK_OUT, HOOKR), (HOOK_OUT, HOOKR + K["hookLand"]), (out, end), (x0, end)]), LEAFW / 2).cut(box(15, 30, -HOOK_IN, HOOK_IN, 0, 20))
+    hook = prof(M([(x0, HOOKR), (HOOK_OUT, HOOKR), (top, HOOKR + K["hookLand"]), (out, end), (x0, end)]), LEAFW / 2).cut(box(15, 30, -HOOK_IN, HOOK_IN, 0, 20))
     ridge = prof(M([(x0, front_r(x0, slope)), (K["ridge"], K["ridgeR"]), (K["ridge"], K["ridgeR"] + 0.1), (out, K["ridgeR"] + 0.2), (x0, K["ridgeR"] + 0.2)]), RIDGEW / 2)
     w = w.union(hook).union(ridge)
     for x, y in LEAF_SCREWS:
@@ -427,7 +428,7 @@ def blade_t(r):
     return K["blade"] + K["nib"] - max(0, r - K["nibR"][1]) * math.tan(math.radians(K["rampDeg"]))
 
 
-TRIAL_END = 9.6  # T: the printed tool is 1.1 shorter, because a printer cannot make the last 0.3 of the steel tip
+TRIAL_END = math.floor(20 * (K["nibR"][1] + (K["blade"] + K["nib"] - 0.5) / math.tan(math.radians(K["rampDeg"])))) / 20  # T: the printed tool ends where its tip is 0.5 thick; a printer cannot make the rest
 
 
 def blade(out=OUTER, trial=False):

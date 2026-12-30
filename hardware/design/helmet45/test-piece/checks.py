@@ -16,6 +16,7 @@ from numba import njit
 
 import finger as fc
 import geometry as g
+import wayout
 
 I, HERE, RAD = g.I, g.HERE, math.pi / 180
 TOL = 0.05  # mm3 counted as a clash
@@ -384,7 +385,7 @@ def run(say=print, files=False):
         "printed cap on post, across": (0.4, None, 0, 0.15, "the aluminium cap has 0.2"),
         **{f"{n}: hook face clears its ledge with the U tool": (g.LEDGE - cut(L[n]["opened"], 15, 30, 3.2, 8, 5.4, 5.501).BoundingBox().xmax, I["catches"]["hookClearsWhenOpen"]["tool"] if n == "leaf-acetal" else None, g.K["worst"], sls, "worst: interface.json") for n in L},
         **{f"{n}: the same with the hex key": (g.LEDGE - cut(pair(n, True, g.K["keyAF"]), 15, 30, 3.2, 8, 5.4, 5.501).BoundingBox().xmax, I["catches"]["hookClearsWhenOpen"]["hexKey"] if n == "leaf-acetal" else None, g.K["worst"], sls, "worst: interface.json") for n in L},
-        **{f"{n}: the whole hook clears the ledge, {w}": (g.LEDGE - cut(pair(n, True, t), 15, 30, 3.2, 8, 5.4, 9).BoundingBox().xmax, None, g.K["worst"], sls, "the hook leans when open, so its back edge clears less; see section 7") for n in L for w, t in (("U tool", g.K["blade"]), ("hex key", g.K["keyAF"]))},
+        **{f"{n}: the whole hook clears the ledge, {w}": (g.LEDGE - cut(pair(n, True, t), 15, 30, 3.2, 8, 5.4, 7.6).BoundingBox().xmax, None, g.K["worst"], sls, "the hook leans when open; its tip slopes back for that") for n in L for w, t in (("U tool", g.K["blade"]), ("hex key", g.K["keyAF"]))},
         **{f"{n}, open, to the wall behind": (cut(L[n]["opened"], 15, 30, -7, 7, 4.9, 11).distance(cut(P["module-body"], 15, 20.4, -8, 8, 5.5, 12)), None, 0.05, sls, "worst: 0.05 (J)") for n in L},
         "tool tip in its slot": (g.PHALF - g.K["slotTo"] - g.K["blade"], g.MODULE["catches"]["slotSpareEach"], 0.05, sls, "worst: 0.05 (J)"),
         "nib over the groove's floor": (g.PHALF - g.K["blade"] - g.K["nib"] - g.K["slotTo"] + g.K["nibGroove"], None, 0.05, sls, "worst: 0.05 (J)"),
@@ -468,6 +469,36 @@ def run(say=print, files=False):
                 W[f"{s['id']}, {'beside the contacts' if q > 0 else 'opposite'}, {'+' if w > 0 else '-'}"] = {"behindRecess": t[1], "behindPlainWallAt10": t[2], "true": t[1] < 0.9}
                 need(t[1] >= 0.84, f"frame wall behind a hook recess of {s['id']}: {t[1]}")
     need(sum(v["true"] for v in W.values()) >= 4, "fewer than four recesses have the true 0.85 wall")
+    H = OUT["wholeHookClearsMm"] = {}
+    for w, t, c0 in (("U tool", g.K["blade"], g.MODULE["catches"]["tool"]), ("hex key", g.K["keyAF"], g.MODULE["catches"]["hexKey"])):
+        v = cut(pair("leaf-acetal", True, t), 15, 30, 3.2, 8, 5.4, 7.6)
+        p = mesh(v, 0.005).reshape(-1, 3)
+        k = p[p[:, 0].argmax()]
+        x = g.LEDGE - float(k[0])
+        H[w] = {"drawn": round(x, 3), "atDepth": round(float(k[2]), 2), "worst": round(x - g.K["worst"], 2), "withAHair": round(x - g.K["hair"], 2), "withAHairWorst": round(x - g.K["worst"] - g.K["hair"], 2), "withALayerWorst": round(x - g.K["worst"] - g.K["layer"], 2), "moduleSaysWithAHairWorst": c0["withAHairWorst"]}
+        need(abs(H[w]["withAHairWorst"] - c0["withAHairWorst"]) < 0.02, f"whole hook, {w}: {H[w]}")
+    # blade against the leaf: all the way in, the ridge pushed by whatever part of the blade is beside it
+    unit, room = (lambda r, b=g.leaf("leaf-acetal"): b["travel"](r) / b["travel"](g.K["ridgeR"])), {}
+    thick = lambda r: g.blade_t(r) if r >= g.K["nibR"][0] else g.K["blade"] if r >= 5 else g.K["shank"]
+    for up in np.arange(0, g.K["bladeEnd"] - g.K["ridgeR"], 0.02):  # up: how far the blade still has to go
+        push = max(0.0, max(g.K["ridge"] - g.PHALF + thick(r + up) for r in (g.K["ridgeR"], g.K["ridgeR"] + 0.05, g.K["ridgeR"] + 0.1)))
+        room[round(float(up), 2)] = min(g.PHALF - thick(r + up) - (g.K["leafOut"] - push * unit(r)) for r in np.arange(g.K["ridgeR"] + 0.21, g.K["bladeEnd"] - up, 0.02)) if g.K["bladeEnd"] - up > g.K["ridgeR"] + 0.22 else 9.0
+    U["bladeToLeafBehindTheRidgeMm"] = {"seated": round(room[0.0], 3), "leastOnTheWayIn": round(min(room.values()), 3), "withThisFarToGo": min(room, key=room.get)}
+    need(min(room.values()) >= 0.0, f"the blade touches the leaf behind the ridge: {U['bladeToLeafBehindTheRidgeMm']}")
+    # way out past seated neighbours
+    V = OUT["wayOut"] = wayout.lean_table(g.LAYOUT, g.IDS)
+    V["capRimToItsHoleMm"] = {f"{d} deg": wayout.cap_room(d) for d in (0, 1, 2, 3)}
+    every = sorted((round(wayout.straight(g.LAYOUT, s["id"], j), 2), s["id"], j) for s in g.LAYOUT["sockets"] for j in s["neighbours"])
+    OUT["wayOutStraightWholeHelmet"] = [f"{i} past {j}: {v}" for v, i, j in every[:8]]
+    need(every[0][0] >= 0.25, f"a module cannot come straight out: {every[0]}")
+    # the seated tool on a leaning module: does it reach a neighbour?
+    lo = 99.0
+    for i in range(3):
+        for a in range(0, 360, 60):
+            q = P["tool-handle"].rotate(cq.Vector(0, 0, g.BACK), cq.Vector(math.cos(a * RAD), math.sin(a * RAD), g.BACK), 3)
+            for d in (0, 6, 12):
+                lo = min([lo] + [at(q, i, -d).distance(at(whole, j)) for j in range(3) if j != i])
+    U["handleToNeighbourModuleLeant3degMm"] = round(lo, 1)
     tick("neighbours and tool")
 
     # 5b. the finger piece
@@ -509,13 +540,11 @@ def run(say=print, files=False):
         need(abs(a[k] / want_ - 1) < 0.01, f"leaf: {k} is {a[k]}, module.json says {want_}")
     con, spring, arm = I["contacts"]["springForceAllN"], I["heatPost"]["springN"], (g.HALF + I["contacts"]["middleOfFieldAtY"]) / (2 * g.HALF)
     worstHook = I["contacts"]["springForceAllWorstN"] * arm + I["heatPost"]["springWorstN"] / 2 + 10
-    E0 = g.load("easy-swap", "easy-swap.json")["now"]  # the corrected forces of the whole swap
     OUT["forcesN"] = {"byFriction": {n: {str(mu): g.swap(n, mu) for mu in (0.1, 0.2, 0.3)} for n in g.LEAVES},
-                      "easySwapSays": {"letGoWithTheFirstBladeOf20Degrees": E0["release"]["most"], "pressHome": E0["press"]["most"], "pressHomeWorst": E0["pressWorst"]["most"], "pressPastTheHooksOnly": E0["press"]["atTheHooks"]},
+                      "moduleSays": {"letGo": C0["pushToolN"], "hexKeyEachSide": C0["pushKeyEachSideN"], "pastTheHooks": C0["insertAtTheHooksN"], "pressHome": C0["insertN"], "pressHomeWorst": C0["insertWorstN"]},
                       "pullThatFoldsBothLeavesOfADummyWithoutSprings": {n: round(2 * OUT["leaves"][n]["foldsAtN"], 0) for n in g.LEAVES}, "hookBesideContactsWorstWith10NHairPull": round(worstHook, 1), "middlePullThatGivesIt": round(2 * (worstHook - con * arm - spring / 2), 0)}
     f = OUT["forcesN"]["byFriction"]["leaf-acetal"]["0.2"]
-    need(abs(f["letGo"] / C0["pushToolN"] - 1) < 0.02 and abs(f["pastTheHooks"] / E0["press"]["atTheHooks"] - 1) < 0.02, f"forces differ: {f}, module.json {C0['pushToolN']}")
-    need(abs(E0["press"]["most"] - I["catches"]["pressHomeN"]) < 1 and abs(E0["pressWorst"]["most"] - I["catches"]["pressHomeWorstN"]) < 1, "interface.json and easy-swap.json disagree on pressing home")
+    need(abs(f["letGo"] / C0["pushToolN"] - 1) < 0.02 and abs(f["pastTheHooks"] / C0["insertAtTheHooksN"] - 1) < 0.02, f"forces differ: {f}, module.json {C0['pushToolN']}")
 
     # 8. the old 40 mm outline
     old = P["old-40-outline"]

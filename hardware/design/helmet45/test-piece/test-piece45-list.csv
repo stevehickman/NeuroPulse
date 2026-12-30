@@ -1,5 +1,5 @@
 purchase line,file,number for one full test,round,process,material,estimate low USD,estimate high USD,basis of the estimate,note
-T1,stl/frame.stl,1,1,SLS,PA12,39,125,"All SLS rows together, 121 cm3: the T1 allowance of 57 to 183 USD scaled from 178 cm3 (J)",108 x 106 x 43 mm. Ask the maker to confirm 0.7 mm walls
+T1,stl/frame.stl,1,1,SLS,PA12,39,125,"All SLS rows together, 121 cm3: the T1 allowance of 57 to 183 USD scaled from 178 cm3 (J)",107 x 106 x 43 mm. Ask the maker to confirm 0.7 mm walls
 T1,stl/module-body.stl,2,1,SLS,PA12,,,in the row above,
 T1,stl/module-face.stl,2,1,SLS,PA12,,,in the row above,Also replaces the window blanks of T4
 T1,stl/blank.stl,1,1,SLS,PA12,,,in the row above,
