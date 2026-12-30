@@ -1,0 +1,51 @@
+/**
+ * Study of a module catch that a tool releases. Writes tool-catch.json and three drawings.
+ *   bun hardware/design/helmet45/tool-catch/tool-catch.ts [--check]        about 40 seconds; --check changes no file and fails if any would differ
+ * CALCULATED; nothing is measured or built. No limit, protocol, layout or interface is changed. A protocol over a limit is refused, never reshaped.
+ * Sums on the catch: calc.ts. Thin borders: thin.ts loads ../module in memory with another border. Turns: any-turn.ts, on its own. Drawings: drawings.ts.
+ */
+import { join } from "path";
+import { CATCH, CONTACT, G, HALF, HEAT, MASS, rd, TARGET } from "../module/geometry";
+import { CHOSEN } from "../module/light";
+import { HOOK, plan } from "../structure/plan";
+import { measure } from "../../two-shapes/measure";
+import { clearance, dot, len, outlineDist, place, RAD, RULE, sub, type V3 } from "../../module-shape/geom";
+import { keyLoss, leaf, stack, T } from "./calc";
+import { conceptSheet, faceView, section } from "./drawings";
+const HERE = import.meta.dir, D = join(HERE, "../module"), BORDERS = [[2.5, 4.39], [2.0, 4.5], [1.5, 4.56]] as const;
+const deep = (x: any, n = 2): any => (typeof x === "number" ? rd(x, n) : Array.isArray(x) ? x.map((q) => deep(q, n)) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, deep(v, n)])) : x);
+const run = (args: string[], env: Record<string, string> = {}, input = "") => { const p = Bun.spawnSync(["bun", ...args], { env: { ...process.env, ...env }, stdin: Buffer.from(input), stderr: "inherit" }), t = p.stdout.toString(); if (p.exitCode) throw new Error(`failed: ${args.join(" ")}`); return JSON.parse(t.slice(t.indexOf("{"))); };
+
+// ── light, cover and heat at three borders ────────────────────────────────────────────────────────────────────────────
+const P = await plan(), layoutIn = JSON.stringify(run([join(D, "heat.ts"), "layout"])), mod = await Bun.file(join(D, "module.json")).json();
+const legal = (p: any) => p.averageTermOf1 <= 1 && Math.max(p.peakNirMwCm2, p.peakRedMwCm2) <= 400, brief = (p: any) => ({ name: p.name, heatW: p.heatW, face25: p.face25, face30: p.face30, face25WorstLed: p.face25WorstLed });
+const borders = BORDERS.map(([b, pitch]) => {
+  const env = { BORDER: String(b), PITCH: String(pitch) }, pre = ["--preload", join(HERE, "thin.ts")], L = run([...pre, join(HERE, "light-run.ts")], env), H = b === 2.5 ? null : run([...pre, join(D, "heat.ts"), "heat"], env, layoutIn), h = H ?? { ...mod.heat, strings: mod.strings, feed: mod.feed, posts: mod.heatPath.postsCompared };
+  RULE.border = b; const c = measure([P.s, P.s], P.M.map((m) => ({ ...m, k: 0 as const })), "new"); RULE.border = 2.5;
+  const field = rd((2 * Math.sqrt(3) * (HALF - b) ** 2) / 100), keeps = (k: string, less = 0) => (h.protocols as any[]).filter((p) => legal(p) && p[k] <= 42 - less).map((p) => p.name);
+  return { borderMm: b, stack: stack(b), lightFieldCm2: field, keyCornerNotTakenOffCm2: rd(keyLoss(b)), light: L, underLightPct: c.underLitPct, darkGapMm: c.darkGapMm,
+    heat: { targetKperW: rd(4.29 * (10.61 / field)), pathKperW: rd(HEAT.total), at25: keeps("face25"), at30: keeps("face30"), at25Margin2p5: keeps("face25", 2.5), at30Margin2p5: keeps("face30", 2.5), at25WorstLeds: keeps("face25WorstLed"), closest: (h.protocols as any[]).filter((p) => p.face25 < 46).map(brief), sixNeighboursFace25: h.sixNeighbours.partFit.face25, sixNeighboursFace30: h.sixNeighbours.partFit.face30, heavierPostsFace30MaielloCassano: h.posts.map((q: any) => ({ post: q.post, plateHub: q.hub, grams: q.postCapAndPlateG, face30: q.face30MaielloCassano })) },
+    current: { ampsBothPeaks: h.feed.ampsBothPeaks, perContactOneLost: h.feed.perContactOneLost, perContactOneLostWorstLed: h.feed.perContactOneLostWorstLed, redRoomUnderLowRailV: h.strings.red.roomUnderLowRail } };
+});
+
+// ── the tool and the hooks among the neighbours, for every socket and every turn ─────────────────────────────────────────────
+const LAY = (await Bun.file(join(HERE, "../structure/layout45.json")).json()).sockets as { catchRoomAtFaceMm: number }[];
+const body = (o: any, q: V3) => { const x = sub(q, o.p), w = dot(x, o.n), d = outlineDist(P.s, dot(x, o.e), dot(x, o.b)), z = Math.max(0, -1 - w, w - 14.75); return z > 0 ? Math.hypot(Math.max(0, d), z) : d; }; // corners of P.s are rounded by 2, the module's by 1: up to 0.15 less at a corner, which the figures below take off
+const away = (i: number, a: number, pts: [number, number, number][]) => { const m = P.M[i]!, c = Math.cos(a * RAD), s = Math.sin(a * RAD); let v = 99; for (const [t, h, r] of pts) { const q = place(m, h * c - t * s, h * s + t * c, r); P.M.forEach((o, k) => { if (k !== i && len(sub(o.p, m.p)) < 95) v = Math.min(v, body(o, q)); }); } return v - 0.15; };
+const blade: [number, number, number][] = [], grip: [number, number, number][] = [], hook: [number, number, number][] = []; for (const t of [-2.5, 0, 2.5]) for (let r = -14; r <= -0.8; r += 0.4) blade.push([t, T.pocket - T.tongueFloat, r]); for (let t = -7; t <= 7; t += 1) hook.push([t, HALF, T.hookR]); for (const t of [-8, -4, 0, 4, 8]) for (const h of [0, 8, 16, T.pocket]) for (let r = -44; r <= -9; r += 2.5) grip.push([t, h, r]);
+const six = [0, 1, 2, 3, 4, 5].map((k) => 60 * k), least = (pts: [number, number, number][]) => Math.min(...P.M.flatMap((_, i) => six.map((a) => away(i, a, pts)))), hooks = P.M.map((_, i) => six.map((a) => away(i, a, hook))), pairs = P.M.flatMap((m, i) => P.M.slice(i + 1).map((o, j) => ({ a: i + 1, b: i + j + 2, m, o }))).filter((q) => len(sub(q.m.p, q.o.p)) < 62).map((q) => ({ gap: clearance(P.s, q.m, q.o, Infinity, 1, 14.75), lean: Math.acos(dot(q.m.n, q.o.n)) / RAD }));
+const clusters = ((await Bun.file(join(HERE, "../structure/boards45.json")).json()).boards as { board: string; sockets: number[] }[]).map((b) => { const n = b.sockets.map((i) => P.M[i - 1]!.n), s = n.reduce((a, v) => [a[0] + v[0], a[1] + v[1], a[2] + v[2]] as V3, [0, 0, 0] as V3), l = len(s), off = Math.max(...n.map((v) => Math.acos(dot(v, s) / l) / RAD)); return { board: b.board, modules: n.length, worstLeanFromOneWithdrawalLineDeg: rd(off, 0), forceToHoldWorstN: rd(n.length * (CONTACT.forceWorst + 3.7), 0) }; });
+const blades = P.M.map((_, i) => six.map((a) => away(i, a, blade))), axis = blades.map((v) => [0, 1, 2].map((k) => Math.min(v[k]!, v[k + 3]!)));
+const around = { nearestNeighbourToBladeAnyTurnMm: rd(Math.min(...axis.flat())), sameWithTheBestTurnMm: rd(Math.min(...axis.map((v) => Math.max(...v)))), catchAxesWhereTheBladeHasUnder0p3: axis.flat().filter((v) => v < 0.3).length, nearestNeighbourToHandleMm: rd(least(grip)), leastRoomAtTheHookAnyTurnMm: rd(Math.min(...hooks.flat())), catchAxesWithUnder2p6AtTheHook: hooks.flatMap((h) => [0, 1, 2].filter((k) => Math.min(h[k]!, h[k + 3]!) < 2.6)).length, catchAxesInAll: 3 * P.M.length, gapBetweenModulesLeastMm: rd(Math.min(...pairs.map((q) => q.gap)) - 0.1), leanBetweenTouchingNeighboursDeg: [rd(Math.min(...pairs.map((q) => q.lean)), 0), rd(Math.max(...pairs.map((q) => q.lean)), 0)] };
+
+// ── mass and time ─────────────────────────────────────────────────────────────────────────────────────────────────────
+const steel = (2 * T.tongueWide * T.tongue * 40 * 7.9) / 1000, leaves = (2 * (T.leafW * ((T.leafRoot + T.leafTip) / 2) * (T.rootR - T.tipR) + T.hookEach * 2 * 0.4 * 1.6) * 1.41) / 1000, was = MASS.lines.find((l) => l.part === "Two catch leaves")!.g, shelf = (2 * T.leafW * 1.0 * 0.8 * 1.2) / 1000, wider = (b: number) => { const k = (HALF - b) ** 2 / 20 ** 2 - 1; return 1.19 * k + 0.89 * k * 0.5 + 0.1 * (2.5 - b); };
+const mass = { eachModuleNow: rd(MASS.nominal, 1), changePerModuleTodaysBorder: rd(leaves + shelf - was, 1), changePerModule1p5: rd(leaves + shelf - was + wider(1.5), 1), framePer31: rd((31 * 2 * 14 * 2 * 0.8 * 1.4) / 1000, 0), toolG: rd(steel + 10, 0) };
+const SEC = { finger: { out: [10, 30], in: [5, 8] }, tool: { out: [6, 10], in: [5, 8] }, hexKey: { out: [15, 30], in: [5, 8] }, cluster: { out: [3, 5], in: [4, 6] } } as const, swap = Object.fromEntries(Object.entries(SEC).map(([k, v]) => { const extra = k === "cluster" ? [4 * 10, 4 * 20] : [0, 0]; return [k, [0, 1].map((i) => rd((16 * (v.out[i]! + v.in[i]!) + extra[i]!) / 60, 0))]; }));
+const catchNow = { squeezeEachSideN: rd(CATCH.squeezeN, 1), pressHomeN: rd(CATCH.insertN, 0), pressHomeWorstN: rd(CATCH.insertWorstN, 0), hookFaceAtR: HOOK, socketsUnder2p5AtTheFace: LAY.filter((s) => s.catchRoomAtFaceMm < 2.5).length, leastRoomAtTheFaceMm: Math.min(...LAY.map((s) => s.catchRoomAtFaceMm)) }, L = leaf(MASS.nominal);
+if (L.hookClearsWorstMm <= 0 || L.withHexKeyClearsWorstMm <= 0 || L.marginDrop < 1.3 || L.holdsOnWorstMm < 0.2) throw new Error("the catch no longer works on paper"); if (borders[0]!.light.sites.length !== CHOSEN.nir + CHOSEN.red + 4) throw new Error("light places");
+const js = { _generator: "hardware/design/helmet45/tool-catch/tool-catch.ts", _status: "Study, calculated, not measured. Not a controlled document. Nothing here is adopted.", reads: { module: "../module/interface.json version 3", layout: "../structure/layout45.json" }, limitC: 42, sizes: T, catchToday: catchNow, toolCatch: deep(L), aroundTheTool: around, borders, clusters, clusterCapFreeInItsHoleDeg: rd(Math.atan((G.floorHole - G.cap) / 2 / (21 - G.back - G.play)) / RAD, 1), mass, swapSecondsJudged: SEC, swap16MinutesJudged: swap, target45: rd(TARGET) };
+const text = JSON.stringify(js, (_, v) => (Array.isArray(v) && v.every((x) => typeof x !== "object") ? `[[${JSON.stringify(v).slice(1, -1)}]]` : v), 1).replace(/"\[\[(.*?)\]\]"/g, (_, x) => `[${x.replace(/\\"/g, '"').replace(/,/g, ", ")}]`) + "\n"; JSON.parse(text);
+const out: [string, string][] = [["tool-catch.json", text], ["concepts.svg", conceptSheet()], ["section.svg", section()], ["face.svg", faceView(borders[0]!.light.sites, borders[2]!.light.sites)]];
+if (process.argv.includes("--check")) { let ok = true; for (const [f, s] of out) { const same = (await Bun.file(join(HERE, f)).text().catch(() => "")) === s; console.log(f, same ? "reproduces" : "DIFFERS"); ok &&= same; } process.exit(ok ? 0 : 1); }
+for (const [f, s] of out) await Bun.write(join(HERE, f), s); console.log(JSON.stringify({ ...js, borders: borders.map((b) => ({ ...b, light: { ...b.light, sites: 0 } })) }, null, 1));

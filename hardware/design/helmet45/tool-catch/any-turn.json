@@ -1,0 +1,33 @@
+{
+ "_generator": "hardware/design/helmet45/tool-catch/any-turn.ts",
+ "_status": "Calculated, not laid out. Working draft.",
+ "ruleMm": 50,
+ "withFingerRoom": [
+  {
+   "boards": 6,
+   "longestTraceMm": 52
+  },
+  {
+   "boards": 7,
+   "longestTraceMm": 48.8
+  },
+  {
+   "boards": 8,
+   "longestTraceMm": 43.8
+  }
+ ],
+ "anyTurn": [
+  {
+   "boards": 6,
+   "longestTraceMm": 48.1
+  },
+  {
+   "boards": 7,
+   "longestTraceMm": 47.6
+  },
+  {
+   "boards": 8,
+   "longestTraceMm": 43.8
+  }
+ ]
+}

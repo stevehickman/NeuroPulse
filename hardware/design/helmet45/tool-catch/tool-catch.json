@@ -1,0 +1,962 @@
+{
+ "_generator": "hardware/design/helmet45/tool-catch/tool-catch.ts",
+ "_status": "Study, calculated, not measured. Not a controlled document. Nothing here is adopted.",
+ "reads": {
+  "module": "../module/interface.json version 3",
+  "layout": "../structure/layout45.json"
+ },
+ "limitC": 42,
+ "sizes": {
+  "slotWide": 6,
+  "slotTo": 21.75,
+  "slotDeepTo": 4.95,
+  "shelfFrom": 4.15,
+  "wallAtSlotIn": 20.95,
+  "pocket": 22.8,
+  "ledge": 22.65,
+  "ledgeNotch": 6.6,
+  "hookR": 5.5,
+  "tipR": 5.05,
+  "rootR": 11.8,
+  "leafW": 14,
+  "hookEach": 4,
+  "leafRoot": 0.87,
+  "leafTip": 0.62,
+  "leafOut": 22.4,
+  "hookTip": 23.15,
+  "boss": 22.65,
+  "tongueWide": 5,
+  "tongue": 0.65,
+  "tongueTip": 0.85,
+  "tongueFloat": 0.05,
+  "tongueTo": 7.8,
+  "toolRampDeg": 20,
+  "leadDeg": 25,
+  "nib": 0.35,
+  "nibWide": 2,
+  "keyAF": 0.88,
+  "keyCorner": 0.99
+ },
+ "catchToday": {
+  "squeezeEachSideN": 6.3,
+  "pressHomeN": 30,
+  "pressHomeWorstN": 38,
+  "hookFaceAtR": 3.5,
+  "socketsUnder2p5AtTheFace": 12,
+  "leastRoomAtTheFaceMm": 1.3
+ },
+ "toolCatch": {
+  "bossMovesMm": 0.75,
+  "forceOnEachLeafN": 14.3,
+  "strainPctReleased": 1.96,
+  "strainPctPassingTheLedge": 1.31,
+  "pushToolN": 17.4,
+  "pushOneHexKeyN": 8.7,
+  "hookClearsLedgeByMm": 0.25,
+  "hookClearsWorstMm": 0.05,
+  "withHexKeyClearsMm": 0.23,
+  "withHexKeyClearsWorstMm": 0.03,
+  "holdsOnMm": 0.5,
+  "holdsOnWorstMm": 0.25,
+  "pressHomeN": 26.76,
+  "pressHomeWorstN": 35.16,
+  "buckleN": 55.81,
+  "worstOnHookN": 16.39,
+  "withHairPullN": 26.39,
+  "marginHair": 2.12,
+  "marginDrop": 1.47,
+  "hookBearingMPaInADrop": 19,
+  "springsLiftReleasedModuleWithN": 12.74,
+  "gapReleasedLeafToWallMm": 0.31,
+  "slotMm": 1.05,
+  "spareInBothSlotsMm": 0.4
+ },
+ "aroundTheTool": {
+  "nearestNeighbourToBladeAnyTurnMm": 0.13,
+  "sameWithTheBestTurnMm": 1.12,
+  "catchAxesWhereTheBladeHasUnder0p3": 2,
+  "nearestNeighbourToHandleMm": 5.04,
+  "leastRoomAtTheHookAnyTurnMm": 2.76,
+  "catchAxesWithUnder2p6AtTheHook": 0,
+  "catchAxesInAll": 93,
+  "gapBetweenModulesLeastMm": 0.9,
+  "leanBetweenTouchingNeighboursDeg": [17, 38]
+ },
+ "borders": [
+  {
+   "borderMm": 2.5,
+   "stack": {
+    "borderMm": 2.5,
+    "lightOpeningHalfMm": 20,
+    "borderLeftAtTheSlotMm": 1.75,
+    "wallAtTheSlotMm": 0.8,
+    "windowBondAtTheSlotMm": 1.75,
+    "windowBondElsewhereMm": 2.5,
+    "lightBoardEdgeAtCatchMm": 19.85
+   },
+   "lightFieldCm2": 13.86,
+   "keyCornerNotTakenOffCm2": 0.08,
+   "light": {
+    "borderMm": 2.5,
+    "places": 75,
+    "mostPlacesAtTheClosestPitch": 73,
+    "closestPitchMm": 4.36,
+    "pitchMm": 4.39,
+    "clearances": {
+     "rowGapNominal": 0.35,
+     "rowGapLargestBody": 0.22,
+     "boardLeftAtCatch": 0.38,
+     "boardLeftAtKey": 1.12
+    },
+    "outermostLedEdgeMm": 18.2,
+    "fieldHalf": 20,
+    "largestHoleBetweenLedsMm": 0.8,
+    "ledsLostToA2p2HoleBesideACatch": 1,
+    "light": [
+     {
+      "gapMm": 1,
+      "nir": {
+       "gapMm": 1,
+       "average": 0.84,
+       "evenPct": 39,
+       "spot": 1.322
+      },
+      "red": {
+       "gapMm": 1,
+       "average": 0.86,
+       "evenPct": 42,
+       "spot": 1.444
+      }
+     },
+     {
+      "gapMm": 3.7,
+      "nir": {
+       "gapMm": 3.7,
+       "average": 0.72,
+       "evenPct": 60,
+       "spot": 0.976
+      },
+      "red": {
+       "gapMm": 3.7,
+       "average": 0.75,
+       "evenPct": 58,
+       "spot": 1.035
+      }
+     },
+     {
+      "gapMm": 7.9,
+      "nir": {
+       "gapMm": 7.9,
+       "average": 0.58,
+       "evenPct": 62,
+       "spot": 0.761
+      },
+      "red": {
+       "gapMm": 7.9,
+       "average": 0.61,
+       "evenPct": 60,
+       "spot": 0.781
+      }
+     },
+     {
+      "gapMm": 11.2,
+      "nir": {
+       "gapMm": 11.2,
+       "average": 0.5,
+       "evenPct": 61,
+       "spot": 0.653
+      },
+      "red": {
+       "gapMm": 11.2,
+       "average": 0.52,
+       "evenPct": 59,
+       "spot": 0.681
+      }
+     }
+    ],
+    "sites": [
+     [-2.19, 1.27, "PD"],
+     [2.19, 1.27, "n3"],
+     [0, -2.53, "r1"],
+     [0, 5.07, "r1"],
+     [-4.39, -2.53, "NTC"],
+     [4.39, -2.53, "n2"],
+     [-6.58, 1.27, "r2"],
+     [6.58, 1.27, "r2"],
+     [-2.19, -6.34, "n4"],
+     [2.19, -6.34, "CUT"],
+     [-4.39, 5.07, "n0"],
+     [4.39, 5.07, "-"],
+     [-6.58, -6.34, "r0"],
+     [6.58, -6.34, "r0"],
+     [-8.78, -2.53, "n3"],
+     [8.78, -2.53, "n0"],
+     [-2.19, 8.87, "r2"],
+     [2.19, 8.87, "n2"],
+     [0, -10.14, "n1"],
+     [-8.78, 5.07, "r0"],
+     [8.78, 5.07, "n1"],
+     [-4.39, -10.14, "r2"],
+     [4.39, -10.14, "r2"],
+     [-10.97, 1.27, "n4"],
+     [10.98, 1.27, "r0"],
+     [-6.58, 8.87, "n1"],
+     [6.58, 8.87, "r0"],
+     [-10.97, -6.34, "n2"],
+     [10.98, -6.34, "n1"],
+     [0, 12.67, "r0"],
+     [-8.78, -10.14, "r1"],
+     [8.78, -10.14, "n3"],
+     [-13.17, -2.53, "r1"],
+     [13.17, -2.53, "r2"],
+     [-4.39, 12.67, "n4"],
+     [4.39, 12.67, "n3"],
+     [-2.19, -13.94, "r1"],
+     [2.19, -13.94, "n2"],
+     [-13.17, 5.07, "n2"],
+     [13.17, 5.07, "r2"],
+     [-10.97, 8.87, "r2"],
+     [10.98, 8.87, "r1"],
+     [-6.58, -13.94, "n0"],
+     [6.58, -13.94, "r1"],
+     [-15.36, 1.27, "r0"],
+     [15.36, 1.27, "n3"],
+     [-8.78, 12.67, "r1"],
+     [8.78, 12.67, "n4"],
+     [-13.17, -10.14, "r2"],
+     [13.17, -10.14, "r0"],
+     [-15.36, -6.34, "n1"],
+     [15.36, -6.34, "r1"],
+     [-2.19, 16.47, "n1"],
+     [2.19, 16.47, "r1"],
+     [0, -17.74, "r0"],
+     [-10.97, -13.94, "n4"],
+     [10.98, -13.94, "n4"],
+     [-17.56, -2.53, "r2"],
+     [17.56, -2.53, "n2"],
+     [-15.36, 8.87, "r1"],
+     [15.36, 8.87, "n2"],
+     [-6.58, 16.47, "r0"],
+     [6.58, 16.47, "r2"],
+     [-4.39, -17.74, "n3"],
+     [4.39, -17.74, "n0"],
+     [-17.56, 5.07, "n1"],
+     [17.56, 5.07, "n4"],
+     [-13.17, 12.67, "n3"],
+     [13.17, 12.67, "r0"],
+     [-8.78, -17.74, "r0"],
+     [8.78, -17.74, "r2"],
+     [-19.75, 1.27, "n0"],
+     [19.76, 1.27, "r1"],
+     [-10.97, 16.47, "n0"],
+     [10.98, 16.47, "n0"]
+    ]
+   },
+   "underLightPct": {
+    "small": 59.2,
+    "median": 56.7,
+    "large": 52.9
+   },
+   "darkGapMm": {
+    "small": 32.1,
+    "median": 32.1,
+    "large": 32.1
+   },
+   "heat": {
+    "targetKperW": 3.28,
+    "pathKperW": 3.26,
+    "at25": ["Alzheimer's,  Woźniak-Mitał", "Depression,  Cassano", "Anxiety,  Maiello", "Brain injury,  Naeser", "Parkinson's"],
+    "at30": ["Anxiety,  Maiello", "Brain injury,  Naeser", "Parkinson's"],
+    "at25Margin2p5": ["Anxiety,  Maiello", "Brain injury,  Naeser", "Parkinson's"],
+    "at30Margin2p5": [],
+    "at25WorstLeds": [],
+    "closest": [
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "heatW": 0.546,
+      "face25": 40.8,
+      "face30": 43.6,
+      "face25WorstLed": 45.8
+     },
+     {
+      "name": "Depression, Cassano",
+      "heatW": 0.67,
+      "face25": 40.5,
+      "face30": 43.5,
+      "face25WorstLed": 45.6
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "heatW": 0.561,
+      "face25": 38.8,
+      "face30": 41.8,
+      "face25WorstLed": 43.1
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "heatW": 0.415,
+      "face25": 38.4,
+      "face30": 41.1,
+      "face25WorstLed": 42.1
+     },
+     {
+      "name": "Parkinson's",
+      "heatW": 1.249,
+      "face25": 37.9,
+      "face30": 40.9,
+      "face25WorstLed": 42.1
+     }
+    ],
+    "sixNeighboursFace25": 41.7,
+    "sixNeighboursFace30": 44.7,
+    "heavierPostsFace30MaielloCassano": [
+     {
+      "post": 11,
+      "plateHub": 1.3,
+      "grams": 8.3,
+      "face30": [42.07, 43.79]
+     },
+     {
+      "post": 12,
+      "plateHub": 1.7,
+      "grams": 9.9,
+      "face30": [41.8, 43.47]
+     },
+     {
+      "post": 13,
+      "plateHub": 1.5,
+      "grams": 10.4,
+      "face30": [41.77, 43.44]
+     },
+     {
+      "post": 14,
+      "plateHub": 1.5,
+      "grams": 11.5,
+      "face30": [41.7, 43.35]
+     },
+     {
+      "post": 15,
+      "plateHub": 2,
+      "grams": 13.2,
+      "face30": [41.6, 43.24]
+     }
+    ]
+   },
+   "current": {
+    "ampsBothPeaks": 0.86,
+    "perContactOneLost": 0.43,
+    "perContactOneLostWorstLed": 0.55,
+    "redRoomUnderLowRailV": 1.2
+   }
+  },
+  {
+   "borderMm": 2,
+   "stack": {
+    "borderMm": 2,
+    "lightOpeningHalfMm": 20.5,
+    "borderLeftAtTheSlotMm": 1.25,
+    "wallAtTheSlotMm": 0.8,
+    "windowBondAtTheSlotMm": 1.25,
+    "windowBondElsewhereMm": 2,
+    "lightBoardEdgeAtCatchMm": 20.35
+   },
+   "lightFieldCm2": 14.56,
+   "keyCornerNotTakenOffCm2": 0.08,
+   "light": {
+    "borderMm": 2,
+    "places": 75,
+    "mostPlacesAtTheClosestPitch": 75,
+    "closestPitchMm": 4.36,
+    "pitchMm": 4.5,
+    "clearances": {
+     "rowGapNominal": 0.45,
+     "rowGapLargestBody": 0.32,
+     "boardLeftAtCatch": 0.44,
+     "boardLeftAtKey": 0.63
+    },
+    "outermostLedEdgeMm": 18.61,
+    "fieldHalf": 20.5,
+    "largestHoleBetweenLedsMm": 0.9,
+    "ledsLostToA2p2HoleBesideACatch": 1,
+    "light": [
+     {
+      "gapMm": 1,
+      "nir": {
+       "gapMm": 1,
+       "average": 0.85,
+       "evenPct": 36,
+       "spot": 1.416
+      },
+      "red": {
+       "gapMm": 1,
+       "average": 0.86,
+       "evenPct": 39,
+       "spot": 1.455
+      }
+     },
+     {
+      "gapMm": 3.7,
+      "nir": {
+       "gapMm": 3.7,
+       "average": 0.74,
+       "evenPct": 55,
+       "spot": 0.993
+      },
+      "red": {
+       "gapMm": 3.7,
+       "average": 0.75,
+       "evenPct": 61,
+       "spot": 1.038
+      }
+     },
+     {
+      "gapMm": 7.9,
+      "nir": {
+       "gapMm": 7.9,
+       "average": 0.6,
+       "evenPct": 59,
+       "spot": 0.781
+      },
+      "red": {
+       "gapMm": 7.9,
+       "average": 0.61,
+       "evenPct": 61,
+       "spot": 0.805
+      }
+     },
+     {
+      "gapMm": 11.2,
+      "nir": {
+       "gapMm": 11.2,
+       "average": 0.51,
+       "evenPct": 59,
+       "spot": 0.678
+      },
+      "red": {
+       "gapMm": 11.2,
+       "average": 0.53,
+       "evenPct": 60,
+       "spot": 0.697
+      }
+     }
+    ],
+    "sites": [
+     [0, -2.6, "PD"],
+     [-2.25, 1.3, "n3"],
+     [2.25, 1.3, "r2"],
+     [-4.5, -2.6, "r0"],
+     [4.5, -2.6, "r1"],
+     [0, 5.2, "n0"],
+     [-2.25, -6.5, "NTC"],
+     [2.25, -6.5, "n1"],
+     [-6.75, 1.3, "r1"],
+     [6.75, 1.3, "n3"],
+     [-4.5, 5.2, "CUT"],
+     [4.5, 5.2, "r0"],
+     [-6.75, -6.5, "n0"],
+     [6.75, -6.5, "n2"],
+     [-9, -2.6, "n4"],
+     [9, -2.6, "r2"],
+     [-2.25, 9.09, "r2"],
+     [2.25, 9.09, "n1"],
+     [0, -10.39, "r2"],
+     [-9, 5.2, "n2"],
+     [9, 5.2, "-"],
+     [-4.5, -10.39, "n2"],
+     [4.5, -10.39, "r1"],
+     [-11.25, 1.3, "r2"],
+     [11.25, 1.3, "n4"],
+     [-6.75, 9.09, "n4"],
+     [6.75, 9.09, "n2"],
+     [0, 12.99, "r0"],
+     [-11.25, -6.5, "r0"],
+     [11.25, -6.5, "r0"],
+     [-4.5, 12.99, "r1"],
+     [4.5, 12.99, "r1"],
+     [-9, -10.39, "r2"],
+     [9, -10.39, "n4"],
+     [-13.5, -2.6, "n1"],
+     [13.5, -2.6, "n0"],
+     [-2.25, -14.29, "n4"],
+     [2.25, -14.29, "r0"],
+     [-13.5, 5.2, "n3"],
+     [13.5, 5.2, "r0"],
+     [-11.25, 9.09, "r0"],
+     [11.25, 9.09, "r1"],
+     [-6.75, -14.29, "r1"],
+     [6.75, -14.29, "n3"],
+     [-15.75, 1.3, "r0"],
+     [15.75, 1.3, "r2"],
+     [-9, 12.99, "r2"],
+     [9, 12.99, "r2"],
+     [-13.5, -10.39, "n4"],
+     [13.5, -10.39, "n1"],
+     [-15.75, -6.5, "r1"],
+     [15.75, -6.5, "r1"],
+     [-2.25, 16.89, "n2"],
+     [2.25, 16.89, "n4"],
+     [0, -18.19, "r2"],
+     [-11.25, -14.29, "n3"],
+     [11.25, -14.29, "r2"],
+     [-18, -2.6, "n2"],
+     [18, -2.6, "n2"],
+     [-15.75, 9.09, "r1"],
+     [15.75, 9.09, "n1"],
+     [-6.75, 16.89, "n0"],
+     [6.75, 16.89, "n3"],
+     [-18, 5.2, "n0"],
+     [18, 5.2, "n3"],
+     [-13.5, 12.99, "n1"],
+     [13.5, 12.99, "n0"],
+     [-4.5, -18.19, "n1"],
+     [4.5, -18.19, "n0"],
+     [-9, -18.19, "r0"],
+     [9, -18.19, "r1"],
+     [-20.25, 1.3, "r2"],
+     [20.25, 1.3, "r1"],
+     [-11.25, 16.89, "r0"],
+     [11.25, 16.89, "r0"]
+    ]
+   },
+   "underLightPct": {
+    "small": 62.5,
+    "median": 59.8,
+    "large": 55.8
+   },
+   "darkGapMm": {
+    "small": 31.1,
+    "median": 31.1,
+    "large": 31.1
+   },
+   "heat": {
+    "targetKperW": 3.13,
+    "pathKperW": 3.26,
+    "at25": ["Alzheimer's,  Woźniak-Mitał", "Depression,  Cassano", "Anxiety,  Maiello", "Brain injury,  Naeser", "Parkinson's"],
+    "at30": ["Brain injury,  Naeser", "Parkinson's"],
+    "at25Margin2p5": ["Anxiety,  Maiello", "Brain injury,  Naeser", "Parkinson's"],
+    "at30Margin2p5": [],
+    "at25WorstLeds": [],
+    "closest": [
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "heatW": 0.573,
+      "face25": 41.3,
+      "face30": 44.1,
+      "face25WorstLed": 46.5
+     },
+     {
+      "name": "Depression, Cassano",
+      "heatW": 0.703,
+      "face25": 41,
+      "face30": 44,
+      "face25WorstLed": 46.3
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "heatW": 0.589,
+      "face25": 39.3,
+      "face30": 42.2,
+      "face25WorstLed": 43.7
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "heatW": 0.435,
+      "face25": 38.7,
+      "face30": 41.5,
+      "face25WorstLed": 42.7
+     },
+     {
+      "name": "Parkinson's",
+      "heatW": 1.309,
+      "face25": 38.2,
+      "face30": 41.2,
+      "face25WorstLed": 42.7
+     }
+    ],
+    "sixNeighboursFace25": 42.3,
+    "sixNeighboursFace30": 45.3,
+    "heavierPostsFace30MaielloCassano": [
+     {
+      "post": 11,
+      "plateHub": 1.3,
+      "grams": 8.3,
+      "face30": [42.51, 44.31]
+     },
+     {
+      "post": 12,
+      "plateHub": 1.7,
+      "grams": 9.9,
+      "face30": [42.22, 43.98]
+     },
+     {
+      "post": 13,
+      "plateHub": 1.5,
+      "grams": 10.4,
+      "face30": [42.2, 43.95]
+     },
+     {
+      "post": 14,
+      "plateHub": 1.5,
+      "grams": 11.5,
+      "face30": [42.12, 43.85]
+     },
+     {
+      "post": 15,
+      "plateHub": 2,
+      "grams": 13.2,
+      "face30": [42.02, 43.74]
+     }
+    ]
+   },
+   "current": {
+    "ampsBothPeaks": 0.91,
+    "perContactOneLost": 0.45,
+    "perContactOneLostWorstLed": 0.57,
+    "redRoomUnderLowRailV": 1.2
+   }
+  },
+  {
+   "borderMm": 1.5,
+   "stack": {
+    "borderMm": 1.5,
+    "lightOpeningHalfMm": 21,
+    "borderLeftAtTheSlotMm": 0.75,
+    "wallAtTheSlotMm": 0.8,
+    "windowBondAtTheSlotMm": 0.75,
+    "windowBondElsewhereMm": 1.5,
+    "lightBoardEdgeAtCatchMm": 20.85
+   },
+   "lightFieldCm2": 15.28,
+   "keyCornerNotTakenOffCm2": 0.09,
+   "light": {
+    "borderMm": 1.5,
+    "places": 75,
+    "mostPlacesAtTheClosestPitch": 78,
+    "closestPitchMm": 4.36,
+    "pitchMm": 4.56,
+    "clearances": {
+     "rowGapNominal": 0.5,
+     "rowGapLargestBody": 0.37,
+     "boardLeftAtCatch": 0.7,
+     "boardLeftAtKey": 0.36
+    },
+    "outermostLedEdgeMm": 18.84,
+    "fieldHalf": 21,
+    "largestHoleBetweenLedsMm": 1,
+    "ledsLostToA2p2HoleBesideACatch": 1,
+    "light": [
+     {
+      "gapMm": 1,
+      "nir": {
+       "gapMm": 1,
+       "average": 0.87,
+       "evenPct": 32,
+       "spot": 1.471
+      },
+      "red": {
+       "gapMm": 1,
+       "average": 0.89,
+       "evenPct": 33,
+       "spot": 1.484
+      }
+     },
+     {
+      "gapMm": 3.7,
+      "nir": {
+       "gapMm": 3.7,
+       "average": 0.75,
+       "evenPct": 52,
+       "spot": 1.029
+      },
+      "red": {
+       "gapMm": 3.7,
+       "average": 0.78,
+       "evenPct": 51,
+       "spot": 1.04
+      }
+     },
+     {
+      "gapMm": 7.9,
+      "nir": {
+       "gapMm": 7.9,
+       "average": 0.61,
+       "evenPct": 58,
+       "spot": 0.785
+      },
+      "red": {
+       "gapMm": 7.9,
+       "average": 0.63,
+       "evenPct": 56,
+       "spot": 0.821
+      }
+     },
+     {
+      "gapMm": 11.2,
+      "nir": {
+       "gapMm": 11.2,
+       "average": 0.52,
+       "evenPct": 58,
+       "spot": 0.678
+      },
+      "red": {
+       "gapMm": 11.2,
+       "average": 0.54,
+       "evenPct": 57,
+       "spot": 0.716
+      }
+     }
+    ],
+    "sites": [
+     [0, -2.63, "PD"],
+     [-2.28, 1.32, "n0"],
+     [2.28, 1.32, "NTC"],
+     [0, 5.27, "r2"],
+     [-4.56, -2.63, "r0"],
+     [4.56, -2.63, "n1"],
+     [-4.56, 5.27, "r1"],
+     [4.56, 5.27, "n4"],
+     [-2.28, -6.58, "n2"],
+     [2.28, -6.58, "r2"],
+     [-6.84, 1.32, "CUT"],
+     [6.84, 1.32, "r1"],
+     [-9.12, -2.63, "r1"],
+     [9.12, -2.63, "-"],
+     [-6.84, -6.58, "n1"],
+     [6.84, -6.58, "r0"],
+     [-2.28, 9.21, "n2"],
+     [2.28, 9.21, "r0"],
+     [0, -10.53, "r1"],
+     [-9.12, 5.27, "n3"],
+     [9.12, 5.27, "n3"],
+     [-4.56, -10.53, "r0"],
+     [4.56, -10.53, "n4"],
+     [-11.4, 1.32, "r2"],
+     [11.4, 1.32, "r0"],
+     [-6.84, 9.21, "n4"],
+     [6.84, 9.21, "r2"],
+     [-11.4, -6.58, "n3"],
+     [11.4, -6.58, "n2"],
+     [0, 13.16, "n3"],
+     [-9.12, -10.53, "r2"],
+     [9.12, -10.53, "r1"],
+     [-4.56, 13.16, "r2"],
+     [4.56, 13.16, "n1"],
+     [-13.68, -2.63, "n4"],
+     [13.68, -2.63, "n0"],
+     [-2.28, -14.48, "n0"],
+     [2.28, -14.48, "n3"],
+     [-13.68, 5.27, "n2"],
+     [13.68, 5.27, "n4"],
+     [-11.4, 9.21, "r0"],
+     [11.4, 9.21, "r1"],
+     [-6.84, -14.48, "n4"],
+     [6.84, -14.48, "r0"],
+     [-15.96, 1.32, "r0"],
+     [15.96, 1.32, "r2"],
+     [-9.12, 13.16, "r1"],
+     [9.12, 13.16, "n0"],
+     [-2.28, 17.11, "n4"],
+     [2.28, 17.11, "r1"],
+     [-13.68, -10.53, "n2"],
+     [13.68, -10.53, "n3"],
+     [-15.96, -6.58, "r0"],
+     [15.96, -6.58, "r2"],
+     [-11.4, -14.48, "r1"],
+     [11.4, -14.48, "n0"],
+     [-6.84, 17.11, "r0"],
+     [6.84, 17.11, "r0"],
+     [0, -18.43, "r1"],
+     [-18.24, -2.63, "r1"],
+     [18.24, -2.63, "r1"],
+     [-15.96, 9.21, "r2"],
+     [15.96, 9.21, "r0"],
+     [-18.24, 5.27, "n0"],
+     [18.24, 5.27, "n2"],
+     [-4.56, -18.43, "r2"],
+     [4.56, -18.43, "n1"],
+     [-13.68, 13.16, "n1"],
+     [13.68, 13.16, "r2"],
+     [-11.4, 17.11, "n0"],
+     [11.4, 17.11, "n2"],
+     [-9.12, -18.43, "n3"],
+     [9.12, -18.43, "r2"],
+     [-20.52, 1.32, "n1"],
+     [20.52, 1.32, "n1"]
+    ]
+   },
+   "underLightPct": {
+    "small": 65.5,
+    "median": 62.9,
+    "large": 58.7
+   },
+   "darkGapMm": {
+    "small": 30.1,
+    "median": 30.1,
+    "large": 30.1
+   },
+   "heat": {
+    "targetKperW": 2.98,
+    "pathKperW": 3.26,
+    "at25": ["Alzheimer's,  Woźniak-Mitał", "Depression,  Cassano", "Anxiety,  Maiello", "Brain injury,  Naeser", "Parkinson's"],
+    "at30": ["Brain injury,  Naeser", "Parkinson's"],
+    "at25Margin2p5": ["Brain injury,  Naeser", "Parkinson's"],
+    "at30Margin2p5": [],
+    "at25WorstLeds": [],
+    "closest": [
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "heatW": 0.601,
+      "face25": 41.8,
+      "face30": 44.6,
+      "face25WorstLed": 47.3
+     },
+     {
+      "name": "Depression, Cassano",
+      "heatW": 0.737,
+      "face25": 41.5,
+      "face30": 44.5,
+      "face25WorstLed": 47.1
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "heatW": 0.617,
+      "face25": 39.7,
+      "face30": 42.7,
+      "face25WorstLed": 44.4
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "heatW": 0.456,
+      "face25": 39.1,
+      "face30": 41.9,
+      "face25WorstLed": 43.2
+     },
+     {
+      "name": "Parkinson's",
+      "heatW": 1.371,
+      "face25": 38.6,
+      "face30": 41.6,
+      "face25WorstLed": 43.3
+     }
+    ],
+    "sixNeighboursFace25": 42.9,
+    "sixNeighboursFace30": 45.9,
+    "heavierPostsFace30MaielloCassano": [
+     {
+      "post": 11,
+      "plateHub": 1.3,
+      "grams": 8.3,
+      "face30": [42.96, 44.84]
+     },
+     {
+      "post": 12,
+      "plateHub": 1.7,
+      "grams": 9.9,
+      "face30": [42.66, 44.49]
+     },
+     {
+      "post": 13,
+      "plateHub": 1.5,
+      "grams": 10.4,
+      "face30": [42.63, 44.46]
+     },
+     {
+      "post": 14,
+      "plateHub": 1.5,
+      "grams": 11.5,
+      "face30": [42.55, 44.36]
+     },
+     {
+      "post": 15,
+      "plateHub": 2,
+      "grams": 13.2,
+      "face30": [42.45, 44.24]
+     }
+    ]
+   },
+   "current": {
+    "ampsBothPeaks": 0.95,
+    "perContactOneLost": 0.48,
+    "perContactOneLostWorstLed": 0.6,
+    "redRoomUnderLowRailV": 1.2
+   }
+  }
+ ],
+ "clusters": [
+  {
+   "board": "A",
+   "modules": 5,
+   "worstLeanFromOneWithdrawalLineDeg": 36,
+   "forceToHoldWorstN": 106
+  },
+  {
+   "board": "B",
+   "modules": 5,
+   "worstLeanFromOneWithdrawalLineDeg": 36,
+   "forceToHoldWorstN": 106
+  },
+  {
+   "board": "C",
+   "modules": 4,
+   "worstLeanFromOneWithdrawalLineDeg": 32,
+   "forceToHoldWorstN": 85
+  },
+  {
+   "board": "D",
+   "modules": 5,
+   "worstLeanFromOneWithdrawalLineDeg": 32,
+   "forceToHoldWorstN": 106
+  },
+  {
+   "board": "E",
+   "modules": 5,
+   "worstLeanFromOneWithdrawalLineDeg": 32,
+   "forceToHoldWorstN": 106
+  },
+  {
+   "board": "F",
+   "modules": 3,
+   "worstLeanFromOneWithdrawalLineDeg": 34,
+   "forceToHoldWorstN": 63
+  },
+  {
+   "board": "G",
+   "modules": 4,
+   "worstLeanFromOneWithdrawalLineDeg": 31,
+   "forceToHoldWorstN": 85
+  }
+ ],
+ "clusterCapFreeInItsHoleDeg": 6.5,
+ "mass": {
+  "eachModuleNow": 22,
+  "changePerModuleTodaysBorder": -0.2,
+  "changePerModule1p5": 0.1,
+  "framePer31": 2,
+  "toolG": 12
+ },
+ "swapSecondsJudged": {
+  "finger": {
+   "out": [10, 30],
+   "in": [5, 8]
+  },
+  "tool": {
+   "out": [6, 10],
+   "in": [5, 8]
+  },
+  "hexKey": {
+   "out": [15, 30],
+   "in": [5, 8]
+  },
+  "cluster": {
+   "out": [3, 5],
+   "in": [4, 6]
+  }
+ },
+ "swap16MinutesJudged": {
+  "finger": [4, 10],
+  "tool": [3, 5],
+  "hexKey": [5, 10],
+  "cluster": [3, 4]
+ },
+ "target45": 3.28
+}
