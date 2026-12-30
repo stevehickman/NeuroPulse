@@ -1,0 +1,1354 @@
+{
+ "_generator": "hardware/design/helmet45/module/module.ts",
+ "_status": "Calculated, not measured. Working draft, not a controlled document. No limit and no protocol is changed. Watts are heat unless a name says electrical.",
+ "version": "2, 2026-12-30",
+ "lightBoard": {
+  "places": 75,
+  "pitchMm": 4.39,
+  "bodyMm": 3.45,
+  "clearances": {
+   "rowGapNominal": 0.35,
+   "rowGapLargestBody": 0.22,
+   "boardLeftAtCatch": 0.38,
+   "boardLeftAtKey": 1.12
+  },
+  "nir": 35,
+  "red": 36,
+  "light": [
+   {
+    "gapMm": 1,
+    "nir": {
+     "gapMm": 1,
+     "average": 0.84,
+     "evenPct": 39,
+     "spot": 1.322
+    },
+    "red": {
+     "gapMm": 1,
+     "average": 0.86,
+     "evenPct": 42,
+     "spot": 1.444
+    }
+   },
+   {
+    "gapMm": 3.7,
+    "nir": {
+     "gapMm": 3.7,
+     "average": 0.72,
+     "evenPct": 60,
+     "spot": 0.976
+    },
+    "red": {
+     "gapMm": 3.7,
+     "average": 0.75,
+     "evenPct": 58,
+     "spot": 1.035
+    }
+   },
+   {
+    "gapMm": 7.9,
+    "nir": {
+     "gapMm": 7.9,
+     "average": 0.58,
+     "evenPct": 62,
+     "spot": 0.761
+    },
+    "red": {
+     "gapMm": 7.9,
+     "average": 0.61,
+     "evenPct": 60,
+     "spot": 0.781
+    }
+   },
+   {
+    "gapMm": 11.2,
+    "nir": {
+     "gapMm": 11.2,
+     "average": 0.5,
+     "evenPct": 61,
+     "spot": 0.653
+    },
+    "red": {
+     "gapMm": 11.2,
+     "average": 0.52,
+     "evenPct": 59,
+     "spot": 0.681
+    }
+   }
+  ],
+  "evenPctIfEveryPlaceHadTheSameLed": [
+   70,
+   60,
+   56,
+   56
+  ],
+  "spots": [
+   {
+    "gapMm": 1,
+    "brightestNirMwCm2": 426,
+    "brightestRedMwCm2": 466,
+    "ratedLevelAtWhichTheSpotIs400": {
+     "nir": 303,
+     "red": 277
+    },
+    "protocolsOver400InTheSpot": [
+     "Gamma Focus",
+     "Alpha Calm",
+     "Flow State",
+     "Vascular Baseline",
+     "ADHD Focus",
+     "Focus Prime",
+     "Gamma + Theta",
+     "Full T1 Immersive",
+     "Anxiety, Wang"
+    ]
+   },
+   {
+    "gapMm": 3.7,
+    "brightestNirMwCm2": 315,
+    "brightestRedMwCm2": 334,
+    "ratedLevelAtWhichTheSpotIs400": {
+     "nir": 410,
+     "red": 386
+    },
+    "protocolsOver400InTheSpot": []
+   },
+   {
+    "gapMm": 7.9,
+    "brightestNirMwCm2": 245,
+    "brightestRedMwCm2": 252,
+    "ratedLevelAtWhichTheSpotIs400": {
+     "nir": 526,
+     "red": 512
+    },
+    "protocolsOver400InTheSpot": []
+   },
+   {
+    "gapMm": 11.2,
+    "brightestNirMwCm2": 211,
+    "brightestRedMwCm2": 220,
+    "ratedLevelAtWhichTheSpotIs400": {
+     "nir": 613,
+     "red": 587
+    },
+    "protocolsOver400InTheSpot": []
+   }
+  ],
+  "othersTried": [
+   {
+    "nir": 28,
+    "red": 36,
+    "perNir": 7,
+    "perRed": 12,
+    "light": [
+     {
+      "gapMm": 1,
+      "nir": {
+       "gapMm": 1,
+       "average": 0.83,
+       "evenPct": 37,
+       "spot": 1.507
+      },
+      "red": {
+       "gapMm": 1,
+       "average": 0.85,
+       "evenPct": 36,
+       "spot": 1.387
+      }
+     },
+     {
+      "gapMm": 3.7,
+      "nir": {
+       "gapMm": 3.7,
+       "average": 0.72,
+       "evenPct": 61,
+       "spot": 0.978
+      },
+      "red": {
+       "gapMm": 3.7,
+       "average": 0.74,
+       "evenPct": 60,
+       "spot": 0.974
+      }
+     },
+     {
+      "gapMm": 7.9,
+      "nir": {
+       "gapMm": 7.9,
+       "average": 0.58,
+       "evenPct": 65,
+       "spot": 0.725
+      },
+      "red": {
+       "gapMm": 7.9,
+       "average": 0.6,
+       "evenPct": 64,
+       "spot": 0.748
+      }
+     },
+     {
+      "gapMm": 11.2,
+      "nir": {
+       "gapMm": 11.2,
+       "average": 0.49,
+       "evenPct": 64,
+       "spot": 0.623
+      },
+      "red": {
+       "gapMm": 11.2,
+       "average": 0.51,
+       "evenPct": 63,
+       "spot": 0.653
+      }
+     }
+    ]
+   },
+   {
+    "nir": 42,
+    "red": 24,
+    "perNir": 7,
+    "perRed": 12,
+    "light": [
+     {
+      "gapMm": 1,
+      "nir": {
+       "gapMm": 1,
+       "average": 0.83,
+       "evenPct": 44,
+       "spot": 1.257
+      },
+      "red": {
+       "gapMm": 1,
+       "average": 0.85,
+       "evenPct": 25,
+       "spot": 1.655
+      }
+     },
+     {
+      "gapMm": 3.7,
+      "nir": {
+       "gapMm": 3.7,
+       "average": 0.72,
+       "evenPct": 59,
+       "spot": 0.917
+      },
+      "red": {
+       "gapMm": 3.7,
+       "average": 0.74,
+       "evenPct": 52,
+       "spot": 1.032
+      }
+     },
+     {
+      "gapMm": 7.9,
+      "nir": {
+       "gapMm": 7.9,
+       "average": 0.58,
+       "evenPct": 62,
+       "spot": 0.721
+      },
+      "red": {
+       "gapMm": 7.9,
+       "average": 0.6,
+       "evenPct": 64,
+       "spot": 0.769
+      }
+     },
+     {
+      "gapMm": 11.2,
+      "nir": {
+       "gapMm": 11.2,
+       "average": 0.49,
+       "evenPct": 62,
+       "spot": 0.628
+      },
+      "red": {
+       "gapMm": 11.2,
+       "average": 0.51,
+       "evenPct": 62,
+       "spot": 0.663
+      }
+     }
+    ]
+   },
+   {
+    "nir": 28,
+    "red": 24,
+    "perNir": 7,
+    "perRed": 12,
+    "light": [
+     {
+      "gapMm": 1,
+      "nir": {
+       "gapMm": 1,
+       "average": 0.81,
+       "evenPct": 30,
+       "spot": 1.458
+      },
+      "red": {
+       "gapMm": 1,
+       "average": 0.84,
+       "evenPct": 23,
+       "spot": 1.777
+      }
+     },
+     {
+      "gapMm": 3.7,
+      "nir": {
+       "gapMm": 3.7,
+       "average": 0.7,
+       "evenPct": 68,
+       "spot": 0.902
+      },
+      "red": {
+       "gapMm": 3.7,
+       "average": 0.73,
+       "evenPct": 57,
+       "spot": 1.089
+      }
+     },
+     {
+      "gapMm": 7.9,
+      "nir": {
+       "gapMm": 7.9,
+       "average": 0.56,
+       "evenPct": 68,
+       "spot": 0.686
+      },
+      "red": {
+       "gapMm": 7.9,
+       "average": 0.59,
+       "evenPct": 67,
+       "spot": 0.739
+      }
+     },
+     {
+      "gapMm": 11.2,
+      "nir": {
+       "gapMm": 11.2,
+       "average": 0.48,
+       "evenPct": 66,
+       "spot": 0.596
+      },
+      "red": {
+       "gapMm": 11.2,
+       "average": 0.5,
+       "evenPct": 66,
+       "spot": 0.631
+      }
+     }
+    ]
+   }
+  ],
+  "fortyMm": [
+   {
+    "gapMm": 1,
+    "nir": {
+     "gapMm": 1,
+     "average": 0.8,
+     "evenPct": 38,
+     "spot": 1.323
+    },
+    "red": {
+     "gapMm": 1,
+     "average": 0.79,
+     "evenPct": 28,
+     "spot": 1.406
+    }
+   },
+   {
+    "gapMm": 3.7,
+    "nir": {
+     "gapMm": 3.7,
+     "average": 0.68,
+     "evenPct": 66,
+     "spot": 0.895
+    },
+    "red": {
+     "gapMm": 3.7,
+     "average": 0.67,
+     "evenPct": 63,
+     "spot": 0.908
+    }
+   },
+   {
+    "gapMm": 7.9,
+    "nir": {
+     "gapMm": 7.9,
+     "average": 0.53,
+     "evenPct": 66,
+     "spot": 0.678
+    },
+    "red": {
+     "gapMm": 7.9,
+     "average": 0.53,
+     "evenPct": 73,
+     "spot": 0.646
+    }
+   },
+   {
+    "gapMm": 11.2,
+    "nir": {
+     "gapMm": 11.2,
+     "average": 0.44,
+     "evenPct": 66,
+     "spot": 0.574
+    },
+    "red": {
+     "gapMm": 11.2,
+     "average": 0.45,
+     "evenPct": 71,
+     "spot": 0.552
+    }
+   }
+  ],
+  "oneStringOpen": [
+   {
+    "string": "near-infrared 1",
+    "lightLeftPct": 80,
+    "evenPctAt3p7": 43
+   },
+   {
+    "string": "near-infrared 2",
+    "lightLeftPct": 80,
+    "evenPctAt3p7": 46
+   },
+   {
+    "string": "near-infrared 3",
+    "lightLeftPct": 80,
+    "evenPctAt3p7": 44
+   },
+   {
+    "string": "near-infrared 4",
+    "lightLeftPct": 80,
+    "evenPctAt3p7": 48
+   },
+   {
+    "string": "near-infrared 5",
+    "lightLeftPct": 80,
+    "evenPctAt3p7": 41
+   },
+   {
+    "string": "red 1",
+    "lightLeftPct": 67,
+    "evenPctAt3p7": 40
+   },
+   {
+    "string": "red 2",
+    "lightLeftPct": 67,
+    "evenPctAt3p7": 31
+   },
+   {
+    "string": "red 3",
+    "lightLeftPct": 67,
+    "evenPctAt3p7": 46
+   }
+  ],
+  "sites": [
+   { "x": -2.19, "y": 1.27, "use": "PD" },
+   { "x": 2.19, "y": 1.27, "use": "n3" },
+   { "x": 0, "y": -2.53, "use": "r1" },
+   { "x": 0, "y": 5.07, "use": "r1" },
+   { "x": -4.39, "y": -2.53, "use": "NTC" },
+   { "x": 4.39, "y": -2.53, "use": "n2" },
+   { "x": -6.58, "y": 1.27, "use": "r2" },
+   { "x": 6.58, "y": 1.27, "use": "r2" },
+   { "x": -2.19, "y": -6.34, "use": "n4" },
+   { "x": 2.19, "y": -6.34, "use": "CUT" },
+   { "x": -4.39, "y": 5.07, "use": "n0" },
+   { "x": 4.39, "y": 5.07, "use": "-" },
+   { "x": -6.58, "y": -6.34, "use": "r0" },
+   { "x": 6.58, "y": -6.34, "use": "r0" },
+   { "x": -8.78, "y": -2.53, "use": "n3" },
+   { "x": 8.78, "y": -2.53, "use": "n0" },
+   { "x": -2.19, "y": 8.87, "use": "r2" },
+   { "x": 2.19, "y": 8.87, "use": "n2" },
+   { "x": 0, "y": -10.14, "use": "n1" },
+   { "x": -8.78, "y": 5.07, "use": "r0" },
+   { "x": 8.78, "y": 5.07, "use": "n1" },
+   { "x": -4.39, "y": -10.14, "use": "r2" },
+   { "x": 4.39, "y": -10.14, "use": "r2" },
+   { "x": -10.97, "y": 1.27, "use": "n4" },
+   { "x": 10.98, "y": 1.27, "use": "r0" },
+   { "x": -6.58, "y": 8.87, "use": "n1" },
+   { "x": 6.58, "y": 8.87, "use": "r0" },
+   { "x": -10.97, "y": -6.34, "use": "n2" },
+   { "x": 10.98, "y": -6.34, "use": "n1" },
+   { "x": 0, "y": 12.67, "use": "r0" },
+   { "x": -8.78, "y": -10.14, "use": "r1" },
+   { "x": 8.78, "y": -10.14, "use": "n3" },
+   { "x": -13.17, "y": -2.53, "use": "r1" },
+   { "x": 13.17, "y": -2.53, "use": "r2" },
+   { "x": -4.39, "y": 12.67, "use": "n4" },
+   { "x": 4.39, "y": 12.67, "use": "n3" },
+   { "x": -2.19, "y": -13.94, "use": "r1" },
+   { "x": 2.19, "y": -13.94, "use": "n2" },
+   { "x": -13.17, "y": 5.07, "use": "n2" },
+   { "x": 13.17, "y": 5.07, "use": "r2" },
+   { "x": -10.97, "y": 8.87, "use": "r2" },
+   { "x": 10.98, "y": 8.87, "use": "r1" },
+   { "x": -6.58, "y": -13.94, "use": "n0" },
+   { "x": 6.58, "y": -13.94, "use": "r1" },
+   { "x": -15.36, "y": 1.27, "use": "r0" },
+   { "x": 15.36, "y": 1.27, "use": "n3" },
+   { "x": -8.78, "y": 12.67, "use": "r1" },
+   { "x": 8.78, "y": 12.67, "use": "n4" },
+   { "x": -13.17, "y": -10.14, "use": "r2" },
+   { "x": 13.17, "y": -10.14, "use": "r0" },
+   { "x": -15.36, "y": -6.34, "use": "n1" },
+   { "x": 15.36, "y": -6.34, "use": "r1" },
+   { "x": -2.19, "y": 16.47, "use": "n1" },
+   { "x": 2.19, "y": 16.47, "use": "r1" },
+   { "x": 0, "y": -17.74, "use": "r0" },
+   { "x": -10.97, "y": -13.94, "use": "n4" },
+   { "x": 10.98, "y": -13.94, "use": "n4" },
+   { "x": -17.56, "y": -2.53, "use": "r2" },
+   { "x": 17.56, "y": -2.53, "use": "n2" },
+   { "x": -15.36, "y": 8.87, "use": "r1" },
+   { "x": 15.36, "y": 8.87, "use": "n2" },
+   { "x": -6.58, "y": 16.47, "use": "r0" },
+   { "x": 6.58, "y": 16.47, "use": "r2" },
+   { "x": -4.39, "y": -17.74, "use": "n3" },
+   { "x": 4.39, "y": -17.74, "use": "n0" },
+   { "x": -17.56, "y": 5.07, "use": "n1" },
+   { "x": 17.56, "y": 5.07, "use": "n4" },
+   { "x": -13.17, "y": 12.67, "use": "n3" },
+   { "x": 13.17, "y": 12.67, "use": "r0" },
+   { "x": -8.78, "y": -17.74, "use": "r0" },
+   { "x": 8.78, "y": -17.74, "use": "r2" },
+   { "x": -19.75, "y": 1.27, "use": "n0" },
+   { "x": 19.76, "y": 1.27, "use": "r1" },
+   { "x": -10.97, "y": 16.47, "use": "n0" },
+   { "x": 10.98, "y": 16.47, "use": "n0" }
+  ]
+ },
+ "strings": {
+  "nir": {
+   "strings": 5,
+   "inSeries": 7,
+   "mAEachAt400": 105,
+   "voltsCold": 20.5,
+   "voltsColdWorstLed": 21.9,
+   "roomUnderLowRail": 2,
+   "regulatorPeakW": 0.54,
+   "regulatorPeakWOneLedShorted": 0.84,
+   "efficiencyAt400": 0.588,
+   "mAEachAt60": 16,
+   "efficiencyAt60": 0.588,
+   "amps": 0.5236684021279063
+  },
+  "red": {
+   "strings": 3,
+   "inSeries": 12,
+   "mAEachAt400": 113,
+   "voltsCold": 21.3,
+   "voltsColdWorstLed": 24.8,
+   "roomUnderLowRail": 1.2,
+   "regulatorPeakW": 0.49,
+   "regulatorPeakWOneLedShorted": 0.69,
+   "efficiencyAt400": 0.868,
+   "mAEachAt60": 18,
+   "efficiencyAt60": 0.871,
+   "amps": 0.3396662035945464
+  },
+  "efficiencyWorstLedAt60": {
+   "nir": 0.467,
+   "red": 0.674
+  }
+ },
+ "feed": {
+  "ampsBothPeaks": 0.86,
+  "perContactOf3": 0.29,
+  "perContactOneLost": 0.43,
+  "ampsBothPeaksWorstLed": 1.09,
+  "perContactOneLostWorstLed": 0.55
+ },
+ "driverBoard": {
+  "parts": 54,
+  "strings": 8,
+  "boardMm2": 1246,
+  "usableMm2": 926,
+  "partBodiesMm2": 123,
+  "needsAtSixtyPctFillMm2": 204,
+  "tallestMm": 2.5,
+  "roomTowardTheHeadMm": 3.17,
+  "boardGrams": 1.15,
+  "flexWays": 18,
+  "padsMissTheHoleBy": 6
+ },
+ "heatPath": {
+  "targetKperW": 3.28,
+  "totalKperW": 3.26,
+  "threeUncertainLayersHalfAsBadAgain": 3.57,
+  "layers": [
+   {
+    "layer": "Glue and insulation under the light board",
+    "KperW": 0.164,
+    "uncertain": false
+   },
+   {
+    "layer": "Plate, sideways to the post",
+    "KperW": 0.442,
+    "uncertain": false
+   },
+   {
+    "layer": "Joint to the post",
+    "KperW": 0.1,
+    "uncertain": false
+   },
+   {
+    "layer": "Post",
+    "KperW": 0.597,
+    "uncertain": false
+   },
+   {
+    "layer": "Greased sliding cap",
+    "KperW": 0.221,
+    "uncertain": false
+   },
+   {
+    "layer": "End of the cap",
+    "KperW": 0.106,
+    "uncertain": false
+   },
+   {
+    "layer": "Soft pad, 0.5 thick",
+    "KperW": 0.327,
+    "uncertain": false
+   },
+   {
+    "layer": "Glue under the plated foil",
+    "KperW": 0.131,
+    "uncertain": true
+   },
+   {
+    "layer": "Mu-metal, not cut",
+    "KperW": 0.039,
+    "uncertain": false
+   },
+   {
+    "layer": "Filler beside the mu-metal",
+    "KperW": 0.241,
+    "uncertain": true
+   },
+   {
+    "layer": "Aluminium insert in the shell",
+    "KperW": 0.261,
+    "uncertain": false
+   },
+   {
+    "layer": "Glue to the graphite",
+    "KperW": 0.241,
+    "uncertain": true
+   },
+   {
+    "layer": "Crowding round the insert",
+    "KperW": 0.389,
+    "uncertain": false
+   }
+  ],
+  "postsCompared": [
+   {
+    "post": 11,
+    "cap": 15,
+    "insert": 20,
+    "hub": 1.3,
+    "KperW": 4.05,
+    "KperWWorseLayers": 4.46,
+    "postCapAndPlateG": 8.3,
+    "face30MaielloCassano": [42.07, 43.79],
+    "face30WorseLayers": [42.2, 43.94]
+   },
+   {
+    "post": 12,
+    "cap": 18,
+    "insert": 23,
+    "hub": 1.7,
+    "KperW": 3.26,
+    "KperWWorseLayers": 3.57,
+    "postCapAndPlateG": 9.9,
+    "face30MaielloCassano": [41.8, 43.47],
+    "face30WorseLayers": [41.9, 43.59]
+   },
+   {
+    "post": 13,
+    "cap": 18,
+    "insert": 23,
+    "hub": 1.5,
+    "KperW": 3.16,
+    "KperWWorseLayers": 3.47,
+    "postCapAndPlateG": 10.4,
+    "face30MaielloCassano": [41.77, 43.44],
+    "face30WorseLayers": [41.87, 43.56]
+   },
+   {
+    "post": 14,
+    "cap": 20,
+    "insert": 23,
+    "hub": 1.5,
+    "KperW": 2.94,
+    "KperWWorseLayers": 3.23,
+    "postCapAndPlateG": 11.5,
+    "face30MaielloCassano": [41.7, 43.35],
+    "face30WorseLayers": [41.79, 43.47]
+   },
+   {
+    "post": 15,
+    "cap": 20,
+    "insert": 23,
+    "hub": 2,
+    "KperW": 2.72,
+    "KperWWorseLayers": 3.02,
+    "postCapAndPlateG": 13.2,
+    "face30MaielloCassano": [41.6, 43.24],
+    "face30WorseLayers": [41.7, 43.36]
+   }
+  ],
+  "plate": {
+   "KperW": 0.44,
+   "g": 4.06,
+   "mm2": 1527.67
+  }
+ },
+ "heat": {
+  "limitC": 42,
+  "marginUsedC": 2.5,
+  "layout": {
+   "from": "two-shapes/brain.json",
+   "id": "new rim: hex45",
+   "search": 6,
+   "sockets": 31,
+   "partFit": 16,
+   "stackMm": 25.7
+  },
+  "plateMeanAndCorner": [0.444, 0.695],
+  "protocols": [
+   {
+    "name": "Gamma Focus",
+    "file": "01-gamma-focus.npps",
+    "modules": 23,
+    "partFit": false,
+    "peakNirMwCm2": 322.4,
+    "peakRedMwCm2": 322.4,
+    "averageTermOf1": 0.65,
+    "heatW": 1.953,
+    "electricalInModuleW": 2.89,
+    "heatWorstLedW": 3.049,
+    "allow25": 0.613,
+    "allow30": 0.461,
+    "face25": 65.2,
+    "face30": 67.9,
+    "face25WorstLed": 83.8,
+    "face30WorstLed": 86.8,
+    "face25WorseLayers": 65.5,
+    "face30WorseLayers": 68.2
+   },
+   {
+    "name": "Alpha Calm",
+    "file": "02-alpha-calm.npps",
+    "modules": 31,
+    "partFit": false,
+    "peakNirMwCm2": 302.2,
+    "peakRedMwCm2": 302.2,
+    "averageTermOf1": 0.61,
+    "heatW": 1.837,
+    "electricalInModuleW": 2.72,
+    "heatWorstLedW": 2.858,
+    "allow25": 0.539,
+    "allow30": 0.405,
+    "face25": 67,
+    "face30": 69.8,
+    "face25WorstLed": 87.4,
+    "face30WorstLed": 90.4,
+    "face25WorseLayers": 67.2,
+    "face30WorseLayers": 70
+   },
+   {
+    "name": "Deep Sleep",
+    "file": "03-deep-sleep.npps",
+    "modules": 15,
+    "partFit": false,
+    "peakNirMwCm2": 241.8,
+    "peakRedMwCm2": 241.8,
+    "averageTermOf1": 0.49,
+    "heatW": 1.486,
+    "electricalInModuleW": 2.2,
+    "heatWorstLedW": 2.302,
+    "allow25": 0.743,
+    "allow30": 0.559,
+    "face25": 53.1,
+    "face30": 55.9,
+    "face25WorstLed": 64.9,
+    "face30WorstLed": 67.6,
+    "face25WorseLayers": 53.3,
+    "face30WorseLayers": 56.1
+   },
+   {
+    "name": "Anxiety Relief",
+    "file": "05-anxiety-relief.npps",
+    "modules": 14,
+    "partFit": true,
+    "peakNirMwCm2": 261.9,
+    "peakRedMwCm2": 261.9,
+    "averageTermOf1": 0.53,
+    "heatW": 1.603,
+    "electricalInModuleW": 2.37,
+    "heatWorstLedW": 2.487,
+    "allow25": 0.768,
+    "allow30": 0.574,
+    "face25": 54.4,
+    "face30": 57.3,
+    "face25WorstLed": 67.1,
+    "face30WorstLed": 70,
+    "face25WorseLayers": 54.7,
+    "face30WorseLayers": 57.6
+   },
+   {
+    "name": "Flow State",
+    "file": "06-flow-state.npps",
+    "modules": 29,
+    "partFit": false,
+    "peakNirMwCm2": 322.4,
+    "peakRedMwCm2": 322.4,
+    "averageTermOf1": 0.65,
+    "heatW": 1.953,
+    "electricalInModuleW": 2.89,
+    "heatWorstLedW": 3.049,
+    "allow25": 0.579,
+    "allow30": 0.434,
+    "face25": 66.8,
+    "face30": 69.5,
+    "face25WorstLed": 87.1,
+    "face30WorstLed": 90.1,
+    "face25WorseLayers": 67.1,
+    "face30WorseLayers": 69.8
+   },
+   {
+    "name": "Vascular Baseline",
+    "file": "07-vascular-baseline.npps",
+    "modules": 31,
+    "partFit": false,
+    "peakNirMwCm2": 322.4,
+    "peakRedMwCm2": 322.4,
+    "averageTermOf1": 2.59,
+    "heatW": 7.812,
+    "electricalInModuleW": 11.58,
+    "heatWorstLedW": 12.197,
+    "allow25": 0.539,
+    "allow30": 0.405,
+    "face25": 187.3,
+    "face30": 190.3,
+    "face25WorstLed": 275.7,
+    "face30WorstLed": 278.7,
+    "face25WorseLayers": 188.2,
+    "face30WorseLayers": 191.3
+   },
+   {
+    "name": "ADHD Focus",
+    "file": "08-adhd-focus.npps",
+    "modules": 14,
+    "partFit": true,
+    "peakNirMwCm2": 282.1,
+    "peakRedMwCm2": 282.1,
+    "averageTermOf1": 0.57,
+    "heatW": 1.72,
+    "electricalInModuleW": 2.55,
+    "heatWorstLedW": 2.672,
+    "allow25": 0.768,
+    "allow30": 0.574,
+    "face25": 56.1,
+    "face30": 59,
+    "face25WorstLed": 69.7,
+    "face30WorstLed": 72.6,
+    "face25WorseLayers": 56.4,
+    "face30WorseLayers": 59.3
+   },
+   {
+    "name": "Focus Prime",
+    "file": "13-focus-prime.npps",
+    "modules": 31,
+    "partFit": false,
+    "peakNirMwCm2": 322.4,
+    "peakRedMwCm2": 322.4,
+    "averageTermOf1": 0.65,
+    "heatW": 1.953,
+    "electricalInModuleW": 2.89,
+    "heatWorstLedW": 3.049,
+    "allow25": 0.539,
+    "allow30": 0.405,
+    "face25": 69.1,
+    "face30": 72.2,
+    "face25WorstLed": 91.2,
+    "face30WorstLed": 94.3,
+    "face25WorseLayers": 69.4,
+    "face30WorseLayers": 72.4
+   },
+   {
+    "name": "Gamma + Theta",
+    "file": "14-gamma-theta-coupled.npps",
+    "modules": 29,
+    "partFit": false,
+    "peakNirMwCm2": 302.2,
+    "peakRedMwCm2": 302.2,
+    "averageTermOf1": 0.61,
+    "heatW": 1.837,
+    "electricalInModuleW": 2.72,
+    "heatWorstLedW": 2.858,
+    "allow25": 0.579,
+    "allow30": 0.435,
+    "face25": 64.7,
+    "face30": 67.4,
+    "face25WorstLed": 83.4,
+    "face30WorstLed": 86.4,
+    "face25WorseLayers": 65,
+    "face30WorseLayers": 67.7
+   },
+   {
+    "name": "Full T1 Immersive",
+    "file": "15-full-t1-immersive.npps",
+    "modules": 31,
+    "partFit": false,
+    "peakNirMwCm2": 302.2,
+    "peakRedMwCm2": 302.2,
+    "averageTermOf1": 0.61,
+    "heatW": 1.837,
+    "electricalInModuleW": 2.72,
+    "heatWorstLedW": 2.858,
+    "allow25": 0.539,
+    "allow30": 0.405,
+    "face25": 67,
+    "face30": 69.8,
+    "face25WorstLed": 87.4,
+    "face30WorstLed": 90.4,
+    "face25WorseLayers": 67.2,
+    "face30WorseLayers": 70
+   },
+   {
+    "name": "Alzheimer's, Chun",
+    "file": "clinical-01-pbm-alzheimers-chun.npps",
+    "modules": 23,
+    "partFit": false,
+    "peakNirMwCm2": 300,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.23,
+    "heatW": 1.325,
+    "electricalInModuleW": 2.1,
+    "heatWorstLedW": 2.008,
+    "allow25": 0.613,
+    "allow30": 0.461,
+    "face25": 54.6,
+    "face30": 57.3,
+    "face25WorstLed": 66.1,
+    "face30WorstLed": 68.9,
+    "face25WorseLayers": 54.8,
+    "face30WorseLayers": 57.5
+   },
+   {
+    "name": "Alzheimer's, Woźniak-Mitał",
+    "file": "clinical-01-pbm-alzheimers-wozniak.npps",
+    "modules": 23,
+    "partFit": false,
+    "peakNirMwCm2": 121,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.09,
+    "heatW": 0.546,
+    "electricalInModuleW": 0.87,
+    "heatWorstLedW": 0.824,
+    "allow25": 0.613,
+    "allow30": 0.461,
+    "face25": 40.8,
+    "face30": 43.6,
+    "face25WorstLed": 45.8,
+    "face30WorstLed": 48.6,
+    "face25WorseLayers": 40.9,
+    "face30WorseLayers": 43.7
+   },
+   {
+    "name": "Mild impairment, Papi",
+    "file": "clinical-02-pbm-mci.npps",
+    "modules": 14,
+    "partFit": true,
+    "peakNirMwCm2": 285,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.21,
+    "heatW": 1.26,
+    "electricalInModuleW": 2,
+    "heatWorstLedW": 1.909,
+    "allow25": 0.768,
+    "allow30": 0.574,
+    "face25": 49.4,
+    "face30": 52.3,
+    "face25WorstLed": 58.9,
+    "face30WorstLed": 61.8,
+    "face25WorseLayers": 49.6,
+    "face30WorseLayers": 52.5
+   },
+   {
+    "name": "Depression, Cassano",
+    "file": "clinical-04-pbm-depression-cassano.npps",
+    "modules": 14,
+    "partFit": true,
+    "peakNirMwCm2": 36,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.1,
+    "heatW": 0.67,
+    "electricalInModuleW": 1.06,
+    "heatWorstLedW": 1.005,
+    "allow25": 0.768,
+    "allow30": 0.574,
+    "face25": 40.5,
+    "face30": 43.5,
+    "face25WorstLed": 45.6,
+    "face30WorstLed": 48.5,
+    "face25WorseLayers": 40.6,
+    "face30WorseLayers": 43.6
+   },
+   {
+    "name": "Depression, Schiffer",
+    "file": "clinical-04-pbm-depression-schiffer.npps",
+    "modules": 14,
+    "partFit": true,
+    "peakNirMwCm2": 250,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.75,
+    "heatW": 4.435,
+    "electricalInModuleW": 7.03,
+    "heatWorstLedW": 6.716,
+    "allow25": 1.026,
+    "allow30": 0.768,
+    "face25": 79.8,
+    "face30": 82.7,
+    "face25WorstLed": 104,
+    "face30WorstLed": 106.9,
+    "face25WorseLayers": 80.6,
+    "face30WorseLayers": 83.5
+   },
+   {
+    "name": "Anxiety, Maiello",
+    "file": "clinical-05-pbm-anxiety-maiello.npps",
+    "modules": 14,
+    "partFit": true,
+    "peakNirMwCm2": 30,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.08,
+    "heatW": 0.561,
+    "electricalInModuleW": 0.89,
+    "heatWorstLedW": 0.84,
+    "allow25": 0.768,
+    "allow30": 0.574,
+    "face25": 38.8,
+    "face30": 41.8,
+    "face25WorstLed": 43.1,
+    "face30WorstLed": 46.1,
+    "face25WorseLayers": 38.9,
+    "face30WorseLayers": 41.9
+   },
+   {
+    "name": "Anxiety, Wang",
+    "file": "clinical-05-pbm-anxiety-wang.npps",
+    "modules": 6,
+    "partFit": true,
+    "peakNirMwCm2": 310,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.89,
+    "heatW": 5.471,
+    "electricalInModuleW": 8.68,
+    "heatWorstLedW": 8.302,
+    "allow25": 1.152,
+    "allow30": 0.864,
+    "face25": 85,
+    "face30": 87.9,
+    "face25WorstLed": 112.2,
+    "face30WorstLed": 115,
+    "face25WorseLayers": 86.1,
+    "face30WorseLayers": 89
+   },
+   {
+    "name": "Brain injury, Naeser",
+    "file": "clinical-06-pbm-tbi.npps",
+    "modules": 23,
+    "partFit": false,
+    "peakNirMwCm2": 22,
+    "peakRedMwCm2": 0,
+    "averageTermOf1": 0.07,
+    "heatW": 0.415,
+    "electricalInModuleW": 0.66,
+    "heatWorstLedW": 0.62,
+    "allow25": 0.613,
+    "allow30": 0.461,
+    "face25": 38.4,
+    "face30": 41.1,
+    "face25WorstLed": 42.1,
+    "face30WorstLed": 44.9,
+    "face25WorseLayers": 38.4,
+    "face30WorseLayers": 41.2
+   },
+   {
+    "name": "Parkinson's",
+    "file": "clinical-08-pbm-parkinsons.npps",
+    "modules": 3,
+    "partFit": true,
+    "peakNirMwCm2": 201.5,
+    "peakRedMwCm2": 201.5,
+    "averageTermOf1": 0.4,
+    "heatW": 1.249,
+    "electricalInModuleW": 1.85,
+    "heatWorstLedW": 1.931,
+    "allow25": 1.908,
+    "allow30": 1.431,
+    "face25": 37.9,
+    "face30": 40.9,
+    "face25WorstLed": 42.1,
+    "face30WorstLed": 45.1,
+    "face25WorseLayers": 38.2,
+    "face30WorseLayers": 41.1
+   }
+  ],
+  "runs": {
+   "at25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "at30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "at25WithMargin": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "at30WithMargin": [],
+   "at25WorstLeds": [],
+   "at30WorstLeds": [],
+   "at25WorseLayers": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "at30WorseLayers": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  "sixNeighbours": {
+   "electricalEachW": 1.7,
+   "heatEachW": 1.1,
+   "partFit": {
+    "modules": [
+     5,
+     9,
+     3,
+     15,
+     7,
+     1
+    ],
+    "face25": 41.7,
+    "face30": 44.7,
+    "face25WorseLayers": 41.9,
+    "face30WorseLayers": 44.9,
+    "electricalEachThatFits25": 1.75,
+    "electricalEachThatFits30": 1.31
+   },
+   "everySocketFilled": {
+    "modules": [
+     5,
+     9,
+     3,
+     15,
+     7,
+     1
+    ],
+    "face25": 42,
+    "face30": 44.7
+   }
+  },
+  "wholeHelmetHeatW": {
+   "room25": 16.7,
+   "room30": 12.5
+  }
+ },
+ "contacts": {
+  "sag": 0.05,
+  "nominal": 0.81,
+  "rssLow": 0.55,
+  "rssHigh": 1.02,
+  "worstLow": 0.31,
+  "worstHigh": 1.26,
+  "seat": {
+   "nominal": 0.66,
+   "rssLow": 0.39,
+   "worstLow": 0.11,
+   "leadNominal": 0.15,
+   "leadRss": 0,
+   "leadWorst": -0.1
+  },
+  "forceEach": 0.49,
+  "forceAll": 9.74,
+  "forceWorst": 17.44,
+  "nearHookNominal": 9.62,
+  "nearHookWorst": 16.39
+ },
+ "catches": {
+  "squeezeN": 6.28,
+  "capMove": 1.6,
+  "engageNominal": 0.5,
+  "engageWorst": 0.25,
+  "engageRss": 0.32,
+  "buckleN": 57.72,
+  "worstN": 16.39,
+  "hairN": 26.39,
+  "dropN": 38.01,
+  "marginHair": 2.19,
+  "marginDrop": 1.52,
+  "insertN": 29.95,
+  "insertWorstN": 38.35,
+  "squeezedLeafInside": {
+   "r0": 20.4,
+   "r0.4": 20.48,
+   "r2": 20.76,
+   "r2.6": 20.85,
+   "r3.2": 20.93,
+   "r3.6": 20.98,
+   "r5": 21.13,
+   "r8.6": 21.29
+  }
+ },
+ "key": {
+  "overlapAtWrongTurn": {
+   "nominal": 2.03,
+   "least": 1.39
+  },
+  "wrongTurns": [
+   {
+    "turnDeg": 60,
+    "deepestPointAt": 14.3,
+    "padsReachAtMost": 12.1,
+    "capReaches": 16.3,
+    "leftToPinTips": 2,
+    "plasticBackToPinTips": 2.1
+   },
+   {
+    "turnDeg": 120,
+    "deepestPointAt": 14.1,
+    "padsReachAtMost": 11.7,
+    "capReaches": 16,
+    "leftToPinTips": 2.4,
+    "plasticBackToPinTips": 2.1
+   },
+   {
+    "turnDeg": 180,
+    "deepestPointAt": 13.3,
+    "padsReachAtMost": 10.9,
+    "capReaches": 16.1,
+    "leftToPinTips": 3.2,
+    "plasticBackToPinTips": 2.1
+   },
+   {
+    "turnDeg": 240,
+    "deepestPointAt": 13.9,
+    "padsReachAtMost": 10.5,
+    "capReaches": 15.9,
+    "leftToPinTips": 3.6,
+    "plasticBackToPinTips": 1.9
+   },
+   {
+    "turnDeg": 300,
+    "deepestPointAt": 14.1,
+    "padsReachAtMost": 11,
+    "capReaches": 16.1,
+    "leftToPinTips": 3.1,
+    "plasticBackToPinTips": 2.2
+   }
+  ],
+  "leastLeftToPinTips": 2,
+  "turnsThatEnterPressedSquareDeg": [-1.5, 1.5],
+  "old40mmModuleEntersThisPocketAtTurnsDeg": "297 degrees of 360, in 7 bands"
+ },
+ "mass": {
+  "lines": [
+   {
+    "part": "Side walls, 0.8 thick",
+    "g": 1.77,
+    "low": 1.41,
+    "high": 2.38
+   },
+   {
+    "part": "Back, 1.0 thick, with ribs",
+    "g": 2.45,
+    "low": 1.96,
+    "high": 3.31
+   },
+   {
+    "part": "Window and its skirt",
+    "g": 1.19,
+    "low": 0.95,
+    "high": 1.6
+   },
+   {
+    "part": "Heat plate, 1.7 at the post to 0.4 at the rim",
+    "g": 4.06,
+    "low": 3.65,
+    "high": 4.87
+   },
+   {
+    "part": "Heat post, cap, collar and pin",
+    "g": 5.84,
+    "low": 5.26,
+    "high": 7.01
+   },
+   {
+    "part": "Light board, bare",
+    "g": 0.89,
+    "low": 0.71,
+    "high": 1.2
+   },
+   {
+    "part": "71 LEDs at 0.04",
+    "g": 2.84,
+    "low": 1.99,
+    "high": 4.26
+   },
+   {
+    "part": "Driver board, 0.5 thick, with parts",
+    "g": 1.56,
+    "low": 1.25,
+    "high": 2.11
+   },
+   {
+    "part": "Seal, glue, screws",
+    "g": 1.01,
+    "low": 0.71,
+    "high": 1.52
+   },
+   {
+    "part": "Two catch leaves",
+    "g": 0.44,
+    "low": 0.35,
+    "high": 0.7
+   }
+  ],
+  "moduleG": 22,
+  "lowG": 18.2,
+  "highG": 29,
+  "sixteenG": 353,
+  "thirtyOneG": 683
+ },
+ "border1p5": {
+  "lightFieldCm2": 15.28,
+  "now": 13.86,
+  "needsAtTheCatchMm": {
+   "skirt": 0.5,
+   "gapToLeaf": 0.65,
+   "leafSqueezedIn": 1.55,
+   "now": 2.5
+  }
+ }
+}
