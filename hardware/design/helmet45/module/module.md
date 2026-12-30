@@ -1,6 +1,6 @@
 # 45 mm home light module: near-infrared and red, one flat hexagon
 
-**Status:** working draft of 2026-12-30, interface version 4.1. Calculated, not measured. Not a controlled document. It changes no limit, no protocol and no controlled part list.
+**Status:** working draft of 2026-12-30, interface version 4.2. Calculated, not measured. Not a controlled document. It changes no limit, no protocol and no controlled part list.
 
 **Basis:** decisions of 2026-12-29 and 2026-12-30 in [PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8. One hexagon, 45.0 mm across flats, 14 mm deep, one cut corner, 2.5 mm border, the whole module lights together, catches that a tool releases.
 
@@ -18,7 +18,7 @@
 | Contacts | 20 are enough. 0.29 A each at both peaks, 0.43 A with one lost |
 | Contact travel | 0.31 to 1.26 mm at worst, limits 0.30 and 1.27. It passes by 0.01 |
 | Key | At a wrong turn no gold pad comes within 2.1 mm of a pin, at any lean. **Plastic can touch a pin** once the module is leant by about 24° |
-| Taking it out | With a U-shaped tool, or a 0.9 mm hex key. No finger room needed. The hooks clear their ledge by 0.45 mm, 0.25 at worst |
+| Taking it out | With a U-shaped tool, or a 0.9 mm hex key. No finger room needed. The hooks clear their ledge by 0.48 mm, 0.28 at worst |
 | Bright spot | Over 400 mW/cm² for 9 protocols **if the border touches skin**. None from 3.7 mm away |
 | Weight | 22 g a module, 18 to 29. 350 g for 16, 678 g for 31 |
 
@@ -141,38 +141,55 @@ Two leaves, wholly behind the light board. Press the module in until both sides 
 
 | | Study | Now |
 |---|---|---|
-| Hooks clear the ledge with the tool, nominal and worst, mm | 0.25, 0.05 | **0.45, 0.25** |
-| The same with the hex key | 0.23, 0.03 | **0.40, 0.20** |
+| Whole hook clears the ledge with the tool, nominal and worst, mm | 0.25, 0.05 (face only) | **0.48, 0.28** |
+| The same with the hex key | 0.23, 0.03 (face only) | **0.43, 0.23** |
 | Module wall left behind the nib's groove, mm | 0.55 | **1.05**, and 0.60 if the border becomes 1.5 |
-| Strain in the leaf, open | 2.0 % | **1.9 %** |
-| Push on the U tool; on the key, each side | 17, 9 N | **29, 45 N** (corrected, see below) |
+| Strain in the leaf, open | 2.0 % | **2.0 %** |
+| Push on the U tool; on the key, each side | 17, 9 N | **33, 44 N** (corrected, see below) |
 
-- **What gave the room:** the leaf is 0.4 mm longer and tapers from 1.07 to 0.4 mm. A ridge 0.5 mm behind the hook face takes the push, so the hooks move 1.16 times as far as the tool pushes. The tool's tip is 0.92 mm thick instead of 0.85. The module wall behind the leaf moved in by 0.6 mm.
-- **What it cost:** more push. The key now needs 45 N a side, too much for many thumbs. If its end is ground to the slope of the blade, over about 4 mm, it needs about 12 N. **What did not improve is strain.** It rises to 2.3 % for a moment as the nib passes the ridge, and to 2.6 % if the module also sits to one side. The study's figure leaves both out. There is no life figure for the plastic. Try 100 swaps.
+- **What gave the room:** the leaf is 0.4 mm longer and tapers from 1.07 to 0.4 mm. A ridge 0.6 mm behind the hook face takes the push, so the hooks move 1.19 times as far as the tool pushes. The tool's tip is 0.92 mm thick instead of 0.85. The module wall behind the leaf moved in by 0.6 mm.
+- **What it cost:** more push. The key now needs 44 N a side, too much for many thumbs. If its end is ground to the slope of the blade, over about 3 mm, it needs about 13 N. **What did not improve is strain.** It rises to 2.4 % for a moment as the nib passes the ridge, and to 2.7 % if the module also sits to one side. The study's figure leaves both out. There is no life figure for the plastic. Try 100 swaps.
 - **The hold is as before:** 0.50 mm on the ledge, 0.25 at worst. Pressing home takes **17 N, 25 at worst**. The leaf folds at 59 N. That is 2.2 times the load with a hair pull of 10 N, and 1.6 times a drop at 200 g.
 
-**Forces corrected in version 4.1.** Version 4 gave wrong figures. The module and its catch have not moved.
+**Catch corrected in version 4.2.** The 3D test piece found three faults.
 
-| | Version 4 said | Corrected, same tool | Now, new blade |
+- **The hooks cut the wall between the recesses.** They now begin 3.6 mm from the middle, not 3.0. Each is 3.4 wide, not 4. The module can slide 0.3 mm to either side, and then nothing is left over. In a straight pull that folds the leaves, the ledge sees 25 MPa, not 23.
+- **An open hook leans.** Versions 4 and 4.1 counted only its front edge, 0.45 mm. The back edge cleared by 0.32, 0.12 at worst. Now the tip slopes back by 0.15 mm over its 0.5, and the ridge stands 0.1 mm further from the hook. The whole hook clears by 0.48, 0.28 at worst. The hold on the ledge is the same.
+- **The seated blade touched the leaf** by 0.03 mm. Its slope is now 12°, not 10°. That leaves 0.02 mm. A touch at the worst sizes is possible and harmless.
+- **The price:** 33 N to release, not 29, and strain up by 0.1 %.
+
+**Forces corrected in version 4.1.** Version 4 gave wrong figures.
+
+| | Version 4 said | Corrected, same tool | Now, version 4.2 |
 |---|---|---|---|
-| Release with the U tool | 25 N | 34 N until the nib, 40 N if the nib had the same slope, about 110 N with the square nib that was drawn | **29 N**, 25 before the nib |
-| Release with the hex key, each side | 27 N | 45 N | 45 N |
+| Release with the U tool | 25 N | 34 N until the nib, 40 N if the nib had the same slope, about 110 N with the square nib that was drawn | **33 N**, 28 before the nib (4.1: 29 N) |
+| Release with the hex key, each side | 27 N | 45 N | 44 N |
 | Press home, usual and worst sizes | 27, 35 N | **17, 25 N** | 17, 25 N |
 
 - **Release:** version 4 left out that the back of the blade rubs on the pocket wall, that the nib has to pass the ridge, and that the open leaf leans.
-- **Press home:** version 4 added two peaks that come one after the other. The hooks climb first (14 N). The contacts and the post press later.
-- **The new blade:** one slope of 10° from the tip to the nib, not 20° and a square nib. It reaches 2.5 mm deeper, to 10.7. It pushes on the ridge only; 0.03 mm is the least room beside the leaf, so a touch is possible and would add a little push. The catch holds as before.
-- All of this uses friction 0.2 (J). With 0.1 the new blade needs 19 N, with 0.3 it needs 40 N.
+- **Press home:** version 4 added two peaks that come one after the other. The hooks climb first (10 N). The contacts and the post press later.
+- **The new blade:** one slope of 12° from the tip to the nib, not 20° and a square nib. It reaches 1.9 mm deeper, to 10.1.
+- All of this uses friction 0.2 (J). With 0.1 the new blade needs 22 N, with 0.3 it needs 45 N.
 
 **The tool.** One U: two blades of 316 stainless steel, 5 mm wide, in a plastic handle 45 × 16 × 19 mm. About 12 g. Check each batch with a magnet, since cold-formed steel can turn slightly magnetic and the helmet has field sensors. It lives in a clip in the lid of the case, on a short cord, with the hex key beside it; the clip covers the blade ends.
 
-**Stops:** a step on each blade rests on the module's border. The ends then stand 3.4 mm short of the depth of the pins, with the module's wall and the seal lip between. The leaf's foot stops a longer key. **An empty socket has no such stop.** Unplug the helmet before any swap. This is a working rule, not an existing control; see §2 for the electrical ones.
+**Stops:** a step on each blade rests on the module's border. The ends then stand 4.0 mm short of the depth of the pins, with the module's wall and the seal lip between. The leaf's foot stops a longer key. **An empty socket has no such stop.** Unplug the helmet before any swap. This is a working rule, not an existing control; see §2 for the electrical ones.
 
 ### Hair and dirt
 
-**Yes, with the study's sizes dirt could have stopped the release:** one hair of 0.1 mm took more than the 0.05 mm that was left at worst. Of the 0.45 mm there is left now: with a hair on the ledge **0.35, at worst 0.15**; with a dried layer of 0.2 mm (J) there **0.25, at worst 0.05**. The hex key has 0.05 less, so 0.00 at worst with the layer.
+**Yes, with the study's sizes dirt could have stopped the release:** one hair of 0.1 mm took more than the 0.05 mm that was left at worst. The table counts the whole leaned hook, with a hair of 0.1 mm or a dried layer of 0.2 mm (J) on the ledge.
 
-- **Behind the leaf** a hair or a 0.2 mm layer now takes nothing: at least 0.34 mm is free with the catch open. A packed plug of dirt could still block it.
+| Left, nominal and worst, mm | Clean | Hair | Dried layer |
+|---|---|---|---|
+| U tool, versions 4 and 4.1 as drawn | 0.32, 0.12 | 0.22, 0.02 | 0.12, **none** |
+| **U tool now** | 0.48, 0.28 | **0.38, 0.18** | 0.28, 0.08 |
+| Hex key, as drawn before | 0.28, 0.08 | 0.18, **none** | 0.08, **none** |
+| **Hex key now** | 0.43, 0.23 | **0.33, 0.13** | 0.23, 0.03 |
+
+**The earlier issues gave better figures than they had.** They said 0.15 at worst with a hair, and the truth was 0.02. The aim of 0.15 is now met with the U tool, not with the hex key (0.13).
+
+
+- **Behind the leaf** a hair or a 0.2 mm layer now takes nothing: at least 0.31 mm is free with the catch open. A packed plug of dirt could still block it.
 - **On the pocket wall or the ridge** dirt pushes the leaf further in, which helps. **In the slot** the tool has only 0.13 mm to spare on each side, so a dried crust must be scraped or wetted first.
 - **At the seal lip and in the 0.3 mm gap** dried sweat and hair product act as glue. The springs give 13 N and the nibs can pull about 40 N more (J). How strong such glue is, nobody has measured.
 - **Drawn against it:** the space behind the leaf is open at both ends, 1.5 mm wide there, so dirt can be brushed out when the module is in the hand. The ridge has a smooth slope and no hole. The tool's slanted end, now thinner and longer, slides along the pocket wall and pushes dirt past the ridge into free space. The hook's edge is rounded by 0.1 mm. No flap or plug over the slots: it would take up the slot, hold sweat in, and add 62 small parts to lose.
@@ -180,14 +197,14 @@ Two leaves, wholly behind the light board. Press the module in until both sides 
 **If a module is stuck:**
 
 1. Unplug the helmet. Wet the slots with a damp brush, wait, scrape with the tool, try again.
-2. Push the U tool hard. At 100 N each leaf gets 85 N sideways, four times the normal force. The step on the blades still stops it.
-3. **Bench step:** glue a flat pull plate to the old window and pull straight out. Each leaf folds at about 85 N, so both let go at about 160 N. **What breaks is two plastic leaves, about 0.1 g each,** made to be replaced. The window may be spoiled. The ledge sees about 23 MPa, the pins only slide off and the seal lip leaves with the module. A leaf that leans outward, or one with dirt packed behind it, folds later than that. So this needs a trial before anyone relies on it.
+2. Push the U tool hard. At 100 N each leaf gets 79 N sideways, three and a half times the normal force. The step on the blades still stops it.
+3. **Bench step:** glue a flat pull plate to the old window and pull straight out. Each leaf folds at about 85 N, so both let go at about 160 N. **What breaks is two plastic leaves, about 0.1 g each,** made to be replaced. The window may be spoiled. The ledge sees about 25 MPa, the pins only slide off and the seal lip leaves with the module. A leaf that leans outward, or one with dirt packed behind it, folds later than that. So this needs a trial before anyone relies on it.
 
 **An opening in the wall from the next pocket? No.** It would give the leaf the same push as the tool, but only where a neighbour faces the catch, never at the rim. It would sit in front of the seal lip, so the boards stay sealed, but it weakens the 0.7 mm wall beside the loaded ledge, and hands would work next to the bare pins of the empty socket. The walls belong to the structure design. Taking modules out from the rim inward does no harm and needs no change.
 
 **Cleaning:** at a swap, brush both slots, the pocket wall and the space behind the leaves with a damp brush, and let them dry. No calendar rule.
 
-**Friction decides the push.** Dirt can raise it. At 0.3 in place of 0.2 the release takes 40 N in place of 29. The test limit of 50 N below still covers that.
+**Friction decides the push.** Dirt can raise it. At 0.3 in place of 0.2 the release takes 45 N in place of 33. The test limit of 50 N below still covers that, with little to spare.
 
 **Test on the test piece** (all criteria J): lay five hairs across each hook and ledge; add artificial skin oil and fine dust; let it dry for a day; do this three times. **Pass:** ten of ten modules come out with the U tool at 50 N or less, and with the key after wetting; no leaf cracks; the contacts still touch; a splash test on the lip gives the same result as before. Then block one leaf on purpose and try the bench step.
 
@@ -211,7 +228,7 @@ The border stays 2.5 mm until the LED bench test. The pocket drawn here takes bo
 
 - The heat margin: 0.2 °C for Maiello, 0.02 K/W on the path. The contact travel at worst case: 0.01 mm at each end, on tolerances nobody has quoted.
 - The LED curves start at 100 mA. The protocols that run need about 6 to 57 mA a string, so their efficiency is held flat below the data.
-- The catch: 2.3 to 2.6 % strain for a moment, 0.05 mm left at worst with a dried layer, and nobody has tried to free a glued-in module.
+- The catch: 2.4 to 2.7 % strain for a moment, 0.08 mm left at worst with a dried layer, and nobody has tried to free a glued-in module.
 
 ## 12. Values with no source, for the unjustified-choices register
 

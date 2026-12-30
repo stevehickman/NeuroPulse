@@ -13,7 +13,7 @@ import { SITES, BODY } from "../module/light";
 import { dir, plan, room as gap } from "../structure/plan";
 const wedge = (deg: number, mu: number) => { const t = Math.tan(deg * RAD); return (t + mu) / (1 - t * mu); }, EFF = 0.8; // share of the hand's work that a small lever passes on (J)
 const pin = (d: number) => (d <= 0 ? 0 : 0.147 + ((0.441 - 0.147) / 0.7) * d); // ../module/geometry.ts, spring 72
-const kLeaf = CATCH.tool.forceEachLeafN / CATCH.tool.ridgeMoves, snap = CATCH.insertAtTheHooksN / 2 / wedge(T.leadDeg, T.friction);
+const kLeaf = CATCH.tool.forceEachLeafN / CATCH.tool.ridgeMoves, snap = CATCH.snapEachN;
 interface Curve { most: number; mostAt: number; workMJ: number; loadedMm: number }
 const sweep = (from: number, to: number, f: (s: number) => number): Curve => { const n = 8000, ds = (to - from) / n; let most = 0, mostAt = 0, w = 0, l = 0; for (let i = 0; i < n; i++) { const s = from + (i + 0.5) * ds, q = f(s); if (q > most) { most = q; mostAt = s; } w += q * ds; if (q > 0.01) l += ds; } return { most, mostAt, workMJ: w, loadedMm: l }; };
 
@@ -21,9 +21,9 @@ const sweep = (from: number, to: number, f: (s: number) => number): Curve => { c
 export const release = (o: { ramp: number; mu: number; nib: boolean }) => { const t = Math.tan(o.ramp * RAD), top = CATCH.tool.ridgeMoves + (o.nib ? T.nib : 0), F = (s: number) => kLeaf * Math.min(top, s * t); return sweep(0, top / t, (s) => 2 * F(s) * (wedge(o.ramp, o.mu) + o.mu)); };
 // ── press home: s is how far the module still stands out. Hooks climb the front edge of the ledge first; pins and post come last ────────────
 export const press = (o: { mu: number; lead: number; pinShare: number; pins: number; post: number; worst?: boolean; hooks?: boolean }) => {
-  const rise = T.hookTip - T.ledge, over = o.worst ? CONTACT.worstHigh : CONTACT.nominal + G.play, tan = Math.tan(o.lead * RAD), crest = T.hookR + T.hookLand - T.ledgeFrom, toe = crest + rise / tan, extra = o.worst ? 0.196 : 0;
-  const hook = (out: number) => (o.hooks === false ? 0 : out > toe ? 0 : out > crest ? 2 * snap * ((toe - out) / (toe - crest)) * wedge(o.lead, o.mu) : 2 * snap * o.mu), rest = (out: number) => { const d = over - out; return (d > 0 ? o.pins * o.pinShare * (pin(d) + extra) : 0) + (out < G.capOut ? o.post : 0); };
-  return { ...sweep(0, toe + 0.2, (s) => { const out = toe + 0.2 - s; return hook(out) + rest(out); }), atTheHooks: 2 * snap * wedge(o.lead, o.mu) * (o.hooks === false ? 0 : 1), atTheEnd: hook(0) + rest(0) };
+  const rise = T.hookTip - T.ledge, over = o.worst ? CONTACT.worstHigh : CONTACT.nominal + G.play, crest = T.hookR - T.ledgeFrom, land = crest + T.hookLand, first = rise - T.hookSlope, toe = land + first / Math.tan(o.lead * RAD), tip = Math.atan(T.hookSlope / T.hookLand) / RAD, extra = o.worst ? 0.196 : 0;
+  const hook = (out: number) => (o.hooks === false || out > toe ? 0 : out > land ? 2 * snap * (first / rise) * ((toe - out) / (toe - land)) * wedge(o.lead, o.mu) : out > crest ? 2 * snap * ((first + T.hookSlope * ((land - out) / T.hookLand)) / rise) * wedge(tip, o.mu) : 2 * snap * o.mu), rest = (out: number) => { const d = over - out; return (d > 0 ? o.pins * o.pinShare * (pin(d) + extra) : 0) + (out < G.capOut ? o.post : 0); };
+  return { ...sweep(0, toe + 0.2, (s) => { const out = toe + 0.2 - s; return hook(out) + rest(out); }), atTheHooks: Math.max(hook(land), hook(crest + 1e-9)), atTheEnd: hook(0) + rest(0) };
 };
 /** The lever tool keeps short, steep blades (20 degrees, slope up to the nib): less travel and less work than the 10 degrees of the U tool. */
 const LEVER_RAMP = 20, now = { release: release({ ramp: LEVER_RAMP, mu: T.friction, nib: true }), releaseWithoutNib: release({ ramp: LEVER_RAMP, mu: T.friction, nib: false }), press: press({ mu: T.friction, lead: T.leadDeg, pinShare: 1, pins: 20, post: 3 }), pressWorst: press({ mu: T.friction, lead: T.leadDeg, pinShare: 1, pins: 20, post: 3.7, worst: true }) };

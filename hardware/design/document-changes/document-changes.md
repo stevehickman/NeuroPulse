@@ -20,7 +20,7 @@
 
 **Five findings that matter most**
 
-- **The access promise is broken on paper.** Two design inputs (DI-USE-02 and DI-PERF-24) promise that taking a module out needs at most 1 N, for people with Parkinson's or after a stroke. The new tool needs a push of 29 N, 40 N if friction is higher, and pressing a module home needs 17 N, 25 at worst ([easy-swap.md](../helmet45/easy-swap/easy-swap.md), which also says how a lever tool could lower both). HFE and Safety must set a new figure. The rows do not loosen it.
+- **The access promise is broken on paper.** Two design inputs (DI-USE-02 and DI-PERF-24) promise that taking a module out needs at most 1 N, for people with Parkinson's or after a stroke. The new tool needs a push of 33 N, 45 N if friction is higher, and pressing a module home needs 17 N, 25 at worst ([easy-swap.md](../helmet45/easy-swap/easy-swap.md), which also says how a lever tool could lower both). HFE and Safety must set a new figure. The rows do not loosen it.
 - **The latch interlock has nothing to watch.** Today no stimulation is allowed unless four latches report closed. One shell has no latches. The rows leave the rule in force until Safety decides (D39).
 - **A decided contact order gets weaker.** The rule that the seat contact touches last was set by pin height. The new design sets that pad back by 0.15 mm. At the worst sizes it touches 0.10 mm too early. This needs Safety.
 - **The Pro models no longer fit.** The cost model gives them 42 modules. The helmet has 31 sockets. Home Standard is costed at 30, and the design's standard fit is 16.
