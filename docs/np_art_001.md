@@ -67,12 +67,15 @@ design · **⛔** blocked, with the blocking item named · **—** not applicabl
 > version 2 after a trial shell; and a catch on each module in place of the cluster clamps (A7). The
 > two bowls (A5, A6) are the fallback. It is calculated, not built, and the documents that will govern it are not
 > written, so every status below is unchanged.
+>
+> A1 is now one 45 mm mould with a flat face. A3's 19 contacts are out of date for either design: a socket has 20, by
+> `P-6` (`NP-HW-HEXTILE-001` §7.2).
 
 | # | Artifact | Governing spec | Spec maturity | Tooling spec | Risk register | FAI checklist |
 |---|---|---|---|---|---|---|
-| **A1** | **Hex-tile module shell** — one universal 40 mm mould, all tile types **Replaced 2026-12-30: one 45 mm mould, flat face (decision log, same date).** | `NP-HEX-ZM-001` §6, `NP-HW-HEXTILE-001` | DESIGN STUDY | ✅ `NP-TOOL-HEXTILE-001` (DRAFT) | ✅ `NP-RISK-003` | ⛔ **GATE-1, GATE-2, OI-HEXTILE-01** |
+| **A1** | **Hex-tile module shell** — one universal 40 mm mould, all tile types | `NP-HEX-ZM-001` §6, `NP-HW-HEXTILE-001` | DESIGN STUDY | ✅ `NP-TOOL-HEXTILE-001` (DRAFT) | ✅ `NP-RISK-003` | ⛔ **GATE-1, GATE-2, OI-HEXTILE-01** |
 | **A2** | **Hex-tile [FPC](GLOSSARY.md#fpc) + element population** — [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) / T1-B / T1-C / T2-D | `NP-HW-HEXTILE-001` §4–§6 | DESIGN STUDY | — (FPC fab drawing, not a mould) | ✅ `NP-RISK-003` | ⛔ **OI-HEXTILE-02, -12, -05** |
-| **A3** | **Socket + 19-contact array** on L1 **The 19 is out of date: a socket has 20 contacts, by `P-6` (`NP-HW-HEXTILE-001` §7.2).** | `NP-DRV-SHELL-002` §5.1, `NP-HW-HEXTILE-001` §7.1–7.2 | contact count CLOSED at 19 | ⛔ **OI-SHELL2-03(b)** | ✅ `NP-RISK-004` | ⛔ **OI-HEXTILE-11, SH2-DRC-05a** |
+| **A3** | **Socket + 19-contact array** on L1 | `NP-DRV-SHELL-002` §5.1, `NP-HW-HEXTILE-001` §7.1–7.2 | contact count CLOSED at 19 | ⛔ **OI-SHELL2-03(b)** | ✅ `NP-RISK-004` | ⛔ **OI-HEXTILE-11, SH2-DRC-05a** |
 | **A4** | **Cluster controller board** (18 off, laminated into L1) | `NP-DRV-SHELL-002` §3.2 | DRAFT | ⛔ **OI-SHELL2-04** | ✅ `NP-RISK-004` | ⛔ **OI-SHELL2-04, -05, -11** |
 | **A5** | **L1 inner-bowl laminate** (rigid-flex into moulded carrier) | `NP-DRV-SHELL-002` §4.1, `NP-HELMET-GEOM-001` §2 | DESIGN STUDY | ⛔ `NP-TOOL-SHELL-002` (DRAFT; carrier features requirements-only, S2-F09) — geometry blocked on **MECH-1, OI-SHELL2-02** | ✅ `NP-RISK-004` | ⛔ **MECH-1** |
 | **A6** | **Outer bowl** (stations L2 + L3; *"L0" until Rev 9*, see `NP-TOOL-SHELL-002` §1.4) — [CFRP](GLOSSARY.md#cfrp) shell + 4-layer [EMF](GLOSSARY.md#emf) stack (Layer 4 absorber deleted 2026-09-23; bowl re-lofted 3 mm inward, `REQ-CAV-04`) | `NP-HEX-ZM-001` §5, `NP-TOOL-SHELL-002` | DESIGN STUDY — two-bowl tooling spec DRAFT; latch, boss, Hall and lip geometry undesigned (`MECH-1`) | ⛔ `NP-TOOL-SHELL-002` (DRAFT, Rev 9) — loft specified (S2-F02); S2-F03…F08 requirements-only, blocked on **MECH-1**; six pre-`MECH-1` inputs listed in its §5.5 | ✅ `NP-RISK-004` | ⛔ **MECH-1, [EMF-1](GLOSSARY.md#emf-1), EMF-3, RISK-20** |

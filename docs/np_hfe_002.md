@@ -62,14 +62,14 @@ NP-HEX-ZM-001 §4a states the change that governs everything below:
 
 > Identity is split — **socket = position** (fixed major address from the geometry map) and **module = type** (self-reported on insertion via UID → element inventory).
 
-One universal 40 mm hexagonal module mould. Three [T1](GLOSSARY.md#t1) tile types ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
-
 > **⚠ Replaced 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): one universal module mould, 45 mm
 > across flats with a flat face, and 31 sockets, as helmet version 2 after people have worn a trial shell. It is
 > calculated, not built. The counts, row widths and socket spacing in this document are those of the 80-socket lattice
 > (version 1), which is not edited. §2.3's conclusion was reached for that lattice and is not re-examined here. A tool now
 > releases each module's own catch, and how a user with reduced grip takes a module out is for [HFE](GLOSSARY.md#hfe) and
 > Safety to decide.
+
+One universal 40 mm hexagonal module mould. Three [T1](GLOSSARY.md#t1) tile types ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
 
 ### 2.3 Why Layers 3 and 4 cannot be re-scaled
 
