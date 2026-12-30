@@ -1,6 +1,6 @@
 # Who must be paid, and why
 
-**Status:** Working draft, 2026-12-26. Nothing has been ordered, hired or sent. Not a controlled document.
+**Status:** Working draft, 2026-12-26, purchases updated 2026-12-30. The 45 mm redesign changes no hours: Claude redraws the parts, and the checks are the same. Nothing has been ordered, hired or sent. Not a controlled document.
 
 **Scope:** People and other outside costs for the demonstrator and two complete T1 (Home) helmets, added to the purchases in [BUDGET.md](BUDGET.md). The funding rounds are there, in section 1.
 
@@ -13,13 +13,13 @@
 <!-- total:optionstages -->
 | Stage | Claude does the most: low / likely / high | 80 % figure | Professionals check everything: low / likely / high | 80 % figure |
 | --- | --- | --- | --- | --- |
-| 1. Early tests | $15,000 / $47,000 / $165,000 | $78,000 | $16,000 / $52,000 / $182,000 | $84,000 |
-| 2. Demonstrator, EEG only | $17,000 / $56,000 / $200,000 | $87,000 | $23,000 / $82,000 / $292,000 | $127,000 |
-| 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $273,000 | $71,000 / $265,000 / $1,034,000 | $428,000 |
-| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $200,000 | $52,000 / $201,000 / $788,000 | $325,000 |
-| 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $62,000 | $15,000 / $46,000 / $168,000 | $74,000 |
+| 1. Early tests | $15,000 / $47,000 / $165,000 | $78,000 | $16,000 / $52,000 / $182,000 | $85,000 |
+| 2. Demonstrator, EEG only | $18,000 / $57,000 / $202,000 | $89,000 | $25,000 / $83,000 / $294,000 | $128,000 |
+| 3A-3B. Helmet 1, on the bench | $48,000 / $167,000 / $678,000 | $277,000 | $72,000 / $268,000 / $1,040,000 | $430,000 |
+| 3C. Helmet 1, built | $36,000 / $126,000 / $492,000 | $206,000 | $53,000 / $205,000 / $800,000 | $329,000 |
+| 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $62,000 | $15,000 / $47,000 / $169,000 | $74,000 |
 | 5. Testing | $29,000 / $103,000 / $415,000 | $172,000 | $34,000 / $121,000 / $481,000 | $199,000 |
-| **Total** | **$156,000 / $532,000 / $2,066,000** | **$859,000** | **$211,000 / $767,000 / $2,945,000** | **$1,221,000** |
+| **Total** | **$160,000 / $540,000 / $2,088,000** | **$870,000** | **$215,000 / $775,000 / $2,966,000** | **$1,230,000** |
 <!-- /total -->
 
 - **Claude does the most (recommended).** Claude drafts everything. You pay for checks at the points where a mistake is dangerous or expensive, and for work that needs hands or a signature.
@@ -32,27 +32,27 @@
 <!-- total:parts -->
 | Part of the cost | Low | Likely | High | Share of likely |
 | --- | --- | --- | --- | --- |
-| Purchases, with duty and sales tax | $61,000 | $141,000 | $344,000 | 26 % |
-| People, paid by the hour | $68,000 | $269,000 | $1,045,000 | 51 % |
+| Purchases, with duty and sales tax | $65,000 | $148,000 | $360,000 | 27 % |
+| People, paid by the hour | $68,000 | $269,000 | $1,045,000 | 50 % |
 | Other: insurance, ethics board, patent, standards, workspace, tax | $15,000 | $47,000 | $159,000 | 9 % |
-| Contingency | $12,000 | $75,000 | $517,000 | 14 % |
-| **Total** | $156,000 | $532,000 | $2,066,000 | 100 % |
+| Contingency | $12,000 | $76,000 | $523,000 | 14 % |
+| **Total** | $160,000 | $540,000 | $2,088,000 | 100 % |
 <!-- /total -->
 
 <!-- total:detail -->
 | Step | Purchases | People | Other | Contingency | **Likely** | 80 % figure | Likely, all steps so far |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1A. Advice first | $0 | $13,200 | $12,500 | $3,900 | **$29,600** | $46,000 | $29,600 |
-| 1B. Weight test | $200 | $800 | $0 | $100 | **$1,100** | $5,000 | $30,700 |
-| 1C. LED lab result | $4,400 | $1,800 | $0 | $600 | **$6,700** | $12,000 | $37,400 |
-| 1D. Three-socket test piece | $5,600 | $1,500 | $1,500 | $900 | **$9,400** | $19,000 | $46,900 |
-| 2. EEG demonstrator | $11,400 | $35,100 | $2,100 | $7,300 | **$55,900** | $87,000 | $102,800 |
-| 3A. Lit tiles on the bench | $17,900 | $36,300 | $4,400 | $8,800 | **$67,300** | $111,000 | $170,100 |
-| 3B. Main boards on the bench | $13,000 | $64,400 | $3,700 | $16,200 | **$97,400** | $164,000 | $267,500 |
-| 3C. Helmet 1 built | $49,800 | $51,300 | $1,400 | $20,500 | **$123,000** | $200,000 | $390,500 |
-| 4. Helmet 2 built | $23,300 | $10,900 | $300 | $3,400 | **$37,900** | $62,000 | $428,400 |
-| 5. Both helmets tested | $15,300 | $54,000 | $20,800 | $13,500 | **$103,500** | $172,000 | $531,900 |
-| **Total** | **$140,900** | **$269,200** | **$46,700** | **$75,200** | **$531,900** | **$859,000** | **$531,900** |
+| 1B. Weight test | $300 | $800 | $0 | $100 | **$1,200** | $5,000 | $30,800 |
+| 1C. LED lab result | $4,400 | $1,800 | $0 | $600 | **$6,700** | $12,000 | $37,500 |
+| 1D. Three-socket test piece | $5,700 | $1,500 | $1,500 | $900 | **$9,600** | $19,000 | $47,100 |
+| 2. EEG demonstrator | $12,500 | $35,100 | $2,100 | $7,500 | **$57,200** | $89,000 | $104,200 |
+| 3A. Lit tiles on the bench | $20,300 | $36,300 | $4,400 | $9,100 | **$70,000** | $114,000 | $174,300 |
+| 3B. Main boards on the bench | $13,000 | $64,400 | $3,700 | $16,200 | **$97,400** | $164,000 | $271,700 |
+| 3C. Helmet 1 built | $52,700 | $51,300 | $1,400 | $21,100 | **$126,400** | $206,000 | $398,100 |
+| 4. Helmet 2 built | $23,600 | $10,900 | $300 | $3,500 | **$38,300** | $62,000 | $436,400 |
+| 5. Both helmets tested | $15,300 | $54,000 | $20,800 | $13,500 | **$103,500** | $172,000 | $539,900 |
+| **Total** | **$147,700** | **$269,200** | **$46,700** | **$76,300** | **$539,900** | **$870,000** | **$539,900** |
 <!-- /total -->
 
 ## 2. Who does what
@@ -293,12 +293,12 @@
 <!-- total:levers -->
 | If this happens | Change to the likely total | New likely total |
 | --- | --- | --- |
-| Every paid task takes its high hours | +$466,000 | $998,000 |
-| Professionals must check everything | +$235,000 | $767,000 |
-| Every hourly rate is at its high figure | +$183,000 | $715,000 |
-| Every purchase is at its high price | +$237,000 | $769,000 |
-| You can do none of the hands-on work, and a technician does it | +$72,000 | $604,000 |
-| Every paid task takes its low hours | −$194,000 | $338,000 |
+| Every paid task takes its high hours | +$466,000 | $1,006,000 |
+| Professionals must check everything | +$235,000 | $775,000 |
+| Every hourly rate is at its high figure | +$183,000 | $723,000 |
+| Every purchase is at its high price | +$248,000 | $787,000 |
+| You can do none of the hands-on work, and a technician does it | +$72,000 | $612,000 |
+| Every paid task takes its low hours | −$194,000 | $346,000 |
 <!-- /total -->
 
 **Three assumptions carry the plan**

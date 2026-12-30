@@ -1,6 +1,6 @@
 # EEG demonstrator: cost against the budget
 
-**Status:** Working draft D, 2026-12-27. The budget file was not changed. Not a controlled document.
+**Status:** Working draft D, 2026-12-27. These changes went into the budget on 2026-12-30. Not a controlled document.
 
 **Scope:** Stage 2 lines of [budget.csv](../../purchasing/budget.csv) that this design changes. US dollars, likely figures, before tax.
 

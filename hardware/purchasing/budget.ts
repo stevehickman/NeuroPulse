@@ -151,8 +151,8 @@ export const cell = (s: string) => s.replace(/\|/g, "\\|") || "-";
 const ENQUIRY: Record<string, string> = {
   "Carbon shell": "Send a sketch to two or three composite shops in western Washington and ask for one shell, mould included",
   "Mu-metal layer": "Ask Magnetic Shield and MuShield for one formed, annealed bowl",
-  "Controller boards": "Ask two board makers for a 4-layer rigid-flex board of 118 × 131 mm, five pieces, and for all seven on one panel",
-  "Tile LEDs": "The Luminus question in the shopping list, with prices at 15, 700 and 1,000",
+  "Controller boards": "Ask two board makers for a 4-layer rigid-flex board of 191 × 148 mm, five pieces, and for all seven on one panel",
+  "Tile LEDs": "The Luminus question in the shopping list, with prices at 20, 700, 1,000 and 1,600. Ask Digi-Key for the red LED at 1,700",
   "Accessories": "Ask one maker each for a flat headphone driver pair and for goggle LEDs. No part exists on paper yet",
   "Head board": "Ask for an assembly price for one board with a 264-ball processor, two sides, five pieces",
   "Outside labs": "Ask Element or CKC in Bothell for a day rate, and two light labs for IEC 62471 on a prototype",
@@ -160,7 +160,7 @@ const ENQUIRY: Record<string, string> = {
   "LED lab": "Message 8 of quote-requests.md, to three labs",
   "Heat fallback": "None yet. The LED lab result (step 1C) decides whether any of it is needed",
   "EEG net": "Ask EasyCap or g.tec for 25 rings and lead wire",
-  "Tile housings": "Ask one print shop for 24 small bodies in three materials",
+  "Tile housings": "Ask one print shop for 20 small bodies in three materials",
 };
 
 const USES: [string, RegExp, string, string][] = [

@@ -20,32 +20,32 @@
 <text x="660" y="542" text-anchor="middle" fill="#666666">$250k</text>
 <path d="M750 112 V522" stroke="#e6e6e6"/>
 <text x="750" y="542" text-anchor="middle" fill="#666666">$300k</text>
-<text x="24" y="120" font-weight="bold" fill="#174f8c">Round 1: raise $162,000</text>
+<text x="24" y="120" font-weight="bold" fill="#174f8c">Round 1: raise $163,000</text>
 <text x="198" y="145" text-anchor="end">1. Early tests</text>
 <rect x="210" y="128" width="63.7" height="24" fill="#174f8c"/>
-<rect x="274.7" y="128" width="19.7" height="24" fill="#8fbdf0"/>
+<rect x="274.7" y="128" width="20.1" height="24" fill="#8fbdf0"/>
 <path d="M350.4 124 V156" stroke="#191919" stroke-width="3"/>
 <text x="359.4" y="145" stroke="#ffffff" stroke-width="4" paint-order="stroke">$47,000, plan <tspan font-weight="bold">$78,000</tspan></text>
 <text x="198" y="201" text-anchor="end">2. Demonstrator, EEG only</text>
 <rect x="210" y="184" width="77" height="24" fill="#174f8c"/>
-<rect x="288" y="184" width="22.7" height="24" fill="#8fbdf0"/>
-<path d="M366.6 180 V212" stroke="#191919" stroke-width="3"/>
-<text x="375.6" y="201" stroke="#ffffff" stroke-width="4" paint-order="stroke">$56,000, plan <tspan font-weight="bold">$87,000</tspan></text>
-<text x="24" y="266" font-weight="bold" fill="#174f8c">Round 2: raise $273,000</text>
+<rect x="288" y="184" width="24.9" height="24" fill="#8fbdf0"/>
+<path d="M370.2 180 V212" stroke="#191919" stroke-width="3"/>
+<text x="379.2" y="201" stroke="#ffffff" stroke-width="4" paint-order="stroke">$57,000, plan <tspan font-weight="bold">$89,000</tspan></text>
+<text x="24" y="266" font-weight="bold" fill="#174f8c">Round 2: raise $277,000</text>
 <text x="198" y="291" text-anchor="end">3A-3B. Helmet 1, on the bench</text>
-<rect x="210" y="274" width="230.9" height="24" fill="#174f8c"/>
-<rect x="441.9" y="274" width="64.6" height="24" fill="#8fbdf0"/>
-<path d="M701.4 270 V302" stroke="#191919" stroke-width="3"/>
-<text x="710.4" y="291" stroke="#ffffff" stroke-width="4" paint-order="stroke">$165,000, plan <tspan font-weight="bold">$273,000</tspan></text>
-<text x="24" y="356" font-weight="bold" fill="#174f8c">Round 3: raise $430,000</text>
+<rect x="210" y="274" width="230.8" height="24" fill="#174f8c"/>
+<rect x="441.8" y="274" width="69.6" height="24" fill="#8fbdf0"/>
+<path d="M708.6 270 V302" stroke="#191919" stroke-width="3"/>
+<text x="717.6" y="291" stroke="#ffffff" stroke-width="4" paint-order="stroke">$167,000, plan <tspan font-weight="bold">$277,000</tspan></text>
+<text x="24" y="356" font-weight="bold" fill="#174f8c">Round 3: raise $435,000</text>
 <text x="198" y="381" text-anchor="end">3C. Helmet 1, built</text>
 <rect x="210" y="364" width="113.8" height="24" fill="#174f8c"/>
-<rect x="324.8" y="364" width="106.6" height="24" fill="#8fbdf0"/>
-<path d="M570 360 V392" stroke="#191919" stroke-width="3"/>
-<text x="579" y="381" stroke="#ffffff" stroke-width="4" paint-order="stroke">$123,000, plan <tspan font-weight="bold">$200,000</tspan></text>
+<rect x="324.8" y="364" width="112.8" height="24" fill="#8fbdf0"/>
+<path d="M580.8 360 V392" stroke="#191919" stroke-width="3"/>
+<text x="589.8" y="381" stroke="#ffffff" stroke-width="4" paint-order="stroke">$126,000, plan <tspan font-weight="bold">$206,000</tspan></text>
 <text x="198" y="437" text-anchor="end">4. Helmet 2</text>
 <rect x="210" y="420" width="22.1" height="24" fill="#174f8c"/>
-<rect x="233.1" y="420" width="45.1" height="24" fill="#8fbdf0"/>
+<rect x="233.1" y="420" width="45.8" height="24" fill="#8fbdf0"/>
 <path d="M321.6 416 V448" stroke="#191919" stroke-width="3"/>
 <text x="330.6" y="437" stroke="#ffffff" stroke-width="4" paint-order="stroke">$38,000, plan <tspan font-weight="bold">$62,000</tspan></text>
 <text x="198" y="493" text-anchor="end">5. Testing</text>

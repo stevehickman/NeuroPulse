@@ -5,6 +5,8 @@
  *
  *   bun hardware/purchasing/outside-costs.ts           rewrite the tables and the chart
  *   bun hardware/purchasing/outside-costs.ts --check   exit 1 if any of them is out of date
+ *   ... --json [--seed N]                              write nothing; print each stage and round as numbers, for
+ *                                                      budget-change.ts. Another seed shows the noise of the simulation
  *
  * Two ways to staff the work are worked out from outside-costs.csv:
  *   "M" Claude does the most, minimum safe outside help (columns qty_*)
@@ -80,7 +82,7 @@ const yours = (ps: string[], f = (_: Row) => true) => sum(of("yours").filter((r)
 
 // ---- Simulation ----
 const RUNS = 20000, LINK = { hours: 0.6, price: 0.5, rate: 0.3, spare: 0.7 };
-let state = 20261226;
+let state = process.argv.includes("--seed") ? +process.argv[process.argv.indexOf("--seed") + 1] : 20261226;
 const rnd = () => { state = (state + 0x6d2b79f5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296; };
 const normal = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
 const phi = (z: number) => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989422804 * Math.exp((-z * z) / 2), p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - p : p; };
@@ -252,6 +254,12 @@ function chart(): string {
   });
   o.push("</svg>");
   return o.join("\n") + "\n";
+}
+
+if (process.argv.includes("--json")) {
+  const row = (name: string, ps: string[]) => ({ name, point: all(PLAN, ps), p80: at(PLAN, ps, 0.8), p80Rounded: p80(PLAN, ps) });
+  console.log(JSON.stringify({ stages: STAGES.map((s) => row(`${s.id}. ${s.name}`, s.parts)), rounds: ROUNDS.map((r) => row(r.name, partsOf(r.ids))), total: row("Total", ALL), purchases: total(REC) }));
+  process.exit(0);
 }
 
 const used = new Set<string>();

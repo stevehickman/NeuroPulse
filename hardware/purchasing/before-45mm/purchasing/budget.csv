@@ -1,0 +1,207 @@
+id,stage,for,category,item,kind,goods,swing_group,qty,unit_low,unit_likely,unit_high,basis,basis_note,shopping_ids,parts_ids,bench_rows
+B101,1B,shared,Helmet parts,"Trial shell with ear notches, printed locally in PETG",fixed,us,,1,57,100,200,Comparable,"File large-trial-shell-notched.stl, 222 x 175.4 x 150.5 mm, about 278 g. Low is an old peer listing at $0.25 a cm3. Takes the place of M3",,,
+B102,1B,shared,"Shipping, duty and tax","Postage for the shell, or one trip to fetch it",fixed,us,,1,12,25,45,Judgement,"A small-car ferry fare of $16.05 a crossing was seen in a search extract, so postage may be cheaper",,,
+B103,1B,shared,Fixtures and tester,"Ballast, padding, edge strip, tape and scale",fixed,incl,,1,61.99,93,132.99,Shopping list,,W1;W2;W5;W6;W7;W8,,
+B201,1C,shared,Components and LEDs,"LEDs for the bench test, two types",fixed,incl,,1,81.2,113,156,Shopping list,20 near-infrared from one reel and 10 red; 10 and 2 are measured,L1;L2,PR-0007;PR-0008,
+B202,1C,shared,"Shipping, duty and tax",Shipping and tariff for the LEDs,fixed,incl,,1,0,46,101.99,Shopping list,,S1;S2;S3,,
+B203,1C,shared,Circuit boards,LED coupon panels and stencil,fixed,incl,,1,18,35,57,Shopping list,"Drawn, ready to quote",M1;M2,,
+B204,1C,shared,"Shipping, duty and tax",Shipping for the coupon parcel alone,fixed,ship,,1,20,35,60,Judgement,"Shell now made locally, so S4 no longer fits",,,
+B205,1C,shared,Outside labs,Fitting the LEDs to the coupons,fixed,us,,1,100,250,600,Judgement,No quote. Ask the coupon maker first,,,
+B207,1C,shared,Outside labs,Lab measures 12 coupons,fixed,lab,LED lab,1,1440,3000,7000,Comparable,"10 near-infrared of one type and 2 red; three coupons again with and without three clear sheets. Guides give $120 to $500 a sample for a simpler LED test, some more. Seven currents and two temperatures cost extra. Hold until the lab states its error at 810 nm",N6,,A5
+B208,1C,shared,Circuit boards,"Clear sheets and their holder, for light lost in the window",fixed,incl,,1,15,32,55,Shopping list,"Without it the pass limit would be wrong",M4;M5,,
+B209,1C,shared,Outside labs,"Heat fallback: a second lab visit, with another LED lot or a coated window",fixed,lab,Heat fallback,1,0,800,4500,Judgement,The first result is as likely to be a part pass as a go. Likely figure is part of a visit,,,
+B301,1D,shared,Helmet parts,"Three-socket test piece, made parts, with shipping and tariff",fixed,incl,Test piece,1,858,1786,3015,Shopping list,"Heater layout, Safety's answer on the seat step and the print shop's word on 0.7 mm walls are still open",T1;T2;T3;T4;T5;T6;T7;T8;T9;S7;S8,,B1;B2;B26;B27;B29;B30;B31
+B302,1D,shared,Helmet parts,"Small parts for the test piece, with shipping",fixed,incl,Test piece,1,861.23,1424,2170.99,Shopping list,The cap spring has a specification but no maker,P1;P2;P3;P4;P5;P6;P7;P8;P9;P10;P11;P12;P13;P14;P15;P16;S9,,
+B303,1D,shared,Helmet parts,Second round of test-piece parts,fixed,cnplastic,Test piece,1,200,600,1500,Judgement,"Leaves, lips and pockets are the parts most likely to need a second try",,,
+B304,1D,shared,Lab gear,"Bench power supply and two multimeters, with shipping",fixed,incl,,1,395,531,698,Shopping list,Used again at every later stage,G5;G6;S10,,D3;D7;F7;F14
+B305,1D,shared,Lab gear,"Force gauge, caliper, dial gauge and height gauge",fixed,incl,,1,115,363,665,Shopping list,,Q6;Q7,,B1;B27;B29;B30;B35;B36;F26;F27;F28;F29;H2;H3
+B307,1D,shared,Lab gear,Thermal grease,fixed,incl,,1,7,11,16,Shopping list,,L8,,
+B308,1D,shared,Fixtures and tester,"Splash and swap test rig, home made",fixed,us,,1,30,70,200,Judgement,Also serves the helmet splash test,,,B24;H11
+B306,1D,shared,Lab gear,Two four-channel thermocouple meters,fixed,incl,,1,73.98,81,89.98,Shopping list,,W4;S6,,A12;B9;B31;B32;B33;F10;H2;H10
+B402,2,shared,Development tools,"Cables, breadboard, resistors and solder paste",fixed,incl,,1,59,85,117,Shopping list,,C1;C2;C3;C4;L7,,
+B403,2,shared,Lab gear,Oscilloscope with short-spring probe,fixed,incl,,1,439,560,620,Search extract,"Four channels. $439 seen at 70 MHz, $528 to $587 at 100 MHz. The shopping list's $350 to $500 is too low for the wanted one",Q1,,A7;A8;B5;D5;E2;H4;H6
+B406,2,shared,Lab gear,"Soldering station, magnifier, solder and flux, with shipping",fixed,incl,,1,145,251,380,Shopping list,,Q4;Q5;Q8,,
+B407,2,shared,Lab gear,"Static-safe mat, hand tools, small vice",fixed,us,,1,100,200,400,Judgement,,,,
+B408,2,shared,Development tools,"Debug probe, STLINK-V3SET",fixed,dist,,2,36.23,42.52,50,Search extract,Two US figures seen on Digi-Key pages,,,D8
+B410,2,shared,Development tools,"Radio-processor board, NUCLEO-WBA55CG",fixed,dist,,2,55,65,80,Search extract,"One in use, one spare. About 55 euros and 48 to 59 pounds seen; no US price",,PR-0095,D10
+B411,2,shared,Development tools,"Main-processor kit with memory and storage, STM32N6570-DK",fixed,dist,,2,174.2,183.22,233.63,Search extract,"One in use, one spare. Avnet, Digi-Key and Future. Stands in for our own main board",,PR-0091,D8;D9
+B251,2,shared,Development tools,"Chip maker's EEG amplifier kit, ADS1299EEGFE-PDK",fixed,dist,,1,238.8,239,271.14,Search extract,"Digi-Key and Arrow. Firmware and app can start before our board exists, and it is a reference to compare with",,,
+B517,2,shared,Circuit boards,"EEG amplifier board, bare, one spin",fixed,cnpcb,,3,30,60,150,Judgement,"Three spins: two is usual, plus one. Row N1 of the shopping list",N1,PR-0073,B15;C6;H7
+B518,2,shared,Circuit boards,"Fitting parts to two EEG boards, one spin",fixed,cnpcb,,3,120,250,500,Comparable,,,PR-0073,
+B519,2,shared,Components and LEDs,"Parts for one EEG board, two ADS1299",fixed,dist,,6,190,250,330,Search extract,Two boards in each of three spins. ADS1299 seen at $92.16 for one and $76.94 for ten,,PR-0074..PR-0078,
+B252,2,shared,Circuit boards,"Adapter board between the EEG board and the maker's kits, bare and fitted",fixed,cnpcb,,2,40,100,250,Judgement,Two spins,,,
+B253,2,shared,Helmet parts,EEG net with 11 electrodes,fixed,us,EEG net,3,300,800,1800,Comparable,Two tries and one to show. A finished gel-free cap kit sells at $999.99; reusable rings at 150 euros for ten,,,
+B254,2,shared,Helmet parts,"Battery pack, USB isolator, printed case, cables and stand",fixed,us,,1,80,200,450,Judgement,"Battery only, so nothing on the wearer is joined to the mains",,,
+B526,2,shared,Helmet parts,"EEG rings, sponge, gel and saline, with shipping",fixed,incl,,1,170,323,510,Shopping list,First wet trials,E3;E4;S11,PR-0088,
+B525,2,shared,Lab gear,Signal generator and leads,fixed,incl,,1,344,419,510,Shopping list,Makes the small EEG test signals through a divider,E1;E2,,B10;B15;C6;E16
+B527,2,shared,Lab gear,"Logic analyser, eight channels",fixed,us,,1,150,499,549,Search extract,Saleae Logic 8 at $499; low is judged for another make,,,B4;B11;B12;D8;E1
+B533,2,shared,Lab gear,Hot-air and hot-plate rework,fixed,us,,1,150,300,700,Judgement,,,,
+B535,2,shared,Lab gear,3D printer and plastic,fixed,us,,1,300,600,1200,Judgement,"For fixtures, covers, goggles, cups and fit parts",,,
+B543,2,shared,Fixtures and tester,"Resistor phantoms, dummy net, dummy head",fixed,us,,1,80,200,500,Judgement,,,,C7;E12;E13;F11;F15..F17
+B255,2,shared,"Shipping, duty and tax",Board parcels,fixed,ship,,5,35,60,110,Comparable,As rows S4 and S7,,,
+B256,2,shared,"Shipping, duty and tax",Distributor parcels,fixed,ship,,5,0,10,25,Comparable,Digi-Key ground $6.99,,,
+B401,3A,shared,Development tools,Processor and reader boards for the noise test,fixed,incl,,1,216.55,232,251,Shopping list,,A1;A2,,D2
+B404,3A,shared,Lab gear,Current probe,fixed,incl,,1,599.99,633,673.19,Shopping list,Purchase price. Rent only if a quote is under about a third of it,Q2,,B2;F2
+B405,3A,shared,Lab gear,Pocket spectrum analyser and loop,fixed,incl,,1,140,239,360,Shopping list,,Q3,,
+B409,3A,shared,Development tools,"Safety-processor board, NUCLEO-G071RB",fixed,dist,,2,27,28,36,Search extract,"TME, 27.56 dollars",,PR-0092,E1
+B412,3A,shared,Development tools,Tile-processor programmer,fixed,dist,,1,25,40,90,Judgement,,,PR-0012,
+B413,3A,shared,Development tools,"Maker's trial boards: USB power, 24 V boost, USB isolator, stimulation output",fixed,dist,,4,60,130,250,Judgement,Tries the riskiest circuits before our own boards,,PR-0102;PR-0105;PR-0117;PR-0284,
+B501,3A,shared,Circuit boards,"Tile light and driver boards, small lot, bare, one spin",fixed,cnpcb,,2,100,250,700,Comparable,Two spins here and a third in stage 3C. Basic flexible boards from $25 for 5 on the maker's page; ours need thick copper,,PR-0006;PR-0011;PR-0020,A1..A14
+B502,3A,shared,Circuit boards,"Fitting parts to three or six tiles, one spin",fixed,cnpcb,,2,120,250,600,Comparable,"Set-up $51 for two sides on JLCPCB's page, plus stencil, feeders and hand work",,PR-0006;PR-0011,
+B503,3A,shared,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,9,93,138,254,Comparable,"Three tiles in the first spin, six in the second. Near-infrared $2.05 to $6.00, likely $2.70; red $1.50 to $3.60, likely $2.60. S810 version at 1,000: $2.30 Digi-Key, $2.68 Future, $2.73 Avnet",,PR-0007;PR-0008,
+B504,3A,shared,Components and LEDs,Other electronic parts for one tile,fixed,dist,,9,8,14,25,Judgement,Includes the 70 °C cutoff switch,,PR-0010;PR-0011;PR-0012;PR-0013;PR-0014;PR-0015;PR-0016;PR-0018;PR-0301,
+B505,3A,shared,Circuit boards,"Controller board, first design only, bare rigid-flex, lot of five, one spin",fixed,cnpcb,Controller boards,2,180,400,1200,Search extract,"Two spins of one design before seven are paid for. Guides: $180 to $350 a panel, $250 to $400 for five, $600 to $1,200 for up to ten; one adds $60 to $150 a board for set-up at five pieces",,PR-0028;PR-0029,B4..B11
+B506,3A,shared,Circuit boards,Fitting parts to two controller boards,fixed,cnpcb,Controller boards,2,100,220,450,Comparable,As the tiles,,PR-0028,
+B507,3A,shared,Components and LEDs,Parts for one controller board,fixed,dist,,4,25,45,80,Judgement,,,PR-0030..PR-0042;PR-0265;PR-0266,
+B560,3A,shared,Components and LEDs,Socket spring contact,fixed,dist,,200,0.42,0.65,1.6,Search extract,Sister part $0.418 at 500. Exact part not found in stock,,,
+B566,3A,shared,Helmet parts,"Heat insert, turned aluminium",fixed,cnmetal,,8,5,9,18,Comparable,From the test-piece estimate,,,
+B567,3A,shared,Helmet parts,"Heat post, cap, spring and pad for one tile",fixed,cnmetal,,6,12,25,60,Comparable,From the test-piece estimate. The spring is specified but has no maker or quote,,,
+B568,3A,shared,Helmet parts,"Housing for one tile: body, plate, two leaves, lip, window",fixed,cnplastic,Tile housings,8,20,45,100,Comparable,"From the test-piece estimate, at a larger number",,,
+B561,3A,shared,Fixtures and tester,"Closed, light-tight show box with a window and a lid switch",fixed,us,,1,120,300,700,Judgement,"Nobody can look into, touch or wear a lit tile",,,
+B562,3A,shared,Helmet parts,"Printed part of the frame, six sockets",fixed,cnplastic,,1,100,250,600,Comparable,From the test-piece prices,,,
+B528,3A,shared,Lab gear,Electronic load,fixed,us,,1,150,350,499,Search extract,Rigol DL3021 at $499; low is judged,,,B13;D1;D2;D4
+B529,3A,shared,Lab gear,Second bench power supply,fixed,us,,1,285,300,328,Comparable,Same as G5. Head and off-head units are tested together,,,D3;D7
+B532,3A,shared,Lab gear,Phone thermal camera,fixed,us,,1,199,220,289,Search extract,"Topdon TC001, several sellers",,,B2;B34
+B534,3A,shared,Lab gear,USB power analyser,fixed,us,,1,40,80,200,Judgement,,,,D1;F21
+B537,3A,shared,Lab gear,"Laser safety glasses, two pairs",fixed,incl,,1,312.2,347,390,Shopping list,Before anyone lights a near-infrared LED here,G3,,
+B538,3A,shared,Lab gear,"Light meter kit, dark box and heat stage",fixed,incl,,1,1748,2542,3513,Shopping list,"Bought here, not for the LED test: 21 bench rows measure light",G1;G2;G4;L6;W3,,A5;A7;A8;A9;A10;E15;F1;F3;F4;F8;F25
+B541,3A,shared,Outside labs,Lab calibrates two tiles as light references,fixed,lab,LED lab,1,300,800,2000,Judgement,The cheap meter then compares every tile with these,,,A5;A6;A9;A10
+B564,3A,shared,Outside labs,Eye-safety check of the lit tile in its box,fixed,lab,Outside labs,1,500,1500,4000,Judgement,Labs price by quote. Before the box is shown to anyone,,,
+B569,3A,shared,Helmet parts,"Heat fallback: fans, ducts, front cover, larger caps and a second light board to try on the bench",fixed,cnplastic,Heat fallback,1,0,700,2500,Judgement,Bought only after a part pass or a stop,,,
+B542,3A,shared,Fixtures and tester,"Dummy tiles, break-out boards and adapters",fixed,cnpcb,,1,100,250,600,Judgement,,,,B3;B6;B9;B18;D6;E10
+B544,3A,shared,Fixtures and tester,"Module tester, owner version: board and parts",fixed,cnpcb,,1,150,350,700,Judgement,"One, as a bench fixture. The old full path had two",,,A1..A4;A11;A17;C4;F22
+B545,3A,shared,Fixtures and tester,"Module tester: housing, lid, reference plug",fixed,us,,1,30,80,250,Judgement,The dark box above stands in for the factory version,,,
+B546,3A,shared,"Shipping, duty and tax",Board parcels,fixed,ship,,6,35,60,110,Comparable,As rows S4 and S7,,,
+B547,3A,shared,"Shipping, duty and tax",Distributor parcels,fixed,ship,,4,0,10,25,Comparable,Digi-Key ground $6.99,,,
+B414,3B,shared,Development tools,Hardware keys that hold the signing keys,fixed,dist,,2,30,55,100,Judgement,"Two, so that a lost key does not end the project",,,
+B415,3B,shared,Development tools,Spare safety processors for one-time memory trials,fixed,dist,,10,3,5,8,Judgement,Each identity write is permanent and uses up a chip,,PR-0092,
+B416,3B,shared,Development tools,Maker's trial board for the stimulation output,fixed,dist,,1,60,130,250,Judgement,"Tested into resistors, never on a person",,,
+B508,3B,shared,Circuit boards,"Head board, flat and oversize for testing, bare, one spin",fixed,cnpcb,Head board,2,150,350,900,Judgement,"Two flat spins here, two in final form later. No schematic exists",,PR-0090,D2;D3;E1..E14;H9;H13
+B509,3B,shared,Circuit boards,Fitting parts to two head boards,fixed,cnpcb,Head board,2,250,600,1500,Comparable,Fine-pitch processor and two sides; X-ray needed. $51 set-up seen for two sides; no X-ray price found,,PR-0090,
+B510,3B,shared,Components and LEDs,Parts for one head board,fixed,dist,Head board,4,180,300,500,Judgement,"Processor $21.44 for one, extract. Storage, isolators and output stages are judged",,PR-0091..PR-0094;PR-0097..PR-0100;PR-0104;PR-0107..PR-0109;PR-0112;PR-0113;PR-0115..PR-0129;PR-0255..PR-0258;PR-0260..PR-0262;PR-0264;PR-0281..PR-0284;PR-0287..PR-0294,
+B511,3B,shared,Circuit boards,"Off-head board, bare, one spin",fixed,cnpcb,,2,30,80,200,Judgement,,,PR-0279,D1;D4;H5
+B512,3B,shared,Circuit boards,Fitting parts to two off-head boards,fixed,cnpcb,,2,150,300,700,Comparable,,,PR-0279,
+B513,3B,shared,Components and LEDs,Parts for one off-head board,fixed,dist,,3,90,150,260,Judgement,,,PR-0095;PR-0096;PR-0101..PR-0103;PR-0105;PR-0106;PR-0110;PR-0111;PR-0114;PR-0259;PR-0263;PR-0280;PR-0285;PR-0286;PR-0296,
+B514,3B,shared,Circuit boards,"Wiring node and its flex, bare, one spin",fixed,cnpcb,,2,60,150,400,Judgement,,,PR-0064;PR-0278,B15..B18
+B515,3B,shared,Circuit boards,Fitting parts to two wiring nodes,fixed,cnpcb,,2,120,250,500,Comparable,,,PR-0064,
+B516,3B,shared,Components and LEDs,Parts for one wiring node,fixed,dist,,3,30,60,120,Judgement,,,PR-0065;PR-0068..PR-0072,
+B520,3B,shared,Circuit boards,"Goggle, nasal, ear-clip and plug boards, bare, one spin",fixed,cnpcb,Accessories,2,120,300,800,Judgement,,,PR-0161;PR-0184;PR-0201;PR-0089;PR-0207,F1..F4
+B521,3B,shared,Circuit boards,Fitting parts to the accessory boards,fixed,cnpcb,Accessories,2,200,450,1100,Judgement,216 tiny goggle LEDs,,PR-0161,
+B522,3B,shared,Components and LEDs,Parts for the accessory boards,fixed,dist,Accessories,2,150,400,1400,Judgement,"No goggle LED, nasal light or nasal sensor is chosen",,PR-0162..PR-0169;PR-0185..PR-0190;PR-0199;PR-0200;PR-0211,
+B523,3B,shared,Components and LEDs,"Head cable: two plugs and two sockets, 14 contacts",fixed,dist,,2,160,190,300,Search extract,"Bench and helmet 1. One plug about 29 euros, one socket $43.78",,PR-0275,H1..H6
+B524,3B,shared,Helmet parts,"Head cable: wire, shield, clips and making",fixed,us,,2,60,150,400,Judgement,,,PR-0274;PR-0276,
+B530,3B,shared,Lab gear,"Bench meter, 6.5 digits, to log stimulation current",fixed,us,,1,745,800,857,Search extract,Siglent SDM3065X at two US sellers,,,E12;F11;F15;F16;F17
+B570,3B,shared,"Shipping, duty and tax",Board parcels,fixed,ship,,6,35,60,110,Comparable,As rows S4 and S7,,,
+B571,3B,shared,"Shipping, duty and tax",Distributor parcels,fixed,ship,,5,0,10,25,Comparable,Digi-Key ground $6.99,,,
+B601,3C,shared,Circuit boards,"Tile boards, final lot of about 50, bare",fixed,cnpcb,,1,300,650,1600,Comparable,One lot serves both helmets. Third spin,,PR-0006;PR-0011;PR-0020,
+B602,3C,first,Circuit boards,Fitting parts to 22 tiles,fixed,cnpcb,,1,250,500,1200,Comparable,,,PR-0006;PR-0011,
+B603,3C,first,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,22,93,138,254,Comparable,"20 fitted and 2 spare. 53 sets in the whole plan: 1,484 near-infrared and 1,272 red LEDs. Price as line B503",,PR-0007;PR-0008,
+B604,3C,first,Components and LEDs,Other electronic parts for one tile,fixed,dist,,22,8,14,25,Judgement,Includes the 70 °C cutoff switch,,PR-0010;PR-0011;PR-0012;PR-0013;PR-0014;PR-0015;PR-0016;PR-0018;PR-0301,
+B605,3C,shared,Circuit boards,"Controller boards, one design, bare rigid-flex, lot of five",fixed,cnpcb,Controller boards,10,180,400,1200,Search extract,"Seven outlines, then three corrected. Five of each, so bare boards for helmet 2 come free",,PR-0028;PR-0029,B4..B13
+B606,3C,shared,Circuit boards,"Fitting parts to controller boards, one design",fixed,cnpcb,Controller boards,10,100,220,450,Comparable,"Two of each are fitted at once, one for each helmet, because set-up is most of the price",,PR-0028,
+B607,3C,shared,Components and LEDs,Parts for one controller board,fixed,dist,,17,25,45,80,Judgement,Seven for each helmet and three spare,,PR-0030..PR-0042;PR-0265;PR-0266,
+B608,3C,first,Components and LEDs,Socket spring contact,fixed,dist,,800,0.42,0.65,1.6,Search extract,Sister part $0.418 at 500. Exact part not found in stock,,PR-0023,B1
+B609,3C,shared,Circuit boards,"Head board in its final form, one spin, bare",fixed,cnpcb,Head board,2,300,700,1800,Judgement,Two halves with a flex joint. Two spins,,PR-0090,
+B610,3C,shared,Circuit boards,"Fitting parts to final head boards, one spin",fixed,cnpcb,Head board,2,250,600,1500,Comparable,,,PR-0090,
+B611,3C,shared,Components and LEDs,Parts for one head board,fixed,dist,Head board,4,180,300,500,Judgement,"Two boards in each spin: helmet 1, helmet 2, and two to test to destruction",,PR-0091..PR-0094,
+B612,3C,shared,Circuit boards,"Off-head, node and EEG boards, third spin, bare and two fitted",fixed,cnpcb,,1,450,1000,2300,Comparable,"Sum of the first-spin lines, with a little less set-up. One for each helmet",,PR-0064;PR-0073;PR-0278;PR-0279,
+B613,3C,shared,Components and LEDs,"Parts for one set of off-head, node and EEG boards",fixed,dist,,2,310,460,710,Comparable,Sum of the first-spin lines,,PR-0074..PR-0078,
+B614,3C,shared,Circuit boards,"Accessory boards, third spin, bare and two fitted",fixed,cnpcb,Accessories,1,300,700,1800,Judgement,,,PR-0161;PR-0184;PR-0201;PR-0089;PR-0207,
+B615,3C,shared,Components and LEDs,"Parts for the accessory boards, second set",fixed,dist,Accessories,2,150,400,1400,Judgement,,,,
+B616,3C,shared,Helmet parts,"Printed stand-in shell, with holes, for first assembly",fixed,cnplastic,,1,150,300,800,Comparable,A smaller nylon box was listed at 96.60 euros. This shell later takes the splash and drop tests,,,B26
+B617,3C,shared,Helmet parts,"Carbon and foam shell, with its mould",fixed,us,Carbon shell,1,1600,4500,12000,Comparable,"One maker's guide gives $1,600 to $5,000 for a single prototype part with its mould. Ours is larger, with foam and 34 inserts. The mould serves both helmets",,PR-0044;PR-0272,B19;B20;B36
+B619,3C,first,Helmet parts,"Mu-metal layer, formed and annealed",fixed,us,Mu-metal layer,1,800,2500,8000,Judgement,"Makers price by quote only. A buying guide gives $300 to $1,200 for a welded box, which is far easier to make",,PR-0045,B20;B21
+B620,3C,first,Helmet parts,Palladium-coated layer,fixed,us,,1,200,800,3000,Judgement,"Custom coating. Sample first, row P6",,PR-0046,
+B621,3C,first,Helmet parts,Graphite heat spreader and cover film,fixed,us,,1,60,150,400,Judgement,,,PR-0047;PR-0048,B34
+B622,3C,first,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,1,100,300,900,Judgement,The field to cancel is not set,,PR-0057..PR-0060,B21;B37;C3
+B623,3C,first,Helmet parts,"Heat insert, turned aluminium",fixed,cnmetal,,36,5,9,18,Comparable,From the test-piece estimate,,PR-0049,
+B624,3C,first,Helmet parts,"Heat post, cap, spring and pad for one tile",fixed,cnmetal,,22,12,25,60,Comparable,From the test-piece estimate. The spring is specified but has no maker or quote,,PR-0004;PR-0050;PR-0300,B31..B33
+B625,3C,first,Helmet parts,"Housing for one tile: body, plate, two leaves, lip, window",fixed,cnplastic,Tile housings,22,20,45,100,Comparable,"From the test-piece estimate, at a larger number",,PR-0001..PR-0003;PR-0005;PR-0271,A15;B24;B29
+B626,3C,first,Helmet parts,Blank tile,fixed,cnplastic,,16,8,18,45,Comparable,14 and two spare,,PR-0019;PR-0020,
+B627,3C,shared,Helmet parts,Small moulds for lips and windows,fixed,cnplastic,,1,150,350,900,Judgement,,,PR-0002;PR-0003,
+B628,3C,first,Helmet parts,"Socket frame, seven pieces, printed in filled nylon",fixed,cnplastic,,2,250,500,1200,Comparable,"Two sets: one to find the faults, one to keep",,PR-0022;PR-0268,B26;B27
+B629,3C,first,Helmet parts,"Titanium screws, edge trim, cable seal, filter plate, hang insert",fixed,us,,1,100,200,450,Judgement,,,PR-0063;PR-0269;PR-0270;PR-0272;PR-0273,
+B630,3C,first,Helmet parts,"Fit parts: dial, lace, bridge, wings, pads, strap",fixed,us,,1,100,250,700,Judgement,,,PR-0141..PR-0148;PR-0216,B25;B35
+B631,3C,first,Helmet parts,Shell wiring and status lights,fixed,us,,1,60,150,400,Judgement,,,PR-0061;PR-0062,D15
+B632,3C,first,Helmet parts,EEG net with 11 electrodes,fixed,us,EEG net,1,300,800,1800,Comparable,Tries are paid for in stage 2. A finished gel-free cap kit sells at $999.99,,PR-0079..PR-0087;PR-0089,C1..C7
+B633,3C,first,Helmet parts,"Off-head housing, fan, filter, heat plate and clip",fixed,us,,1,80,200,500,Judgement,,,PR-0130;PR-0133..PR-0139;PR-0277,D12..D14;H10
+B634,3C,first,Helmet parts,"Head-board cover, shield lid and probe dock",fixed,us,,1,40,100,300,Judgement,,,PR-0131;PR-0132;PR-0295,
+B635,3C,first,Accessories,"Goggles: lenses, rims, arms, shades, magnets",fixed,us,Accessories,2,200,500,1500,Judgement,One set to try and one to keep,,PR-0149..PR-0155;PR-0158;PR-0159;PR-0170,F1;F4;F25..F27
+B636,3C,first,Accessories,"Ear cups: flat drivers, bone elements, microphones, bodies, arms",fixed,us,Accessories,1,120,300,900,Comparable,Bone element seen at $10 to $17. No bare flat driver found,,PR-0172..PR-0181,F6;F7;F28
+B637,3C,first,Accessories,"Nasal probe: tips, Y-piece, stops, sleeves, cable",fixed,us,Accessories,2,60,180,500,Judgement,,,PR-0183;PR-0191..PR-0194,F8..F10;F29
+B638,3C,first,Accessories,"Ear clip: body, contacts, gel pads, cable",fixed,us,Accessories,2,50,150,400,Judgement,,,PR-0196..PR-0198;PR-0202,F11..F13
+B639,3C,first,Accessories,Stimulation pads and leads,fixed,us,Accessories,1,40,120,300,Judgement,,,PR-0204;PR-0205,F14
+B640,3C,first,Accessories,"Accessory plugs and sockets, all ports",fixed,dist,Accessories,1,200,450,1000,Comparable,From the head-cable connector prices,,PR-0171;PR-0182;PR-0195;PR-0203;PR-0206;PR-0212,F20
+B641,3C,first,Accessories,"Charger, cables, power bank, case and box items",fixed,us,,1,90,180,350,Judgement,,,PR-0213..PR-0215;PR-0217..PR-0220,D1;F21;F24;F30
+B642,3C,first,Helmet parts,"Glue, tape, film and other build supplies",fixed,us,,1,100,250,600,Judgement,,,,
+B648,3C,first,Helmet parts,"Heat fallback: front cover, fan, duct and larger caps for helmet 1",fixed,cnplastic,Heat fallback,1,0,900,3500,Judgement,Low is nothing: the LED is a clear go,,,
+B643,3C,shared,Helmet parts,Second round for parts that do not fit,fixed,cnplastic,,1,300,800,2500,Judgement,The first full assembly has never been checked with real parts,,,
+B644,3C,shared,"Shipping, duty and tax",Parcels of made parts,fixed,ship,,7,40,80,180,Comparable,As rows S4 and S7,,,
+B645,3C,shared,"Shipping, duty and tax",Distributor parcels,fixed,ship,,7,0,10,25,Comparable,,,,
+B647,3C,shared,Circuit boards,"Contact spacers, 1.0 mm board, about 80 pieces",fixed,cnpcb,,1,10,25,60,Comparable,"34 for each helmet and spares, one lot",,PR-0299,B27
+B802,4,second,Circuit boards,Fitting parts to 22 tiles,fixed,cnpcb,,1,250,500,1200,Comparable,"A second run, after helmet 1 has shown its faults",,,
+B803,4,second,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,22,93,138,254,Comparable,20 fitted and 2 spare. Price as line B503,,,
+B804,4,second,Components and LEDs,Other electronic parts for one tile,fixed,dist,,22,8,14,25,Judgement,,,,
+B808,4,second,Components and LEDs,Socket spring contact,fixed,dist,,800,0.42,0.65,1.6,Search extract,,,,
+B810,4,second,Circuit boards,Fitting parts to two more head boards,fixed,cnpcb,Head board,1,250,600,1500,Comparable,Bare boards are left from stage 3C. Gives a spare,,,
+B811,4,second,Components and LEDs,Parts for one head board,fixed,dist,Head board,1,180,300,500,Judgement,,,,
+B812,4,second,Circuit boards,"One more off-head, node, EEG and accessory set fitted, from spare bare boards",fixed,cnpcb,,1,300,750,1800,Comparable,So that helmet 2 is not built without a spare,,,
+B813,4,second,Components and LEDs,"Parts for one set of off-head, node and EEG boards",fixed,dist,,1,310,460,710,Comparable,,,,
+B815,4,second,Components and LEDs,"Parts for the accessory boards, second set",fixed,dist,Accessories,1,150,400,1400,Judgement,,,,
+B618,4,second,Helmet parts,Second shell from the same mould,fixed,us,Carbon shell,1,500,1200,3500,Judgement,,,PR-0044,
+B819,4,second,Helmet parts,"Second mu-metal layer, same tooling",fixed,us,Mu-metal layer,1,500,1500,5000,Judgement,,,,
+B820,4,second,Helmet parts,Palladium-coated layer,fixed,us,,1,150,500,2000,Judgement,,,,
+B821,4,second,Helmet parts,Graphite heat spreader and cover film,fixed,us,,1,60,150,400,Judgement,,,,
+B822,4,second,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,1,100,300,900,Judgement,,,,
+B823,4,second,Helmet parts,"Heat insert, turned aluminium",fixed,cnmetal,,36,5,9,18,Comparable,,,,
+B824,4,second,Helmet parts,"Heat post, cap, spring and pad for one tile",fixed,cnmetal,,22,12,25,60,Comparable,,,,
+B825,4,second,Helmet parts,"Housing for one tile: body, plate, two leaves, lip, window",fixed,cnplastic,Tile housings,22,20,45,100,Comparable,,,,
+B826,4,second,Helmet parts,Blank tile,fixed,cnplastic,,16,8,18,45,Comparable,,,,
+B828,4,second,Helmet parts,"Socket frame, seven pieces, printed in filled nylon",fixed,cnplastic,,1,250,500,1200,Comparable,,,,
+B829,4,second,Helmet parts,"Titanium screws, edge trim, cable seal, filter plate, hang insert",fixed,us,,1,100,200,450,Judgement,,,,
+B830,4,second,Helmet parts,"Fit parts: dial, lace, bridge, wings, pads, strap",fixed,us,,1,100,250,700,Judgement,,,,
+B831,4,second,Helmet parts,Shell wiring and status lights,fixed,us,,1,60,150,400,Judgement,,,,
+B832,4,second,Helmet parts,EEG net with 11 electrodes,fixed,us,EEG net,1,300,800,1800,Comparable,As line B253,,,
+B833,4,second,Helmet parts,"Off-head housing, fan, filter, heat plate and clip",fixed,us,,1,80,200,500,Judgement,,,,
+B834,4,second,Helmet parts,"Head-board cover, shield lid and probe dock",fixed,us,,1,40,100,300,Judgement,,,,
+B835,4,second,Accessories,"Goggles: lenses, rims, arms, shades, magnets",fixed,us,Accessories,1,200,500,1500,Judgement,,,,
+B836,4,second,Accessories,"Ear cups: flat drivers, bone elements, microphones, bodies, arms",fixed,us,Accessories,1,120,300,900,Comparable,,,,
+B837,4,second,Accessories,"Nasal probe: tips, Y-piece, stops, sleeves, cable",fixed,us,Accessories,1,60,180,500,Judgement,,,,
+B838,4,second,Accessories,"Ear clip: body, contacts, gel pads, cable",fixed,us,Accessories,1,50,150,400,Judgement,,,,
+B839,4,second,Accessories,Stimulation pads and leads,fixed,us,Accessories,1,40,120,300,Judgement,,,,
+B840,4,second,Accessories,"Accessory plugs and sockets, all ports",fixed,dist,Accessories,1,200,450,1000,Comparable,,,,
+B841,4,second,Accessories,"Charger, cables, power bank, case and box items",fixed,us,,1,90,180,350,Judgement,,,,
+B842,4,second,Helmet parts,"Glue, tape, film and other build supplies",fixed,us,,1,100,250,600,Judgement,,,,
+B850,4,second,Components and LEDs,"Head cable: two plugs and two sockets, 14 contacts",fixed,dist,,1,160,190,300,Search extract,"One plug about 29 euros, one socket $43.78",,,
+B851,4,second,Helmet parts,"Head cable: wire, shield, clips and making",fixed,us,,1,60,150,400,Judgement,,,,
+B849,4,second,Helmet parts,Heat fallback: the same parts for helmet 2,fixed,cnplastic,Heat fallback,1,0,500,1800,Judgement,,,,
+B843,4,second,Helmet parts,Parts changed because of faults seen in helmet 1,fixed,cnplastic,,1,150,400,1200,Judgement,,,,
+B844,4,second,"Shipping, duty and tax",Parcels of made parts,fixed,ship,,4,40,80,180,Comparable,,,,
+B845,4,second,"Shipping, duty and tax",Distributor parcels,fixed,ship,,4,0,10,25,Comparable,,,,
+B701,5,shared,Outside labs,"Radio-noise and shielding lab, one day",fixed,lab,Outside labs,3,1200,2500,4000,Search extract,"Guides give $1,200 to $2,000 a day at regional labs and $2,000 to $3,500 at full-service ones. Three days: before fixes, after fixes, shielding",,,B20;D10;H7
+B702,5,shared,Outside labs,"Eye-safety measurement of a lit tile, goggles and nasal probe",fixed,lab,Outside labs,1,800,2500,6000,Judgement,Labs price by quote. Before anyone wears lit goggles,,,A16;F1;F8
+B703,5,shared,Outside labs,Coordinate measurement of the frame,fixed,lab,Outside labs,1,150,400,900,Judgement,,,,B26
+B704,5,shared,Outside labs,Calibration of the main meters,fixed,lab,Outside labs,1,150,350,800,Judgement,A calibration lab that collects round Puget Sound was found,,,
+B712,5,shared,Outside labs,"Leakage-current and insulation check by a lab, both helmets",fixed,lab,Outside labs,1,500,1500,4000,Judgement,No price found for so small a job. Before anyone wears a powered helmet,,,
+B705,5,shared,Fixtures and tester,"Drop and splash set: frame, 20 dummy tiles, blanks",fixed,cnplastic,,1,250,600,1500,Judgement,"Goes in the stand-in shell, so the good helmet is not wrecked",,,B24;B28;H11
+B706,5,shared,Lab gear,Rent an insulation tester and a micro-ohmmeter,fixed,us,,1,90,200,450,Search extract,One insulation tester at $28 a day,,,B1;B19;B34;C2;H1;H12
+B707,5,shared,Lab gear,Temperature logger for 20 tile faces,fixed,us,,1,150,350,700,Judgement,,,,B32;B33;H10
+B708,5,shared,Lab gear,Reference magnetic sensor and field coil,fixed,us,,1,100,300,1500,Judgement,No price found,,,B14;B21;B37;C3
+B709,5,shared,Lab gear,Measuring microphone and ear coupler,fixed,us,,1,100,250,900,Judgement,,,,F6;F7
+B710,5,shared,Fixtures and tester,Boards and parts broken by fault tests,fixed,dist,,1,200,500,1500,Judgement,37 bench rows inject faults on purpose,,,
+B711,5,shared,Fixtures and tester,"Electrodes, gel, sleeves and pads for test sessions",fixed,us,,2,60,150,400,Judgement,,,,
+BX01,-,-,Not bought,Trial shell from JLC3DP,none,,,0,0,0,0,Shopping list,"A local print replaces it, B101",M3,,
+BX02,-,-,Not bought,Shipping and tariff for the shell and coupon parcel,none,,,0,0,0,0,Shopping list,Replaced by the coupon parcel line and this budget's duty lines,S4;S5,,
+BX03,-,-,Not bought,Other near-infrared and red LEDs,none,,,0,0,0,0,Shopping list,"Dropped: they miss the limit on paper, or do not change the decision",L3;L4;L5;N2;N3;N4;N5,,
+BX04,-,-,Not bought,1064 nm LED and scalp-facing temperature sensor,none,,,0,0,0,0,Judgement,Not in the standard 20 tiles; no part or decision exists,,PR-0009;PR-0017,
+BX05,-,-,Not bought,Precision source meter and spectrometer,none,,,0,0,0,0,Shopping list,"Extras of the old full path. A lab does this work, and a second helmet does not need them",N7;N8,,
+BD01,*,-,"Shipping, duty and tax","Duty on boards made in China, percent",percent,cnpcb,,1,12.5,37.5,50,Search extract,"12.5 % for some plain boards, 37.5 % for most, both from trade articles. High is judged",,,
+BD02,*,-,"Shipping, duty and tax","Duty on metal parts made in China, percent",percent,cnmetal,,1,35,60,92.5,Shopping list,JLCPCB's page: 35 to 92.5 % overall,,,
+BD03,*,-,"Shipping, duty and tax","Duty on plastic parts made in China, percent",percent,cnplastic,,1,20,37.5,50,Judgement,,,,
+BD04,*,-,"Shipping, duty and tax","Tariff added by US distributors, percent",percent,dist,,1,0,8,15,Judgement,Shopping list section 5 allows up to 15 %,,,
+BT01,*,-,"Shipping, duty and tax","Sales tax, Kitsap County, Washington, percent",percent,taxable,,1,9.4,9.4,9.4,Search extract,"From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice",,,
+BC01,1B;1C;1D,-,Contingency,"Contingency, steps 1B to 1D, percent",percent,all,,1,5,10,20,Judgement,"Mostly drawn or listed, but review I found parts missing",,,
+BC02,2;3A,-,Contingency,"Contingency, steps 2 and 3A, percent",percent,all,,1,10,15,30,Judgement,"Small boards with a clear job, not yet drawn. Second and third tries are lines of their own",,,
+BC03,3B;3C,-,Contingency,"Contingency, steps 3B and 3C, percent",percent,all,,1,10,20,40,Judgement,"No schematic, and half of the parts have no choice made. Undrawn designs turn out to need parts that nobody listed",,,
+BC04,4,-,Contingency,"Contingency, step 4, percent",percent,all,,1,5,10,25,Judgement,A repeat of something that has been built once,,,
+BC05,1A;5,-,Contingency,"Contingency, steps 1A and 5, percent",percent,all,,1,5,15,30,Judgement,The kind of work is known. What the answers will lead to is not,,,

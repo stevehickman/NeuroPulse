@@ -1,6 +1,6 @@
 # Quote requests, ready to send
 
-**Status:** Working draft, 2026-12-26. **None has been sent.** Every quote is free and commits you to nothing. Not a controlled document.
+**Status:** Working draft, 2026-12-26, sizes updated 2026-12-30 for the 45 mm module. **None has been sent.** Every quote is free and commits you to nothing. Not a controlled document.
 
 **Purpose:** Replace guesses in [BUDGET.md](BUDGET.md) and [outside-costs.md](outside-costs.md) with real prices.
 
@@ -8,7 +8,7 @@
 
 - **The messages leave out** the project, product, company and your name on purpose. Sign with your own name and give only what a price needs.
 - **Do not attach files from this repository as they are.** Many say "helmet" or show the whole design. Redraw a plain sketch from the sizes given here.
-- **The trial-shell file is safe to send, once renamed.** Its hidden title line reads "Trial shell with ear notches". Save a copy under a plain name such as `open-bowl.stl`. **Do not use the older file without notches:** its title says "helmet".
+- **The trial-shell file is safe to send, once renamed.** Its hidden title line reads "Trial, mm, x fwd y LEFT z up. Not to be made before purchases are released". It names no product, but clear it after the release, or a shop may ask. Save a copy under a plain name such as `open-bowl.stl`. **Do not use the two older shell files.**
 - **Confidentiality agreement:** use one before showing drawings that reveal how the parts work together. A price from sizes alone does not need one.
 - **Patent:** if you may want one, ask a patent lawyer before showing details to anyone, even under an agreement.
 - **Every vendor below is unverified.** I saw each in search results only and contacted none. Links go to pages the search returned.
@@ -22,12 +22,12 @@ Listed by how much each narrows the total. The spread is the high price less the
 | 1 | Electronics and firmware engineers | Largest by far. All people together: $64,000 to $997,000 | Now | Yes, before drawings |
 | 2 | Independent safety reviewer | Part of the same | Now | Yes, before drawings |
 | 3 | Test lab day rate, and IEC 62471 | $22,000 | Now, for budget prices | No |
-| 4 | Rigid-flex controller boards | $16,440 | Now for a rough price; again with real files | No for sizes; yes for files |
+| 4 | Rigid-flex controller boards | $22,340, now the largest among purchases | Now for a rough price; again with real files | No for sizes; yes for files |
 | 5 | Carbon shell | $13,400 | Now for a rough price | Yes, before the drawing |
 | 6 | Head board assembly | $13,630 | Now for a rough price; again with a parts list | No for numbers; yes for files |
 | 7 | Mu-metal bowl | $11,700 | Now for a rough price | No for sizes |
 | 8 | LED photometry lab | $5,560 | **First of all: step 1C waits for it** | No |
-| 9 | Luminus LEDs | $8,530 | **First of all: step 1C waits for it** | No |
+| 9 | Luminus LEDs, and the red LED | $9,620 | **First of all: step 1C waits for it** | No |
 | 10 | Trial shell print | $140 | **First of all: step 1B waits for it** | No |
 
 **Send 8, 9 and 10 first,** because work waits for them. Send 1 to 7 in the same week, because they firm the total. Requests 1 and 2 are not in the original list of eight; I added them because people are the largest unknown.
@@ -92,7 +92,7 @@ Two messages, because few labs do both.
 
 > Hello. I would like a price for IEC 62471 measurements on prototype LED sources, for guidance only. No certificate is needed.
 >
-> - Source A: a flat LED array about 37 mm across, 660 nm and 810 nm, up to 400 mW/cm² peak and 200 mW/cm² average at the surface, viewed close up
+> - Source A: a flat LED array about 40 mm across, 660 nm and 810 nm, up to 400 mW/cm² peak and 200 mW/cm² average at the surface, viewed close up
 > - Source B: a small visible and near-infrared LED array meant to be viewed by the eye at close range
 > - Source C: a very small red and near-infrared source, about 16 × 6 mm
 >
@@ -103,57 +103,57 @@ Two messages, because few labs do both.
 
 **Who to ask:** [Exponent](https://www.exponent.com/article/exponents-menlo-park-lab-expands-iso-17025-accreditation-scope); [UL Solutions](https://www.ul.com/services/optical-radiation-testing-and-evaluation-services); [Nemko](https://www.nemko.com/industries/lighting-equipment/photobiological-safety).
 
-**Sizes from:** [structure.md](../design/structure/structure.md) §7; [board-envelopes.md](../design/interfaces/board-envelopes.md) §4; `CLAUDE.md` §3 and §4.5.
+**Sizes from:** [structure45.md](../design/helmet45/structure/structure45.md) §1 and [module.md](../design/helmet45/module/module.md) §1; [board-envelopes.md](../design/interfaces/board-envelopes.md) §4; `CLAUDE.md` §3 and §4.5.
 
 ### 4. Rigid-flex controller boards
 
-**Attach:** a plain outline of one board: six hexagon plates joined by narrow strips, with sizes only. Not the repository drawing, which shows all seven.
+**Attach:** a plain outline of one board: five hexagon plates joined by narrow strips, with sizes only. Not the repository drawing, which shows all seven.
 
 > Hello. I would like a budget price for a prototype rigid-flex board. Files are not ready yet.
 >
 > - 4 layers, 0.80 ± 0.08 mm thick at the rigid parts, 0.20 mm at the flex
-> - Overall about 118 × 131 mm: six rigid hexagons, each 34 mm across the flats, joined by flex strips 10 mm wide
-> - One 16.4 mm hole in each hexagon
+> - Overall about 191 × 148 mm: five rigid hexagons, each 39 mm across the flats, joined by flex strips 10 mm wide
+> - One 19.4 mm hole in each hexagon
 > - Bent once at installation, inside radius 12.5 mm
 > - Copper weight open: please price 1 oz and 2 oz
-> - Parts on one side of two of the hexagons, none taller than 1.9 mm
+> - Parts on one side of two of the hexagons, none taller than 2.9 mm near the middle and 1.5 mm at the corners
 >
 > Please price:
 >
 > 1. Five pieces of one design, bare
-> 2. Seven different designs of the same construction, five pieces each: five up to 118 × 131 mm and two about 82 × 90 mm
+> 2. Seven different designs of the same construction, five pieces each: two of 191 × 148 mm, two of 173 × 142, one of 196 × 104, one of 55 × 148 and one of 56 × 163. They do not fill their boxes: together they cover 367 cm², and may nest
 > 3. The same seven designs together on one panel, if you can do that
 > 4. Assembly of two pieces of each design
 > 5. Set-up charges, delivery time, and the country where they are made
 
 **Who to ask:** [Sierra Circuits](https://www.protoexpress.com/products/flex-and-rigid-flex-pcb); [Advanced PCB](https://advancedpcb.com/en-us); [All Flex Solutions](https://medteclive.com/en/c/all-your-flexible-solutions-all-in-one-place.51965); [PCBWay](https://www.pcbway.com/rigidflex.html), made in China, so duty applies.
 
-**Sizes from:** board-envelopes.md §2. Outlines may still change.
+**Sizes from:** [structure45.md](../design/helmet45/structure/structure45.md) §3; the layers, thickness and bend are from board-envelopes.md §2. **Outlines change if the lowered temples fail on the trial shell.** Ask also for a price of the 55 × 148 mm board alone: it has three hexagons and both analogue areas, and would be a cheaper first design to try.
 
 ### 5. Carbon shell
 
-**Attach:** a hand sketch of an open bowl with a notch on each side. No drawing of this part exists yet.
+**Attach:** a hand sketch of an open bowl with a notch on each side and a short flap in front of each notch. No drawing of this part exists yet.
 
 > Hello. I would like a budget price for one carbon sandwich shell, with its mould. A second from the same mould is an option.
 >
 > - An open bowl, about 265 × 219 mm outside and 171 mm deep, with a gently domed top
 > - Walls: 0.75 mm carbon, 1.0 mm foam, 0.75 mm carbon
 > - Solid carbon for the last 10 mm at the rim
-> - Two rounded notches in the rim, 57 mm high, one on each side
+> - Two rounded notches in the rim, 57 mm high, one on each side, and in front of each a flap 24 mm deep and 44 mm wide
 > - Inside surface matters: ± 0.3 mm or better if you can. Outside can be plain
-> - 12 small threaded inserts in the rim, about 34 round aluminium inserts 20 mm across through the wall, and one threaded insert at the top with a solid patch round it
+> - 12 small threaded inserts in the rim, 31 round aluminium inserts 23 mm across through the wall, and one threaded insert at the top with a solid patch round it
 >
 > Please tell me:
 >
 > 1. The price of the mould, of the first shell, and of a second
-> 2. The price without the 34 inserts, if I bond them myself
+> 2. The price without the 31 inserts, if I bond them myself
 > 3. Whether a printed mould would do for one or two shells
 > 4. What file you need, and the delivery time
 > 5. Whether you would sign a confidentiality agreement before I send the drawing
 
 **Who to ask:** [Protech Composites](https://www.commercialuavnews.com/supplier-directory/protech-composites-inc), Vancouver, Washington; [Performance Composites](https://performancecomposites.com/?p=3502); [Goodwinds Composites](https://www.unmannedsystemstechnology.com/wp-content/uploads/2026/10/Goodwinds-Composites-Capabilities-2026.pdf); [University of Washington mechanical shops](https://www.me.washington.edu/files/students/instructional_shops/MEPrototypeShopsFactSheet2019v2.pdf), if they take outside work.
 
-**Sizes from:** structure.md §6 and §7: 266 × 220 × 171 mm outside for the 14 mm tile, less the 0.4 mm heat layer. The 57 mm notch is from [decisions-needed.md](../design/interfaces/decisions-needed.md) D4. The tolerance is that of the older stack in [radial-stack.md](../design/interfaces/radial-stack.md) §2. **D7 to D9 are open and would change these sizes by 1 to 3 mm.**
+**Sizes from:** [structure45.md](../design/helmet45/structure/structure45.md) §1 and §4: 266 × 220 × 171 mm outside, less the 0.4 mm heat layer. The 57 mm notch is from [decisions-needed.md](../design/interfaces/decisions-needed.md) D4. The tolerance is that of the older stack in [radial-stack.md](../design/interfaces/radial-stack.md) §2. **D7 to D9 are open and would change these sizes by 1 to 3 mm.**
 
 ### 6. Head board assembly
 
@@ -186,7 +186,7 @@ Two messages, because few labs do both.
 >
 > - An open bowl, about 259 × 213 mm inside and 160 to 170 mm deep, oval, with a gently domed top
 > - 0.2 mm thick if possible
-> - Two rounded notches in the rim, one on each side, cut before the anneal
+> - About 1,010 cm² of metal. Two rounded notches in the rim, one on each side, and a short flap in front of each, cut before the anneal
 > - One piece, with no slits or seams if possible
 >
 > Please tell me:
@@ -199,7 +199,7 @@ Two messages, because few labs do both.
 
 **Who to ask:** [Magnetic Shield Corporation](https://magnetic-shield.com/products/custom-fabrication-quote); [MuShield](https://buyersguide.laserfocusworld.com/home/company/14134904/the-mushield-co-inc); [Magnetic Shields USA](https://www.thomasnet.com/company/magnetic-shields-usa-31011747/profile).
 
-**Sizes from:** structure.md §6 and §7, worked out from the 216 × 170 × 146 mm inside plus 21.6 mm each side. The metal stops about 9 mm short of the shell's edge. **Question 1 may change the design:** nobody has shown that this shape can be formed at 0.2 mm.
+**Sizes from:** structure.md §6 and §7, with the new lower edge and area of the 45 mm helmet; worked out from the 216 × 170 × 146 mm inside plus 21.6 mm each side. The metal stops about 9 mm short of the shell's edge. **Question 1 may change the design:** nobody has shown that this shape can be formed at 0.2 mm.
 
 ### 8. LED photometry lab
 
@@ -232,23 +232,26 @@ Two messages, because few labs do both.
 > 3. Can I order a higher minimum flux group than V, from W to Z?
 > 4. About what share of production falls in V9?
 > 5. Can you send forward voltage and light output data at 5 to 120 mA, with the LED warm (60 and 80 °C)?
-> 6. What are the prices and lead times for 20, 700, 1,000 and 1,500 pieces on cut tape or reel?
+> 6. What are the prices and lead times for 20, 700, 1,000 and 1,600 pieces on cut tape or reel?
 > 7. Is this part planned to stay in production?
 
 **Who to ask:** Luminus Devices sales, by the phone number on the [datasheet](https://download.luminus.com/datasheets/Luminus_SST-10-IRD-BxxH_810_Datasheet.pdf); [Avnet](https://www.avnet.com/americas/manufacturers/m/c/luminus-devices/optoelectronics-infrared-ir-components/); [Digi-Key](https://www.digikey.com/en/products/detail/luminus-devices-inc/SST-10-IRD-B130H-S810/14318420), whose page shows the older S group.
 
 **Text from:** question 1 of [SHOPPING-LIST.md](SHOPPING-LIST.md) section 2, with questions 6 and 7 added.
 
+**Ask Digi-Key the same for the red LED,** XPLAPR-LS-0000-00H01: price and lead time for 50, 700, 1,000 and 1,700 pieces. No price above 50 was found, and it is now the larger number of the two.
+
 ### 10. Trial shell print
 
-**Attach:** `large-trial-shell-notched.stl` from `hardware/design/cad/large/`, saved again under a plain name as section 1 explains.
+**Attach:** `trial-shell45.stl` and `trial-shell45-soft-edge.stl` from `hardware/design/helmet45/structure/`, saved again under a plain name as section 1 explains.
 
 > Hello. Could you print one open bowl for me?
 >
-> - 222 × 175.4 × 150.5 mm, 3 mm walls, with a notch on each side. About 278 g in PETG, which I would prefer. Any colour
+> - 222 × 175.6 × 150.5 mm, 3 mm walls, with a notch on each side and thin raised lines outside. About 283 g in PETG, which I would prefer. Any colour
 > - Printed crown down, with supports on the outside only. It needs a bed of about 230 mm
 > - Inside smooth and edges sanded, because it will touch skin and hair
 > - No tight tolerances: ± 0.5 mm is fine
+> - Also two soft strips, about 1 cm³ each, in flexible material of about 40 Shore A
 >
 > 1. Does your printer take this in one piece, that way up?
 > 2. What does it cost, with postage inside Washington state?
@@ -256,7 +259,7 @@ Two messages, because few labs do both.
 
 **Who to ask:** the local printers named in BUDGET.md section 5; [Bainbridge Artisan Resource Network](https://bainbridgebarn.org/studios/techlab); [Hubs](https://www.hubs.com/3d-printing/location/seattle-wa/) or [Xometry](https://www.xometry.com/capabilities/3d-printing-service/fused-deposition-modeling/) if none can.
 
-**Sizes from:** [weight-test-plan.md](../design/checks/weight/weight-test-plan.md) §8 and BUDGET.md line B101. The notches are in the file, so cut nothing.
+**Sizes from:** [structure45.md](../design/helmet45/structure/structure45.md) §6 and BUDGET.md line B101. The three forehead pads are cut by hand from foam. The notches are in the file, so cut nothing.
 
 ## 4. When an answer comes
 
