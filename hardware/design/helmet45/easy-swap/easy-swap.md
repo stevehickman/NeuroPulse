@@ -2,7 +2,7 @@
 
 **Status:** Study, 2026-12-30. Calculated, not built, not measured. Nothing here is adopted.
 
-**Covers:** the 45 mm module, version 4, with its tool catch.
+**Covers:** the 45 mm module, version 4.1, with its tool catch.
 
 **Figures:** `easy-swap.json`, written by `easy-swap.ts`. (J) marks a judgement.
 
@@ -30,10 +30,11 @@
 | Press home, usual sizes | 17 | 5.2 | 33 |
 | Press home, worst sizes | 25 | 5.2 | 44 |
 
-**These differ from the module file, which says 25 N to let go and 27 N (35 at worst) to press home.**
+**The module file, version 4, had other figures:** 25 N to let go and 27 N (35 at worst) to press home. Version 4.1 corrects them.
 
-- **Letting go is harder than the file says.** The file leaves out two things: the back of the blade rubs on the pocket wall (34 N with it), and the small step on the blade must pass the ridge (40 N with both).
-- **Pressing home is easier than the file says.** The file adds two peaks that come at different depths. First the hooks climb (14 N), then the pins and post press (17 N).
+- **Letting go was harder than it said.** It left out two things: the back of the blade rubs on the pocket wall (34 N with it), and the small step on the blade must pass the ridge (40 N with both, if the step is sloped; about 110 N with the square step that was drawn).
+- **Pressing home was easier than it said.** It added two peaks that come at different depths. First the hooks climb (14 N), then the pins and post press (17 N).
+- **The table is for the lever tool:** short blades with a 20° slope up to the step. The U tool of version 4.1 has a longer 10° slope. It needs 29 N, but over 5.5 mm and with more work (80 mJ).
 - Friction is 0.2 (J) in both. Only a test piece can settle it.
 
 ## Hand force with a lever
@@ -64,9 +65,33 @@ The last row is the floor set by the work itself. No lever tool can have less ha
 - **Shaking hands.** A block on the tool finds the module's raised border first, and the slots have slanted mouths. The hand aims at a 45 mm shape and not at a 1 mm slot. The lever takes an open palm or a fist.
 - **Sleeves and lost parts.** The lever is on the tool, not on the helmet, so nothing on the helmet can catch a sleeve. The tool is one piece with a place in the case. A plain U tool stays as the backup.
 - **Safety of the latch.** The catch stays as strong as it is. Only the tool changes the force.
-- **Not checked:** room inside the module for the new slots, the strength of the 0.7 mm wall beside a window, and dirt in the windows.
+- **Do the slots and windows fit?** See the next section.
 
 **A press arm in the case** is another way. It needs no change to the module to press home. But it pushes through the whole frame, and the helmet has to be turned for every socket. In the frame model, 45 N on one module moves the frame 0.39 mm.
+
+## Do the claw slots and windows fit?
+
+Checked on paper with 20 N on each claw. That is the load for the 5:1 lever (10 N at the hand) and for the cam tool alike. The lever changes the hand force, not the claw force. **Result: they fit today's module with small changes, but not a module with a 1.5 mm border as drawn.**
+
+| Check | Result |
+|---|---|
+| Slot in the module | 0.75 mm into the edge, 3.4 wide, down to 10.7 mm deep. The module wall behind it moves in |
+| Light board and heat plate | Must be cut back from 21.0 to 20.75 mm there. The nearest LED ends at 20.1. **Fits** |
+| Driver board, screws, link, contacts | None in the way. **Fits** |
+| Seal | The slot ends 1.6 mm before the lip, and the windows lie in front of it. **The seal is not cut** |
+| Frame wall, 0.7 mm | Window 3.3 × 1.5, from 4.0 to 5.5 mm deep. The 2 mm bridge above it sees 18 MPa in bending. The frame model shows up to 44 MPa elsewhere, in a shock. **Holds on paper**; print joints and a shock at the window are not calculated |
+| Neighbours | Claws pass the nearest module by 0.21 mm on the way in, as tight as the catch blades. **Fits, just** |
+| Neighbour's catch behind a window | At sockets 5 and 6 on one of the two pairs of flats. One pair is always free, but whether it is the same pair is open |
+| Dirt | The claw has only 0.05 mm to spare when folded in. **A hair of 0.1 mm can jam it.** A slot 0.2 mm deeper would cure that and costs the same again on the light board |
+| Border of 1.5 mm later | The window edge would reach 21.2 mm and the LEDs move out. The wall behind the slot has no room. **Does not fit** without moving LEDs |
+
+**For letting go alone, no window is needed.** The claws can hold the module itself, in a small undercut just below its border. The force then closes inside the module, and the frame stays as it is. The undercut lies in front of the light board, so the board is not cut. It fits on paper with today's border, not with 1.5 mm.
+
+| Tool | Let go, hand | Press home, worst | Change needed |
+|---|---|---|---|
+| 5:1 lever that holds the module | 10 N, 13 mm (7 N, 28 mm with 10° blades) | 25 N by palm | Undercuts in the module |
+| 5:1 lever that holds the frame | the same | 6 N, 26 mm | Slots and windows |
+| Cam tool that holds the frame | 0.8 N, 84 mm (1.2 N with 10° blades) | 0.7 N, 84 mm | Slots and windows |
 
 ## Can the module itself need less?
 
@@ -76,7 +101,7 @@ The last row is the floor set by the work itself. No lever tool can have less ha
 | Weaker pin spring, number 62, and 17 pins | 14 N, set by the hooks | A pin presses with 0.30 N, 0.17 at worst. The documents expect 0.3 to 0.5 |
 | Also a 15° hook slope and slippery plastic | 10 N | Longer hooks; the plastic must be proven |
 | Slippery blades | Let go 40 → 29 N | Coating wears |
-| Blade slope 10° instead of 20° | 29 N; 19 N if slippery too | Blade 2.8 mm deeper, which may not fit |
+| Blade slope 10° instead of 20° | 29 N; 19 N if slippery too | Done in version 4.1: blade 2.5 mm deeper, it fits |
 | Weaker catch leaf | Falls in step | Less hold in a drop or a hair pull. Not advised |
 | Weaker post spring (3 N) | Up to 3 N less | Worse heat path; not measured |
 
@@ -121,4 +146,4 @@ I could read these only through search results, not in full. Check them before u
 
 ## Values with no source
 
-Friction 0.2 and 0.1 · 80 % and 50 % passed on · lever 80 mm and 60° · tool 80 to 120 g · claw 3 × 0.5 mm, hook 0.5, window 3 × 1.5 · body 50 mm · 15 mm hand room · 2.5 mm cluster travel. Spring 62 is scaled from the maker's percentages (54 % and 25 % lower than standard); whether this pin comes with it is not confirmed.
+Friction 0.2 and 0.1 · 80 % and 50 % passed on · lever 80 mm and 60° · tool 80 to 120 g · claw 3 × 0.5 mm, hook 0.5, window 3.3 × 1.5, slot and undercut sizes, wall 0.8 and 0.2 beside the light board · body 50 mm · 15 mm hand room · 2.5 mm cluster travel. Spring 62 is scaled from the maker's percentages (54 % and 25 % lower than standard); whether this pin comes with it is not confirmed.

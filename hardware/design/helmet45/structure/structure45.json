@@ -1,7 +1,7 @@
 {
  "_generator": "hardware/design/helmet45/structure/structure.ts",
  "_status": "Calculated, not built or weighed. Working draft.",
- "interfaceVersion": "4, 2026-12-30",
+ "interfaceVersion": "4.1, 2026-12-30",
  "frameOfReference": "+x forward, +y right, +z DOWN, mm; heights are -z",
  "frame": {
   "material": "PA12 with 30 % glass, 1.24 g/cm3, 5,500 MPa damp (J)",

@@ -31,7 +31,7 @@
 <path d="M892.6 611.6 L892.6 623.6 L902.2 597.2 L902.2 585.2 Z" fill="#5c4a8a" stroke="#333" stroke-width="0.8"/>
 <path d="M869.8 422 L872.1 422 L874.3 422 L876.6 422 L878.8 422 L881.1 422 L883.3 422 L885.6 422 L887.8 422 L888.2 423.5 L888.6 425 L889 426.5 L889.4 428 L889.8 429.5 L890.1 431 L890.5 432.5 L890.9 434 L889.9 438.8 L888.9 443.6 L887.8 448.4 L886.7 453.2 L885.6 458 L884.5 462.8 L883.3 467.6 L882 472.4 L880.7 466.1 L879.3 459.8 L877.8 453.5 L876.3 447.2 L874.7 440.9 L873.1 434.6 L871.5 428.3 Z" fill="#e0a19c" stroke="#7d2f29" stroke-width="0.9" stroke-dasharray="4 3"/>
 <path d="M853.9 411.2 L857.1 414.1 L860.4 416.9 L863.7 419.8 L867 422.6 L870.3 425.5 L873.6 428.3 L876.8 431.2 L880.1 434 L880.2 434.3 L880.3 434.6 L880.4 434.9 L880.4 435.2 L880.5 435.5 L880.6 435.8 L880.7 436.1 L880.7 436.4 L879.9 436.7 L879.1 437 L878.3 437.3 L877.4 437.6 L876.6 437.9 L875.8 438.2 L875 438.5 L874.2 438.8 L878.6 456.8 L882.5 474.8 L885.8 492.8 L888.3 510.8 L890.3 528.8 L891.6 546.8 L892.4 564.8 L892.6 582.8 L889.4 582.8 L886.2 582.8 L883 582.8 L879.8 582.8 L876.6 582.8 L873.3 582.8 L870.1 582.8 L866.9 582.8 L868.6 563.3 L869.8 543.8 L870.2 524.3 L869.9 504.8 L868.9 485.3 L867 465.8 L864.4 446.3 L861.5 426.8 L859.6 424.9 L857.8 422.9 L855.9 421 L854.1 419 L852.2 417.1 L850.4 415.1 L848.5 413.2 L846.7 411.2 L847.6 411.2 L848.5 411.2 L849.4 411.2 L850.3 411.2 L851.2 411.2 L852.1 411.2 L853 411.2 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
-<path d="M902.2 74 L902.2 486.8 L892.3 486.8 L880.1 453.2 L876.5 453.2 L876.5 441.2 L880.1 441.2 L880.1 410 L886.6 390.8 L886.6 266 L835 266 L835 237.2 L886.6 237.2 L886.6 74 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M902.2 74 L902.2 546.8 L894.7 546.8 L876.5 443.6 L876.5 441.2 L880.1 441.2 L880.1 410 L886.6 390.8 L886.6 266 L835 266 L835 237.2 L886.6 237.2 L886.6 74 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
 <path d="M371.6 278 L213 258 L209 258" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="371.6" cy="278" r="2.2" fill="#222" />
 <text x="205" y="262" text-anchor="end">Border</text>
@@ -86,25 +86,25 @@
 <path d="M878.2 447.2 L972 420 L976 420" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="878.2" cy="447.2" r="2.2" fill="#222" />
 <text x="980" y="424" >Nib, 0.15, holds behind the ridge</text>
-<path d="M897.4 479.6 L972 466 L976 466" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="897.4" cy="479.6" r="2.2" fill="#222" />
-<text x="980" y="470" >Slanted end, slides under dirt</text>
+<path d="M897.4 518 L972 466 L976 466" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="897.4" cy="518" r="2.2" fill="#222" />
+<text x="980" y="470" >One slope of 10°, up to the nib</text>
 <path d="M881.8 424.4 L972 516 L976 516" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="881.8" cy="424.4" r="2.2" fill="#222" />
 <text x="980" y="520" >Hook clears by 0.45, 0.25 at worst</text>
 <text x="110" y="735" font-weight="bold" font-size="15">3. The tool, 5 times</text>
-<path d="M443.8 840 L443.8 926 L441.7 926 L439.2 919 L438.4 919 L438.4 916.5 L439.2 916.5 L439.2 910 L440.5 906 L440.5 880 L430 880 L430 874 L440.5 874 L440.5 840 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
-<path d="M216.3 840 L216.3 926 L218.3 926 L220.9 919 L221.6 919 L221.6 916.5 L220.9 916.5 L220.9 910 L219.5 906 L219.5 880 L230 880 L230 874 L219.5 874 L219.5 840 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M443.8 840 L443.8 938.5 L442.2 938.5 L438.4 917 L438.4 916.5 L439.2 916.5 L439.2 910 L440.5 906 L440.5 880 L430 880 L430 874 L440.5 874 L440.5 840 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M216.3 840 L216.3 938.5 L217.8 938.5 L221.6 917 L221.6 916.5 L220.9 916.5 L220.9 910 L219.5 906 L219.5 880 L230 880 L230 874 L219.5 874 L219.5 840 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
 <path d="M216 840 L444 840 L444 770 L425 745 L235 745 L216 770 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
 <path d="M600 840 L680 840 L680 770 L670 745 L610 745 L600 770 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
-<path d="M627.5 840 L652.5 840 L652.5 923 L649.5 926 L630.5 926 L627.5 923 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M627.5 840 L652.5 840 L652.5 935.5 L649.5 938.5 L630.5 938.5 L627.5 935.5 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
 <text x="330" y="800" text-anchor="middle">Handle, plastic</text>
-<path d="M216.3 945 L443.8 945" fill="none" stroke="#222" stroke-width="1"/>
-<text x="330" y="962" text-anchor="middle">45.5 over both blades</text>
-<text x="640" y="962" text-anchor="middle">Side, 16 thick</text>
+<path d="M216.3 952 L443.8 952" fill="none" stroke="#222" stroke-width="1"/>
+<text x="330" y="969" text-anchor="middle">45.5 over both blades</text>
+<text x="640" y="969" text-anchor="middle">Side, 16 thick</text>
 <text x="780" y="780" >Blades: 316 stainless steel, non-magnetic. Handle: plastic.</text>
-<text x="780" y="804" >Push 25 N with the palm until it stops, then pull.</text>
-<text x="780" y="828" >The ends stop 5.9 short of the depth of the contact pins.</text>
+<text x="780" y="804" >Push 29 N with the palm until it stops, then pull. Friction 0.2 assumed.</text>
+<text x="780" y="828" >The ends stop 3.4 short of the depth of the contact pins.</text>
 <text x="780" y="852" >It lives in a clip in the lid of the case, on a short cord.</text>
 <text x="780" y="876" >Backup: a 0.9 hex key in the same clip, one side at a time.</text>
 </svg>

@@ -2,7 +2,7 @@
  "_generator": "hardware/design/helmet45/structure/layout.ts",
  "_status": "Calculated, not measured. A working layout, not a released socket map. The lowered temples are a trial.",
  "source": "../../two-shapes/brain.json, case \"new rim: hex45\", start 6",
- "moduleInterface": "../module/interface.json, version 4, 2026-12-30",
+ "moduleInterface": "../module/interface.json, version 4.1, 2026-12-30",
  "frame": {"units":"mm","x":"forward","y":"to the wearer's right","z":"DOWN; heightMm is -z, up from the ear canals","handedness":"right-handed","origin":"midway between the shell's ear canals","centre":"on the inner face of the shell, where the module's window sits","normal":"unit vector out of the head","cutCorner":"unit vector from the middle of the module to its cut corner","contacts":"unit vector from the middle to the flat the contacts lie beside; the catches and tool slots are on this flat and the opposite one","rule":"contacts = cutCorner x normal: a quarter turn anticlockwise from the cut corner, seen from the head","forCad":"for a right-handed frame with z up use (x, -y, -z): forward, LEFT, up. Never (x, y, -z), which is the mirror image","toolClearanceMm":"least distance from the release tool's blade to a neighbour while it goes in, on the worse of the two catch flats; about 1 is wanted","roomAtHookMm":"the same from the hooks, 5.5 behind the window; 2.6 lets two facing hooks share a wall","mirror":"twins have mirrored places and mirrored contact sides, so their cut corners are NOT mirrored: one key fits both sides"},
  "module": {"acrossFlatsMm":45,"deepMm":14,"lightFieldCm2":13.86},
  "rules": {"betweenModulesMm":1,"edgeToRimMm":5,"keptClear":"rear strip, 30 mm each side of the middle, up to 20 mm high: dial, net plug, cable"},

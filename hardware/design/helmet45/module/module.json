@@ -1,7 +1,7 @@
 {
  "_generator": "hardware/design/helmet45/module/module.ts",
  "_status": "Calculated, not measured. Working draft, not a controlled document. No limit and no protocol is changed. Watts are heat unless a name says electrical.",
- "version": "4, 2026-12-30",
+ "version": "4.1, 2026-12-30",
  "lightBoard": {
   "places": 75,
   "pitchMm": 4.39,
@@ -1230,21 +1230,29 @@
   "strainPctModuleToOneSide": 2.27,
   "strainPctBoth": 2.62,
   "strainPctPressingHome": 0.97,
-  "pushToolN": 25.46,
+  "pushToolN": 29.22,
+  "pushToolBeforeNibN": 24.7,
+  "pushKeyEachSideN": 45.44,
+  "version4Tool": {
+   "saidN": 25.46,
+   "withRubOnTheWallN": 33.83,
+   "ifTheNibHadTheSameSlopeN": 40.02,
+   "asDrawnWithASquareNibN": 113.02
+  },
   "leafRampDeg": 41.82,
-  "pushKeyEachSideN": 26.54,
-  "sideForceEachLeafAt100NPush": 82.2,
+  "sideForceEachLeafAt100NPush": 84.73,
   "engageNominal": 0.5,
   "engageWorst": 0.25,
   "holdsUntilItFoldsN": 59.22,
   "worstOnHookN": 16.39,
   "marginHair": 2.24,
   "marginDrop": 1.57,
-  "insertN": 26.53,
-  "insertWorstN": 34.93,
+  "insertN": 17.33,
+  "insertWorstN": 24.89,
+  "insertAtTheHooksN": 13.78,
   "springsLiftWithN": 12.74,
   "slotSpareEach": 0.13,
-  "bladeEndToPinTips": 5.89,
+  "bladeEndToPinTips": 3.39,
   "lastResort": {
    "eachLeafFoldsAtN": 85.54,
    "bothLeavesPullN": 158.34,
@@ -1567,10 +1575,10 @@
   "shank": 0.65,
   "nib": 0.15,
   "nibWide": 3,
-  "nibR": [6.3, 6.8],
-  "fullTo": 6.8,
-  "bladeEnd": 8.2,
-  "rampDeg": 20,
+  "nibR": [6.3, 6.4],
+  "fullTo": 7.25,
+  "bladeEnd": 10.7,
+  "rampDeg": 10,
   "keyAF": 0.88,
   "worst": 0.2,
   "friction": 0.2,
@@ -1578,7 +1586,7 @@
   "layer": 0.2
  },
  "toolG": {
-  "steel": 2.2,
+  "steel": 2.3,
   "handle": 10
  }
 }

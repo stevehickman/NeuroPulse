@@ -1,7 +1,7 @@
 {
  "_generator": "hardware/design/helmet45/structure/boards.ts",
  "_status": "Calculated, not laid out or measured. Working draft.",
- "interfaceVersion": "4, 2026-12-30",
+ "interfaceVersion": "4.1, 2026-12-30",
  "rule": {
   "id": "SH2-DRC-03",
   "mostMm": 50,

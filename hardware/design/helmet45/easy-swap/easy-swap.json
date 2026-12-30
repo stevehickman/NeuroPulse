@@ -1,12 +1,12 @@
 {
  "_generator": "hardware/design/helmet45/easy-swap/easy-swap.ts",
  "_status": "Study, calculated, not measured. Not a controlled document. Nothing here is adopted.",
- "moduleVersion": "4, 2026-12-30",
+ "moduleVersion": "4.1, 2026-12-30",
  "leverPassesOn": 0.8,
  "moduleSays": {
-  "pushToolN": 25.46,
-  "pressHomeN": 26.53,
-  "pressHomeWorstN": 34.93
+  "pushToolN": 29.22,
+  "pressHomeN": 17.33,
+  "pressHomeWorstN": 24.89
  },
  "now": {
   "release": {
@@ -68,7 +68,7 @@
   "pressSpring62": {
    "most": 13.78,
    "mostAt": 1.27,
-   "workMJ": 30.48,
+   "workMJ": 30.47,
    "loadedMm": 5.17,
    "atTheHooks": 13.78,
    "atTheEnd": 12.27
@@ -76,7 +76,7 @@
   "pressSpring62Slippery": {
    "most": 10.39,
    "mostAt": 6.17,
-   "workMJ": 22.02,
+   "workMJ": 22.01,
    "loadedMm": 5.96,
    "atTheHooks": 7.09,
    "atTheEnd": 10.39
@@ -134,9 +134,9 @@
     "handStrokeMm": 51.71
    },
    "atOneNewton": {
-    "evenLeverRatio": 21.67,
-    "evenLeverStrokeMm": 112.04,
-    "bestCamStrokeMm": 41.78
+    "evenLeverRatio": 21.66,
+    "evenLeverStrokeMm": 112.03,
+    "bestCamStrokeMm": 41.77
    }
   },
   "pressWorst": {
@@ -154,9 +154,9 @@
     "handStrokeMm": 51.71
    },
    "atOneNewton": {
-    "evenLeverRatio": 31.12,
+    "evenLeverRatio": 31.11,
     "evenLeverStrokeMm": 160.91,
-    "bestCamStrokeMm": 54.54
+    "bestCamStrokeMm": 54.53
    }
   }
  },
@@ -222,12 +222,77 @@
   "clawThick": 0.5,
   "hookOut": 0.5,
   "windowR": [
-   3,
-   4.5
+   4,
+   5.5
   ],
   "slotDeep": 1.05,
   "spareWhileSlippingIn": 0.05,
   "bearingMPa": 16.67
+ },
+ "slotFit": {
+  "slot": {
+   "floorAt": 21.75,
+   "toR": 10.67,
+   "shortOfTheSealLipBy": 1.63
+  },
+  "wallBehindTheSlot": 0.8,
+  "lightBoardAndPlateMustEndAt": 20.75,
+  "theyEndNowAt": 21,
+  "furthestLedThere": 20.1,
+  "driverBoardEndsAt": 20,
+  "window": {
+   "wide": 3.3,
+   "r": [
+    4,
+    5.5
+   ]
+  },
+  "lintelHigh": 2,
+  "lintelBendingMPa": 17.69,
+  "lintelShearMPa": 10.72,
+  "clawBearingMPa": 16.67,
+  "clawWayToANeighbourLeastMm": 0.21,
+  "behindTheWindowToANeighbourLeastMm": 1.56,
+  "socketsWithANeighbourCatchBehindOnePair": [
+   5,
+   6
+  ],
+  "socketsWithNoFreePair": 0,
+  "slotSpareForTheClaw": 0.05
+ },
+ "gripsModule": {
+  "undercut": {
+   "r": [
+    0.8,
+    2
+   ],
+   "from": 21.75,
+   "to": 21.2
+  },
+  "wallBehindReachesR": 2.8,
+  "lightBoardAtR": 3.23,
+  "wallBehindReachesIn": 20.4,
+  "windowSkirtEndsAt": 20.2,
+  "bearingMPa": 14.82
+ },
+ "tools": {
+  "steepBlades": {
+   "most": 40.02,
+   "at5": {
+    "handN": 10,
+    "handStrokeMm": 13.32
+   },
+   "cam84mm": 0.8
+  },
+  "uToolBlades": {
+   "most": 29.21,
+   "workMJ": 80.36,
+   "at5": {
+    "handN": 7.3,
+    "handStrokeMm": 27.5
+   },
+   "cam84mm": 1.2
+  }
  },
  "body50AcrossClearsNeighboursByMm": 5.34,
  "minPin": {
