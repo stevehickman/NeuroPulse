@@ -118,14 +118,14 @@ visits are outside the rule. The admissible trigger kinds, the scope carve-out a
 
 ## 3. MODALITY STACK (all locked) → `docs/reference/modality-stack.md`
 
-**T1 — 8 modalities:** ① PBM transcranial (660–670 + 808–830 nm, 1064 nm smart-module upgrade) · ② PBM intranasal
+**T1 — 8 modalities:** ① PBM transcranial (660–670 + 808–830 nm; the 1064 nm smart-module upgrade is on hold since 2026-12-30, its socket fit kept) · ② PBM intranasal
 (bilateral Y-probe, authenticated sleeve) · ③ EEG neurofeedback (8-ch semi-dry, 500 Hz) · ④ BES / tACS *(consumer name:
 Brainwave Entrainment Stimulation)* · ⑤ tDCS *(consumer name: Cortical Priming Stimulation)* · ⑥ VNS + HRV + HRV
 biofeedback (auricular clip, PPG, 4 protocols) · ⑦ neural audio entrainment (planar magnetic + bone conduction,
 EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Invisible Retinal Light Therapy (IRLT) NIR
 retinal walk, snap-on shade system, EC lens option).
 
-**T2 adds:** 21-ch qEEG wet gel · focal figure-8 TMS (0.1–0.5 T) · 1170 nm deep PBM (35–40 mm) ·
+**T2 adds:** 21-ch qEEG wet gel · focal figure-8 TMS (0.1–0.5 T) · 1170 nm deep PBM (35–40 mm, by a separate applicator, not a socket module) ·
 clinical tACS (≤4 mA, 21-ch) · sLORETA-guided HD-tDCS (4×1 ring) · cervical VNS accessory · HIPAA
 cloud + FHIR R4 + LSL + scripting API · anonymized session tag.
 
