@@ -228,7 +228,7 @@ describe('MigrationFlow.run', () => {
 
   // @verifies SWR-MG-06
   // @verifies SWR-MG-08
-  it('overwrites every byte of the files, syncs and deletes them after the key, and resumes after a failed call', async () => {
+  it('overwrites every byte of the files, syncs and deletes them after the key, and is finished from its first step after a failed call', async () => {
     await initNppsCore();
     const route = new Route();
     const oldStore = filled();
@@ -256,11 +256,26 @@ describe('MigrationFlow.run', () => {
 
     files.failOn = null;
     const second = new Host(new Route());
-    const r2 = await MigrationFlow.run('clear', { bundleHash: done.bundleHash, canRemoveOsBond: true }, second, { keys: oldStore, files });
+    const r2 = await MigrationFlow.run('clear', { resume: true, canRemoveOsBond: true }, second, { keys: oldStore, files });
     expect(r2).toMatchObject({ ok: true });
     expect(files.files.size).toBe(0);
-    expect(second.ran).toEqual(['forgetPairingRecord']);
+    expect(second.ran).toEqual(['destroyEncryptionKey', 'forgetPairingRecord']);
   }, 60_000);
+
+  // @verifies SWR-MG-08
+  it('is not done while the record that it has begun cannot be removed, and puts back what the store could not write', async () => {
+    await initNppsCore();
+    const record = 'np.migration.clear-progress';
+    const store = new Store();
+    store.putString(record, 'clear');
+    const full = { ...store, remove: (k: string) => { store.remove(k); if (k === record) throw new Error('the disk is full'); } };
+    const finish = (keys: KeyValueStore) => MigrationFlow.run('clear', { resume: true, canRemoveOsBond: true }, new Host(new Route()), { keys });
+
+    expect(await finish(full)).toEqual({ ok: false, reason: 'step_failed', step: 'record' });
+    expect(store.getString(record)).toBeTruthy();
+    expect(await finish(store)).toMatchObject({ ok: true });
+    expect(store.getString(record)).toBeUndefined();
+  });
 
   // @verifies SWR-MG-06
   it('overwrites every run to its end with random bytes of its own, in as many file calls as the files take', async () => {

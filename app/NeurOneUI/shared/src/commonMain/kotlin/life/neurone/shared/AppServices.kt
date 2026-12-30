@@ -28,6 +28,7 @@ import life.neurone.core.analytics.PostHogAnalyticsBackend
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.analytics.WarrantyAnalyticsGate
 import life.neurone.core.analytics.WarrantyOwnerStore
+import life.neurone.core.common.ClearRecord
 import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PassphraseKey
@@ -96,6 +97,10 @@ class AppServices(
     /** Keeps the window out of capture while a screen that asks is on show (REQ-SW03-36 (b)); the screens reach it through [LocalScreenCaptureGuard]. */
     val screenCaptureGuard = ScreenCaptureGuard(platform.screenCaptureBlocker)
 
+    /** The host's key stores as this run found them, asked for once: a computer that has none looks again each time, which can take a minute. */
+    private val dataKeyStore = platform.secretKeyStore
+    private val ownerKeyStore = platform.ownerKeyStore
+
     /**
      * The person's presence for UHDR (`NP-APP-PRESENCE-001`), or null when the gate is not on: no host supplies [PlatformServices.gatedKeyStore]
      * yet, and a host that does answers [GatedSecretKeyStore.isEnabled] false until the person turns it on, so this is null and storage opens as before.
@@ -111,7 +116,7 @@ class AppServices(
      * then does not open the person's data ungated, where the next write would seal it again under a key the device releases alone.
      */
     private fun gateIsOn(gated: life.neurone.core.common.GatedSecretKeyStore): Boolean {
-        val secrets = platform.secretKeyStore ?: return false
+        val secrets = dataKeyStore ?: return false
         if (gated.isEnabled) return true
         val keys = runCatching { EncryptedKeyValueStore.uhdrKeys() }.getOrNull() ?: return false
         return runCatching { ProtectedStorage.holdsValueSealedElsewhere(platform.keyValueStore, secrets, keys) }.getOrDefault(true)
@@ -128,7 +133,7 @@ class AppServices(
     private val protectedStorage: ProtectedStorage = run {
         val gated = platform.gatedKeyStore?.let { hostStore.keys(it) }
         val lock = presenceLock
-        val secrets = platform.secretKeyStore?.let { hostStore.keys(it) }
+        val secrets = dataKeyStore?.let { hostStore.keys(it) }
         val users = if (gated != null && lock != null && secrets != null) {
             ProtectedStorage.openGated(hostStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
         } else if (gated != null) {
@@ -140,7 +145,7 @@ class AppServices(
         // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
         // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). Named first, never chained onto the last branch: a call after
         // the closing brace belongs to the inner `if` alone, and the gated run then opened with no owner's tier at all.
-        users.withOwnerTier(hostStore, platform.ownerKeyStore?.let { hostStore.keys(it) }, secrets)
+        users.withOwnerTier(hostStore, ownerKeyStore?.let { hostStore.keys(it) }, secrets)
     }
 
     /** What turning the gate on or off came to. */
@@ -713,7 +718,7 @@ class AppServices(
      * The clear's two platform steps (SWR-MG-06, SWR-MG-09), written once: destroy the data key in the keystore, and drop the
      * link to the helmet and forget it. Null when the data is not sealed, so there is no key to destroy.
      */
-    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it, gattManager, platform.gatedKeyStore) }
+    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it::destroyKey, gattManager::forgetHub, platform.gatedKeyStore) }
 
     /** The clear once the person has confirmed it, which ends this run as an erase does (SWR-MG-06): restarted in place, or closed by the person. */
     val clearing = life.neurone.shared.migration.ClearingPhone(scope, platform.restartAfterErase.takeIf { platform.endRunAfterErase == null })
@@ -734,8 +739,8 @@ class AppServices(
      * inside them. The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is
      * not known until the person unlocks; locked, only the default folder is left out (`OI-PRIV-19`: an erase never needs the credential).
      *
-     * The key the files were sealed under is always gone by the time they are asked for, whichever run destroyed it, so from then on this run
-     * keeps nothing more ([RunStore]).
+     * The key the files were sealed under is always gone by the time they are asked for, because every try destroys it first, so from then on
+     * this run keeps nothing more ([RunStore]).
      */
     val ownFiles: life.neurone.shared.migration.DeferredFileStore? = platform.migrationFiles?.let { fixed ->
         life.neurone.shared.migration.DeferredFileStore {
@@ -753,9 +758,9 @@ class AppServices(
     val eraseDevice: life.neurone.shared.migration.EraseDeviceModel? =
         (platform.endRunAfterErase ?: platform.restartAfterErase)?.let {
             life.neurone.shared.migration.EraseDeviceModel(
-                platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
+                platform.keyValueStore, ownFiles, dataKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
-                owner = platform.ownerKeyStore,
+                owner = ownerKeyStore,
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {
@@ -770,6 +775,17 @@ class AppServices(
                 endCloudAccess = cloudAuth?.let { auth -> { auth.signOutAll().any { it.second != life.neurone.core.cloudauth.Revocation.REVOKED } } },
             )
         }
+
+    /**
+     * Closes the app from the page on which a computer says that it was cleared or erased ([PlatformServices.endRunAfterErase]). Whoever closes
+     * it there has read that, so the next launch does not say it again ([RestartableAppServices.lastErase]). Null on a phone.
+     */
+    val closeAfterErase: (() -> Unit)? = platform.endRunAfterErase?.let { endRun ->
+        {
+            runCatching { ClearRecord.wasRead(platform.keyValueStore) }
+            endRun()
+        }
+    }
 
     /**
      * Whether the app's files are being overwritten and deleted now. An app that ended meanwhile would leave some of them behind (SWR-MG-06).

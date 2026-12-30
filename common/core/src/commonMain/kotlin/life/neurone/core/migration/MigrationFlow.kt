@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -231,15 +232,41 @@ object MigrationFlow {
             put("values", buildJsonObject { strings(e["keys"]).forEach { k -> keys.getString(k)?.let { put(k, JsonPrimitive(it)) } } })
         }
         "writeKeys" -> if (keys == null) host.perform(e) else {
-            strings(e["remove"]).forEach { keys.remove(it) }
-            e["set"]!!.jsonObject.forEach { (k, v) -> keys.putString(k, v.jsonPrimitive.content) }
-            buildJsonObject { put("ok", true) }
+            val remove = strings(e["remove"])
+            val set = e["set"]!!.jsonObject.mapValues { (_, v) -> v.jsonPrimitive.content }
+            if (e["durable"]?.jsonPrimitive?.booleanOrNull == true) {
+                buildJsonObject { put(if (writeDurably(keys, remove, set)) "ok" else "failed", true) }
+            } else {
+                write(keys, remove, set)
+                buildJsonObject { put("ok", true) }
+            }
         }
         "objectGet", "objectPut", "objectCreate", "objectDelete", "objectList", "objectSpace" ->
             if (store == null) host.perform(e) else performObject(type, e, store)
         "linkSend", "linkRecv" -> if (link == null) host.perform(e) else performLink(type, e, link)
         "listFiles", "overwriteFile", "syncFile", "deleteFile" -> if (files == null) host.perform(e) else performFile(type, e, files, random)
         else -> host.perform(e)
+    }
+
+    private fun write(keys: KeyValueStore, remove: List<String>, set: Map<String, String>) {
+        remove.forEach { keys.remove(it) }
+        set.forEach { (key, value) -> keys.putString(key, value) }
+    }
+
+    /**
+     * Write, and answer whether it is in storage, so that a run which starts after this one was ended reads it (SWR-MG-08). A store may
+     * go on answering with a value it could not write: what was there is put back, or this run would act on what the next one never finds.
+     */
+    private fun writeDurably(keys: KeyValueStore, remove: List<String>, set: Map<String, String>): Boolean {
+        val before = (remove + set.keys).associateWith { keys.getString(it) }
+        return try {
+            write(keys, remove, set)
+            keys.sync()
+            true
+        } catch (ignored: Exception) {
+            before.forEach { (key, value) -> runCatching { if (value == null) keys.remove(key) else keys.putString(key, value) } }
+            false
+        }
     }
 
     /** One link call. A link that breaks is reported to the core as failed; the core decides what that means (SWR-MG-11). */

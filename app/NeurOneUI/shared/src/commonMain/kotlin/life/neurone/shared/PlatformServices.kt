@@ -134,7 +134,8 @@ interface PlatformServices {
     /**
      * Where the key that protects the app's UHDR-class data is kept: the platform's own keystore (SWR-MG-06). Null when the
      * host has no keystore it can destroy a key in. The shared app then keeps its data unencrypted and says the device cannot
-     * clear itself, because a clear that cannot destroy the key would only claim to protect what it leaves readable.
+     * clear itself, because a clear that cannot destroy the key would only claim to protect what it leaves readable. Null can also mean that
+     * the keystore cannot be reached now (a computer's), so a launch that finishes a clear or an erase asks again at each try (`SWR-MG-08`).
      */
     val secretKeyStore: SecretKeyStore? get() = null
 

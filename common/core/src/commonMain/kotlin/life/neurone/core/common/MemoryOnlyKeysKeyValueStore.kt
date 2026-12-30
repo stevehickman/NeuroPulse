@@ -65,6 +65,8 @@ class MemoryOnlyKeysKeyValueStore(
         if (held(key)) memory.remove(key) else inner.remove(key)
     }
 
+    override fun sync() = inner.sync()
+
     companion object {
         /**
          * The keys the browser keeps in memory only: **every key the core lists as sealed at rest** (`itemKeys`, `sealedAtRest`),

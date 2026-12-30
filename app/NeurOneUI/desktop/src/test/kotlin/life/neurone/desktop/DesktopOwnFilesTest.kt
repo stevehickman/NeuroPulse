@@ -1,6 +1,13 @@
 package life.neurone.desktop
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import life.neurone.core.migration.FileStore
+import life.neurone.core.migration.MigrationFlow
+import life.neurone.core.migration.StandardMigrationHost
+import life.neurone.shared.migration.DeviceKeys
+import life.neurone.shared.migration.EraseActions
 import life.neurone.shared.migration.FolderProblem
 import java.nio.file.Files
 import kotlin.test.Test
@@ -24,6 +31,27 @@ class DesktopOwnFilesTest {
         assertEquals(false, data.resolve("np-app.properties").exists())
         assertFailsWith<IllegalArgumentException> { files.delete("data/$BACKUP_FOLDER/bundle") }
         assertEquals(100, data.resolve(BACKUP_FOLDER).resolve("bundle").length())
+    }
+
+    // It says that the erase has begun, so the next launch can finish one that the app was ended in for as long as there is anything else.
+    // @verifies SWR-MG-08
+    @Test
+    fun theKeyValueFileIsTheLastOfTheFilesToGo() = runBlocking<Unit> {
+        val data = Files.createTempDirectory("np-desktop-data").toFile()
+        val store = FileKeyValueStore(data.resolve(KEY_VALUE_FILE)).also { it.putString("np.session.history", "ten sessions") }
+        for (name in listOf("another.txt", "UHDR/session.edf", UNREADABLE_FILE_PREFIX + KEY_VALUE_FILE, "zone.txt")) data.resolve(name).also { it.parentFile.mkdirs() }.writeBytes(ByteArray(8))
+        val files = desktopOwnFiles(data, data.resolve(BACKUP_FOLDER).path)
+        val deleted = mutableListOf<String>()
+        val watched = object : FileStore by files {
+            override suspend fun delete(path: String) { deleted += path; files.delete(path) }
+        }
+
+        val erase = buildJsonObject { put("erase", true); put("canRemoveOsBond", false) }
+        val done = MigrationFlow.run("clear", erase, StandardMigrationHost(emptyList(), null, EraseActions(DeviceKeys(store, null)) {}), null, store, null, watched)
+        assertEquals("true", done["ok"].toString())
+        assertEquals(5, deleted.size)
+        assertEquals("data/$KEY_VALUE_FILE", deleted.last())
+        assertEquals(null, FileKeyValueStore(data.resolve(KEY_VALUE_FILE)).getString("np.session.history"))
     }
 }
 

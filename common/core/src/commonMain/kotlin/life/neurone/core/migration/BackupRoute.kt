@@ -101,7 +101,7 @@ class StoredFile(val path: String, val size: Long)
 /**
  * The calls the old phone's clear asks of the app's files (SWR-MG-06), and nothing else: the core decides how a file is
  * overwritten (every byte, run by run, then a sync, then the delete). [list] reports the UHDR-class files still there. A call
- * that cannot be done throws, and the clear stops at that step and resumes at the next launch.
+ * that cannot be done throws, and the clear stops at that step; the next try, or the next launch, begins with the first step again.
  *
  * The clear calls these on the thread that draws the app's screens. A store that reaches a disk does that work on another one. The rest of
  * the app goes on meanwhile and may take a file of its own away: no call fails for that, and none makes the file again.

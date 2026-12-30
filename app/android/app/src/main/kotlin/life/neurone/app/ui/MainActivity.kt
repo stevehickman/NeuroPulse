@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as NeurOneApplication
-        (app.services.platform.reminderNotifier as? AndroidReminderNotifier)?.askPermission =
+        (app.restartable.platform.reminderNotifier as? AndroidReminderNotifier)?.askPermission =
             { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
         deliverRedirect(intent)
         // The holder, not one run: an erase replaces the run, and the screens follow it (SWR-MG-17 (d)).
@@ -52,6 +52,6 @@ class MainActivity : ComponentActivity() {
     // left with it, and its code is good for nothing from here on (SWR-MG-10, REQ-SW03-36).
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) (application as NeurOneApplication).services.run { sending.leave(); receiving.leave() }
+        if (isFinishing) (application as NeurOneApplication).services?.run { sending.leave(); receiving.leave() }
     }
 }

@@ -38,14 +38,14 @@ class AndroidBackgroundBackupScheduler(private val context: Context) : Backgroun
 }
 
 /**
- * What the system runs: the backup, if it is due, through the app's one [life.neurone.shared.AppServices]. The process was started
- * for this job, so [NeurOneApplication] has already built them. A run that could not open the saved data, or whose backup failed,
+ * What the system runs: the backup, if it is due, through the app's one [life.neurone.shared.AppServices], once there is one
+ * ([life.neurone.shared.RestartableAppServices.runBackgroundBackup]). A run that could not open the saved data, or whose backup failed,
  * is recorded by the services themselves (`ScheduledBackup`, `AppServices.runBackgroundBackup`); the job succeeds either way, because
  * the next period is the retry.
  */
 class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        (applicationContext as NeurOneApplication).services.runBackgroundBackup()
+        (applicationContext as NeurOneApplication).restartable.runBackgroundBackup()
         return Result.success()
     }
 }

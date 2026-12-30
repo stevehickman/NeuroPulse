@@ -14,12 +14,15 @@ import life.neurone.core.data.toHex
 
 /**
  * SWR-MG-06, SWR-MG-09: the old phone's clear steps that are the platform's own. The core runs the rest itself through the key
- * store (the last paired helmet id, every key the lists name, the cleared marker, and which steps are finished), so an app
+ * store (the last paired helmet id, every key the lists name, the cleared marker, and the record that the clear has begun), so an app
  * writes only these two: `destroyEncryptionKey` and `forgetPairingRecord`. The files' overwrite is the core's, over a [FileStore].
- * Returns true when the step finished.
+ * A clear that stopped is finished from its first step, so each is safe to run again. Returns true when the step finished.
  */
 interface ClearActions {
     suspend fun run(step: String): Boolean
+
+    /** Whether the platform would not remove a key, past which an erase goes on (SWR-MG-17 (d)). */
+    val keyKept: Boolean get() = false
 }
 
 /**
@@ -68,7 +71,10 @@ class StandardMigrationHost(
         "readConfirmation" -> buildJsonObject { put("confirmation", typed().readConfirmation() ?: JsonNull) }
         // A host with no FileStore holds no files of its own for the clear to overwrite.
         "listFiles" -> buildJsonObject { put("files", kotlinx.serialization.json.JsonArray(emptyList())) }
-        "runClearStep" -> buildJsonObject { put("ok", actions!!.run(effect["step"]!!.jsonPrimitive.content)) }
+        "runClearStep" -> buildJsonObject {
+            put("ok", actions!!.run(effect["step"]!!.jsonPrimitive.content))
+            put("keyKept", actions.keyKept)
+        }
         else -> error("unknown effect '$type'")
     }
 }

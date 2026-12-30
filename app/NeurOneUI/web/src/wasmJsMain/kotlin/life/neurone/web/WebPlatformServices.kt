@@ -65,6 +65,9 @@ class LocalStorageKeyValueStore(private val prefix: String = "np-app:") : KeyVal
     override fun putBoolean(key: String, value: Boolean) = putString(key, value.toString())
     override fun remove(key: String) = localStorage.removeItem(prefix + key)
 
+    /** An item is stored, or the call has thrown, by the time it returns. */
+    override fun sync() {}
+
     /** Removes every item this app wrote (those under [prefix]), and leaves any other page's items alone. */
     fun eraseAll() {
         val mine = (0 until localStorage.length).mapNotNull { localStorage.key(it) }.filter { it.startsWith(prefix) }
