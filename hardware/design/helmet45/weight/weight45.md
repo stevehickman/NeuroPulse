@@ -4,6 +4,8 @@
 
 **Files:** `weight45.ts` writes `weight45.json`, `weight45-items.csv`, `balance.svg` and `old-and-new.svg`. `heat45.ts` writes `heat45.json`. Both take `--check`.
 
+**Later change:** new module turns moved the board outlines after this text was written. The files now give about 3 g more (1,952 g for the standard fit with everything on). The text keeps the earlier figures, because the choice of catch will change them again.
+
 ## 1. Result
 
 - **The standard fit with goggles and ear cups comes to 1,950 g. Likely 1,930 to 2,200 g, most likely near 2,060.** The list adds up to the low side of its own range, because most parts can grow more than they can shrink.

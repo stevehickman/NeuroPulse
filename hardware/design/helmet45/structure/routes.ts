@@ -4,11 +4,11 @@
  * the middle of the analogue area, as ../../interfaces/board-envelopes.ts measures it. Values marked (J) are judgement.
  */
 import { dot, len, place, RAD, sub, type Mod, type V3 } from "../../module-shape/geom";
-import { dir, IF, type Plan } from "./plan";
+import { dir, FLOOR, IF, type Plan } from "./plan";
 
-export const BACK = IF.depth.floor[1] as number, HOLE = IF.backFloor.holeForPostAndCap / 2, FIELD_AT = IF.contacts.middleOfFieldAtY as number, FIELD: [number, number] = [18.8, 9.2];
+export const BACK = FLOOR[1], HOLE = IF.backFloor.holeForPostAndCap / 2, FIELD_AT = IF.contacts.middleOfFieldAtY as number, FIELD: [number, number] = [18.8, 9.2];
 /** Plate: hexagon 39 across flats, about 85 % of the module's width as before (34 on 40); (J). A tongue at the contacts reaches 20.9, 1.3 past the spacer. */
-export const PLATE = 39, TONGUE = 20.9, ROUND = HOLE + 1, EDGE_FLAT = 5, BEND_R = 12.5, RULE50 = 50, NEAR = 1.25 * 45, CATCH_ROOM = IF.catches.fingerRoomToNextModuleAtR3p5.wanted as number;
+export const PLATE = 39, TONGUE = 20.9, ROUND = HOLE + 1, EDGE_FLAT = 5, BEND_R = 12.5, RULE50 = 50, NEAR = 1.25 * 45, CATCH_ROOM = IF.catches.fingerRoomToNextModuleAtR3p5.wanted as number, TIE = 0.1;
 export const onFloor = (m: Mod, r: number, deg: number, up = 0): V3 => place(m, r * Math.cos(deg * RAD), r * Math.sin(deg * RAD), BACK + up);
 const turnOf = (a: number, b: number) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 /** Shortest way between two points of one plate, round the hole. */
@@ -24,8 +24,8 @@ export function net(P: Plan) {
   const near = (i: number, j: number) => { const c = len(sub(M[i]!.p, M[j]!.p)), t = Math.acos(Math.min(1, dot(M[i]!.n, M[j]!.n))) / 2; return i !== j && (t < 1e-4 ? c : (c * t) / Math.sin(t)) < NEAR; };
   const bridges: Bridge[] = [];
   for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) if (near(i, j)) { const ki = facing(i, j), kj = facing(j, i), th = Math.acos(Math.min(1, dot(M[i]!.n, M[j]!.n))), needs = 2 * EDGE_FLAT + BEND_R * th, gap = (a: number) => len(sub(onFloor(M[i]!, a, ki * 60), onFloor(M[j]!, a, kj * 60))); let a = PLATE / 2; while (a > 13 && gap(a) < needs) a -= 0.1; if (gap(a) >= needs) bridges.push({ i, j, ki, kj, turnDeg: th / RAD, needs, gap: gap(PLATE / 2), cutTo: a, span: gap(PLATE / 2) }); }
-  /** Flats that a socket's catches, and so its contacts, may use: room for a finger on both. */
-  const sides = P.room.map((r) => { const ok = [0, 1, 2].filter((k) => Math.min(r[k]!, r[k + 3]!) >= CATCH_ROOM), q = ok.length ? ok : [[0, 1, 2].sort((x, y) => Math.min(r[y]!, r[y + 3]!) - Math.min(r[x]!, r[x + 3]!))[0]!]; return q.flatMap((k) => [k, k + 3]); });
+  /** Flats that a socket's contacts may use. The two catches need a finger's room at the face; where no axis gives the wanted room, only the axis with the most, or within TIE of it. Among those, one with the wanted room at the hook as well. */
+  const sides = P.room.map((r, i) => { const w = [0, 1, 2].map((k) => Math.min(r[k]!, r[k + 3]!)), top = Math.min(CATCH_ROOM, Math.max(...w) - TIE); const c = [0, 1, 2].filter((k) => w[k]! >= top), h = c.filter((k) => Math.min(P.hook[i]![k]!, P.hook[i]![k + 3]!) >= CATCH_ROOM); return (h.length ? h : c).flatMap((k) => [k, k + 3]); });
   /** Port-to-port lengths inside a group. A flat that carries contacts (`busy`) lets no bridge through. */
   function ports(b: number[], busy?: Map<number, number>) {
     const Q: { i: number; k: number }[] = [], at = new Map<string, number>(), idx = (i: number, k: number) => { const s = `${i},${k}`; let n = at.get(s); if (n === undefined) { n = Q.length; at.set(s, n); Q.push({ i, k }); } return n; }, use = bridges.filter((x) => b.includes(x.i) && b.includes(x.j) && !(busy && (busy.get(x.i) === x.ki || busy.get(x.j) === x.kj))), E = use.map((x) => [idx(x.i, x.ki), idx(x.j, x.kj), x.span] as [number, number, number]), n = Q.length, D = Array.from({ length: n }, () => new Float64Array(n).fill(1e9));

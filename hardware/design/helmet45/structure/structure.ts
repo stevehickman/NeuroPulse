@@ -10,11 +10,11 @@ import { extended } from "../../brain-cover/core";
 import { add, cross, dot, flip, H0, len, place, RAD, sub, unit, type V3 } from "../../module-shape/geom";
 import { items, neck } from "../../module-shape/weight";
 import { solve, type Job } from "../../two-shapes/brain-heat";
-import { finish, IF, plan, rd, read, sum } from "./plan";
+import { finish, FLOOR, IF, plan, rd, read, sum } from "./plan";
 
 const P = await plan(), M = P.M, NS = M.length, B = read("boards45.json"), TJ = read("../../brain-cover/target.json"), L2 = read("../../lighter-2/lighter-2.json"), BC = read("../../brain-cover/results.json").mass, W = 45, RC = W / Math.sqrt(3), HEXA = (Math.sqrt(3) / 2) * W * W, PER = (6 * W) / Math.sqrt(3), circ = (d: number) => (Math.PI * d * d) / 4;
 /** Frame sizes of structure.json, with this module's depth. PA12 with 30 % glass: 5,500 MPa damp, 1.24 g/cm3, as lighter-2.md set (a). */
-const G = { wall: 0.7, wallFrom: 2, back: IF.depth.floor[1] as number, floor: 1.5, floorOpen: 0.5, skin: 0.7, rib: 0.7, ribDepth: 12, rim: 0.8, screws: 12, E: 5500, rho: 1.24 }, STACK = IF.depth.faceToOutside as number, SHIELD = STACK - 3.5;
+const G = { wall: 0.7, wallFrom: 2, back: FLOOR[1], floor: 1.5, floorOpen: 0.5, skin: 0.7, rib: 0.7, ribDepth: 12, rim: 0.8, screws: 12, E: 5500, rho: 1.24 }, STACK = IF.depth.faceToOutside as number, SHIELD = STACK - 3.5;
 
 // ── the rim, from the front middle right round, by length ────────────────────────────────────────────────────────────
 const right = TJ.rim.outline as V3[], ring: V3[] = [...right, ...right.slice(1, -1).reverse().map((p): V3 => [p[0], -p[1], p[2]])], cum = [0]; ring.forEach((p, i) => cum.push(cum[i]! + len(sub(ring[(i + 1) % ring.length]!, p)))); const RIMLEN = cum.at(-1)!, rimAt = (s: number): V3 => { const u = ((s % RIMLEN) + RIMLEN) % RIMLEN; let i = 0; while (cum[i + 1]! < u) i++; const a = ring[i]!, b = ring[(i + 1) % ring.length]!, t = (u - cum[i]!) / (cum[i + 1]! - cum[i]! || 1); return add(a, sub(b, a), t); };

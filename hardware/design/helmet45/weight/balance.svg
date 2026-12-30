@@ -14,7 +14,7 @@
 <circle cx="255" cy="254" r="38.7" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
 <circle cx="353.3" cy="245.3" r="29.2" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
 <circle cx="257.9" cy="267.3" r="21.5" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
-<circle cx="240.2" cy="257.6" r="19.5" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
+<circle cx="239.8" cy="258" r="19.7" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
 <circle cx="253.8" cy="413.1" r="17.8" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
 <circle cx="205.4" cy="340" r="17.3" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
 <circle cx="66.6" cy="373.9" r="13.9" fill="#2a78d6" fill-opacity="0.16" stroke="#2a78d6" stroke-width="1.6"/>
@@ -28,8 +28,8 @@
 <text x="353.3" y="250.3" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">2</text>
 <path d="M257.9 267.3l44 -62" stroke="#1c1c1c" stroke-width="1"/><circle cx="257.9" cy="267.3" r="2.2" fill="#1c1c1c"/><circle cx="301.9" cy="205.3" r="10" fill="#f1f0ec"/>
 <text x="301.9" y="210.3" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">3</text>
-<path d="M240.2 257.6l-32 -76" stroke="#1c1c1c" stroke-width="1"/><circle cx="240.2" cy="257.6" r="2.2" fill="#1c1c1c"/><circle cx="208.2" cy="181.6" r="10" fill="#f1f0ec"/>
-<text x="208.2" y="186.6" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">4</text>
+<path d="M239.8 258l-32 -76" stroke="#1c1c1c" stroke-width="1"/><circle cx="239.8" cy="258" r="2.2" fill="#1c1c1c"/><circle cx="207.8" cy="182" r="10" fill="#f1f0ec"/>
+<text x="207.8" y="187" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">4</text>
 <text x="253.8" y="418.1" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">5</text>
 <text x="205.4" y="345" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">6</text>
 <text x="66.6" y="378.9" text-anchor="middle" font-weight="bold" stroke="#fff" stroke-width="3" paint-order="stroke">7</text>
@@ -55,7 +55,7 @@
 <text x="980" y="181" text-anchor="end">193</text>
 <text x="603" y="204" text-anchor="end" font-weight="bold">4</text>
 <text x="617" y="204" >Controllers and contacts</text>
-<text x="980" y="204" text-anchor="end">158</text>
+<text x="980" y="204" text-anchor="end">161</text>
 <text x="603" y="227" text-anchor="end" font-weight="bold">5</text>
 <text x="617" y="227" >Ear cups</text>
 <text x="980" y="227" text-anchor="end">131</text>
@@ -82,7 +82,7 @@
 <text x="980" y="388" text-anchor="end">38</text>
 <path d="M585 398H980" stroke="#5c5c5c"/>
 <text x="617" y="418" font-weight="bold">All together</text>
-<text x="980" y="418" text-anchor="end" font-weight="bold">1,949</text>
+<text x="980" y="418" text-anchor="end" font-weight="bold">1,952</text>
 <path d="M585 451h22M596 440v22" stroke="#b3261e" stroke-width="3.5"/>
 <text x="619" y="456" font-weight="bold">Centre of mass, everything on</text>
 <text x="619" y="477" >4 mm behind the ear canals and 60 mm above</text>

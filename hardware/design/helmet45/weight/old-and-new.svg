@@ -30,9 +30,9 @@
 <text x="420.4" y="234" font-size="12">193</text>
 <text x="218" y="268" text-anchor="end">Controllers and contacts</text>
 <path d="M230 248h145.2q3 0 3 3v8q0 3 -3 3h-145.2z" fill="#a9a9a4"/>
-<path d="M230 264h147.1q3 0 3 3v8q0 3 -3 3h-147.1z" fill="#2a78d6"/>
+<path d="M230 264h150q3 0 3 3v8q0 3 -3 3h-149.9z" fill="#2a78d6"/>
 <text x="385.2" y="260" font-size="12">156</text>
-<text x="387.1" y="276" font-size="12">158</text>
+<text x="390" y="276" font-size="12">161</text>
 <text x="218" y="310" text-anchor="end">Ear cups</text>
 <path d="M230 290h121.5q3 0 3 3v8q0 3 -3 3h-121.4z" fill="#a9a9a4"/>
 <path d="M230 306h121.5q3 0 3 3v8q0 3 -3 3h-121.4z" fill="#2a78d6"/>

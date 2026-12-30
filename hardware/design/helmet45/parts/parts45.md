@@ -37,7 +37,7 @@ Standard fit: 16 modules and 15 blanks. The CSV also gives the count with all 31
 
 ## 3. Purchase lines out of date
 
-For the budget session. Nothing in `hardware/purchasing` was edited. Each line, with what it says and what is true now, is in [purchase-lines.csv](purchase-lines.csv).
+For the budget session. The budget session has since updated `hardware/purchasing`; this list is against the files as they stood before, kept in `purchasing/before-45mm`. Each line, with what it says and what is true now, is in [purchase-lines.csv](purchase-lines.csv).
 
 | Lines | What is out of date |
 |---|---|

@@ -18,10 +18,10 @@ Socket frame,Hook seats,4,5,6.8,-9,94,same
 Socket frame,Skin between pockets 0.7,12.8,16,21.6,-8,86,same; the open face now holds the lowered temples
 Socket frame,Rim and ribs,44,55,74.3,-3,60,same
 Socket frame,"Joints and glue, seven pieces",3,8,18,-9,95,"lighter-2.json, 1.2 m of 6 mm lap (J)"
-Controllers and contacts,"Seven boards, full outline, 0.8",47.4,55.8,61.4,-10,99,"boards45.json, 367 cm²"
-Controllers and contacts,Copper above that of a plain board,2,9.2,18.4,-10,99,"four 35 µm layers, 30 to 40 % left (J)"
+Controllers and contacts,"Seven boards, full outline, 0.8",48.8,57.5,63.2,-10,99,"boards45.json, 378 cm²"
+Controllers and contacts,Copper above that of a plain board,2.1,9.5,18.9,-10,99,"four 35 µm layers, 30 to 40 % left (J)"
 Controllers and contacts,"Parts on the boards, 14 analogue areas",11.8,14.7,19.8,-10,100,"lighter.json, 12.6 g for 12 areas"
-Controllers and contacts,"Seven tails, 0.94 m in all",9,11.3,15.3,-62,51,"boards45.json, 942 mm at 12 g/m (J)"
+Controllers and contacts,"Seven tails, 0.94 m in all",10.2,12.7,17.1,-62,51,"boards45.json, 1058 mm at 12 g/m (J)"
 Controllers and contacts,Seven tail plugs,4.2,7,11.9,-115,1,1.0 g each (J)
 Controllers and contacts,"Spring contacts, 620, in 31 carriers",37.2,46.5,62.8,-10,98,"0.045 g a pin and 0.6 a carrier, lighter.json"
 Controllers and contacts,"Contact spacers, 31",4.7,5.9,8,-10,98,lighter-2.json

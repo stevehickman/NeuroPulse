@@ -25,7 +25,7 @@
    "goggles": true,
    "earCups": true,
    "g": 1950,
-   "exactG": 1948.8,
+   "exactG": 1952.1,
    "likelyRootSumSquare": [
     1890,
     2070
@@ -37,14 +37,14 @@
    "withSharedError": {
     "p5": 1930,
     "p50": 2060,
-    "p95": 2200,
-    "chanceUnder2000Pct": 22,
+    "p95": 2210,
+    "chanceUnder2000Pct": 21,
     "chanceUnder1700Pct": 0
    },
    "itemsOnly": {
-    "p5": 1930,
+    "p5": 1940,
     "p95": 2120,
-    "chanceUnder2000Pct": 35
+    "chanceUnder2000Pct": 33
    },
    "inShell": {
     "forwardMm": -5,
@@ -67,7 +67,7 @@
      },
      "skullJointNm": [
       0.22,
-      0.7,
+      0.71,
       1.11
      ],
      "neckBaseNm": [
@@ -133,10 +133,10 @@
    "modules": 16,
    "goggles": false,
    "earCups": false,
-   "g": 1750,
-   "exactG": 1751.9,
+   "g": 1760,
+   "exactG": 1755.2,
    "likelyRootSumSquare": [
-    1690,
+    1700,
     1870
    ],
    "everyPartLowOrHigh": [
@@ -146,12 +146,12 @@
    "withSharedError": {
     "p5": 1730,
     "p50": 1850,
-    "p95": 1980,
-    "chanceUnder2000Pct": 97,
+    "p95": 1990,
+    "chanceUnder2000Pct": 96,
     "chanceUnder1700Pct": 2
    },
    "itemsOnly": {
-    "p5": 1730,
+    "p5": 1740,
     "p95": 1910,
     "chanceUnder2000Pct": 100
    },
@@ -243,9 +243,9 @@
    "goggles": true,
    "earCups": true,
    "g": 2240,
-   "exactG": 2235.1,
+   "exactG": 2238.5,
    "likelyRootSumSquare": [
-    2160,
+    2170,
     2370
    ],
    "everyPartLowOrHigh": [
@@ -253,9 +253,9 @@
     3020
    ],
    "withSharedError": {
-    "p5": 2210,
-    "p50": 2360,
-    "p95": 2520,
+    "p5": 2220,
+    "p50": 2370,
+    "p95": 2530,
     "chanceUnder2000Pct": 0,
     "chanceUnder1700Pct": 0
    },
@@ -285,11 +285,11 @@
      },
      "skullJointNm": [
       0.05,
-      0.62,
+      0.63,
       1.12
      ],
      "neckBaseNm": [
-      -0.15,
+      -0.16,
       1.21,
       2.42
      ]
@@ -316,7 +316,7 @@
      "neckBaseNm": [
       -0.11,
       1.44,
-      2.82
+      2.83
      ]
     },
     {
@@ -352,24 +352,24 @@
    "goggles": false,
    "earCups": false,
    "g": 2040,
-   "exactG": 2038.3,
+   "exactG": 2041.6,
    "likelyRootSumSquare": [
     1970,
     2170
    ],
    "everyPartLowOrHigh": [
     1660,
-    2710
+    2720
    ],
    "withSharedError": {
     "p5": 2010,
     "p50": 2150,
-    "p95": 2300,
-    "chanceUnder2000Pct": 4,
+    "p95": 2310,
+    "chanceUnder2000Pct": 3,
     "chanceUnder1700Pct": 0
    },
    "itemsOnly": {
-    "p5": 2010,
+    "p5": 2020,
     "p95": 2220,
     "chanceUnder2000Pct": 3
    },
@@ -400,7 +400,7 @@
      "neckBaseNm": [
       -0.24,
       1.05,
-      2.21
+      2.22
      ]
     },
     {
@@ -418,14 +418,14 @@
       "aboveMm": 213
      },
      "skullJointNm": [
-      0.02,
+      0.01,
       0.69,
       1.29
      ],
      "neckBaseNm": [
       -0.19,
       1.28,
-      2.59
+      2.6
      ]
     },
     {
@@ -462,16 +462,16 @@
    "modules": 16,
    "goggles": false,
    "earCups": true,
-   "g": 1880,
+   "g": 1890,
    "likely": {
     "p5": 1860,
     "p50": 1990,
     "p95": 2130,
-    "chanceUnder2000Pct": 54,
+    "chanceUnder2000Pct": 52,
     "chanceUnder1700Pct": 0
    },
    "inShell": {
-    "forwardMm": -8,
+    "forwardMm": -9,
     "aboveMm": 77
    },
    "skullJointNmMedian": [
@@ -485,12 +485,12 @@
    "modules": 16,
    "goggles": false,
    "earCups": false,
-   "g": 1750,
+   "g": 1760,
    "likely": {
     "p5": 1730,
     "p50": 1850,
-    "p95": 1980,
-    "chanceUnder2000Pct": 97,
+    "p95": 1990,
+    "chanceUnder2000Pct": 96,
     "chanceUnder1700Pct": 2
    },
    "inShell": {
@@ -508,12 +508,12 @@
    "modules": 15,
    "goggles": false,
    "earCups": true,
-   "g": 1860,
+   "g": 1870,
    "likely": {
-    "p5": 1840,
+    "p5": 1850,
     "p50": 1970,
     "p95": 2110,
-    "chanceUnder2000Pct": 64,
+    "chanceUnder2000Pct": 63,
     "chanceUnder1700Pct": 0
    },
    "inShell": {
@@ -523,7 +523,7 @@
    "skullJointNmMedian": [
     -0.17,
     0.4,
-    0.92
+    0.93
    ]
   },
   {
@@ -533,10 +533,10 @@
    "earCups": true,
    "g": 2020,
    "likely": {
-    "p5": 1990,
-    "p50": 2130,
+    "p5": 2000,
+    "p50": 2140,
     "p95": 2280,
-    "chanceUnder2000Pct": 6,
+    "chanceUnder2000Pct": 5,
     "chanceUnder1700Pct": 0
    },
    "inShell": {
@@ -558,8 +558,8 @@
    "likely": {
     "p5": 1860,
     "p50": 1990,
-    "p95": 2130,
-    "chanceUnder2000Pct": 54,
+    "p95": 2140,
+    "chanceUnder2000Pct": 52,
     "chanceUnder1700Pct": 0
    },
    "inShell": {
@@ -567,7 +567,7 @@
     "aboveMm": 86
    },
    "skullJointNmMedian": [
-    0.13,
+    0.12,
     0.76,
     1.31
    ]
@@ -580,7 +580,7 @@
    "g": 2170,
    "likely": {
     "p5": 2150,
-    "p50": 2290,
+    "p50": 2300,
     "p95": 2450,
     "chanceUnder2000Pct": 0,
     "chanceUnder1700Pct": 0
@@ -604,8 +604,8 @@
    "likely": {
     "p5": 2010,
     "p50": 2150,
-    "p95": 2300,
-    "chanceUnder2000Pct": 4,
+    "p95": 2310,
+    "chanceUnder2000Pct": 3,
     "chanceUnder1700Pct": 0
    },
    "inShell": {
@@ -613,7 +613,7 @@
     "aboveMm": 84
    },
    "skullJointNmMedian": [
-    0.02,
+    0.01,
     0.69,
     1.29
    ]
@@ -623,11 +623,11 @@
    "modules": 0,
    "goggles": true,
    "earCups": false,
-   "g": 1510,
+   "g": 1520,
    "likely": {
     "p5": 1490,
     "p50": 1600,
-    "p95": 1720,
+    "p95": 1730,
     "chanceUnder2000Pct": 100,
     "chanceUnder1700Pct": 91
    },
@@ -638,7 +638,7 @@
    "skullJointNmMedian": [
     0.05,
     0.51,
-    0.91
+    0.92
    ]
   },
   {
@@ -646,13 +646,13 @@
    "modules": 0,
    "goggles": true,
    "earCups": true,
-   "g": 1640,
+   "g": 1650,
    "likely": {
     "p5": 1620,
     "p50": 1740,
     "p95": 1870,
     "chanceUnder2000Pct": 100,
-    "chanceUnder1700Pct": 30
+    "chanceUnder1700Pct": 28
    },
    "inShell": {
     "forwardMm": -15,
@@ -706,15 +706,15 @@
   {
    "group": "Socket frame",
    "oldG": 247,
-   "studyG": 187,
+   "studyG": 188,
    "newG": 193,
    "why": "The joints between the pieces moved here from the small parts"
   },
   {
    "group": "Controllers and contacts",
    "oldG": 156,
-   "studyG": 130,
-   "newG": 158,
+   "studyG": 131,
+   "newG": 161,
    "why": "Full plates, copper and screws moved here from the small parts, and the boards are weighed whole once"
   },
   {
@@ -789,7 +789,7 @@
    "ofWhichFilmGlueFinish": 18,
    "muEdge": -16,
    "smallPartsLump": -53,
-   "everythingElse": 46
+   "everythingElse": 47
   }
  },
  "oldDesign": {
@@ -1563,21 +1563,21 @@
   {
    "group": "Controllers and contacts",
    "part": "Seven boards, full outline, 0.8",
-   "g": 55.8,
-   "low": 47.4,
-   "high": 61.4,
+   "g": 57.5,
+   "low": 48.8,
+   "high": 63.2,
    "at": [
     -10,
     99
    ],
-   "from": "boards45.json, 367 cm²"
+   "from": "boards45.json, 378 cm²"
   },
   {
    "group": "Controllers and contacts",
    "part": "Copper above that of a plain board",
-   "g": 9.2,
-   "low": 2,
-   "high": 18.4,
+   "g": 9.5,
+   "low": 2.1,
+   "high": 18.9,
    "at": [
     -10,
     99
@@ -1599,14 +1599,14 @@
   {
    "group": "Controllers and contacts",
    "part": "Seven tails, 0.94 m in all",
-   "g": 11.3,
-   "low": 9,
-   "high": 15.3,
+   "g": 12.7,
+   "low": 10.2,
+   "high": 17.1,
    "at": [
     -62,
     51
    ],
-   "from": "boards45.json, 942 mm at 12 g/m (J)"
+   "from": "boards45.json, 1058 mm at 12 g/m (J)"
   },
   {
    "group": "Controllers and contacts",
