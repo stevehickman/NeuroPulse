@@ -43,8 +43,6 @@ import life.neurone.shared.ble.AdapterState
 import life.neurone.shared.ble.BleCentral
 import life.neurone.shared.ble.BleCentralListener
 import life.neurone.shared.ble.UnavailableBleCentral
-import life.neurone.shared.migration.MigrationRestoreModel
-import life.neurone.shared.migration.RestoreStep
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.NeurOneApp
@@ -90,13 +88,15 @@ class RestartAfterClearTest {
         Res.string.common_back, Res.string.common_ok,
     )
 
-    /** A store on a disk that can fail when something is to be removed from it. */
+    /** A store on a disk that can fail when something is to be removed from it, or have no room for what is written. */
     private class Disk(private val kept: KeyValueStore) : KeyValueStore by kept {
         var broken = false
+        var isFull = false
         override fun remove(key: String) {
             check(!broken) { "the disk is broken" }
             kept.remove(key)
         }
+        override fun sync() = check(!isFull) { "the disk is full" }
     }
 
     /** The host's own store, which outlives every run. What the app keeps in it is sealed, so there is a key for a clear to destroy. */
@@ -146,22 +146,16 @@ class RestartAfterClearTest {
 
     /** The app on a phone, which starts afresh in place. */
     private lateinit var holder: RestartableAppServices
-    private val current get() = holder.current.value
+    private val current get() = holder.current.value!!
 
     /** Ann's old phone, with a backup of it made for a move. */
     private fun annsPhone(relay: Relay? = null, helmet: BleCentral = UnavailableBleCentral(), link: LinkTransport? = null, files: FileStore? = null) {
         val host = host(relay, helmet, link, restart = true, files = files)
-        holder = RestartableAppServices(parent) { scope -> AppServices(host, scope) }
+        holder = RestartableAppServices(parent, host)
         current.belongsToAnnAndIsBackedUp()
     }
 
-    /** The new phone restores the backup, and says so where the old one looks for it. */
-    private fun theNewPhoneHasIt() = runBlocking {
-        val restore = MigrationRestoreModel(place, InMemoryKeyValueStore())
-        restore.look()
-        restore.submitSecret(MOVE_PASSPHRASE)
-        assertTrue((restore.step.value as RestoreStep.Done).report.confirmed)
-    }
+    private fun theNewPhoneHasIt() = runBlocking { aNewPhoneRestoresFrom(place) }
 
     /** What a run started now would read. */
     private fun atTheNextLaunch() = AppServices(host(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)).held()
@@ -302,24 +296,6 @@ class RestartAfterClearTest {
         assertNull(secrets.load())
     }
 
-    // The app was ended part way through. The key is gone already, so the next run's clear begins with the files.
-    // @verifies SWR-MG-06
-    // @verifies SWR-MG-08
-    @Test fun nothing_is_written_either_while_a_run_finishes_the_clear_of_an_earlier_one() = runComposeUiTest {
-        val recording = OneRecording()
-        annsPhone(files = recording)
-        raw.putString("np.migration.clear-progress", "destroyEncryptionKey")
-        showThePhone()
-
-        clearFromSettings()
-        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
-        assertEquals(emptyList(), stored.writtenBy(current))
-
-        recording.ends(well = true)
-        waitFor(words[Res.string.migration_clear_done_title])
-        assertEquals(nothing, current.held())
-    }
-
     private fun annsPhoneWithAnAnalyticsId(relay: Relay, helmet: BleCentral = UnavailableBleCentral()) {
         annsPhone(relay, helmet)
         current.analyticsErasureQueue.enqueue("0b1c2d3e4f5061728394a5b6c7d8e9f0")
@@ -455,6 +431,29 @@ class RestartAfterClearTest {
         confirmTheClear()
         waitFor(words[Res.string.migration_clear_done_title])
         assertNotSame(old, current)
+        assertEquals(nothing, current.held())
+    }
+
+    // That a clear has begun is written down before its first step, so that the next launch can finish it (SWR-MG-08).
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-08
+    @Test fun a_clear_whose_beginning_cannot_be_written_down_destroys_nothing_and_leaves_a_way_back() = runComposeUiTest {
+        annsPhone()
+        val annsData = current.held()
+        theNewPhoneHasIt()
+        showThePhone()
+
+        raw.isFull = true
+        clearFromSettings()
+        waitFor(words[Res.string.migration_clear_failed_title])
+        press(words[Res.string.common_back])
+        shown(Res.string.settings_clear_button)
+        assertEquals(annsData, current.held())
+        assertEquals(annsData, atTheNextLaunch())
+
+        raw.isFull = false
+        clearFromSettings()
+        waitFor(words[Res.string.migration_clear_done_title])
         assertEquals(nothing, current.held())
     }
 

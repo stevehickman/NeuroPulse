@@ -49,6 +49,8 @@ import life.neurone.shared.migration.BackupKind
 import life.neurone.shared.migration.BackupStep
 import life.neurone.shared.migration.FileTransfer
 import life.neurone.shared.migration.MigrationBackupModel
+import life.neurone.shared.migration.MigrationRestoreModel
+import life.neurone.shared.migration.RestoreStep
 import life.neurone.shared.migration.Wiped
 import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.MigrationBackupScreen
@@ -65,7 +67,7 @@ import kotlin.time.TimeSource
 // move carries, and the hands that work the app's screens.
 
 /** A host with only what a test gives it. */
-internal class TestHost(
+internal open class TestHost(
     override val keyValueStore: KeyValueStore,
     override val secretKeyStore: SecretKeyStore? = null,
     override val linkTransport: LinkTransport? = null,
@@ -130,6 +132,9 @@ internal class OneRecording : FileStore {
         isBeingOverwritten = false
         ending.complete(well)
     }
+
+    /** The recording of a session since. */
+    fun isThereAgain() { files = listOf(StoredFile("UHDR/session.edf", 10)) }
 
     override suspend fun list() = files
     override suspend fun write(path: String, offset: Long, bytes: ByteArray) {
@@ -218,6 +223,14 @@ internal suspend fun AppServices.backUpForAMove(place: MigrationPlace) {
     backup.usePassphrase()
     backup.submitPassphrase(MOVE_PASSPHRASE)
     assertTrue(backup.step.value is BackupStep.Done, "the backup was not made: ${backup.step.value}")
+}
+
+/** A new phone restores that backup from [place], and says so there, where the old one looks for it. */
+internal suspend fun aNewPhoneRestoresFrom(place: MigrationPlace) {
+    val restore = MigrationRestoreModel(place, InMemoryKeyValueStore())
+    restore.look()
+    restore.submitSecret(MOVE_PASSPHRASE)
+    assertTrue((restore.step.value as RestoreStep.Done).report.confirmed)
 }
 
 /** The app's own words for the strings a test looks for, read inside its composition. */

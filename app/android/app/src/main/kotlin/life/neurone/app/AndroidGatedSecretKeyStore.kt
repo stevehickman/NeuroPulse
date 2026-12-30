@@ -133,11 +133,15 @@ class AndroidGatedSecretKeyStore(private val context: Context) : GatedSecretKeyS
 
     override fun destroy() {
         // Destroying needs no presence. The Keystore entry first, so the wrapped bytes open under nothing whatever becomes of the file.
-        val ks = keystore()
-        if (ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS)
-        // The erase returns the device to factory state, gate included (`OI-PRES-10`), so the flag goes with the key. Nothing else turns the gate off (`REQ-PRES-09`).
-        prefs.edit().remove(WRAPPED).remove(ENABLED).commit()
-        lock()
+        try {
+            val ks = keystore()
+            if (ks.containsAlias(ALIAS)) ks.deleteEntry(ALIAS)
+        } finally {
+            // The erase returns the device to factory state, gate included (`OI-PRES-10`), so the flag goes with the key. Nothing else turns the gate off (`REQ-PRES-09`).
+            // Both go when the Keystore keeps its entry too, for the reason in [AndroidSecretKeyStore.destroy].
+            prefs.edit().remove(WRAPPED).remove(ENABLED).commit()
+            lock()
+        }
     }
 
     private fun keystore(): KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }

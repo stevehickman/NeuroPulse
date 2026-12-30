@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import life.neurone.core.common.ClearRecord
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.data.BundleKeyDerivation
 import life.neurone.core.data.BundleKeyMethod
@@ -183,6 +184,9 @@ private class Phone(val kv: InMemoryKeyValueStore = InMemoryKeyValueStore(), pri
             "clear", buildJsonObject { put("bundleHash", bundleHash); put("canRemoveOsBond", canRemoveOsBond) }, host(route, actions), null, kv,
             files = files, random = random,
         )
+
+    suspend fun finishTheClear(actions: ClearActions, canRemoveOsBond: Boolean, files: FileStore? = null) =
+        MigrationFlow.run("clear", buildJsonObject { put("resume", true); put("canRemoveOsBond", canRemoveOsBond) }, host(null, actions), null, kv, files = files, random = random)
 
     suspend fun probe(store: ObjectStore, bundleBytes: Long) = MigrationFlow.probe(store, bundleBytes, host(), random)
 }
@@ -394,14 +398,14 @@ class MigrationFlowTests {
         assertTrue(after.flag("removeOsBond"), "the app could not remove the OS bond, so the person is told to")
         assertEquals("destroyEncryptionKey", actions.ran.first(), "the key goes first, so what flash still holds is unreadable")
         assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord"), actions.ran, "the app does only its own steps")
-        assertEquals("true", old.kv.getString("np.migration.cleared"), "the proof that the clear ran stays")
-        assertNull(old.kv.getString("np.migration.clear-progress"), "the progress key goes when the plan is complete")
+        assertTrue(ClearRecord.finished(old.kv)!!.removeOsBond, "which the next launch can tell them too")
+        assertNull(ClearRecord.begun(old.kv), "nothing is left to finish")
         assertNull(old.kv.getString("ble.last-hub-id"), "the core forgets the last paired helmet id itself")
     }
 
     // @verifies SWR-MG-08
     @Test
-    fun aClearThatStopsPartWayResumesFromTheStepItReachedWithoutAskingAgain() = runTest {
+    fun aClearThatStoppedPartWayIsFinishedFromItsFirstStepWithoutAskingAgain() = runTest {
         val route = InMemoryBackupRoute()
         val old = Phone(seed = 1).also { it.fill() }
         val done = old.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
@@ -413,20 +417,17 @@ class MigrationFlowTests {
         assertEquals("forgetPairingRecord", r1.text("step"))
         assertEquals(listOf("destroyEncryptionKey"), first.ran)
 
-        // Next launch: the route is unreachable (no confirmation to read) but the clear is already under way.
-        val gone = InMemoryBackupRoute()
         val second = Recorder()
-        val r2 = old.clear(gone, done.text("bundleHash"), second, canRemoveOsBond = true)
+        val r2 = old.finishTheClear(second, canRemoveOsBond = true)
         assertTrue(r2.ok)
         assertFalse(r2.flag("removeOsBond"))
-        assertEquals("forgetPairingRecord", second.ran.first(), "steps already done are not run again")
-        assertFalse("destroyEncryptionKey" in second.ran)
+        assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord"), second.ran)
     }
 
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
     @Test
-    fun theFilesAreOverwrittenInFullSyncedAndDeletedAfterTheKeyAndAFailedCallResumesAtTheNextLaunch() = runTest {
+    fun theFilesAreOverwrittenInFullSyncedAndDeletedAfterTheKeyAndAFailedCallIsMadeUpForAtTheNextTry() = runTest {
         val route = InMemoryBackupRoute()
         val old = Phone(seed = 1).also { it.fill() }
         val done = old.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
@@ -453,11 +454,8 @@ class MigrationFlowTests {
         assertTrue(events.none { it.contains("b-empty.db") && !it.startsWith("delete:") }, "an empty file is only deleted")
 
         files.failOn = null
-        val second = Recorder()
-        val r2 = old.clear(InMemoryBackupRoute(), done.text("bundleHash"), second, canRemoveOsBond = true, files = files)
-        assertTrue(r2.ok)
+        assertTrue(old.finishTheClear(Recorder(), canRemoveOsBond = true, files = files).ok)
         assertTrue(files.files.isEmpty())
-        assertEquals(listOf("forgetPairingRecord"), second.ran, "the key is not destroyed twice")
     }
 
     private val erase = buildJsonObject { put("erase", true); put("canRemoveOsBond", true) }

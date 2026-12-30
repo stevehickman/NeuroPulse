@@ -14,6 +14,7 @@ import life.neurone.shared.PlatformServices
 import life.neurone.shared.ble.BleCentral
 import java.io.File
 import java.util.Properties
+import kotlin.reflect.KProperty
 
 /**
  * The macOS / Windows / Linux half of the cross-platform seam.
@@ -43,11 +44,11 @@ class DesktopPlatformServices(
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging =
         life.neurone.core.analytics.FileShdrStaging(desktopDataDirectory)
 
-    /** The system credential store, if it proves it can keep and remove a secret; otherwise none (SWR-MG-06). */
-    override val secretKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create() }
+    /** The system credential store, if it proves it can keep and remove a secret; otherwise none (SWR-MG-06), until it does. */
+    override val secretKeyStore: SecretKeyStore? by UntilFound { DesktopSecretKeyStore.create() }
 
     /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another credential-store entry, which a user's clear leaves. */
-    override val ownerKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create(service = DesktopSecretKeyStore.OWNER_SERVICE) }
+    override val ownerKeyStore: SecretKeyStore? by UntilFound { DesktopSecretKeyStore.create(service = DesktopSecretKeyStore.OWNER_SERVICE) }
 
     /**
      * The presence gate by a passphrase, on every desktop system until the native presence call exists (`NP-APP-PRESENCE-001` §6,
@@ -119,6 +120,13 @@ class DesktopPlatformServices(
     override fun rememberBleConnectAction(): () -> Unit = { bleCentral.refresh() }
 }
 
+/** As `lazy`, but a null is not kept: what was not there is looked for again each time it is asked for, until it is found. */
+internal class UntilFound<T : Any>(private val find: () -> T?) {
+    private var found: T? = null
+
+    @Synchronized operator fun getValue(owner: Any?, property: KProperty<*>): T? = found ?: find().also { found = it }
+}
+
 /**
  * The per-user application-data directory of the operating system the app is running on. Windows uses the per-machine `LOCALAPPDATA`,
  * not the roaming `APPDATA`: the data key is held in a per-machine credential store, so a data file that roamed would reach a machine
@@ -160,6 +168,9 @@ fun moveLegacyDataDirectory(legacy: File?, current: File) {
 
 internal const val KEY_VALUE_FILE = "np-app.properties"
 
+/** What a key-value file that cannot be read is put aside as. */
+internal const val UNREADABLE_FILE_PREFIX = "unreadable-"
+
 /** The data folder for this run, with anything an earlier release left elsewhere moved into it first. */
 val desktopDataDirectory: File by lazy { appDataDirectory().also { moveLegacyDataDirectory(legacyAppDataDirectory(), it) } }
 
@@ -179,7 +190,17 @@ class FileKeyValueStore(
         if (file.exists()) {
             // A file an earlier release wrote is brought under the protection now, not at the next save.
             protection.prepare(file)
-            file.inputStream().use { properties.load(it) }
+            try {
+                file.inputStream().use { properties.load(it) }
+            } catch (ignored: IllegalArgumentException) {
+                // Not as this store writes it: the app was ended as a clear or an erase overwrote this file, the last one it takes (SWR-MG-08), or
+                // the disk is failing. Left where it is, it would keep the app from ever starting again. The next clear or erase takes it, under a
+                // name that comes before this file's.
+                properties.clear()
+                java.nio.file.Files.move(
+                    file.toPath(), File(file.parentFile, UNREADABLE_FILE_PREFIX + file.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
         }
     }
 
@@ -207,6 +228,12 @@ class FileKeyValueStore(
     @Synchronized override fun putBoolean(key: String, value: Boolean) = putString(key, value.toString())
     @Synchronized override fun remove(key: String) {
         properties.remove(key); persist()
+    }
+
+    /** Written again, in case an earlier write failed and only the memory has it, and then forced to the disk with its new name. */
+    @Synchronized override fun sync() {
+        persist()
+        java.nio.channels.FileChannel.open(file.toPath(), java.nio.file.StandardOpenOption.WRITE).use { it.force(true) }
     }
 }
 

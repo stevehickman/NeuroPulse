@@ -170,6 +170,7 @@ class ProtectedStorage private constructor(
         override fun getBoolean(key: String, default: Boolean): Boolean = default
         override fun putBoolean(key: String, value: Boolean) = refuse()
         override fun remove(key: String) = refuse()
+        override fun sync() {}
     }
 
     companion object {
@@ -230,11 +231,8 @@ class ProtectedStorage private constructor(
         }
 
         /** Whether a clear has destroyed the data key and not yet finished (`SWR-MG-08`): the sealed values it left are under no key. */
-        private fun clearDestroyedTheKey(host: KeyValueStore): Boolean {
-            val progressKey = runCatching { EncryptedKeyValueStore.clearProgressKey() }.getOrNull() ?: return false
-            val progress = try { host.getString(progressKey) } catch (ignored: ClassCastException) { null } ?: return false
-            return progress.split(',').any { it.trim() == "destroyEncryptionKey" }
-        }
+        private fun clearDestroyedTheKey(host: KeyValueStore): Boolean =
+            runCatching { ClearRecord.begun(host)?.keyDestroyed }.getOrNull() == true
 
         private fun isSealed(host: KeyValueStore, key: String): Boolean =
             (try { host.getString(key) } catch (ignored: ClassCastException) { null })?.startsWith(EncryptedKeyValueStore.PREFIX) == true
@@ -279,9 +277,8 @@ class ProtectedStorage private constructor(
                 val sealing = runCatching {
                     // Building the store does not touch the keystore when there is nothing plain to seal, so ask it once here: a
                     // keystore that cannot be asked would otherwise fail on the first read or write. A throw is "could not ask"
-                    // and the run is LOCKED (or UNSEALED if nothing is sealed); a null answer is "no key", not a failure: after a
-                    // clear destroyed the key the store must still be built, so that a clear interrupted part-way resumes at the
-                    // next launch (SWR-MG-08).
+                    // and the run is LOCKED (or UNSEALED if nothing is sealed); a null answer is "no key", not a failure: a new
+                    // install has none, and neither has one whose clear destroyed it (SWR-MG-06).
                     secrets.load()?.fill(0)
                     // Asked before anything is written: a value sealed under the gated key is left exactly as it is (`REQ-PRES-11` (b)).
                     if (gateOffered && holdsValueSealedElsewhere(host, secrets, keys)) return lockedRun(host, keys)

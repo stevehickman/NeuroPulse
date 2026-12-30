@@ -299,6 +299,7 @@ class EncryptedKeyValueStore(
     }
 
     override fun remove(key: String) = inner.remove(key)
+    override fun sync() = inner.sync()
 
     /** A flag as text: `true` and `false`, and `1` and `0`, which some host stores give for a flag they kept as a number. */
     private fun flagOf(text: String): Boolean? = when (text) { "1" -> true; "0" -> false; else -> text.toBooleanStrictOrNull() }
@@ -436,8 +437,12 @@ class EncryptedKeyValueStore(
         fun hostPlainKeys(): Set<String> =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["hostPlain"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
 
-        /** The plain host key an interrupted clear keeps its finished steps under (`SWR-MG-08`), named by the core. */
+        /** The plain host key that says a clear has begun (`SWR-MG-08`), named by the core. [ClearRecord] reads it. */
         fun clearProgressKey(): String =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["clearProgressKey"]!!.jsonPrimitive.content
+
+        /** The plain host key a finished clear keeps its notice under until it is read (`SWR-MG-06`), named by the core. */
+        fun clearedMarkerKey(): String =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["clearedMarkerKey"]!!.jsonPrimitive.content
     }
 }

@@ -31,4 +31,5 @@ class OwnerLoginGateKeyValueStore(
     override fun getBoolean(key: String, default: Boolean): Boolean = if (open) inner.getBoolean(key, default) else default
     override fun putBoolean(key: String, value: Boolean) = if (open) inner.putBoolean(key, value) else refuse()
     override fun remove(key: String) = inner.remove(key)
+    override fun sync() = inner.sync()
 }
