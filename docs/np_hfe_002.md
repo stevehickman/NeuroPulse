@@ -64,6 +64,9 @@ NP-HEX-ZM-001 §4a states the change that governs everything below:
 
 One universal 40 mm hexagonal module mould. Three [T1](GLOSSARY.md#t1) tile types ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
 
+> **Since 2026-12-30 (decision log, 2026-12-30):** T1-C is on hold (reserved, not offered in the home range for now), and T2-D is no longer
+> a module: a separate applicator delivers 1170 nm.
+
 ### 2.3 Why Layers 3 and 4 cannot be re-scaled
 
 Three independent reasons, any one of which is sufficient:
@@ -280,6 +283,12 @@ The final sentence is the L1(d) cross-check: a correct target confirms itself be
 ### 7.3 L3 — Module-type tactile marking
 
 The retired Layer 3 put a tactile marking on the module. That was right; it identified the wrong thing. Type is a **closed 3-member set** in T1 (T1-A, T1-B, T1-C) and 4 in T2 (+T2-D) — the regime where tactile symbols are reliable and where a raised numeral or dot-count is learnable in a minute by a user with no braille literacy.
+
+> **On hold since 2026-12-30 (decision log, 2026-12-30): the marks for T1-C and T2-D.** T1-C (three sides) is reserved and not offered
+> in the home range for now; it may return, so its figure stays assigned to it. T2-D (closed square) needs no type mark on
+> a module, because a separate applicator delivers 1170 nm; its figure is not given to another type here. The encoding
+> and its drawing rules are kept as they are. Neither mark needs to go into a mould for now; when the marks are cut stays
+> with `OI-HFE2-06`.
 
 Marking is on the module's outward (shell-facing, non-emitting) face, reachable with the module in hand:
 

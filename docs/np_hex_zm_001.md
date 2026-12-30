@@ -720,13 +720,23 @@ are separate accessories (not tiles).
 > let a T1 unit be upgraded piecemeal. **The module UID stays out of [SHDR](GLOSSARY.md#shdr) uploads until `OI-UPG-07`
 > closes**, because a UID seen on two devices links them.
 
+> **1064 nm on hold, 1170 nm no longer a tile, since 2026-12-30 (decision log, 2026-12-30).** This note covers the whole of §4a;
+> the text it changes is kept as it was.
+> - **T1-C (1064 nm) is on hold.** It is out of the home range for now and is not offered. The type stays reserved, its
+>   socket fit and its limits are kept, and it may return. SMART-1 below stands. Builds, standard maps and depth zones
+>   described here that use T1-C are on hold with it.
+> - **T2-D is retired in place as a tile type.** A separate applicator delivers 1170 nm, not a socket module, and it
+>   needs a specification of its own, which does not exist yet.
+> - **`REQ-UPG-01` is unchanged and keeps its full force:** a home unit never enables 1170 nm, whatever carries the
+>   laser. A T2-D tile in a home unit's socket must still be refused.
+
 ### T1 — three tile types
 
 | ID | Type | Elements | EEG | Covers |
 |----|------|----------|-----|--------|
 | **T1-A** | Base PBM | 660–670 + 808–830 nm [LEDs](GLOSSARY.md#led) + PD1/PD2 + [NTC](GLOSSARY.md#ntc) | no | PBM transcranial (bulk scalp coverage) |
 | **T1-B** | EEG / electrode | **two Ag/AgCl electrodes: one recording-only, one dual-rated** (P-6) + 660/808 PBM (reduced count for pod clearance) + PD + NTC | yes | EEG on either electrode; **[tACS](GLOSSARY.md#tacs) on the dual-rated electrode only, and only where its pod fits the per-phase ceiling** (P-1); PBM at electrode sites. **T1 tDCS, and tES a pod cannot carry, run on pads outside the lattice** (P-1) |
-| **T1-C** | 1064 smart PBM | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + [FETs](GLOSSARY.md#fet)) + [InGaAs](GLOSSARY.md#ingaas) PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
+| **T1-C** | 1064 smart PBM **(reserved, not offered: on hold since 2026-12-30)** | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + [FETs](GLOSSARY.md#fet)) + [InGaAs](GLOSSARY.md#ingaas) PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
 
 **Decisions baked in (flag to change):**
 - **T1-B carries two electrodes, one recording-only and one dual-rated** (P-6, and
@@ -775,13 +785,16 @@ a configuration choice, no new type. Extra T1 tDCS sites are more pads, P-1.)
 
 | ID | Type | Elements | Reuses / notes |
 |----|------|----------|----------------|
-| **T2-D** | 1170 nm deep-PBM laser | 1170 nm laser diode + [TEC](GLOSSARY.md#tec) + laser driver | new type (laser ≠ LED) |
+| **T2-D** | 1170 nm deep-PBM laser **(retired in place as a tile type 2026-12-30: a separate applicator delivers it)** | 1170 nm laser diode + [TEC](GLOSSARY.md#tec) + laser driver | new type (laser ≠ LED) |
 | — | qEEG-21 / [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1 / 21-ch clinical tACS | dual-rated Ag/AgCl electrodes | **reuse T1-B** at higher density; wet-gel vs semi-dry is a consumable, not a type |
 | — | [TMS](GLOSSARY.md#tms) focal coil; cervical VNS | — | **non-tile** special applicators (too large / off-scalp) |
 
 **Net: T1 = 3 tile types (grow-to-4); T2 = +1 (T2-D).** Cost-optimal working set
 ≈ 3 (T1) and 4 (T2). Accessories (nose/ear/audio/goggles + TMS coil + neck VNS)
 are separate hardware in every case.
+
+> **Since 2026-12-30 (decision log, 2026-12-30):** T1-C is reserved and not offered, and T2 adds no tile type, so the types to build
+> for now are T1-A and T1-B. T1-B's own future is not settled here: it depends on the soft EEG net, if Clinical agrees.
 
 ### Mixed insertion + placement validation
 
