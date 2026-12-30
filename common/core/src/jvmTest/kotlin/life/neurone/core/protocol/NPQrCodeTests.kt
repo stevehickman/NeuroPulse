@@ -92,8 +92,18 @@ class NPQrCodeTests {
             for (dy in 0 until scale) for (dx in 0 until scale) plane[((y + 4) * scale + dy) * stride + (x + 4) * scale + dx] = 0
         }
         // The plane is wider than 640, so it is decimated: the code must still read.
-        val f = assertNotNull(NPQrCode.frameLuma(plane, w, w, stride, 1))
-        assertEquals(key, NPQrCode.decode(f.width, f.height, f.luma))
+        assertEquals(key, NPQrCode.readPlane(plane, w, w, stride, 1))
+        assertNull(NPQrCode.readPlane(ByteArray(10), w, w, stride, 1))
+    }
+
+    // @verifies REQ-NPPS-44#h
+    // @verifies REQ-NPPS-44#j
+    @Test
+    fun aColourHasOneBrightnessWithWhiteAbove250BlackAtZeroAndGreenTheBrightestPrimary() {
+        val (white, black, red, green, blue) = NPQrCode.brightness(intArrayOf(-1, 0xFF shl 24, 0xFF0000, 0x00FF00, 0x0000FF)).map { it.toInt() and 0xFF }
+        assertTrue(white >= 250)
+        assertEquals(0, black)
+        assertTrue(green > red && red > blue && blue > 0)
     }
 
     // @verifies REQ-NPPS-44#d
