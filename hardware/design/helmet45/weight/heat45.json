@@ -1,0 +1,181 @@
+{
+ "_generator": "hardware/design/helmet45/weight/heat45.ts",
+ "_status": "Calculated, not measured. Working draft, not a controlled document. No limit is changed.",
+ "limitC": 42,
+ "designMarginC": 2.5,
+ "assumed": {
+  "headBoardCm2": 59.5,
+  "shellCm2": 1160,
+  "airGapMm": 3,
+  "coverMm": 1,
+  "shareOfBoardHeatIntoShell": 0.53,
+  "boardHeatW": "2 and 4 (J); no total exists, OI-PWR-14 and OI-HUB-C11 are open"
+ },
+ "cases": [
+  {
+   "name": "As the module and structure studies: 74 cm² spread over the whole shell",
+   "room25": {
+    "wholeHelmetW": 16.7,
+    "eachOfAll31W": 0.539,
+    "eachOfAll31WWithMargin": 0.418,
+    "only29to31EachW": 1.63,
+    "only24to31EachW": 1,
+    "at12WInAll": {
+     "face29": 38.6,
+     "face30": 38.6,
+     "face31": 38.6,
+     "otherHottest": 38.9,
+     "hottestSocket": 14
+    },
+    "socket29AloneW": 2.4
+   },
+   "room30": {
+    "wholeHelmetW": 12.5,
+    "eachOfAll31W": 0.405,
+    "eachOfAll31WWithMargin": 0.286,
+    "only29to31EachW": 1.23,
+    "only24to31EachW": 0.76,
+    "at12WInAll": {
+     "face29": 41.4,
+     "face30": 41.4,
+     "face31": 41.4,
+     "otherHottest": 41.6,
+     "hottestSocket": 14
+    },
+    "socket29AloneW": 1.82
+   }
+  },
+  {
+   "name": "Head board in its place, no heat of its own",
+   "room25": {
+    "wholeHelmetW": 17,
+    "eachOfAll31W": 0.548,
+    "eachOfAll31WWithMargin": 0.425,
+    "only29to31EachW": 1.61,
+    "only24to31EachW": 0.99,
+    "at12WInAll": {
+     "face29": 38.7,
+     "face30": 38.5,
+     "face31": 38.5,
+     "otherHottest": 38.7,
+     "hottestSocket": 24
+    },
+    "socket29AloneW": 2.38
+   },
+   "room30": {
+    "wholeHelmetW": 12.7,
+    "eachOfAll31W": 0.411,
+    "eachOfAll31WWithMargin": 0.291,
+    "only29to31EachW": 1.22,
+    "only24to31EachW": 0.75,
+    "at12WInAll": {
+     "face29": 41.5,
+     "face30": 41.4,
+     "face31": 41.4,
+     "otherHottest": 41.5,
+     "hottestSocket": 24
+    },
+    "socket29AloneW": 1.81
+   }
+  },
+  {
+   "name": "Head board in its place, 2 W of its own",
+   "room25": {
+    "wholeHelmetW": 14.5,
+    "eachOfAll31W": 0.468,
+    "eachOfAll31WWithMargin": 0.345,
+    "only29to31EachW": 1.37,
+    "only24to31EachW": 0.84,
+    "at12WInAll": {
+     "face29": 40.4,
+     "face30": 39.8,
+     "face31": 39.8,
+     "otherHottest": 39.8,
+     "hottestSocket": 29
+    },
+    "socket29AloneW": 2.02
+   },
+   "room30": {
+    "wholeHelmetW": 10.3,
+    "eachOfAll31W": 0.331,
+    "eachOfAll31WWithMargin": 0.211,
+    "only29to31EachW": 0.98,
+    "only24to31EachW": 0.6,
+    "at12WInAll": {
+     "face29": 43.2,
+     "face30": 42.6,
+     "face31": 42.6,
+     "otherHottest": 42.6,
+     "hottestSocket": 29
+    },
+    "socket29AloneW": 1.45
+   }
+  },
+  {
+   "name": "Head board in its place, 4 W of its own",
+   "room25": {
+    "wholeHelmetW": 11.9,
+    "eachOfAll31W": 0.385,
+    "eachOfAll31WWithMargin": 0.263,
+    "only29to31EachW": 1.12,
+    "only24to31EachW": 0.69,
+    "at12WInAll": {
+     "face29": 42,
+     "face30": 41.1,
+     "face31": 41.1,
+     "otherHottest": 41,
+     "hottestSocket": 29
+    },
+    "socket29AloneW": 1.66
+   },
+   "room30": {
+    "wholeHelmetW": 7.7,
+    "eachOfAll31W": 0.249,
+    "eachOfAll31WWithMargin": 0.13,
+    "only29to31EachW": 0.74,
+    "only24to31EachW": 0.45,
+    "at12WInAll": {
+     "face29": 44.8,
+     "face30": 43.9,
+     "face31": 43.9,
+     "otherHottest": 43.8,
+     "hottestSocket": 29
+    },
+    "socket29AloneW": 1.09
+   }
+  },
+  {
+   "name": "Head board in its place, no heat gets out through it, 4 W",
+   "room25": {
+    "wholeHelmetW": 6.4,
+    "eachOfAll31W": 0.207,
+    "eachOfAll31WWithMargin": 0.092,
+    "only29to31EachW": 0.62,
+    "only24to31EachW": 0.38,
+    "at12WInAll": {
+     "face29": 45.8,
+     "face30": 43.8,
+     "face31": 43.8,
+     "otherHottest": 43.5,
+     "hottestSocket": 29
+    },
+    "socket29AloneW": 0.92
+   },
+   "room30": {
+    "wholeHelmetW": 2.5,
+    "eachOfAll31W": 0.082,
+    "eachOfAll31WWithMargin": 0,
+    "only29to31EachW": 0.25,
+    "only24to31EachW": 0.15,
+    "at12WInAll": {
+     "face29": 48.5,
+     "face30": 46.6,
+     "face31": 46.6,
+     "otherHottest": 46.2,
+     "hottestSocket": 29
+    },
+    "socket29AloneW": 0.37
+   }
+  }
+ ]
+}
