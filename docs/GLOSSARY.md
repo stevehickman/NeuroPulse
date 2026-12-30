@@ -3340,7 +3340,7 @@ Forms: `ZIF`, `zero insertion force` · Source: [Wikipedia: Zero insertion force
 
 ### zone module
 
-**Zone module (hex tile).** The universal hexagonal module (a rigid 40 mm hexagon in the Option A baseline) that tiles the helmet interior, one mould and one footprint for every type, replacing the earlier position-unique zone modules. Types differ only by element population, the firmware inventories whatever is plugged in by UID, and the tiles a purchaser bought carry over to their T2.
+**Zone module (hex tile).** The universal hexagonal module (a rigid flat hexagon, 45 mm across flats, since 2026-12-30, designed but not yet built; before that a 40 mm domed one) that tiles the helmet interior, one mould and one footprint for every type, replacing the earlier position-unique zone modules. Types differ only by element population, the firmware inventories whatever is plugged in by UID, and the tiles a purchaser bought carry over to their T2.
 
 Forms: `zone module`, `hex tile` · Source: [NP-HEX-ZM-001 §1](np_hex_zm_001.md#1-purpose)
 

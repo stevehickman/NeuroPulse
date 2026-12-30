@@ -34,6 +34,11 @@
 **A5** L1 inner-bowl laminate · **A6** outer bowl (stations L2 + L3) and [EMF](GLOSSARY.md#emf) stack · **A7** cluster clamp plate and
 actuator · **A8** hub enclosure · **A9** Hub [PCB](GLOSSARY.md#pcb) Rev C.
 
+> **⚠ 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): the 19 is out of date, because a socket has 20
+> contacts, by `P-6` (`NP-HW-HEXTILE-001` §7.2). This register was scored for the two-bowl shell with cluster clamps. The
+> new design has one shell with a screwed-in socket frame and a catch on each module; the two bowls are the fallback. It is
+> calculated, not built. No risk is re-scored here: every score and control stands until Quality and Safety review it.
+
 ---
 
 ## 1. Problem analysis

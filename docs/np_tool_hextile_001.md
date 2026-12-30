@@ -30,6 +30,12 @@
 
 ---
 
+> **⚠ 2026-12-30: do not quote or cut a mould from this document's 40 mm geometry. It is replaced**
+> ([decision log](status/completed-decisions.md), 2026-12-30). The module is now one rigid flat hexagon, 45 mm across flats and
+> 14 mm deep, with one cut corner as its key and its own catch, which a tool releases. It is calculated, not built. The
+> one-mould rule stands. F-TH-03 (the clamp plunger landing) and every dimension taken from the 40 mm face have to be
+> redone for the new module; no checklist status changes here.
+
 > **The one-mould claim is the point of this document.** `NP-HEX-ZM-001` §6 states it plainly:
 > *"one universal module-shell mould; element population is [FPC](GLOSSARY.md#fpc)/loadings only. This is the
 > inventory/tooling win."* The retired family was five position-unique moulds plus a [smart-module](GLOSSARY.md#smart-module)
@@ -51,6 +57,8 @@
 The moulded thermoplastic body of the universal 40 mm [hex tile](GLOSSARY.md#zone-module), its co-moulded silicone gasket, and
 every feature the mould must carry. One tool, all tile types.
 
+> **⚠ Replaced 2026-12-30 (decision log, same date):** 45 mm across flats, with a flat face.
+
 **Not in scope:** the tile FPC, emitter placement and element population (`NP-HW-HEXTILE-001`); the
 socket, contact array and L1 laminate (`NP-DRV-SHELL-002`); the cluster clamp plate and actuator
 (`NP-HEX-ZM-001` §5.4a, [MECH-2](GLOSSARY.md#mech-2) — a different part on the opposite side of the same footprint,
@@ -71,7 +79,7 @@ Stated per `NP-CONV-001` §7 — what it was, what replaced it, and why.
 | `NP-TOOL-ZM-001` **F-05** | Co-moulded D-section compression gasket, [Shore](GLOSSARY.md#shore-hardness) 40–50 A, 2.5 × 2.0 mm, 20 % compression | **CARRIES FORWARD as F-TH-06**, re-dimensioned to the hex perimeter. |
 | `NP-TOOL-ZM-001` **F-06** | 0.5 mm undercut retention groove + silicone primer | **CARRIES FORWARD as F-TH-07** unchanged in principle. |
 | `NP-TOOL-ZM-001` **F-07** | [LED](GLOSSARY.md#led) baffle wall isolating PD1 from direct emission | **CARRIES FORWARD as F-TH-04**, and is **harder** — the baffle competes for area on a face roughly a third the size (`NP-RISK-003` §1.2). |
-| `NP-TOOL-ZM-001` **F-08** | Sliding eject lever, ≥3:1 advantage, ≤1 N at the tip, for users with reduced grip | **RETIRED — replaced at a different level.** `NP-HEX-ZM-001` §5.4a moves extraction to one over-centre clamp per 3–7 tiles with per-module spring plungers. **The accessibility requirement is unchanged and is now unverified**: F-08 had a specified ≤1 N tip force; the cluster clamp has 34.2–57.0 N plate load and no equivalent figure. `NP-RISK-004` RISK-22 / `OI-SHELL2-03(b)`. |
+| `NP-TOOL-ZM-001` **F-08** | Sliding eject lever, ≥3:1 advantage, ≤1 N at the tip, for users with reduced grip | **RETIRED — replaced at a different level.** `NP-HEX-ZM-001` §5.4a moves extraction to one over-centre clamp per 3–7 tiles with per-module spring plungers. **The accessibility requirement is unchanged and is now unverified**: F-08 had a specified ≤1 N tip force; the cluster clamp has 34.2–57.0 N plate load and no equivalent figure. `NP-RISK-004` RISK-22 / `OI-SHELL2-03(b)`. **2026-12-30 (decision log, same date):** F-08 stays retired. Its replacement is now a catch on each module, released with a tool, not the cluster clamp. On paper the catch needs 33 N (calculated), so the ≤1 N promise is not met; [HFE](GLOSSARY.md#hfe) and Safety decide it. |
 
 **Net: three of eight features retired outright, four carry forward, one moved to a different
 part.** All three retirements are consequences of the same decision — identity moved from the module
@@ -87,7 +95,7 @@ the control for `RISK-23`.
 
 | ID | Feature | Risk ref | Spec ref | Confirmed in mould design? |
 |---|---|---|---|---|
-| **F-TH-01** | **Orientation key** — asymmetric feature on the insertion face preventing the tile seating in any of the six rotations but one. Must engage before the pad array contacts the socket. Identical on every tile type. **Must be tactile**, discriminable by a user who cannot see the tile in place on their own head — this is what carries `NP-TOOL-ZM-001` F-03's accessibility intent forward. | RISK-12 | `NP-HEX-ZM-001` §4a | ☐ |
+| **F-TH-01** | **Orientation key** — asymmetric feature on the insertion face preventing the tile seating in any of the six rotations but one. Must engage before the pad array contacts the socket. Identical on every tile type. **Must be tactile**, discriminable by a user who cannot see the tile in place on their own head — this is what carries `NP-TOOL-ZM-001` F-03's accessibility intent forward. **2026-12-30 (decision log, same date):** the key is one cut corner on every module. Its size is not in this document yet, so this row stays open. | RISK-12 | `NP-HEX-ZM-001` §4a | ☐ |
 | **F-TH-02** | **Back-face pad-array pocket** — recess and datum for the 19-contact array in **two staggered rows** (REQ-SKT-01, binding: a 19-contact single row spans 38 mm and does not fit a 40 mm hex at 2.00 mm pitch). Mis-key asymmetry per F-TH-01; `SEAT#` at a mechanical extreme so it asserts last. | RISK-SHELL-01 | `NP-DRV-SHELL-002` §5.1.6 | ☐ |
 | **F-TH-03** | **Spring-plunger landing** — the clamp plate's per-module plunger bears here to supply socket contact force. Must transmit load into the tile body and **not** into the pad array, the window, or a formed bend. The plate carries no conductors and is a separate part (`NP-DRV-SHELL-002` §8.1). | RISK-22 | `NP-HEX-ZM-001` §5.4a | ☐ |
 | **F-TH-04** | **PD1 baffle wall** — internal moulded wall, height ≥ LED stack + 0.3 mm, isolating PD1 from direct emission so PD1 measures only light exiting through the PDMS window. Aperture aligned to PD1's field of view. **Omission invalidates the dose-metering claim**, which is the primary product differentiator. | RISK-06 | `NP-TOOL-ZM-001` F-07 (carried) | ☐ |

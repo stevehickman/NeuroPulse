@@ -1664,6 +1664,10 @@ alternation, hemispheric **PBM** targeting and `NP-OPT-PSF-001`'s lateralisation
 "bilateral montages" is electrode-related, and it follows tES. **`SYM-1` and `CONTIG-1` survive
 intact.**
 
+> **2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): both lapse as clamp rules, for another reason. The
+> new design has no cluster clamps, because each module has its own catch. The electrical reasons listed above for
+> `SYM-1` are not reopened here. `OI-EEGNET-01` stays open until Clinical agrees to the soft net.
+
 ### 7.3 Locked decisions touched — was → is → cause
 
 Per `NP-CONV-001` §7. Nothing below is reversed by this document; each is *raised*.
