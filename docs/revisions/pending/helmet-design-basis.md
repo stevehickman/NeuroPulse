@@ -1,3 +1,4 @@
+date: 2026-12-30
 ## DHF
 author: NeurOne Quality
 text: **CLAUDE.md Rev {CLAUDE.md from → to}: §3 says the 1064 nm upgrade is on hold and 1170 nm comes from a separate applicator. The decision log records the helmet's new design basis; the documents follow in their own pull requests.**
