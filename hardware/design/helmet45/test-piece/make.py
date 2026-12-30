@@ -15,11 +15,12 @@ import cadquery as cq
 import numpy as np
 
 import checks as c
+import finger as fc
 import geometry as g
 import views
 
 HERE, I = g.HERE, g.I
-COL = {"frame": "#d9cfae", "module-body": "#b7cce0", "module-face": "#e3ecf4", "leaves": "#c8483e", "post": "#a9adb5", "stop pins": "#333333", "cap": "#8f99b0", "soft pad": "#e59a6c", "pad plate": "#cda544", "seat disc": "#8a5a2b", "contact-carrier": "#7fbf97", "contacts": "#d6a63a", "landing-bridge": "#8b8b90", "blank": "#c4dacb", "witness-block": "#d98fb0", "tool": "#c3c3cc"}
+COL = {"frame": "#d9cfae", "module-body": "#b7cce0", "module-face": "#e3ecf4", "leaves": "#c8483e", "post": "#a9adb5", "stop pins": "#333333", "cap": "#8f99b0", "soft pad": "#e59a6c", "pad plate": "#cda544", "seat disc": "#8a5a2b", "contact-carrier": "#7fbf97", "contacts": "#d6a63a", "landing-bridge": "#8b8b90", "blank": "#c4dacb", "witness-block": "#d98fb0", "tool": "#2f6fb3"}
 rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 HOLD = "Nothing here is printed or ordered before the principal releases purchases."
 
@@ -103,32 +104,74 @@ class Sheet:
 
 def drawing(P, mod, fix, R):
     B = 'font-weight="bold" font-size="15"'
-    S = Sheet(1460, 1760)
-    k, s = 15.0, g.SOCK[1]
-    m = lambda x, r: (700 + x * k, 562 - r * k)
+    S, K = Sheet(1460, 1990), g.K
+    s = g.SOCK[1]
     local = P["frame"].intersect(g.place(g.keyed(28, -8, 25), s).val()).moved(g.loc(s).inverse)
-    S.text(24, 124, "A. Section through socket 24 and both catches, module latched, contacts on the right. The head is below.", B)
+    k = 14.0
+    m = lambda x, r: (640 + x * k, 560 - r * k)
+    S.text(24, 124, "A. Section through the middle of both slots, socket 25, dummy latched, contacts on the right. The head is below.", B)
     S.solid(m, local, COL["frame"])
     for n, v in {**fix, **mod}.items():
         S.solid(m, v, COL[n])
     S.dim(m(-22.5, -1), m(22.5, -1), 40, "45.0 module across flats", -1)
-    S.dim(m(-6, 7), m(6, 7), 0.01, "12.0 post")
-    S.dim(m(-9, 21.5), m(9, 21.5), -60, "18.0 cap")
-    S.dim(m(-9.7, g.FOUT), m(9.7, g.FOUT), -166, "19.4 hole")
-    S.dim(m(27, -1), m(27, g.BACK), 230, "15.75", 1)
-    S.dim(m(27, g.FIN), m(27, g.FOUT), 230, "1.5 floor", 1)
-    S.dim(m(27, g.FOUT), m(27, g.SHELL), 230, "5.15 to the shell", 1)
-    S.dim(m(-26, -1), m(-26, 0), -40, "1.0 border", -1)
-    S.dim(m(-26, 0), m(-26, 3.5), -40, "3.5 to the ledge", -1)
-    for p, q, v, e in [((22.9, 4.0), (1125, 530), "Hook 0.65 out, holds on 0.50", False), ((23.5, 8), (1125, 462), "Pocket, 45.6 across; wall 1.6", False), ((21.6, 9), (1125, 434), "Catch leaf, 12 wide", False), ((20.3, 12.8), (1125, 378), "Screw M1.6", False), ((17.6, 14.95), (1125, 350), "Pad plate, 0.25 proud", False), ((17.54, 18.6), (1125, 215), "20 contacts, 2.54 apart", False), ((20.2, 17), (1125, 266), "Contact carrier on 0.1 shims", False),
-                       ((-20, 6), (265, 462), "Module wall", True), ((-12, 0.7), (265, 612), "Face plate, 1.5", True), ((-15, 8), (265, 432), "Room for ballast", True), ((-2, 13), (265, 362), "6.6 bore for a 6 mm spring", True), ((-6.6, 17.4), (265, 284), "Stop pin in a slot, 2 of them", True), ((-8.6, 20.5), (265, 236), "Cap, slides 1.4 in and 1.5 out", True), ((-5, 23.5), (265, 202), "Landing bridge, stands for the shell", True), ((-17, 14), (265, 334), "Module back, 2.0", True)]:
+    S.dim(m(-9, 21.5), m(9, 21.5), -58, "18.0 cap")
+    S.dim(m(27, -1), m(27, g.BACK), 130, "15.75", 1)
+    S.dim(m(27, g.FIN), m(27, g.FOUT), 130, "1.5 floor", 1)
+    S.dim(m(27, g.FOUT), m(27, g.SHELL), 130, "5.15 to the shell", 1)
+    for p, q, v, e in [((-20, 9), (250, 440), "Module wall and space for dirt", True), ((-12, 0.7), (250, 590), "Face plate, 1.5", True), ((-15, 8), (250, 470), "Room for ballast", True), ((-2, 13), (250, 380), "Bore for a 6 mm spring", True), ((-8.6, 20.5), (250, 250), "Cap", True), ((-5, 23.5), (250, 220), "Landing bridge, stands for the shell", True), ((-20.1, 13.9), (250, 350), "Leaf screw, M1.6", True)]:
         S.note(m(*p), q, v, e)
 
-    # B: plan
-    S.text(24, 650, "B. The frame from the head side: sockets 23, 24 and 29 at their real places and angles", B)
-    n = lambda p: (360 + p[0] * 4.2, 900 - p[1] * 4.2)
-    foot, z = g.foot_points()
-    S.s.append('<path d="M' + " L".join("%.1f %.1f" % n(p) for p in foot) + ' Z" fill="none" stroke="#d3cba9" stroke-width="37" stroke-linejoin="round"/>')
+    # B, C: one catch, large
+    opened = g.leaf_part("leaf-acetal", True).val()
+    leaf = g.leaf_part("leaf-acetal").val()
+    kk = 26.0
+    for i, (title, y, lf, tool) in enumerate((("B. Beside the slot: the hook on its ledge", 5.0, leaf, False), ("C. In the slot, tool in: catch open", 0.0, opened, True), ("D. Beside the slot, tool in: hook clear", 5.0, opened, True))):
+        q = lambda x, r, i=i: (70 + 470 * i + (x - 17.5) * kk + 60, 1090 - r * kk)
+        S.text(24 + 470 * i, 650, title, B)
+        clip = g.box(17.5, 26, -9, 9, -4.5, 16.4).val()
+        S.solid(q, local.intersect(clip), COL["frame"], ("y", y))
+        S.solid(q, P["module-body"].intersect(clip), COL["module-body"], ("y", y))
+        S.solid(q, lf.intersect(clip), COL["leaves"], ("y", y))
+        if tool and y == 0:
+            S.solid(q, g.blade(g.PHALF).val().intersect(clip), COL["tool"], ("y", y))
+        if i == 0:
+            S.note(q(23.0, 5.7), (q(24.6, 0)[0], q(0, 4.4)[1]), "Hook: 0.65 out, holds on 0.50")
+            S.note(q(23.9, 6.2), (q(24.6, 0)[0], q(0, 6.6)[1]), "Wall here 0.85")
+            S.note(q(23.15, 10.5), (q(24.6, 0)[0], q(0, 10.5)[1]), "Wall here 0.70")
+            S.note(q(22.72, 3.2), (q(24.6, 0)[0], q(0, 2.6)[1]), "Ledge")
+        elif i == 1:
+            S.note(q(22.5, -3.3), (q(24.6, 0)[0], q(0, -3.3)[1]), "Blade, 0.65 thick")
+            S.note(q(20.5, -1.7), (q(24.6, 0)[0], q(0, -1.9)[1]), "Step on the border")
+            S.note(q(22.3, 5.7), (q(24.6, 0)[0], q(0, 5.2)[1]), "Tip 0.92 pushes the ridge")
+            S.note(q(21.78, 6.36), (q(24.6, 0)[0], q(0, 7.2)[1]), "Nib 0.15 grips behind it")
+            S.note(q(20.75, 9.0), (q(24.6, 0)[0], q(0, 9.4)[1]), "Free: at least 0.5")
+        else:
+            S.note(q(22.3, 5.55), (q(24.6, 0)[0], q(0, 5.0)[1]), "Front edge clears by 0.45")
+            S.note(q(22.33, 5.98), (q(24.6, 0)[0], q(0, 7.4)[1]), "Back edge clears by 0.32")
+
+    # E: tool
+    S.text(24, 1235, "E. The tool", B)
+    q = lambda x, r: (190 + x * 5, 1420 + r * 5)
+    S.solid(q, P["tool-handle"], "#dfe3e8", ("y", 3.5))
+    for sh in (P["tool-blade"], P["tool-blade"].rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), 180)):
+        S.solid(q, sh, COL["tool"], ("y", 1.4))
+    S.dim(q(-22.75, 10.7), q(22.75, 10.7), 20, "45.5 over both blades", -1)
+    S.dim(q(-22.8, -28), q(-22.8, -9), 14, "19", -1)
+    q = lambda x, r: (420 + (x - 20) * 26, 1480 + r * 10 * 1.0)
+    big = lambda x, r: (430 + (x - 20) * 30, 1390 + (r - 0) * 30 * 0.45)
+    t = lambda x, r: (440 + (x - 19) * 17, 1330 + (r + 4) * 17)
+    S.solid(t, P["tool-blade"].intersect(g.box(15, 25, -3, 3, -4, 11).val()), COL["tool"], ("y", 1.4))
+    S.note(t(22.4, 0.5), (t(24, 0)[0], t(0, 0.5)[1]), "Shank 0.65")
+    S.note(t(22.4, 5.6), (t(24, 0)[0], t(0, 5.4)[1]), f"Tip 0.92, from 5.0 to {K['fullTo']} deep")
+    S.note(t(21.72, 6.36), (t(24, 0)[0], t(0, 6.9)[1]), "Nib 0.15 high, 3 wide")
+    S.note(t(22.6, 9.8), (t(24, 0)[0], t(0, 9.8)[1]), f"Slope {K['rampDeg']}°, end 0.31 at {K['bladeEnd']}")
+    S.note(t(21, -1.6), (t(24, 0)[0], t(0, -1.6)[1]), "Step, 1.2 high")
+    for i, v in enumerate(["Best: 2 blades cut by wire from 316 plate, 5.0 mm thick.", "The whole profile is one cut; the plate's thickness is the blade's width.", "Then file the nib from 5 to 3 wide and take off the sharp edges.", "By hand: 0.65 strip, thin shims soldered on the tip, then filed to the slope.", "First trial: printed in one piece, tough resin.", "Backup: a 0.9 mm hex key, one side at a time.", "Check each blade with a magnet."]):
+        S.text(790, 1300 + 22 * i, v)
+
+    # F: plan
+    S.text(24, 1600, "F. From the head side: sockets 27, 25 and 30 at their real places and angles", B)
+    n = lambda p: (270 + p[0] * 3.1, 1790 - p[1] * 3.1)
     for t in g.SOCK:
         q = [n(g.pt(t, x, y, 0)) for x, y in g.corners(g.PHALF, g.PKEY)]
         S.s.append('<path d="M' + " L".join("%.1f %.1f" % p for p in q) + ' Z" fill="#f4efe0" stroke="#999"/>')
@@ -136,93 +179,58 @@ def drawing(P, mod, fix, R):
         S.line(q + q[:1], 'stroke="#333" stroke-width="1.3"')
         S.line(q[:2], 'stroke="#1a4f9c" stroke-width="5"')
         for a in (1, -1):
-            S.line([n(g.pt(t, a * 21.6, y, -0.6)) for y in (-6, 6)], 'stroke="#c8483e" stroke-width="7"')
+            S.line([n(g.pt(t, a * 22.1, y, -1)) for y in (-3, 3)], 'stroke="#c8483e" stroke-width="5"')
         for x, y in g.PINS:
             p = n(g.pt(t, x, y, 14))
-            S.s.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="2.5" fill="{"#1a4f9c" if (x, y) == g.SEAT else "#c9971c"}"/>')
+            S.s.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="2" fill="{"#1a4f9c" if (x, y) == g.SEAT else "#c9971c"}"/>')
         p = n(g.pt(t, 0, 0, 0))
-        S.text(p[0], p[1] + 6, str(t["id"]), 'text-anchor="middle" font-size="19" font-weight="bold"')
-        p = n(g.pt(t, 0, I["key"]["dotForTheFinger"]["onFrameSkinAtX"] + 0.4, 1))
-        S.s.append(f'<circle cx="{p[0]:.1f}" cy="{p[1]:.1f}" r="4" fill="#1a4f9c"/>')
-    bx = P["frame"].BoundingBox()
-    S.dim(n((bx.xmin, bx.ymin)), n((bx.xmax, bx.ymin)), 22, f"{bx.xlen:.0f}; the frame is {bx.zlen:.0f} high", -1)
-    S.dim(n((bx.xmin, bx.ymin)), n((bx.xmin, bx.ymax)), -14, f"{bx.ylen:.0f}", -1)
-    N, x0 = R["neighbours"], 740
-    a, b = N["fingerRoom"]["catch of 24 toward 23"], N["fingerRoom"]["catch of 24 toward 29"]
-    rows = [f"{q.replace('-', ' and ')}: axes {v['angleDeg']:.0f}° apart, middles {v['centres']} mm, gap between modules {v['moduleToModule']} mm" for q, v in N["pairs"].items()]
-    rows += ["", "Room beside the catches of 24, over 14 mm of the flat:", f"at the face {a['atTheFace']} and {b['atTheFace']}; 3.5 mm deep {a['at3p5Deep']} and {b['at3p5Deep']}; at the hook {a['atHookFace']} and {b['atHookFace']}", "", "Blue bar and dot: cut corner, 23.5 from the middle; pocket 23.8", "Red: catch leaves. Gold: contacts. Blue dot among them: seat contact", "Rule: with the cut corner to the right, the contacts are at the top"]
+        S.text(p[0], p[1] + 6, str(t["id"]), 'text-anchor="middle" font-size="18" font-weight="bold"')
+    N, U = R["neighbours"], R["tool"]
+    rows = [f"{q.replace('-', ' and ')}: axes {v['angleDeg']:.0f}° apart, gap between modules {v['moduleToModule']}" for q, v in N["pairs"].items()]
+    near = {str(t["id"]): min(v for a, v in U["bladeToNeighbourMm"].items() if a.startswith(str(t["id"]))) for t in g.SOCK}
+    rows += ["Blade to the nearest neighbour: " + ", ".join(f"{v} at {a}" for a, v in near.items()), "Red: slots. Blue bar: cut corner. Gold: contacts. Blue dot: seat contact", "", f"Contacts travel 0.81 as drawn; shims set it from 1.31 to 0.31. Limits 0.30 and 1.27.", f"Full dummy: {R['mass']['withoutBallastG']} g before ballast; add {R['mass']['ballastG']} g to reach {R['mass']['targetG']} g.", f"To let go: {R['forcesN']['byFriction']['leaf-acetal']['0.2']['letGo']:.0f} N on the tool. To press home: 17 N, 25 at worst. Calculated; friction 0.2 is a guess."]
     for i, v in enumerate(rows):
-        S.text(x0, 700 + 21 * i, v)
-
-    # C: small parts
-    S.text(24, 1130, "C. Small parts", B)
-    for i, name in enumerate(g.LEAVES):
-        q = lambda x, r, i=i: (60 + 190 * i + (x - 18) * 17, 1395 - r * 17)
-        S.solid(q, P[name], COL["leaves"])
-        lf = R["leaves"][name]
-        S.text(60 + 190 * i, 1432, {"leaf-printed": "Printed leaf", "leaf-acetal": "Acetal leaf"}[name] + ", 12.0 wide", 'font-weight="bold"')
-        S.text(60 + 190 * i, 1450, f"root {g.LEAVES[name][0]}, tip {g.LEAVES[name][1]}")
-        S.text(60 + 190 * i, 1468, f"squeeze {lf['squeezeN']:.1f} N a side")
-        S.dim(q(24, 11.8), q(24, -g.LEAVES[name][2]), -8, f"{11.8 + g.LEAVES[name][2]:.1f}", 1)
-    q = lambda x, y: (640 + y * 6, 1290 - (x - 15) * 6)
-    for nm, col, r, dy in (("contact-carrier", COL["contact-carrier"], g.FOUT + 1, 0), ("carrier-shim", "#efe6b8", g.FOUT + 0.05, 120)):
-        S.solid(lambda x, y, dy=dy: (q(x, y)[0], q(x, y)[1] + dy), P[nm], col, ("r", r))
-    S.dim(q(20.6, -16.5), q(20.6, 16.5), -14, "33.0", 1)
-    S.dim(q(15, -13.5), q(15, 13.5), 48, "27.0 between screws M2", -1)
-    S.text(540, 1212, "Contact carrier, holes 1.8 at 2.54", 'font-weight="bold"')
-    S.text(540, 1468, "Shim, 0.1 film, 10 pieces; 5 is the drawn place", 'font-weight="bold"')
-    q = lambda x, y: (985 + y * 4.2, 1300 - x * 4.2)
-    S.solid(q, P["pocket-gauge"], COL["tool"], ("r", 5))
-    S.dim(q(-22.6, 27), q(22.6, 27), 10, "45.2", 1)
-    S.dim(q(0, 0), q(0, 23.6), 0.01, "23.6")
-    S.text(985, 1190, "Pocket gauge", 'font-weight="bold" text-anchor="middle"')
-    S.text(870, 1418, "drops to the floor of every pocket")
-    q = lambda x, y: (1220 + y * 5, 1420 - x * 4.4)
-    S.solid(q, P["room-gauge"], COL["tool"], ("r", 0.4))
-    S.dim(q(0, 0), q(0, 14), 14, "14.0", -1)
-    S.text(1205, 1190, "Room gauge", 'font-weight="bold"')
-    S.note(q(40, 8), (1310, 1255), "0.9 thick")
-    S.note(q(15, 8), (1310, 1350), "2.5 thick")
-
-    # D: list
-    S.text(24, 1510, "D. How many of each, and the least wall found", B)
-    items = list(R["parts"].items())
-    for i, (nm, p) in enumerate(items):
-        x, y = 40 + (i // 6) * 420, 1536 + (i % 6) * 21
-        S.text(x, y, f"{p['number']} × {nm}: {p['process'].split(',')[0]}, {p['volumeCm3']} cm³" + (f", wall {p['leastWallMm']}" if p["leastWallMm"] else ""))
-    y = 1690
-    S.text(24, y, f"Contacts travel 0.81 as drawn. Shims take the carrier from 1.31 down to 0.31; the limits are 0.30 and 1.27. The seat pad lies 0.15 behind the other pads.")
-    S.text(24, y + 21, f"Module with post: {R['mass']['withoutBallastG']} g before ballast. Add {R['mass']['ballastG']} g to reach 22 g, its middle {R['mass']['ballastMiddleAtDepthMm']} mm behind the face.")
-    S.text(24, y + 42, "All sizes in mm. Forces and gaps are calculated.")
-    open(os.path.join(HERE, "test-piece45-drawing.svg"), "w").write(S.out("Test piece for the 45 mm module: three sockets, two dummies, one blank", "Drawn from the solids, interface.json version 2 and layout45.json. Nothing has been built or measured."))
+        S.text(560, 1640 + 23 * i, v)
+    S.text(24, 1970, "Sizes in mm. Forces and gaps are calculated.")
+    open(os.path.join(HERE, "test-piece45-drawing.svg"), "w").write(S.out("Test piece for the 45 mm module with the tool catch", "Drawn from the solids, interface.json version " + I["version"].split(",")[0] + " and layout45.json. Nothing has been built or measured."))
 
 
 def pictures(P, mod, fix):
-    T = {n: c.mesh(v, 0.08, 0.4) for n, v in {**mod, **fix, "frame": P["frame"], "blank": P["blank"], "witness-block": P["witness-block"]}.items()}
+    T = {n: c.mesh(v, 0.06, 0.35) for n, v in {**mod, **fix, "frame": P["frame"], "blank": P["blank"], "handle": P["tool-handle"], "tool": g.both(g.blade()).val(), "finger-frame": P["finger-frame"], "finger-body": P["finger-body"], "finger-face": P["finger-face"], "finger leaves": g.both(fc.leaf_part()).val(), "witness-block": P["witness-block"], "carrier-shim": P["carrier-shim"]}.items()}
+    COL.update({"handle": "#5f7fa8", "finger-frame": "#d9cfae", "finger-body": "#b7cce0", "finger-face": "#e3ecf4", "finger leaves": "#e08a3c", "carrier-shim": "#efe6b8"})
     A = lambda s: np.array([s["X"], s["Y"], s["N"]])
-    at = lambda n, i, d=0.0, turn=0.0: ((T[n] @ np.array([[math.cos(turn), math.sin(turn), 0], [-math.sin(turn), math.cos(turn), 0], [0, 0, 1]])) @ A(g.SOCK[i]) + g.SOCK[i]["P"] + g.SOCK[i]["N"] * d, rgb(COL[n]))
-    fr = [(T["frame"], rgb(COL["frame"]))]
+    at = lambda n, i, d=0.0: (T[n] @ A(g.SOCK[i]) + g.SOCK[i]["P"] + g.SOCK[i]["N"] * d, rgb(COL[n]))
+    where = lambda i, x, y, r, d=0.0: g.pt(g.SOCK[i], x, y, r + d)
     light = ("module-body", "module-face", "leaves")
-    full = lambda i, d=0.0: [at(n, i, d) for n in mod]
-    rest = [at(n, 1) for n in fix]
-    up, low = (0.5, -1.2, 1.3), (0.5, -1.2, -0.9)
-    views.sheet([
-        ("Blank in 23, full dummy in 24, plain dummy in 29", views.picture(fr + full(1) + rest + [at("blank", 0), at("leaves", 0)] + [at(n, 2) for n in light], up)),
-        ("Dummy lifted 24 mm out of socket 24", views.picture(fr + full(1, -24) + rest, up)),
-        ("From below: contact carrier and landing bridge at 24", views.picture(fr + full(1) + rest, low)),
-        ("Turned one sixth: it stops at the mouth", views.picture(fr + [at(n, 1, g.MOUTH - g.BACK, math.radians(-60)) for n in mod], up)),
-    ], os.path.join(HERE, "views", "assembly.png"), title="45 mm test piece")
-    M = {n: c.mesh(P[n], 0.08, 0.4) for n in P}
-    mv = lambda n, x, col, y=0: (M[n] + np.array([x, y, 0]), rgb(col))
-    e1, e2 = (0.6, -0.9, 1.1), (0.6, -0.9, -1.1)
-    views.sheet([
-        ("Module body from its back, with leaves", views.picture([(T["module-body"], rgb(COL["module-body"])), (T["leaves"], rgb(COL["leaves"]))], e1)),
-        ("Module body from its open face", views.picture([(T["module-body"], rgb(COL["module-body"])), (T["leaves"], rgb(COL["leaves"]))], e2)),
-        ("Face plate, post, cap", views.picture([mv("module-face", 0, COL["module-face"]), mv("post", 34, COL["post"]), mv("cap-printed", 56, COL["cap"])], e1)),
-        ("Blank from behind, old 40 mm outline", views.picture([mv("blank", 0, COL["blank"]), mv("old-40-outline", 55, COL["tool"])], e1)),
-        ("Contact carrier, witness block, landing bridge", views.picture([mv("contact-carrier", 0, COL["contact-carrier"]), mv("witness-block", 28, COL["witness-block"]), mv("landing-bridge", 76, COL["landing-bridge"])], e2)),
-        ("Pocket gauge and room gauge", views.picture([mv("pocket-gauge", 0, COL["tool"]), mv("room-gauge", 34, COL["tool"], -7)], e2)),
-    ], os.path.join(HERE, "views", "parts.png"), title="Parts")
+    fr = [(T["frame"], rgb(COL["frame"]))]
+    # picture 1: the frame filled, the tool about to go in at 25, the finger piece beside it
+    flip = np.diag([1.0, -1.0, -1.0])  # head side up
+    side = np.array([128.0, -8.0, -6.0])
+    fing = [(T[n] @ flip + side, rgb(COL[n])) for n in ("finger-frame", "finger-body", "finger-face", "finger leaves")]
+    tool = [at("handle", 1, -16), at("tool", 1, -16)]
+    full = [at(n, 1) for n in mod] + [at(n, 1) for n in fix] + [at("blank", 0), at("leaves", 0)] + [at(n, 2) for n in light]
+    F = lambda x, y, r: np.array([x, -y, -r]) + side
+    eye = (0.15, -1.0, 1.15)
+    nb = fc.NEAR[20]
+    views.picture(fr + full + tool + fing, eye, size=(1700, 1000), zoom=0.74, shift=(0, 30), labels=[
+        (where(1, 0, 3, -27, -16), (700, 90), "U tool, about to go into both slots"), (where(1, 22.6, 0, 5, -16), (330, 940), "Steel blade"), (where(1, 22, -3, 0), (560, 940), "Slot, one at each end"),
+        (where(0, 0, 10, 0), (330, 130), "Blank, socket 27"), (where(2, 6, 0, 0), (960, 200), "Light dummy, socket 30"), (where(1, 2, -5, 0), (800, 860), "Full dummy, socket 25"),
+        (F(-21.4, 0, -1), (1150, 940), "Cap for the fingernail"), (F(0, 0, 0), (1330, 330), "Finger catch, to compare"), (F(*(nb["P"] - nb["N"])), (1130, 250), "Fixed neighbour, 1.4 mm away")]).save(os.path.join(HERE, "views", "assembled.png"), optimize=True)
+    # picture 2: exploded, one socket, along the module's axis; the head side is to the left
+    M = lambda n, d, off=(0, 0): (T[n] + np.array([off[0], off[1], d]), rgb(COL[n]))
+    wall = c.mesh(P["frame"].intersect(g.place(g.keyed(g.PHALF + 1.62, 0, 17), g.SOCK[0]).val()).moved(g.loc(g.SOCK[0]).inverse), 0.06, 0.35)
+    lf = T["leaves"]
+    right = lf[..., 0].mean(1) > 0
+    parts = [M("handle", -74), M("tool", -56), M("module-face", -34), M("module-body", 0), (lf[right] + np.array([14, 0, 0]), rgb(COL["leaves"])), (lf[~right] - np.array([14, 0, 0]), rgb(COL["leaves"])), M("post", 14), M("cap", 26), M("pad plate", 18), (wall + np.array([0, 0, 66]), rgb(COL["frame"])), M("carrier-shim", 91), M("contact-carrier", 97), M("contacts", 105), M("landing-bridge", 113)]
+    # stand it upright with the head side at the top
+    up = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1.0]])
+    pic = [(t @ up.T, col) for t, col in parts]
+    L = lambda x, y, r: up @ np.array([x, y, r])
+    views.picture(pic, (0.62, -1.0, 0.42), size=(1500, 1800), zoom=0.93, labels=[
+        (L(0, 8, -92), (1010, 90), "Handle, printed"), (L(22.4, 0, -54), (1050, 290), "Two blades, 316 steel"), (L(8, 12, -34), (1050, 440), "Face plate, with a ring for the post"),
+        (L(22.3, 0, -0.5), (1050, 560), "Slot for the blade"), (L(-10, 20, 8), (400, 560), "Module body"), (L(37, 0, 8), (1090, 700), "Leaf, held by 2 screws"), (L(-36.5, 0, 9), (330, 800), "Leaf"),
+        (L(-5, 3, 26), (400, 920), "Heat post"), (L(-7, 5, 47), (400, 990), "Sliding cap"), (L(17, 5, 33), (1050, 880), "Contact pads"), (L(24, 0, 74), (1050, 1120), "Pocket: ledges, thin wall"), (L(16, 14, 107.5), (1050, 1370), "Shims, 0 to 10"),
+        (L(18, 14, 114.5), (1050, 1440), "Contact carrier"), (L(15, 12, 122), (1050, 1510), "20 spring contacts"), (L(-6, 8, 135), (400, 1640), "Landing bridge, stands for the shell")]).save(os.path.join(HERE, "views", "exploded.png"), optimize=True)
 
 
 def main():
@@ -236,6 +244,8 @@ def main():
             sys.exit("not written:\n" + "\n".join(fail))
         for d in ("step", "stl", "views"):
             os.makedirs(os.path.join(HERE, d), exist_ok=True)
+            for f in os.listdir(os.path.join(HERE, d)):  # nothing of an older version stays
+                os.remove(os.path.join(HERE, d, f))
         for n, p in c.PARTS.items():
             write_step(os.path.join(HERE, "step", n + ".step"), P[n])
             if p[5]:

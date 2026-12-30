@@ -1,28 +1,37 @@
-replaces,file,number,process,material,note
-T1,stl/frame.stl,1,SLS,PA12,Largest part: 149 x 80 x 51 mm. Ask the maker to confirm 0.7 mm walls and a spread of 0.2 mm
-T1,stl/module-body.stl,2,SLS,PA12,
-T1,stl/module-face.stl,2,SLS,PA12,Replaces the window blanks (T4) too
-T1,stl/blank.stl,1,SLS,PA12,
-T1,stl/leaf-printed.stl,8,SLS,PA12,Six are used. For the first round only: its forces are not those of the design
-T1,stl/post.stl,1,SLS,PA12,
-T1,stl/cap-printed.stl,1,SLS,PA12,
-T1,stl/landing-bridge.stl,1,SLS,PA12,Replaces the landing discs
-T1,stl/witness-block.stl,1,SLS,PA12,
-T1,stl/old-40-outline.stl,1,SLS,PA12,
-T1,stl/contact-carrier.stl,1,Resin print,"Smooth, tough resin",Holes 1.8 mm for the contacts. Replaces the contact board of T6
-T1,stl/pocket-gauge.stl,1,Resin print,"Smooth, tough resin",
-T1,stl/room-gauge.stl,1,Resin print,"Smooth, tough resin",
-T2,step/leaf-acetal.step,8,CNC,Acetal (POM),Six are used. Second round only. Must not be printed
-T3,step/cap-aluminium.step,1,Turned,Aluminium 6082 or 6061,"Second round only, and only if the printed cap sticks. The heat test needs its own metal set, not drawn"
-T4,,0,,,Not needed: the printed face plate stands for the window
-T5,,0,,,Not needed: the room gauge pushes the catch
-T6,step/pad-plate.step,1,Cut by hand or by a board maker,"Copper-clad board, 0.4 mm in all, copper on one side","Hole 2.4 mm at the seat contact. A small 0.25 mm copper disc, 2 mm across, goes in the hole"
-T6,step/carrier-shim.step,10,Cut by hand,"Plastic film, 0.10 mm",Measure the film first
-T7,,0,,,Heat test only. Wait for the heat path to be drawn at 45 mm
-T8,,0,,,Heat test only
-T9,,0,,,The seal lip is not in this set
-P1,,24,Bought,Mill-Max 0921-1-15-20-72-14-11-0,"20 used, 4 spare, in place of 60"
-P8,,2,Bought,Stock compression spring,"At most 6.0 mm outside, about 0.5 N/mm, 18 mm free, under 10 mm solid: 3.0 N at 12 mm. The special ring spring is not needed here"
-P9,,1 set,Bought,Screws and pins,"M1.6 x 3 countersunk: 12 and spares. M2 x 8 countersunk with nuts: 4 and spares. Two pins of 1.0 mm wire, 2.8 long"
-P11,,1 pack,Bought or at hand,"Modelling clay, or steel nuts",8.5 g for one dummy. Tungsten is not needed
-extra,,1 each,At hand or bought,Tools,"Caliper, feeler gauges, luggage scale to 5 kg, bathroom or kitchen scale to 5 kg, multimeter, strong cord, ink pad or marker, soft pad 0.5 mm"
+purchase line,file,number for one full test,round,process,material,estimate low USD,estimate high USD,basis of the estimate,note
+T1,stl/frame.stl,1,1,SLS,PA12,39,125,"All SLS rows together, 121 cm3: the T1 allowance of 57 to 183 USD scaled from 178 cm3 (J)",108 x 106 x 43 mm. Ask the maker to confirm 0.7 mm walls
+T1,stl/module-body.stl,2,1,SLS,PA12,,,in the row above,
+T1,stl/module-face.stl,2,1,SLS,PA12,,,in the row above,Also replaces the window blanks of T4
+T1,stl/blank.stl,1,1,SLS,PA12,,,in the row above,
+T1,stl/leaf-printed.stl,8,1,SLS,PA12,,,in the row above,Six are used. For fit and a first force only
+T1,stl/post.stl,1,1,SLS,PA12,,,in the row above,
+T1,stl/cap-printed.stl,1,1,SLS,PA12,,,in the row above,
+T1,stl/landing-bridge.stl,1,1,SLS,PA12,,,in the row above,
+T1,stl/witness-block.stl,1,1,SLS,PA12,,,in the row above,
+T1,stl/old-40-outline.stl,1,1,SLS,PA12,,,in the row above,
+T1,stl/pull-plate.stl,2,1,SLS,PA12,,,in the row above,For the bench step
+T1,stl/leaf-block.stl,4,1,SLS,PA12,,,in the row above,Stands for packed dirt behind a leaf
+T1,stl/tool-handle.stl,1,1,SLS,PA12,,,in the row above,Used in round 2; print it with the rest
+T1,stl/finger-frame.stl,1,1,SLS,PA12,,,in the row above,Finger catch
+T1,stl/finger-body.stl,1,1,SLS,PA12,,,in the row above,Finger catch
+T1,stl/finger-face.stl,1,1,SLS,PA12,,,in the row above,Finger catch
+T1,stl/contact-carrier.stl,1,1,Resin print,"Smooth, tough resin",11,40,"All resin rows together, 35 cm3 at the T1 price per cm3 (J)",Holes 1.8 mm. Replaces the contact board of T6
+T1,stl/pocket-gauge.stl,1,1,Resin print,"Smooth, tough resin",,,in the resin row above,
+T1,stl/tool-trial.stl,2,1,Resin print,"Smooth, tough resin",,,in the resin row above,One spare: the tips are thin
+T1,stl/finger-leaf.stl,4,1,Resin print,"Smooth, tough resin",,,in the resin row above,Two are used
+T2,step/leaf-acetal.step,12,2,CNC,Acetal (POM),110,330,"T2 allowance of 200 to 600 USD for 22 pieces, by number (J)",Four are used; eight for breaking and wear. One design in place of three. Nose 0.2 mm thick: ask the maker. Must not be printed
+T3,step/cap-aluminium.step,1,2,Turned,Aluminium 6082 or 6061,20,60,"As one small milled part, line T5 (J)",Only if the printed cap sticks. The heat test needs its own metal set
+T4,,0,,,,0,0,,Not needed: the printed face plate stands for the window
+T5,step/tool-blade.step,2,2,Wire erosion,"Stainless steel 316, plate 5.0 mm",40,150,"Twice the T5 allowance of 20 to 60 USD, more for the wire process (J)",Takes the place of the squeeze blade. Holes 2.2 mm can be drilled by hand
+T6,step/pad-plate.step,1,1,Cut by hand or by a board maker,"Copper-clad board, 0.4 mm in all",5,20,(J),Hole 2.4 mm at the seat contact; copper disc 2 x 0.25 mm in it
+T6,step/carrier-shim.step,10,1,Cut by hand,"Plastic film, 0.10 mm",0,10,(J),Measure the film first
+T7,,0,,,,0,0,,Heat test only
+T8,,0,,,,0,0,,Heat and light tests only
+T9,,0,,,,0,0,,Seal lip mould: not in this set. The splash test waits for it
+P1,,24,1,Bought,Mill-Max 0921-1-15-20-72-14-11-0,12,38,Line P1: 0.5 to 1.6 USD each,"20 used, 4 spare, in place of 60"
+P8,,2,1,Bought,Stock compression spring,2,10,(J),"At most 6.0 mm outside, about 0.5 N/mm, 18 mm free: 3.0 N at 12 mm. The special spring is not needed here"
+P9,,1 set,1,Bought,Screws and pins,10,40,"Three of the seven packs of line P9, 52 to 105 USD (J)","M1.6 x 3 countersunk: 20 and spares. M2 x 8 countersunk with nuts: 4. M2 x 5: 2 for the blades. Two pins of 1.0 mm wire, 2.8 long"
+P11,,1 pack,1,Bought or at hand,Modelling clay,0,5,(J),8.6 g for one dummy. Tungsten is not needed
+extra,,2,2,Bought,Hex key 0.9 mm,2,10,(J),Backup tool
+extra,,1 each,1,At hand or bought,"Kitchen scale to 10 kg, luggage scale to 25 kg, caliper, feeler gauges, multimeter, strong cord, ink, magnet, goggles, epoxy, soft pad 0.5 mm, artificial skin oil, fine dust",0,120,(J),Most are usually at hand
+all,,,,,,251,958,Sum of the rows. Without shipping (S7) or tariff (S8),NOTHING IS ORDERED. All purchases are on hold until the principal releases them

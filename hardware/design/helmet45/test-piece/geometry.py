@@ -1,11 +1,11 @@
-"""Sizes, socket places and solids of the 45 mm test piece. make.py writes the files, checks.py tests them.
+"""Sizes, socket places and solids of the 45 mm test piece with the tool catch. make.py writes the files, checks.py tests them.
 
 Every size of the module and its socket is read from ../module/interface.json; the three places from ../structure/layout45.json.
-A size marked D comes from the constants of ../module/geometry.ts, which interface.json does not repeat. T is chosen here, for the test piece only (J).
+The catch is read from catchSizes in ../module/module.json. A size marked D comes from ../module/geometry.ts, which neither file repeats. T is chosen here, for the test piece only (J).
 
 FRAME OF ONE MODULE, right-handed: x toward the contacts, y toward the cut corner, z = r, the depth away from the head.
 interface.json lists points as (toward the cut corner, toward the contacts), so its (a, b) is (b, a) here. No mirror image is made: see handed().
-The test piece stands head side up. Units mm, N, g.
+The test piece stands head side up. finger.py holds the piece with the finger catch. Units mm, N, g.
 """
 import json
 import math
@@ -16,17 +16,18 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 load = lambda *p: json.load(open(os.path.join(HERE, "..", *p)))
-I, LAYOUT = load("module", "interface.json"), load("structure", "layout45.json")
-assert I["version"].startswith("2"), "interface.json has changed: read it again"
-IDS = (23, 24, 29)  # T: 24 has the least catch room of all sockets, and both its catches face one of the other two
+I, LAYOUT, MODULE = load("module", "interface.json"), load("structure", "layout45.json"), load("module", "module.json")
+K = MODULE["catchSizes"]
+assert I["version"].startswith("4"), "interface.json has changed: read it again"
+IDS = (27, 25, 30)  # named by the structure session: the least tool clearance on the helmet, 1.2, is at 25; all three are neighbours of each other
 S3, HALF, KEY = math.sqrt(3), I["outline"]["acrossFlats"] / 2, I["key"]["cutFromMiddle"]
 PHALF, PKEY = I["pocket"]["insideAcrossFlats"] / 2, I["key"]["pocketFromMiddle"]
 FACE, BACK, PLAY = I["depth"]["faceOfBorderAtR"], I["depth"]["back"], I["depth"]["playOnHooks"]
 MOUTH, HOOKR = I["pocket"]["mouthAtR"], I["catches"]["hookFaceAtR"]
-FIN = BACK + PLAY  # 14.85: with the module on its hooks the floor stands 0.1 behind its back. interface.json gives 14.75, see test-piece45.md
-FOUT = FIN + I["backFloor"]["thick"]  # 16.35
+FIN, FOUT = I["depth"]["floor"]  # 14.85, 16.35
+assert abs(FIN - BACK - PLAY) < 1e-9
 SHELL = I["heatPost"]["pressesOnShellInsideAtR"]  # 21.5
-HOOK_OUT, LEDGE = HALF + I["catches"]["hookStandsOut"], HALF + I["pocket"]["clearAtHooks"]
+HOOK_OUT, LEDGE = HALF + I["catches"]["hookStandsOut"], I["pocket"]["ledge"]["atY"]
 PADS = BACK + I["contacts"]["padsProudOfBack"]  # 15.0
 SEATPAD = PADS - I["contacts"]["seat"]["padSetBack"]
 TIP = FOUT - I["contacts"]["pinHeightAboveBoard"]  # 14.19, free pin tips
@@ -35,14 +36,14 @@ SEAT = (I["contacts"]["seat"]["y"], I["contacts"]["seat"]["x"])
 RETURN = (I["contacts"]["seatReturn"]["y"], I["contacts"]["seatReturn"]["x"])
 HOLE, POST, CAP = I["heatPost"]["holeInFrameAndControllerBoard"], I["heatPost"]["post"], I["heatPost"]["cap"]
 OPEN = (*I["backFloor"]["openingOverContacts"]["y"], I["backFloor"]["openingOverContacts"]["x"][1])  # x0, x1, half length
-LEAFW, ROOT, CAPR = I["catches"]["leafWide"], 11.8, I["catches"]["capFrom"]  # ROOT: D
-ROOTT, TIPT, LEAD, HOOKTIP, LEAF_OUT = 1.2, 0.5, 35, 1.1, HALF - 0.1  # D
-SKIRT_OUT, WALL_FOOT, WALL_TOP = 20.2, 20.7, 20.8  # D: what a squeezed leaf passes: window skirt, module wall at its foot and top
+LEAFW, ROOT, WALL_OUT, WALL_IN = K["leafW"], K["rootR"], 20.15, 19.35  # the module's own wall behind the leaf, 0.8 thick: D
+assert abs(K["hookTip"] - HOOK_OUT) < 1e-9 and K["hookR"] == HOOKR and K["ledge"] == LEDGE and K["pocket"] == PHALF, "module.json and interface.json disagree"
 PIN_BELOW, STROKE = 3.05, 1.27  # D
 WALL, ROUND, SHIMS = 1.6, I["outline"]["otherCornersRoundedAtMost"], 0.5  # T: frame wall outward of the pocket; shims under the carrier when it stands as drawn
-E_POM, E_PA, MU = 2600.0, 1700.0, 0.2  # MPa, as geometry.ts and the 40 mm test piece
-DENS = {"PA12": 1.01, "Resin": 1.18, "POM": 1.41, "Al": 2.70, "FR4": 1.85, "steel": 7.85}
-LEAVES = {"leaf-printed": (1.15, 0.72, 1.0, E_PA, 0.7), "leaf-acetal": (ROOTT, TIPT, 0.8, E_POM, 0.5)}  # root and tip thickness, front of the finger lip, stiffness, least wall
+E_POM, E_PA = 2600.0, 1700.0  # MPa, as geometry.ts and the 40 mm test piece
+DENS = {"PA12": 1.01, "Resin": 1.18, "POM": 1.41, "Al": 2.70, "FR4": 1.85, "steel": 7.85, "316": 7.98}
+# T: a 0.4 tip and nose cannot be printed, so the printed leaf is thicker there and thinner at its foot. root, tip, nose front, nose thickness, stiffness, least wall
+LEAVES = {"leaf-printed": (1.0, 0.72, 5.35, 0.75, E_PA, 0.7), "leaf-acetal": (K["root"], K["tip"], K["noseR"], K["noseOut"] - K["noseIn"], E_POM, 0.2)}
 UN = lambda v: v / np.linalg.norm(v)
 
 
@@ -129,44 +130,89 @@ def bundle(vs):
     return cq.Workplane(obj=cq.Compound.makeCompound([v.val() for v in vs]))
 
 
-# ── the catch leaf: unit-load method of module/geometry.ts ───────────────────────────────────────────────────────────
-def leaf(name):
-    root, tip, _, E, _ = LEAVES[name]
-    L, h = ROOT - CAPR, ROOT - HOOKR
-    t = lambda s: root + (tip - root) * s / L
-    inertia = lambda s: LEAFW * t(s) ** 3 / 12
-
-    def flex(at, read):
-        m = min(at, read)
-        s = (np.arange(4000) + 0.5) / 4000 * m
-        return float(np.mean((at - s) * (read - s) / (E * inertia(s))) * m)
-
-    out, a = HOOK_OUT - HALF, math.radians(LEAD)
-    F = (out + 0.05) / flex(L, h)
-    snap = (out - (LEDGE - HALF)) / flex(h, h)
-    rs = np.linspace(CAPR, ROOT, 60)
-    vs = np.array([F * flex(L, max(1e-6, ROOT - r)) for r in rs])
-    s = np.linspace(0, L, 400)
-    return {"squeezeN": F, "capMoves": F * flex(L, L), "strainPct": 100 * float(np.max(F * (L - s) * t(s) / 2 / (E * inertia(s)))), "bucklesN": math.pi ** 2 * 1800 * (E / E_POM) * inertia(h / 2) / (4 * h * h),
-            "pressBothN": 2 * snap * (math.tan(a) + MU) / (1 - MU * math.tan(a)), "travel": lambda r: float(np.interp(r, rs, vs)) if r < ROOT else 0.0, "t": lambda r: t(min(L, max(0, ROOT - r)))}
+# ── the catch leaf: the method of bend() and fold() in module/geometry.ts ────────────────────────────────────────────
+def leaf_t(name, d):
+    """Thickness at a distance d from the foot."""
+    return LEAVES[name][0] + (LEAVES[name][1] - LEAVES[name][0]) * d / (ROOT - HOOKR)
 
 
-LEAF_SCREWS = [(20.1, 3.6), (20.1, -3.6)]  # T
+def bend(name, at, reads, n=2000):
+    """Movement at each distance in `reads`, and the largest strain, for 1 N at the distance `at`."""
+    s, ds = (np.arange(n) + 0.5) * at / n, at / n
+    t = leaf_t(name, s)
+    k = (at - s) / (LEAVES[name][4] * LEAFW * t ** 3 / 12)
+    return [float(np.sum(k * np.clip(r - s, 0, None)) * ds) for r in reads], float(np.max(k * t / 2))
 
 
-def leaf_part(name, squeezed=False):
-    m, front = leaf(name), -LEAVES[name][2]
-    v = m["travel"] if squeezed else (lambda r: 0.0)
-    ht = HOOKR + HOOKTIP
-    top = ht + (HOOK_OUT - LEAF_OUT) / math.tan(math.radians(LEAD))
-    p = [(LEAF_OUT - v(r), r) for r in (ROOT, 10, 8, top)] + [(HOOK_OUT - v(ht), ht), (HOOK_OUT - v(HOOKR), HOOKR)]
-    p += [(LEAF_OUT - v(r), r) for r in (HOOKR, 2, 0.05)] + [(HALF - v(0), 0), (HALF - v(front), front), (HALF - 2 - v(front), front), (HALF - 2 - v(-0.3), -0.3)]
-    p += [(LEAF_OUT - m["t"](r) - v(r), r) for r in (-0.3, 0.5, 1, 2, 3.5, 5, 7, 9, 10.5)] + [(LEAF_OUT - LEAVES[name][0], ROOT)]
-    p += [(18.7, ROOT), (18.7, 13.65), (22.0, 13.65), (22.0, 11.9), (LEAF_OUT, 11.9)]
-    w = prof(p, LEAFW / 2)
+def fold(name, soft=1.0):
+    """Load along the leaf at which it folds, foot held and tip free."""
+    n, L = 1000, ROOT - HOOKR
+    ds = L / n
+    c = 1 / (LEAVES[name][4] * soft * LEAFW * leaf_t(name, (np.arange(n) + 0.5) * ds) ** 3 / 12)
+
+    def goes(P):
+        u, v = 1.0, 0.0
+        for x in c:
+            v -= P * u * x * ds
+            u += v * ds
+            if u <= 0:
+                return True
+        return False
+
+    a, b = 0.0, 1000.0
+    for _ in range(24):
+        a, b = (a, (a + b) / 2) if goes((a + b) / 2) else ((a + b) / 2, b)
+    return a
+
+
+def leaf(name, thick=None):
+    """The leaf opened by a tool of this thickness that lies on the pocket wall."""
+    thick, L, h = thick or K["blade"], ROOT - K["ridgeR"], ROOT - HOOKR
+    (ridge, hook), strain = bend(name, L, [L, h])
+    move = K["ridge"] - (PHALF - thick)
+    F = move / ridge
+    (snap,), _ = bend(name, h, [h])
+    rs = np.linspace(4.9, ROOT, 80)
+    vs = np.array(bend(name, L, ROOT - rs)[0]) * F
+    return {"ridgeMoves": move, "forceN": F, "strainPct": 100 * F * strain, "hookMoves": F * hook, "hookClears": F * hook - (HOOK_OUT - LEDGE), 
+            "foldsAtN": fold(name), "foldsSlowlyAtN": fold(name, 1800 / E_POM), "snapEachN": (HOOK_OUT - LEDGE) / snap, "travel": lambda r: float(np.interp(r, rs, vs)) if r < ROOT else 0.0}
+
+
+def swap(name, mu):
+    """Largest push on the U tool, and push past both hooks, at this friction: the method of ../easy-swap. The blade's back rubs on the wall, and its nib lifts the ridge a little further."""
+    m = leaf(name)
+    w = lambda deg: (math.tan(math.radians(deg)) + mu) / (1 - mu * math.tan(math.radians(deg)))
+    return {"letGo": round(2 * m["forceN"] * (1 + K["nib"] / m["ridgeMoves"]) * (w(K["rampDeg"]) + mu), 1), "pastTheHooks": round(2 * m["snapEachN"] * w(K["leadDeg"]), 1)}
+
+
+HOOK_IN = 3.6  # T: inner edge of each hook. interface.json has 3.0, but the wall between the recesses begins at 3.3 and the module can slide 0.3: see test-piece45.md section 7
+LEAF_SCREWS = [(20.1, 4.2), (20.1, -4.2)]  # T: the real leaf is glued or clipped in; here two screws M1.6 hold it, so that it can be changed
+
+
+def leaf_part(name, opened=False, thick=None):
+    m, (root, tip, noseR, noseT, _, _) = leaf(name, thick), LEAVES[name]
+    v = m["travel"] if opened else (lambda r: 0.0)
+    out, slope = K["leafOut"], (K["ridge"] - K["noseOut"]) / (K["ridgeR"] - K["noseR"])
+    front = lambda r: K["noseOut"] + (r - K["noseR"]) * slope  # the slanted nose
+    inner = lambda r: out - leaf_t(name, ROOT - r)
+    M = lambda pts: [(x - v(r), r) for x, r in pts]
+    rs = [11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7, 6.6] if opened else [9]
+    at = K["noseR"] + (out - K["noseOut"]) / slope  # where the nose meets the leaf's outer face
+    base = M([(front(noseR), noseR), (out, at)] + [(out, r) for r in rs[::-1]] + [(out, ROOT)]) + [(out, 13.65), (18.7, 13.65), (18.7, ROOT)]
+    base += M([(inner(ROOT), ROOT)] + [(inner(r), r) for r in rs] + [(inner(HOOKR + 0.2), HOOKR + 0.2), (front(noseR) - noseT, noseR)])
+    w = prof(base, LEAFW / 2)
+    end = HOOKR + K["hookLand"] + (HOOK_OUT - out) / math.tan(math.radians(K["leadDeg"]))
+    x0 = out - 0.25
+    hook = prof(M([(x0, HOOKR), (HOOK_OUT, HOOKR), (HOOK_OUT, HOOKR + K["hookLand"]), (out, end), (x0, end)]), LEAFW / 2).cut(box(15, 30, -HOOK_IN, HOOK_IN, 0, 20))
+    ridge = prof(M([(x0, front_r(x0, slope)), (K["ridge"], K["ridgeR"]), (K["ridge"], K["ridgeR"] + 0.1), (out, K["ridgeR"] + 0.2), (x0, K["ridgeR"] + 0.2)]), RIDGEW / 2)
+    w = w.union(hook).union(ridge)
     for x, y in LEAF_SCREWS:
-        w = w.cut(cyl(1.3, 11.7, 13.7, x, y))
+        w = w.cut(cyl(1.3, ROOT - 0.1, 14, x, y))
     return w
+
+
+front_r = lambda x, slope: K["noseR"] + (x - K["noseOut"]) / slope
+RIDGEW = 5  # D, from the mass line of module/geometry.ts
 
 
 # ── module side ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -174,17 +220,16 @@ RECESS = 0.15  # T: the pad plate is 0.4 thick and must stand 0.25 proud
 CORD = [(0, 13), (0, -13)]  # T
 
 
-def catch_seats(b):
-    """Slots, inner walls and feet for the two leaves. The outer face of each inner wall is that of the real window skirt and module wall."""
-    b = b.cut(both(box(19.2, 24, -6.5, 6.5, -3, ROOT)))
-    side = prof([(19.2, 0), (SKIRT_OUT, 0), (SKIRT_OUT, 3.2), (WALL_FOOT, 3.2), (WALL_TOP, 8.6), (WALL_TOP, ROOT), (19.2, ROOT)], 7.7)
-    cheek = box(19.2, 24, 6.5, 7.7, 0, ROOT)
-    foot = box(17.9, LEAF_OUT, -7.7, 7.7, ROOT, BACK)
-    b = b.union(both(side.union(cheek).union(cheek.mirror("XZ")).union(foot)).intersect(keyed(HALF, FACE, BACK, rnd=ROUND)))
-    b = b.cut(both(box(18.65, 24, -6.05, 6.05, ROOT - 0.01, 13.7)))
+def catch_seats(b, r0=1.5):
+    """Slots, the wall behind each leaf, the space for dirt and the leaf's foot, as in the real module. The space is 17 wide, so 1.5 stays open at each end of the leaf (T)."""
+    k = K
+    solid = box(WALL_IN, 24, -9.3, 9.3, r0, BACK).union(box(17.9, 24, -9.3, 9.3, ROOT, BACK))
+    b = b.union(both(solid).intersect(keyed(HALF, FACE, BACK, rnd=ROUND)))
+    cuts = box(WALL_OUT, 24, -8.5, 8.5, k["slotEnd"], ROOT).union(box(18.65, 24, -7.05, 7.05, ROOT - 0.001, 13.7))
+    cuts = cuts.union(box(k["slotTo"], 24, -k["slotWide"] / 2, k["slotWide"] / 2, -3, k["slotEnd"] + 0.01)).union(box(k["slotTo"] - k["nibGroove"], 24, -k["nibGrooveWide"] / 2, k["nibGrooveWide"] / 2, -3, k["slotEnd"] + 0.01))
     for x, y in LEAF_SCREWS:
-        b = b.cut(both(cyl(1.8, 13, 15, x, y).union(cone(1.8, 3.2, 13.8, 14.5, x, y)).union(cyl(3.2, 14.5, 15.5, x, y))))
-    return b
+        cuts = cuts.union(cyl(1.8, 13, 15, x, y)).union(cone(1.8, 3.2, 13.8, 14.5, x, y)).union(cyl(3.2, 14.5, 15.5, x, y))
+    return b.cut(both(cuts))
 
 
 def body():
@@ -196,7 +241,7 @@ def body():
 
 def face_plate():
     """Stands for the window. The post is glued into its ring; a cord goes through its two holes for the pull test."""
-    p = keyed(19.85, 0, 1.5).cut(both(box(19.05, 25, -7.9, 7.9, -1, 3)))
+    p = keyed(19.85, 0, 1.5)
     a = I["heatPost"]["startsAtR"]
     p = p.union(cyl(15.6, 1.4, a + 3).cut(cyl(POST + 0.3, a, a + 4)))
     for x, y in CORD:
@@ -206,7 +251,7 @@ def face_plate():
 
 def blank():
     """A one-piece blank: same outline, border and catches, nothing inside."""
-    return catch_seats(keyed(HALF, FACE, BACK, rnd=ROUND).cut(keyed(20, -2, 0)).cut(keyed(21, 1.2, 20)))
+    return catch_seats(keyed(HALF, FACE, BACK, rnd=ROUND).cut(keyed(20, -2, 0)).cut(keyed(21, 1.2, 20)), 0.0)
 
 
 def pad_plate():
@@ -252,27 +297,51 @@ CARRIER_SCREWS, BRIDGE_SCREWS = [(15, 13.5), (15, -13.5)], [(-14, 9), (-14, -9)]
 pocket = lambda r0, r1, more=0.0: keyed(PHALF + more, r0, r1, PKEY + more)
 
 
+def catch_wall(half, wall):
+    """Outside of the wall at one catch flat as interface.json gives it: 0.7, and 1.5 beside the hooks, so 0.85 behind the recess."""
+    p, x = I["pocket"], PHALF + I["pocket"]["wall"]
+    t, (r0, r1), end = x + p["wallThickerAtHooksBy"], p["wallThickerAtHooksR"], p["thickeningEndsAtR"]
+    return wall.cut(both(prof([(t, r0), (t, r1), (x, end), (x, FIN - 0.6), (40, FIN - 0.6), (40, r0)], half)))
+
+
+def ledges():
+    """What the hooks rest on, open in the middle for the tool."""
+    g = I["pocket"]["ledge"]
+    return both(prof([(LEDGE, g["r"][0]), (PHALF + 0.3, g["r"][0]), (PHALF + 0.3, g["r"][1]), (LEDGE, g["r"][1])], g["wide"] / 2).cut(box(15, 30, -g["openInTheMiddle"] / 2, g["openInTheMiddle"] / 2, 0, 20)))
+
+
+def recesses():
+    q, m = I["pocket"]["hookRecess"], I["pocket"]["ledge"]["openInTheMiddle"] / 2
+    return both(prof([(HALF, q["r"][0]), (q["atY"], q["r"][0]), (q["atY"], q["r"][1]), (PHALF, q["slopesBackToWallAtR"]), (HALF, q["slopesBackToWallAtR"])], q["wide"] / 2).cut(box(15, 30, -m, m, 0, 20)))
+
+
+def dot():
+    d = I["key"]["dotForTheFinger"]
+    return cyl(d["across"], MOUTH - d["high"], MOUTH + 0.5, 0, d["onFrameSkinAtX"])
+
+
+def socket_cut():
+    c = pocket(-25, FIN).union(cyl(HOLE, 10, 27)).union(box(OPEN[0], OPEN[1], -OPEN[2], OPEN[2], 10, 27)).union(box(-18.5, 21, -17, 17, FOUT, 25))
+    for x, y in CARRIER_SCREWS + BRIDGE_SCREWS:
+        c = c.union(cyl(2.3, 10, 27, x, y)).union(cone(4.4, 2.3, FIN - 0.001, FIN + 1.05, x, y))
+    return c
+
+
+CATCH_WALL = 9.3  # T: half width of the true thin wall; the other flats stay 1.6 thick
+
+
 def frame():
-    wall, skin = keyed(PHALF + WALL, MOUTH, FOUT), keyed(PHALF + 6, MOUTH, MOUTH + 1.6)
+    wall, skin = catch_wall(CATCH_WALL, keyed(PHALF + WALL, MOUTH, FOUT)), keyed(PHALF + 6, MOUTH, MOUTH + 1.6)
     solid = [place(wall, s) for s in SOCK] + [place(skin, s) for s in SOCK]
-    for i, j in ((0, 1), (1, 2)):  # solid webs between neighbours
-        w = keyed(PHALF + 6, MOUTH, 12)
-        solid.append(place(w, SOCK[i]).intersect(place(w, SOCK[j])))
     feet, z = foot_points()
     ring = cq.Workplane("XY", origin=(0, 0, z)).polyline([tuple(p[:2]) for p in feet]).close()
     ring = ring.offset2D(4.5).extrude(4).cut(cq.Workplane("XY", origin=(0, 0, z - 1)).polyline([tuple(p[:2]) for p in feet]).close().offset2D(-4.5).extrude(9))
     solid += [ring] + [cq.Workplane("XY", origin=(p[0], p[1], z)).circle(4.0).extrude(p[2] - z) for p in feet]
     f = union(solid)
-    ledge = both(prof([(LEDGE, MOUTH), (PHALF + 0.5, MOUTH), (PHALF + 0.5, HOOKR), (LEDGE, HOOKR)], 6.6))
     for s in SOCK:
-        c = pocket(-25, FIN).union(cyl(HOLE, 10, 27)).union(box(OPEN[0], OPEN[1], -OPEN[2], OPEN[2], 10, 27)).union(box(-18.5, 21, -17, 17, FOUT, 25))
-        for x, y in CARRIER_SCREWS + BRIDGE_SCREWS:
-            c = c.union(cyl(2.3, 10, 27, x, y)).union(cone(4.4, 2.3, FIN - 0.001, FIN + 1.05, x, y))
-        f = f.cut(place(c, s))
+        f = f.cut(place(socket_cut(), s))
     for s in SOCK:
-        rec = prof([(HALF, HOOKR), (PHALF + 0.65, HOOKR), (PHALF + 0.65, 5.9), (PHALF, 6.5), (HALF, 6.5)], 6.6)
-        d = I["key"]["dotForTheFinger"]
-        f = f.union(place(ledge, s)).cut(place(both(rec), s)).union(place(cyl(d["across"], MOUTH - d["high"], MOUTH + 0.5, 0, d["onFrameSkinAtX"] + 0.4), s))
+        f = f.union(place(ledges(), s)).cut(place(recesses(), s)).union(place(dot(), s))
     return f
 
 
@@ -341,12 +410,75 @@ def plug():
     return keyed(HALF + 0.1, FACE, BACK, KEY + 0.1, rnd=0.3).cut(keyed(HALF - 2, FACE - 1, BACK - 2)).cut(cyl(26, 0, 20))
 
 
-def room_gauge():
-    """A strip 14 wide: 2.5 thick at one end, 0.9 at the other."""
-    w = I["catches"]["fingerRoomToNextModuleAtR3p5"]
-    return box(0, 34, 0, w["over"], 0, w["wanted"]).union(box(33, 44, 0, w["over"], 0, 0.9))
-
-
 def old40():
     """Outline of the 40 mm module, 14 deep, as a hollow puck. The cut corner stands 20.6 from the middle."""
     return keyed(20, FACE, BACK, 20.6, rnd=ROUND).cut(keyed(18.6, 0.5, 20, 19.2))
+
+
+# ── the tool ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+TOOL = I["tool"]
+OUTER = TOOL["outerFacesApart"] / 2  # 22.75
+HANDLE0, HANDLE1, EMBED = TOOL["handle"]["fromR"], TOOL["handle"]["toR"], -24.0  # EMBED, T: how far the blade reaches into the handle
+BLADE_SCREW = -17.0  # T: one M2 screw through each blade into the handle
+
+
+def blade_t(r):
+    """Thickness of the blade's middle behind the nib: one slope to the end, as bladeAt() in module/geometry.ts."""
+    return K["blade"] + K["nib"] - max(0, r - K["nibR"][1]) * math.tan(math.radians(K["rampDeg"]))
+
+
+TRIAL_END = 9.6  # T: the printed tool is 1.1 shorter, because a printer cannot make the last 0.3 of the steel tip
+
+
+def blade(out=OUTER, trial=False):
+    """One blade, the profile of toolSheet() in module/drawings.ts. trial: for the one-piece printed tool, thick down to the step."""
+    k, i, y = K, out - K["blade"], K["bladeWide"] / 2
+    end = TRIAL_END if trial else k["bladeEnd"]
+    p = [(out, HANDLE0 if trial else EMBED), (out, end), (out - blade_t(end), end), (i, k["fullTo"]), (i, 5), (out - k["shank"], 4.2), (out - k["shank"], -1), (20, -1)]
+    p += [(20, HANDLE0)] if trial else [(20, -2.2), (out - k["shank"], -2.2), (out - k["shank"], EMBED)]
+    n0, n1 = k["nibR"]
+    b = prof(p, y).union(prof([(i + 0.1, n0), (i - k["nib"], n0), (i - k["nib"], n1), (i, k["fullTo"]), (i + 0.1, k["fullTo"])], k["nibWide"] / 2))
+    for s in (1, -1):
+        b = b.cut(cq.Workplane("YZ", origin=(15, 0, 0)).polyline([(s * y, end - 0.6), (s * 1.9, end), (s * 1.9, end + 1), (s * 3, end + 1), (s * 3, end - 0.6)]).close().extrude(10))
+    return b if trial else b.cut(cq.Workplane("YZ", origin=(15, 0, BLADE_SCREW)).circle(1.1).extrude(10))
+
+
+def handle_block():
+    x, y = 22.8, TOOL["handle"]["wide"] / 2
+    p = [(-x, HANDLE0), (x, HANDLE0), (x, -23), (19, HANDLE1), (-19, HANDLE1), (-x, -23)]
+    h = prof(p, y).intersect(cq.Workplane("YZ", origin=(-30, 0, 0)).polyline([(-y, HANDLE0), (y, HANDLE0), (y, -23), (6, HANDLE1), (-6, HANDLE1), (-y, -23)]).close().extrude(60))
+    return h.cut(cq.Workplane("XZ", origin=(0, 20, 0)).center(0, -22).circle(2).extrude(40))  # a cord hole
+
+
+def tool_handle():
+    """Two grooves, open to the outside, that take the blades; the blade's end rests on the groove's end, so the push does not load the glue."""
+    g = box(OUTER - K["shank"] - 0.1, 24, -2.6, 2.6, EMBED - 0.05, HANDLE0 + 1)
+    g = g.union(cq.Workplane("YZ", origin=(13, 0, BLADE_SCREW)).circle(0.8).extrude(10))
+    return handle_block().cut(both(g))
+
+
+def tool_trial():
+    return handle_block().union(both(blade(trial=True)))
+
+
+def key_blade(tipR):
+    """A 0.9 mm hex key in the slot, flat on the pocket wall."""
+    d = K["keyAF"]
+    return cq.Workplane("XY", origin=(PHALF - d / 2, 0, -20)).transformed(rotate=(0, 0, 30)).polygon(6, d * 2 / S3).extrude(20 + tipR)
+
+
+def tool_way():
+    """All the space that one blade passes, from 14 in front of the window inward."""
+    k, out = K, OUTER
+    return box(out - k["blade"], out, -2.5, 2.5, -14, k["bladeEnd"]).union(box(out - k["blade"] - k["nib"], out, -k["nibWide"] / 2, k["nibWide"] / 2, -14, k["fullTo"]))
+
+
+# ── for the bench step ───────────────────────────────────────────────────────────────────────────────────────────────
+def pull_plate():
+    """Glued on the window; a strong cord goes through the bar."""
+    return cyl(36, -4, 0).union(box(-13, 13, -5, 5, -15, -3)).cut(cq.Workplane("XZ", origin=(0, 20, 0)).center(0, -9.5).circle(3.2).extrude(40))
+
+
+def leaf_block():
+    """A bar that fills the space behind one leaf, pushed in from its open end: a stand-in for packed dirt."""
+    return box(WALL_OUT + 0.02, WALL_OUT + 1.6, -8, 8, 5.8, 7.2)

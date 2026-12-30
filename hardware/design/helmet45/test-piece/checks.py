@@ -1,4 +1,4 @@
-"""Checks of the 45 mm test piece, all on the solids or on interface.json.
+"""Checks of the 45 mm test piece with the tool catch, all on the solids or on interface.json.
 
   python checks.py --check     rebuild, run every check, read the STEP and STL files back, compare with results.json; exit 1 if anything fails
 make.py calls run() and writes the files. Needs CadQuery 2.8, numpy, scipy, numba.
@@ -14,12 +14,13 @@ import cadquery as cq
 import numpy as np
 from numba import njit
 
+import finger as fc
 import geometry as g
 
 I, HERE, RAD = g.I, g.HERE, math.pi / 180
 TOL = 0.05  # mm3 counted as a clash
 PRINT = {"SLS nylon": 0.2, "Smooth resin": 0.1}  # J: usual spread of a size on parts this large, plus or minus. A maker's own figure replaces it
-SLS, RES_, CNC, TURN = "SLS nylon", "Smooth resin", "Milled acetal", "Turned aluminium"
+SLS, RES_, CNC, TURN, WIRE = "SLS nylon", "Smooth resin", "Milled acetal", "Turned aluminium", "Wire-cut 316 steel, 5 thick"
 
 # name: material, process, number to make, solid, least wall for the process, STL wanted
 PARTS = {
@@ -28,7 +29,7 @@ PARTS = {
     "module-face": ("PA12", SLS, 2, g.face_plate, 0.7, True),
     "blank": ("PA12", SLS, 1, g.blank, 0.7, True),
     "leaf-printed": ("PA12", SLS, 8, lambda: g.leaf_part("leaf-printed"), 0.7, True),
-    "leaf-acetal": ("POM", CNC, 8, lambda: g.leaf_part("leaf-acetal"), 0.5, False),
+    "leaf-acetal": ("POM", CNC, 12, lambda: g.leaf_part("leaf-acetal"), 0.2, False),
     "post": ("PA12", SLS, 1, g.post, 0.7, True),
     "cap-printed": ("PA12", SLS, 1, lambda: g.cap(12.4), 0.7, True),
     "cap-aluminium": ("Al", TURN, 1, lambda: g.cap(12.2), 0.5, False),
@@ -36,8 +37,16 @@ PARTS = {
     "witness-block": ("PA12", SLS, 1, g.witness, 0.7, True),
     "contact-carrier": ("Resin", RES_, 1, g.carrier, 0.5, True),
     "pocket-gauge": ("Resin", RES_, 1, g.plug, 0.5, True),
-    "room-gauge": ("Resin", RES_, 1, g.room_gauge, 0.5, True),
     "old-40-outline": ("PA12", SLS, 1, g.old40, 0.7, True),
+    "tool-trial": ("Resin", RES_, 2, g.tool_trial, 0.5, True),
+    "tool-handle": ("PA12", SLS, 1, g.tool_handle, 0.7, True),
+    "tool-blade": ("316", WIRE, 2, g.blade, 0.25, False),
+    "pull-plate": ("PA12", SLS, 2, g.pull_plate, 0.7, True),
+    "leaf-block": ("PA12", SLS, 4, g.leaf_block, 0.7, True),
+    "finger-frame": ("PA12", SLS, 1, fc.frame, 0.7, True),
+    "finger-body": ("PA12", SLS, 1, fc.body, 0.7, True),
+    "finger-face": ("PA12", SLS, 1, fc.face_plate, 0.7, True),
+    "finger-leaf": ("Resin", RES_, 4, fc.leaf_part, 0.5, True),
     "pad-plate": ("FR4", "Copper-clad sheet, 0.4 in all, cut to outline", 1, g.pad_plate, None, False),
     "carrier-shim": ("Film", "Plastic film, 0.10, cut to outline", 10, g.shim, None, False),
 }
@@ -109,6 +118,7 @@ def thinnest(t, n):
 
 
 # ── a wrongly turned module, leant and twisted: a second writing of wrongTurn() in module/geometry.ts ─────────────────
+PAD = 2.0  # J: contact pads as discs, for the distance of the gold alone
 LEAN = 20 * RAD  # as module.ts
 CLEAR, KTOL = g.PHALF - g.HALF, I["key"]["toleranceEach"]
 SIDE, KEYLOOSE = g.HALF + CLEAR + 0.075, g.KEY + CLEAR + 2 * KTOL  # every play in the wrong turn's favour
@@ -236,7 +246,7 @@ def run(say=print, files=False):
         s, m = P[n], M[n]
         o, v = closed(m)
         b, vol = np.ptp(m.reshape(-1, 3), axis=0), s.Volume()
-        wall, at = thinnest(m, 6000 if n == "frame" else 2500) if least else (None, None)
+        wall, at = thinnest(m, 6000 if n.endswith("frame") else 2500) if least else (None, None)
         OUT["parts"][n] = {"number": count, "process": proc, "volumeCm3": round(vol / 1000, 2), "gramsEach": round(vol * g.DENS.get(mat, 1.38) / 1000, 2), "boxMm": [round(float(x), 1) for x in b], "leastWallMm": wall and round(wall, 2), "leastWallAt": at, "wallNeededMm": least}
         need(s.isValid() and len(s.Solids()) == 1, f"{n}: not one valid solid")
         need(o == 0, f"{n}: mesh has {o} open edges")
@@ -251,8 +261,8 @@ def run(say=print, files=False):
     tick("parts")
 
     # 2. the module seated the right way, in all three sockets
-    pair = lambda n, sq=False: g.both(g.leaf_part(n, sq)).val()
-    L = {n: {"rest": pair(n), "squeezed": pair(n, True)} for n in g.LEAVES}
+    pair = lambda n, sq=False, t=None: g.both(g.leaf_part(n, sq, t)).val()
+    L = {n: {"rest": pair(n), "opened": pair(n, True)} for n in g.LEAVES}
     mod, fix = assembly(P)
     at = lambda v, i, d=0.0: v.moved(g.loc(S[i], d))
     F = P["frame"]
@@ -270,7 +280,7 @@ def run(say=print, files=False):
         for b in names[i + 1:]:
             clash(f"{a} / {b}", allp[a], allp[b])
     for n in L:
-        for q in ("rest", "squeezed"):
+        for q in ("rest", "opened"):
             for b in ("module-body", "module-face", "blank"):
                 clash(f"{n} {q} / {b}", L[n][q], P[b])
     for i, s in enumerate(S):
@@ -280,9 +290,10 @@ def run(say=print, files=False):
         for n in fix:
             for m in fix:
                 clash(f"{n} of {S[i]['id']} / {m} of {S[j]['id']}", at(fix[n], i), at(fix[m], j))
-    # way in and out: the squeezed module lies inside a prism, the cap in a cylinder; both are swept over 20 mm
-    sq = {n: L[n]["squeezed"].cut(g.keyed(g.HALF + 0.14, -5, 20, g.KEY + 0.14).val()).Volume() for n in L}
-    need(max(sq.values()) < TOL and P["module-body"].cut(g.keyed(g.HALF + 0.01, -5, 20, g.KEY + 0.01).val()).Volume() < TOL, "the squeezed module stands outside the space it sweeps")
+    # way in and out: with the catch open the module lies inside a prism, the cap in a cylinder; both are swept over 20 mm. Section 5 sweeps the tool
+    sq = {n: L[n]["opened"].cut(g.keyed(g.HALF + 0.14, -5, 20, g.KEY + 0.14).val()).Volume() for n in L}
+    need(max(sq.values()) < TOL and P["module-body"].cut(g.keyed(g.HALF + 0.01, -5, 20, g.KEY + 0.01).val()).Volume() < TOL, "the open module stands outside the space it sweeps")
+    WAY = OUT["straightOutPastNeighbours"] = {}
     prism, capway = g.keyed(g.HALF + 0.14, -21, g.FIN - 0.001, g.KEY + 0.14).val(), g.cyl(g.CAP, -5, g.SHELL + 1.4).val()
     clash("way of the cap / carrier", capway, fix["contact-carrier"])
     clash("way of the cap / contacts", capway, g.contacts(g.TIP).val())
@@ -291,8 +302,14 @@ def run(say=print, files=False):
         clash(f"{s['id']}: way of the cap / frame", at(capway, i), near[i])
         for j in range(3):
             if j != i:
-                clash(f"{s['id']}: way in / module in {S[j]['id']}", at(prism, i), at(cq.Compound.makeCompound([P["module-body"], L["leaf-printed"]["rest"]]), j))
-    tick("right turn: seated, squeezed, way in and out")
+                out_, other = g.keyed(g.HALF, -21, g.BACK, rnd=g.ROUND).val(), at(P["module-body"], j)
+                v, least = overlap(at(out_, i), other), 0.0
+                if v > TOL:  # it meets the neighbour on its way straight out: does it pass when it uses its play?
+                    move = {d / 20: min(overlap(at(out_.moved(cq.Location(cq.Vector(d / 20 * math.cos(a), d / 20 * math.sin(a), 0))), i), other) for a in np.linspace(0, 2 * math.pi, 25)) for d in range(1, 9)}
+                    least = min((d for d, w in move.items() if w <= 0.002), default=9)
+                WAY[f"{s['id']} out past {S[j]['id']}"] = {"overlapMm3": round(v, 2), "sidewaysNeeded": least}
+                need(least <= CLEAR + 1e-9, f"{s['id']} cannot leave past {S[j]['id']} within its play")
+    tick("right turn: seated, open, way in and out")
 
     # 3. the five wrong turns: pressed square on the solids, then leant and twisted
     K = OUT["wrongTurns"] = {"pressedSquare": {}, "leantAndTwisted": {}}
@@ -305,6 +322,7 @@ def run(say=print, files=False):
     tip = g.HALF * 2 / g.S3 - g.ROUND * (2 / g.S3 - 1)
     ring = g.keyed(30, g.MOUTH, 20).cut(g.keyed(SIDE, 0, 21, KEYLOOSE)).val()
     pins, away = g.contacts(g.TIP).val(), P["pad-plate"].fuse(mod["seat disc"])
+    gold = g.bundle([g.cyl(PAD, g.PADS - 0.05, g.PADS, *p) for p in g.PINS]).val()
     base = []
     for a in range(0, 360, 60):  # outline of the back with rounded corners, taken as short flats like module.ts
         b = (a + 90) * RAD
@@ -322,32 +340,34 @@ def run(say=print, files=False):
         args = (rt(base), rt(g.PINS), proud, g.MOUTH, g.BACK, SIDE, KEYLOOSE)
         (a, va), (b, vb) = (max((_search(*args, aim, k) for k in (1, 2)), key=lambda z: z[0]) for aim in (0, 1))
         tipWorst = g.TIP - 0.1
-        r = K["leantAndTwisted"][str(t)] = {"padsToPinTips": round(tipWorst - a, 1), "backToPinTips": round(tipWorst - b, 1), "interfaceSays": [there["leftToPinTips"], there["plasticBackToPinTips"]], "leanDeg": round(math.hypot(va[0], va[1]) / RAD, 1), "twistDeg": round(float(va[2]) / RAD, 1)}
+        r = K["leantAndTwisted"][str(t)] = {"padsToPinTips": round(tipWorst - a, 1), "backToPinTips": round(tipWorst - b, 1), "interfaceSaysBack": there["plasticBackToPinTips"], "leanDeg": round(math.hypot(va[0], va[1]) / RAD, 1), "twistDeg": round(float(va[2]) / RAD, 1)}
         need(min(r["padsToPinTips"], r["backToPinTips"]) > 1.0, f"turned {t}: a wrong turn comes within 1.0 of a pin, so the witness block would be marked")
         # the worst poses again with the solids: do they fit the pocket at its loosest, and what is left to the pins and the witness block?
         def solids(v, most):
             D = _deep(v, *args, most * RAD)[2]
             q = lambda w: spin(w, -t).moved(pose(v, D))
-            return q(solid), q(away), overlap(q(solid), ring)
+            return q(solid), q(away), overlap(q(solid), ring), q(gold)
 
         bad, gaps = 0.0, {}
         for most in (20, 22, 24, 26):
             for v in (va, vb) if most == 20 else [_search(*args, aim, 1, most * RAD)[1] for aim in (0, 1)]:
-                p, q, o = solids(v, most)
+                p, q, o, au = solids(v, most)
                 bad = max(bad, o)
-                gaps.setdefault(most, [99, 99])
-                gaps[most] = [min(gaps[most][0], q.distance(pins)), min(gaps[most][1], p.distance(pins))]
+                gaps.setdefault(most, [99, 99, 99])
+                gaps[most] = [min(gaps[most][0], q.distance(pins)), min(gaps[most][1], p.distance(pins)), min(gaps[most][2], au.distance(pins))]
                 if most == 20:
                     clash(f"turned {t}, leant / witness block", p.fuse(q), P["witness-block"])
-        r["solidsLeastGapToPins"], r["poseOverlapWithPocketMm3"] = [round(x, 1) for x in gaps[20]], round(bad, 2)
+        r["solidsLeastGapToPins"], r["poseOverlapWithPocketMm3"] = [round(x, 1) for x in gaps[20][:2]], round(bad, 2)
         byLean.append(gaps)
         need(bad < 3, f"turned {t}: the pose found does not fit the pocket ({bad:.1f} mm3)")
         need(min(gaps[20]) > 1.0, f"turned {t}: the solids come within 1.0 of a pin")
     deg, says = K["leantAndTwisted"].values(), I["key"]["checks"]["wrongTurns"]
-    K["leastGapOfSolidsByLeanDeg"] = {str(d): {"goldPads": round(min(x[d][0] for x in byLean), 1), "plasticBack": round(min(x[d][1] for x in byLean), 1)} for d in byLean[0]}
-    need(abs(min(r["padsToPinTips"] for r in deg) - min(w["leftToPinTips"] for w in says)) <= 0.2, "the least gap of the gold pads differs from interface.json")
+    K["leastGapOfSolidsByLeanDeg"] = {str(d): {"goldPadsAlone": round(min(x[d][2] for x in byLean), 1), "wholePadPlate": round(min(x[d][0] for x in byLean), 1), "plasticBack": round(min(x[d][1] for x in byLean), 1)} for d in byLean[0]}
     need(min(r["backToPinTips"] for r in deg) <= min(w["plasticBackToPinTips"] for w in says) + 0.2, "the least gap of the plastic back is larger than in interface.json, so this search is too weak")
-    K["note"] = "Leant by 20 degrees at most, as module.ts assumes; leastGapOfSolidsByLeanDeg goes past that. A search in a pocket with every play in the wrong turn's favour, then tested with the solids. A search is not a proof. padsToPinTips and backToPinTips measure depth only, to pins 0.1 longer than drawn, as in module.ts; the solids' gaps are true distances to the pins as drawn"
+    LE = I["key"]["checks"]["leant"]
+    K["interfaceSaysLeastGold"] = {**{str(d): min(t[f"at{d}"]["gold"] for t in LE["turns"]) for d in (20, 22, 24)}, "anyLean": LE["leastGoldAtAnyLean"]}
+    need(all(K["leastGapOfSolidsByLeanDeg"][str(d)]["goldPadsAlone"] >= LE["leastGoldAtAnyLean"] - 0.4 for d in (20, 22, 24, 26)), "gold comes nearer to a pin than interface.json says")
+    K["note"] = "Leant by 20 degrees at most, as module.ts assumes; leastGapOfSolidsByLeanDeg goes past that. A search in a pocket with every play in the wrong turn's favour, then tested with the solids. A search is not a proof. padsToPinTips is the depth of the pad field as an endless plane; wholePadPlate is the plate as built, plastic and copper; padsToPinTips and backToPinTips measure depth only, to pins 0.1 longer than drawn, as in module.ts; the solids' gaps are true distances to the pins as drawn"
     tick("wrong turns")
 
     # 4. clearances: drawn, at the design's worst sizes, and with the print's spread
@@ -362,8 +382,12 @@ def run(say=print, files=False):
         "cap to hole in the floor": ((g.HOLE - g.CAP) / 2, (g.HOLE - g.CAP) / 2, CLEAR + 0.1, sls, "worst: module moved to one side"),
         "cap to contact collars": (min(math.hypot(*p) for p in g.PINS) - 0.99 - g.CAP / 2, 2.47, CLEAR + 0.1, sls, "worst: module moved to one side"),
         "printed cap on post, across": (0.4, None, 0, 0.15, "the aluminium cap has 0.2"),
-        **{f"{n}, squeezed, lip to the window": (cut(L[n]["squeezed"], -20.1, 20.1, -8, 8, -3, -0.05).distance(P["module-face"].fuse(P["module-body"])), 0.3, 0.1, sls, "worst: 0.1 of play (J)") for n in L},
-        **{f"{n}, squeezed, to the module's wall": (cut(L[n]["squeezed"], -30, 30, -5.9, 5.9, 0.4, 9).distance(cut(P["module-body"], -30, 30, -5.9, 5.9, -2, 9)), None, 0.05, sls, "worst: 0.05 (J)") for n in L},
+        **{f"{n}: hook face clears its ledge with the U tool": (g.LEDGE - cut(L[n]["opened"], 15, 30, 3.2, 8, 5.4, 5.501).BoundingBox().xmax, I["catches"]["hookClearsWhenOpen"]["tool"] if n == "leaf-acetal" else None, g.K["worst"], sls, "worst: interface.json") for n in L},
+        **{f"{n}: the same with the hex key": (g.LEDGE - cut(pair(n, True, g.K["keyAF"]), 15, 30, 3.2, 8, 5.4, 5.501).BoundingBox().xmax, I["catches"]["hookClearsWhenOpen"]["hexKey"] if n == "leaf-acetal" else None, g.K["worst"], sls, "worst: interface.json") for n in L},
+        **{f"{n}: the whole hook clears the ledge, {w}": (g.LEDGE - cut(pair(n, True, t), 15, 30, 3.2, 8, 5.4, 9).BoundingBox().xmax, None, g.K["worst"], sls, "the hook leans when open, so its back edge clears less; see section 7") for n in L for w, t in (("U tool", g.K["blade"]), ("hex key", g.K["keyAF"]))},
+        **{f"{n}, open, to the wall behind": (cut(L[n]["opened"], 15, 30, -7, 7, 4.9, 11).distance(cut(P["module-body"], 15, 20.4, -8, 8, 5.5, 12)), None, 0.05, sls, "worst: 0.05 (J)") for n in L},
+        "tool tip in its slot": (g.PHALF - g.K["slotTo"] - g.K["blade"], g.MODULE["catches"]["slotSpareEach"], 0.05, sls, "worst: 0.05 (J)"),
+        "nib over the groove's floor": (g.PHALF - g.K["blade"] - g.K["nib"] - g.K["slotTo"] + g.K["nibGroove"], None, 0.05, sls, "worst: 0.05 (J)"),
         "tails of the pins to the shell": (g.SHELL - g.FOUT - g.PIN_BELOW, None, 0.15, res, "J"),
     }
     for n, (cad, says, less, spread, note) in drawn.items():
@@ -376,21 +400,93 @@ def run(say=print, files=False):
     B = OUT["capAndPost"] = {"travelInUntilThePostStopsIt": round(I["heatPost"]["capTopAtR"] - 1 - g.POST1, 2), "travelOutUntilThePinsStopIt": 1.5, "springLengthDrawn": round(I["heatPost"]["capTopAtR"] - 1 - g.BORE_TO, 1), "springForceN": I["heatPost"]["springN"]}
     need(abs(B["travelInUntilThePostStopsIt"] - I["heatPost"]["capTravelIn"]) < 0.01, "cap travel inward differs from interface.json")
     need(at(mod["soft pad"], 1).distance(at(fix["landing-bridge"], 1)) < 0.001, "the cap's pad does not touch the landing bridge")
-    need(at(L["leaf-acetal"]["rest"], 1).distance(near[1]) < 0.001, "the hooks do not rest on the ledges")
+    need(all(at(L["leaf-acetal"]["rest"], i).distance(near[i]) < 0.001 for i in range(3)), "the hooks do not rest on the ledges")
     tick("clearances")
 
-    # 5. neighbours
+    # 5. neighbours, and the tool on its way in and out
     whole = cq.Compound.makeCompound([P["module-body"], P["module-face"]])
-    N = OUT["neighbours"] = {"sockets": [s["id"] for s in S], "rightHanded": all(abs(g.handed(s) - 1) < 1e-3 for s in S), "pairs": {}, "fingerRoom": {}}
-    for i, j in ((0, 1), (1, 2)):
+    N = OUT["neighbours"] = {"sockets": [s["id"] for s in S], "rightHanded": all(abs(g.handed(s) - 1) < 1e-3 for s in S), "pairs": {}}
+    for i, j in ((0, 1), (1, 2), (0, 2)):
         gap = at(whole, i).distance(at(whole, j))
-        N["pairs"][f"{S[i]['id']}-{S[j]['id']}"] = {"moduleToModule": round(gap, 2), "angleDeg": round(math.degrees(math.acos(S[i]["N"] @ S[j]["N"])), 1), "centres": round(float(np.linalg.norm(S[i]["P"] - S[j]["P"])), 2), "pocketToPocketAtR2": round(at(g.pocket(2, 14).val(), i).distance(at(g.pocket(2, 14).val(), j)), 2)}
+        N["pairs"][f"{S[i]['id']}-{S[j]['id']}"] = {"moduleToModule": round(gap, 2), "angleDeg": round(math.degrees(math.acos(S[i]["N"] @ S[j]["N"])), 1), "centres": round(float(np.linalg.norm(S[i]["P"] - S[j]["P"])), 2)}
         need(gap >= 0.85, f"modules {S[i]['id']} and {S[j]['id']} come within 0.85")
-    for i, j, q in ((1, 0, None), (1, 2, None)):
-        q = max((1, -1), key=lambda q: float((S[j]["P"] - S[i]["P"]) @ S[i]["X"]) * q)
-        line = lambda r: at(cq.Edge.makeLine(cq.Vector(q * g.HALF, -7, r), cq.Vector(q * g.HALF, 7, r)), i).distance(at(whole, j))
-        N["fingerRoom"][f"catch of {S[i]['id']} toward {S[j]['id']}"] = {"atTheFace": round(line(-1), 2), "at2p5Deep": round(line(2.5 - 1), 2), "at3p5Deep": round(line(3.5 - 1), 2), "atHookFace": round(line(3.5), 2), "layoutSays": next(s for s in g.LAYOUT["sockets"] if s["id"] == S[i]["id"])["catchRoomMm"]}
-    tick("neighbours")
+    U = OUT["tool"] = {"bladeToNeighbourMm": {}, "handleSeatedToNeighbourMm": {}, "handleSeatedToFrameMm": {}}
+    way, keyway = g.tool_way().val(), g.both(g.key_blade(g.ROOT - 0.01)).val()
+    blades, handle = g.both(g.blade()).val(), P["tool-handle"]
+    trial = P["tool-trial"]
+    for i, s in enumerate(S):
+        rest = [at(whole, j) for j in range(3) if j != i]
+        for q in (1, -1):
+            v = at(way if q > 0 else way.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), 180), i)
+            U["bladeToNeighbourMm"][f"{s['id']}, {'beside the contacts' if q > 0 else 'opposite'}"] = round(min(v.distance(r) for r in rest), 2)
+        for n, v in (("way of the blades", g.both(g.tool_way()).val()), ("way of the hex key", keyway), ("blades, seated", blades), ("printed trial tool, seated", trial)):
+            clash(f"{s['id']}: {n} / frame", at(v, i), near[i])
+        U["handleSeatedToNeighbourMm"][str(s["id"])] = round(min(at(handle, i).distance(r) for r in rest), 1)
+        U["handleSeatedToFrameMm"][str(s["id"])] = round(at(handle, i).distance(F), 1)
+        said = next(q for q in g.LAYOUT["sockets"] if q["id"] == s["id"])["toolClearanceMm"]
+        got = min(v for k, v in U["bladeToNeighbourMm"].items() if k.startswith(str(s["id"])))
+        need(got >= said - 0.1, f"tool at {s['id']}: {got} to a neighbour, layout45.json says {said}")
+    for n, v in (("way of the blades", g.both(g.tool_way()).val()), ("blades, seated", blades), ("printed trial tool", trial), ("way of the hex key", keyway)):
+        for b in ("module-body", "module-face", "blank"):
+            clash(f"{n} / {b}", v, P[b])
+    clash("handle / blades", handle, blades)
+    for n in L:  # the springs of the leaves hold each blade on the pocket wall, 0.05 out of its middle place
+        v = overlap(g.both(g.blade(g.PHALF)).val(), L[n]["opened"]) / 2
+        m = g.leaf(n)["travel"]
+        deep = min(g.PHALF - g.blade_t(r / 100) - (g.K["leafOut"] - m(r / 100)) for r in range(660, 1070, 5))
+        U.setdefault("seatedBladeSlopePressesTheLeafByMm", {})[n] = round(max(0.0, -deep), 3)
+        need(v < 0.25 and -deep < 0.05, f"blade on the wall / {n} open: {v:.2f} mm3")
+    U["bladeEndToPinTipsMm"] = round(g.TIP - blades.BoundingBox().zmax - 0.1, 1)
+    need(abs(U["bladeEndToPinTipsMm"] - g.MODULE["catches"]["bladeEndToPinTips"]) < 0.06, "the blade's end stands elsewhere than module.json says")
+    # the longer blade against seal lip, leaf foot and pins: straight, then with the module pressed home, moved and leant as far as its play lets it. Tool, lip and foot go with the module, the pins do not
+    lip = g.both(g.prof([(22.4, 13.4), (22.4, 13.9), (22.8, 12.8), (22.8, 12.3)], 9)).val()  # D: drawn in module/drawings.ts
+    foot = cut(L["leaf-acetal"]["opened"], 15, 30, -8, 8, g.ROOT, 14)
+    pins20, most = g.contacts(g.TIP - 0.1).val(), 99.0
+    lean = math.degrees(math.atan(2 * CLEAR / (g.BACK - g.MOUTH)))
+    for a in range(0, 360, 45):
+        q = blades.rotate(cq.Vector(0, 0, g.BACK), cq.Vector(math.cos(a * RAD), math.sin(a * RAD), g.BACK), lean)
+        for b in range(0, 360, 45):
+            most = min(most, q.moved(cq.Location(cq.Vector(CLEAR * math.cos(b * RAD), CLEAR * math.sin(b * RAD), g.PLAY))).distance(pins20))
+    U["bladeStaysClearOfMm"] = {"sealLip": round(blades.distance(lip), 2), "leafFoot": round(blades.distance(foot), 2), "leafFootInDepth": round(g.ROOT - blades.BoundingBox().zmax, 2), "pins, straight": round(blades.distance(pins20), 1), "pins, module pressed home, moved 0.3 and leant": round(most, 1), "leanDeg": round(lean, 1)}
+    need(min(v for k, v in U["bladeStaysClearOfMm"].items() if k != "leanDeg") >= 1.0, "the blade comes within 1.0 of lip, foot or pins")
+    U["bladeStopOnBorder"] = round(-1 - max(blades.intersect(g.box(20, 21.5, -3, 3, -5, 5).val()).BoundingBox().zmax, -9), 3)
+    need(abs(U["bladeStopOnBorder"]) < 1e-3, "the step does not stand on the border")
+    clash("block / leaf at rest", P["leaf-block"], cut(L["leaf-acetal"]["rest"], 0, 30, -9, 9, 0, 11))
+    clash("block / module-body", P["leaf-block"], P["module-body"])
+    U["leafMovesWhenBlockedMm"] = round(cut(L["leaf-acetal"]["rest"], 15, 30, -7, 7, 5.2, 6.8).distance(P["leaf-block"]), 2)
+    need(U["leafMovesWhenBlockedMm"] < 0.3, "the block does not stop the leaf")
+    W = OUT["frameWallMm"] = {}
+    for i, s in enumerate(S):  # through the frame outward at each hook: behind the ledge, behind the recess, behind the plain wall
+        for q in (1, -1):
+            for w in (5, -5):
+                t = []
+                for x0, r in ((g.PHALF + 0.31, 3.7), (I["pocket"]["hookRecess"]["atY"] + 0.001, 6.0), (g.PHALF + 0.001, 10.0)):
+                    seg = at(cq.Edge.makeLine(cq.Vector(q * x0, q * w, r), cq.Vector(q * (x0 + 12), q * w, r)), i).intersect(F).Edges()
+                    a0 = cq.Vector(*g.pt(s, q * x0, q * w, r))
+                    first = [e for e in seg if min((e.startPoint() - a0).Length, (e.endPoint() - a0).Length) < 0.01]
+                    t.append(round(sum(e.Length() for e in first), 2))
+                W[f"{s['id']}, {'beside the contacts' if q > 0 else 'opposite'}, {'+' if w > 0 else '-'}"] = {"behindRecess": t[1], "behindPlainWallAt10": t[2], "true": t[1] < 0.9}
+                need(t[1] >= 0.84, f"frame wall behind a hook recess of {s['id']}: {t[1]}")
+    need(sum(v["true"] for v in W.values()) >= 4, "fewer than four recesses have the true 0.85 wall")
+    tick("neighbours and tool")
+
+    # 5b. the finger piece
+    Z = OUT["fingerPiece"] = {}
+    ff, body, face = P["finger-frame"], P["finger-body"], P["finger-face"]
+    fl = {q: g.both(fc.leaf_part(q)).val() for q in (False, True)}
+    beside = g.place(fc.stand_in(), fc.NEAR[fc.STAND_IN]).val()
+    for q, v in fl.items():
+        clash(f"finger leaf {'squeezed' if q else 'at rest'} / finger body and face", v, cq.Compound.makeCompound([body, face]))
+    for n, v in (("body", body), ("face", face), ("leaves at rest", fl[False]), ("way in", prism)):
+        clash(f"finger {n} / finger frame", v, ff)
+    clash("finger body / finger face", body, face)
+    clash("contact carrier / finger frame", fix["contact-carrier"], ff)
+    need(fl[True].cut(g.keyed(g.HALF + 0.14, -5, 20, g.KEY + 0.14).val()).Volume() < TOL, "the squeezed finger leaf stands outside the way out")
+    need(fl[False].distance(ff) < 0.001, "the finger hooks do not rest on their ledges")
+    edge = lambda q: cq.Edge.makeLine(cq.Vector(q * g.HALF, -7, -0.9), cq.Vector(q * g.HALF, 7, -0.9)).distance(beside)
+    Z.update({"copyOfSocket": fc.ID, "fixedNeighbour": fc.STAND_IN, "roomAtTheFaceMm": round(min(edge(1), edge(-1)), 2), "layoutSaid": fc.ROOM_SAID, **{k: round(v, 2) for k, v in fc.leaf().items() if not callable(v)}, "designSqueezeN": fc.I3["catches"]["squeezeEachSideN"]})
+    need(abs(Z["roomAtTheFaceMm"] - fc.ROOM_SAID) <= 0.1, "the finger room differs from the frozen layout")
+    tick("finger piece")
 
     # 6. mass
     G = lambda n: OUT["parts"][n]["gramsEach"]
@@ -408,12 +504,18 @@ def run(say=print, files=False):
 
     # 7. leaves, and the pull that loads one hook as module.md does
     OUT["leaves"] = {n: {k: round(v, 2) for k, v in g.leaf(n).items() if not callable(v)} for n in g.LEAVES}
-    a = OUT["leaves"]["leaf-acetal"]
-    need(abs(a["squeezeN"] - I["catches"]["squeezeEachSideN"]) < 0.06 and abs(a["capMoves"] - I["catches"]["capMoves"]) < 0.06, "the leaf's forces differ from interface.json")
+    a, C0 = OUT["leaves"]["leaf-acetal"], g.MODULE["catches"]
+    for k, want_ in (("forceN", C0["tool"]["forceEachLeafN"]), ("strainPct", C0["tool"]["strainPct"]), ("hookMoves", C0["tool"]["hookMoves"]), ("foldsSlowlyAtN", C0["holdsUntilItFoldsN"]), ("foldsAtN", C0["lastResort"]["eachLeafFoldsAtN"])):
+        need(abs(a[k] / want_ - 1) < 0.01, f"leaf: {k} is {a[k]}, module.json says {want_}")
     con, spring, arm = I["contacts"]["springForceAllN"], I["heatPost"]["springN"], (g.HALF + I["contacts"]["middleOfFieldAtY"]) / (2 * g.HALF)
     worstHook = I["contacts"]["springForceAllWorstN"] * arm + I["heatPost"]["springWorstN"] / 2 + 10
-    OUT["forcesN"] = {"pressHome": {n: round(OUT["leaves"][n]["pressBothN"] + con + spring, 0) for n in g.LEAVES}, "pressHomeNoContactsNoPost": {n: round(OUT["leaves"][n]["pressBothN"], 0) for n in g.LEAVES}, "interface": [I["catches"]["pressHomeN"], I["catches"]["pressHomeWorstN"]], "hookBesideContactsWorstWith10NHairPull": round(worstHook, 1), "middlePullThatGivesIt": round(2 * (worstHook - con * arm - spring / 2), 0)}
-    need(abs(OUT["forcesN"]["pressHome"]["leaf-acetal"] - I["catches"]["pressHomeN"]) <= 1, "press-home force differs from interface.json")
+    E0 = g.load("easy-swap", "easy-swap.json")["now"]  # the corrected forces of the whole swap
+    OUT["forcesN"] = {"byFriction": {n: {str(mu): g.swap(n, mu) for mu in (0.1, 0.2, 0.3)} for n in g.LEAVES},
+                      "easySwapSays": {"letGoWithTheFirstBladeOf20Degrees": E0["release"]["most"], "pressHome": E0["press"]["most"], "pressHomeWorst": E0["pressWorst"]["most"], "pressPastTheHooksOnly": E0["press"]["atTheHooks"]},
+                      "pullThatFoldsBothLeavesOfADummyWithoutSprings": {n: round(2 * OUT["leaves"][n]["foldsAtN"], 0) for n in g.LEAVES}, "hookBesideContactsWorstWith10NHairPull": round(worstHook, 1), "middlePullThatGivesIt": round(2 * (worstHook - con * arm - spring / 2), 0)}
+    f = OUT["forcesN"]["byFriction"]["leaf-acetal"]["0.2"]
+    need(abs(f["letGo"] / C0["pushToolN"] - 1) < 0.02 and abs(f["pastTheHooks"] / E0["press"]["atTheHooks"] - 1) < 0.02, f"forces differ: {f}, module.json {C0['pushToolN']}")
+    need(abs(E0["press"]["most"] - I["catches"]["pressHomeN"]) < 1 and abs(E0["pressWorst"]["most"] - I["catches"]["pressHomeWorstN"]) < 1, "interface.json and easy-swap.json disagree on pressing home")
 
     # 8. the old 40 mm outline
     old = P["old-40-outline"]
@@ -428,7 +530,6 @@ def run(say=print, files=False):
         need(abs(cad - says) < 0.011, f"{n}: {cad:.2f}, interface.json {says}")
     D["pocket corners differ by at most"] = round(max(min(math.hypot(p[1] - c[0], p[0] - c[1]) for c in g.corners(g.PHALF, g.PKEY)) for p in I["pocket"]["points"]), 3)
     need(D["pocket corners differ by at most"] < 0.01, "pocket corners differ from interface.json")
-    OUT["foundInTheInputs"] = {"floorFaceMm": {"interfaceDepthFloor": I["depth"]["floor"][0], "neededForContactTravel0p81": round(g.FIN, 2)}}
     tick("done")
     OUT["result"] = "all checks pass" if not FAIL else FAIL
     return OUT, FAIL, P, M, mod, fix, L

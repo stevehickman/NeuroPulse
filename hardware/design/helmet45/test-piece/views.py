@@ -26,8 +26,8 @@ def _raster(P, C, N, W, H, img, dep, nor):
                     nor[y, x] = N[i]
 
 
-def picture(meshes, eye, up=(0, 0, 1), size=(900, 700), clip=None, zoom=0.94):
-    """meshes: list of (triangles n x 3 x 3, colour). clip: (point, normal); what lies on the normal's side is left out, whole triangles only."""
+def picture(meshes, eye, up=(0, 0, 1), size=(900, 700), zoom=0.94, labels=(), shift=(0, 0)):
+    """meshes: list of (triangles n x 3 x 3, colour). labels: (point in space, (x, y) of the text in the picture, text); text left of the middle ends at x."""
     ss = 2
     W, H = size[0] * ss, size[1] * ss
     f = np.array(eye, float)
@@ -44,8 +44,8 @@ def picture(meshes, eye, up=(0, 0, 1), size=(900, 700), clip=None, zoom=0.94):
     lo, hi = T.reshape(-1, 3).min(0), T.reshape(-1, 3).max(0)
     s = zoom * min(W / (hi[0] - lo[0]), H / (hi[1] - lo[1]))
     P = T.copy()
-    P[..., 0] = (T[..., 0] - (lo[0] + hi[0]) / 2) * s + W / 2
-    P[..., 1] = H / 2 - (T[..., 1] - (lo[1] + hi[1]) / 2) * s
+    P[..., 0] = (T[..., 0] - (lo[0] + hi[0]) / 2) * s + W / 2 + shift[0] * ss
+    P[..., 1] = H / 2 - (T[..., 1] - (lo[1] + hi[1]) / 2) * s + shift[1] * ss
     n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     n[n[:, 2] < 0] *= -1
@@ -64,7 +64,17 @@ def picture(meshes, eye, up=(0, 0, 1), size=(900, 700), clip=None, zoom=0.94):
             e[:, 1:] |= k
     img[e] *= 0.35
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
-    return im.resize(size, Image.LANCZOS)
+    im = im.resize(size, Image.LANCZOS)
+    d, font = ImageDraw.Draw(im), ImageFont.load_default(21)
+    for p, (x, y), text in labels:
+        q = M @ np.array(p, float)
+        a = ((q[0] - (lo[0] + hi[0]) / 2) * s / ss + size[0] / 2 + shift[0], size[1] / 2 - (q[1] - (lo[1] + hi[1]) / 2) * s / ss + shift[1])
+        left = x < a[0]
+        d.line([a, (x, y)], fill=(40, 40, 40), width=2)
+        d.ellipse([a[0] - 4, a[1] - 4, a[0] + 4, a[1] + 4], fill=(20, 20, 20))
+        w = d.textlength(text, font=font)
+        d.text((x - w - 7 if left else x + 7, y - 13), text, fill="black", font=font)
+    return im
 
 
 def sheet(panels, path, cols=2, title=""):
