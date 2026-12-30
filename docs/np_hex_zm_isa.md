@@ -17,6 +17,11 @@ updated: 2026-08-04
 > `## Decisions` governs promotion to tooling. Engineering narrative + [BOM](GLOSSARY.md#bom)/EMF
 > detail live in the companion brief **NP-HEX-ZM-001** (`docs/np_hex_zm_001.md`).
 
+> **⚠ Replaced 2026-12-30 ([decision log](status/completed-decisions.md), 2026-12-30):** the module is now one rigid flat
+> hexagon, 45 mm across flats and 14 mm deep, in 31 sockets, with a catch of its own; the cluster clamps go, and the two
+> bowls are the fallback. All of it is calculated, not built. The criteria below still describe the 40 mm domed module.
+> Their text and their check marks are unchanged, and none of them is evidence for the new module.
+
 ## Problem
 
 Today each snap-in [zone module](GLOSSARY.md#zone-module) is fitted to the helmet with a position-unique
@@ -101,9 +106,9 @@ bench.
 ## Criteria
 
 ### Geometry (Option A rigid)
-- [ ] ISC-1: Recommended module flat-to-flat width is 40 mm (±0 design point), vertex span ≈ 46 mm — stated in the brief with the sizing equation.
+- [ ] ISC-1: Recommended module flat-to-flat width is 40 mm (±0 design point), vertex span ≈ 46 mm — stated in the brief with the sizing equation. **(Replaced 2026-12-30: 45 mm; decision log, 2026-12-30.)**
 - [ ] ISC-2: Workable width range 34–46 mm is documented with the floor driver (bezel + embedding; the lever-arm floor is removed by cluster clamps, ISC-33) and ceiling driver (rigid fit) named per bound.
-- [ ] ISC-3: Module curvature fixed at R_m = 87 mm (curvature-median); dome depth at W=40 computed (~3.1 mm).
+- [ ] ISC-3: Module curvature fixed at R_m = 87 mm (curvature-median); dome depth at W=40 computed (~3.1 mm). **(Replaced 2026-12-30: flat face, no dome; decision log, 2026-12-30.)**
 - [ ] ISC-4: Worst-case skull-mismatch sagitta at W=40 is ≤1.1 mm (Δs = (W²/6)·Δκ, Δκ=0.0039 mm⁻¹) and shown absorbed by [PDMS](GLOSSARY.md#pdms) window standoff + ≤0.8 mm gasket.
 - [ ] ISC-5: Active-coverage fraction at W=40 with 2.5 mm bezel is ≥76%, tabulated across the workable range.
 - [x] ISC-6: Module count for a ~420 cm² tileable vault is ⌊420/13.86⌋ = 30 at the 40 mm design point (27–33 for area uncertainty); geometry ceiling 41 at the smallest workable W (34 mm). Derived — not asserted — by `scripts/sync-socket-map.ts`, which fails the build if the shipped lattice disagrees.
@@ -480,6 +485,11 @@ bench.
 - 2026-07-15 — **CLAUDE.md integration deferred:** the redesign is a study; the
   big locked docs/status/pending-decisions.md + docs/reference/durability-maintenance.md tables are not edited until the go/no-go PASS
   promotes it. Prevents recording an un-gated decision as "locked".
+- 2026-12-30 — **The helmet's design basis changed (principal decision; decision log, 2026-12-30).** It replaces the
+  2026-07-15 entries on Option A, the clamp clusters and the two bowls, which stay above as the record. One shell with a
+  screwed-in socket frame; one rigid flat hexagon, 45 mm across flats and 14 mm deep, with one cut corner as its key; 31
+  sockets as helmet version 2, after a trial shell; a catch on each module, pressed in by hand and released with a tool.
+  The two-bowl design is the fallback if the test piece fails. Calculated, not built.
 
 ## Changelog
 

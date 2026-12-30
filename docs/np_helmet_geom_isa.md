@@ -13,6 +13,10 @@ faces → L1 socket layer → L2+L3 EMF stack + structural shell).
 
 ---
 
+> **⚠ Replaced 2026-12-30 ([decision log](status/completed-decisions.md), 2026-12-30):** the two-bowl shell this ISA
+> describes is now the fallback, and its 40 mm modules and cluster clamps are replaced. The new design is one shell with a screwed-in socket frame and flat 45 mm modules
+> released by a tool; it is calculated, not built. The criteria below are unchanged and describe the older design.
+
 ## Problem
 The helmet needs a defined layer geometry and per-layer material set that (a) keeps skin
 oils/water/flakes/hair out while passing every modality signal, (b) is user-serviceable for
@@ -43,7 +47,7 @@ never-opened [EMF](GLOSSARY.md#emf) envelope untouched across the device lifetim
 - Ambient 60–110 °F, 0–100 % [RH](GLOSSARY.md#rh); scalp cap 42 °C ([IEC 60601](GLOSSARY.md#iec-60601)).
 - Signals to pass: 660–1170 nm optical, galvanic [tES](GLOSSARY.md#tes) current, [EEG](GLOSSARY.md#eeg) biopotential, acoustic/bone.
 - [ISO 10993-5](GLOSSARY.md#iso-10993-5)/-10 skin contact; food-contact-grade cleanability at L0.
-- One adult [SKU](GLOSSARY.md#sku), 52–62 cm; ~80-socket lattice.
+- One adult [SKU](GLOSSARY.md#sku), 52–62 cm; ~80-socket lattice. **Replaced 2026-12-30 (decision log, same date):** 31 sockets (helmet version 2, after a trial shell); that one size fits 52–62 cm is unproven until then.
 - RF residual slot ≤ 2.5 mm (6 GHz); shield-ground bond ≤ 50 mΩ.
 - Mechanical [BOM](GLOSSARY.md#bom) consistent with the [Home Standard](GLOSSARY.md#home-standard) $405 target.
 
