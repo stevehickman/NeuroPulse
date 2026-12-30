@@ -297,7 +297,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 - **Budget: plan the full amount, for two helmets.** This replaces the one-helmet reading of "plan the full amount" recorded earlier the same day. The budget must be as accurate as possible, and conservative when in doubt. **It is a plan, not a release of money:** every purchase stays on hold until the principal releases it.
 - **Funding round 1 ends in an EEG-only demonstrator** (the principal, 2026-12-27): our own electrode net, EEG amplifier board and app, on the maker's processor kits. No stimulation and no light. It is not a helmet ([BUDGET.md](../purchasing/BUDGET.md) section 2).
-- **Budget, funding and new design files are committed but not pushed** until the repository is private ("Hold until it is private", the principal, 2026-12-26).
+- **Budget, funding and new design files are committed but not pushed** until the repository is private ("Hold until it is private", the principal, 2026-12-26). **Ended 2026-12-30:** the repository stays public and the work is pushed, without the campaign study and the retail price estimate ("Push without funding").
 - **Purpose: a Kickstarter campaign** to fund everything that Claude cannot do, which also serves as a market test. The pitch must be accurate, and conservative when in doubt. It needs better estimates of retail price. An estimate is not a price decision: no price is set (`OI-COST-10`).
 - **Claude does as much of the work as it can,** board layout, firmware and mechanical CAD included. The people budget is to be rebuilt on that basis. Independent safety review, hands-on work and measurement stay with people.
 - **Python is approved for CAD**, in `hardware/design/` only. It answers decision 2 for CAD; everything else stays in TypeScript.
@@ -355,7 +355,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 5. **"52 to 62 cm" is marked unproven,** and replaced only when people have worn the trial shell.
 6. **The new socket map comes in as helmet version 2.** Version 1 is not edited.
 
-Nothing is filed while the repository is public.
+**The repository stays public** (the principal, 2026-12-30), so the changes may be filed now, starting with packages 1 to 5.
 
 **Details settled in the redraw (design choices, not decisions of the principal; each can be reopened):** a gap of 0.9 mm between modules at the tightest pairs is accepted in place of 1.0, which was itself a judgement; seven controller boards, which leaves 2 mm on the 50 mm trace rule and one spare place; the wiring node and EEG board at 60 × 18 mm, for the wiring review to confirm. No controller board is laid out before the trial shell has been worn, because the sockets change if the lowered temples fail.
 

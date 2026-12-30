@@ -52,7 +52,7 @@ EEG is electroencephalography: reading the brain's electrical signals from the s
 - That it adapts by itself, or that any light or stimulation works.
 - That a recorded or simulated trace is live.
 
-The full list is in [claims.md](../../funding/claims.md). The weaker wording wins.
+The full list is in claims.md, kept outside the repository. The weaker wording wins.
 
 ## 5. The software's needs, checked
 

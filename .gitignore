@@ -111,3 +111,6 @@ common/npps-kit-test/target/
 
 # Your Apple Team ID and analytics settings for the shared iOS host (copy the .example next to it).
 app/NeurOneUI/iosApp/Signing.local.xcconfig
+
+# Campaign study and price estimate: kept outside the public repository (the principal, 2026-12-30)
+hardware/funding/

@@ -6,7 +6,7 @@
 
 **The list has 669 rows in 119 files.** Each row is one clause that a decision touches. 53 rows say "no change": they are there so that nobody alters them by analogy. **No safety limit changes anywhere.**
 
-**Nothing should be filed yet, for one reason above all.** The repository is public (checked today), and you decided on 2026-12-26 that new design files stay unpublished until it is private. A pull request on any of these documents would publish the design.
+**Settled 2026-12-30: the repository stays public and the changes may be filed.** When this list was written the reason to wait was: The repository is public (checked today), and you decided on 2026-12-26 that new design files stay unpublished until it is private. A pull request on any of these documents would publish the design.
 
 **Once that is settled, 108 rows can go in at once.** They do three things:
 
@@ -32,7 +32,7 @@
 
 | # | Question | My recommendation |
 |---|---|---|
-| 1 | May these changes be filed while the repository is public? | **No.** Make it private first. Then file packages 1 to 5 |
+| 1 | May these changes be filed while the repository is public? | It was: no, make it private first. **Answered: the repository stays public,** so packages 1 to 5 can be filed |
 | 2 | Is the standard fit 16 modules? Your last recorded word is "Keep 20 as standard", for 34 sockets | **Yes, 16.** They serve the same ten protocols by calculation. Then also say what Home Lite and the two Pro models hold |
 | 3 | Is the EEG-only net now the decision? It was taken as a working assumption that does not close `OI-EEGNET-01` | **Yes, with Clinical's agreement.** 44 rows wait for it. It also moves all home current stimulation to pads, which changes part of your decision P-1 |
 | 4 | Do the storage chip (D28) and the main processor sit on the head? And is the cable between head and off-head unit encrypted (D29)? Your decision of 2026-12-26 put storage off the head | **Yes to all.** User data then stays in the helmet, and CLAUDE.md §23 asks for encryption on every path |

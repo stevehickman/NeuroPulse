@@ -126,7 +126,7 @@ function at(o: Opt, ps: string[], share: number): number {
 const underLikely = (o: Opt) => { const t = all(o, ALL)[1]; at(o, ALL, 0); return memo.get(`${o}:${ALL.join()}`)!.filter((v) => v <= t).length / RUNS; };
 const p80 = (o: Opt, ps: string[]) => Math.ceil(at(o, ps, 0.8) / 1000) * 1000;
 
-// ---- Raising money by a crowd campaign. Fees from hardware/funding/campaign-feasibility.md section 5. ----
+// ---- Raising money by a crowd campaign. Fees from the campaign study, kept outside the repository. ----
 const FEE = 0.081;      // 5 % platform, 3 % plus $0.30 a pledge
 const DROPPED = 0.05;   // pledges whose card fails, judged there
 const TAXED = 0.11;     // judged: half of the money still unspent at the year's end, taxed at 21 %, and 0.5 % state business tax

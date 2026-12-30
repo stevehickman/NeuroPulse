@@ -1,6 +1,6 @@
 # EEG demonstrator: demo script
 
-**Status:** Working draft, 2026-12-27. **Not approved for use.** Counsel must clear every line first, because true words can still count as promotion ([claims.md](../../../funding/claims.md)).
+**Status:** Working draft, 2026-12-27. **Not approved for use.** Counsel must clear every line first, because true words can still count as promotion (claims.md, kept outside the repository).
 
 **Use only when** the bench list in [software-plan.md](software-plan.md) §7.2 is complete. Until then, each spoken line below is a plan and not a fact.
 

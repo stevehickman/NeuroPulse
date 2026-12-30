@@ -24,7 +24,7 @@
 
 - **Plan three rounds.** Two is the fewest that makes sense, but then one funder must risk the whole second round on an EEG kit (the split table below).
 - **The amount to raise is the figure with about 80 % confidence, and it is judgement.** It comes from my ranges, not from quotes (section 4). Rounds do not add up exactly, because all three are unlikely to run over together.
-- **Money for advice comes first.** Step 1A pays for a device lawyer, patent advice and insurance before anything is shown, sold or surveyed. The one-year patent period on the public files may end about 2027-05-05 ([campaign-feasibility.md](../funding/campaign-feasibility.md)).
+- **Money for advice comes first.** Step 1A pays for a device lawyer, patent advice and insurance before anything is shown, sold or surveyed. The one-year patent period on the public files may end about 2027-05-05.
 - **No round here can honestly be a Kickstarter for the helmet.** Kickstarter asks for working hardware first, and taking pledges for a stimulating helmet may be barred until counsel clears it. The EEG kit from round 1 is the only near-term candidate, and its campaign would pay for its own batch, not for helmets.
 
 ![Likely cost and planning figure of each stage](budget-by-stage.svg)
