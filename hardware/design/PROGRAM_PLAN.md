@@ -345,6 +345,8 @@ The main rim at the back stays as it is. Both are trials, not yet the design. **
 - A detachable section at the back and neck, so that a helmet that reaches low can still be put on and taken off by any head size.
 - Adjustable shoulder rests on that section, to help carry the helmet. The principal doubts these: they may add more weight than they take off.
 
+**All three are set aside for now (the principal, 2026-12-30: "yes" to setting them aside),** after [sides-back.md](sides-back/sides-back.md). They add little cover for their weight: 3 / 8 / 11 cm² for modules over the ears, 1 / 1 / 13 behind them, 0 / 4 / 17 for a back section with two modules, on a small, a median and a large head, and none for the rests. A light measurement below the bump at the back of the skull would reopen the back section.
+
 **Weight (the principal, 2026-12-29, accepting the recommendations of [lighter-2.md](lighter-2/lighter-2.md) §6):**
 
 1. **The 1.7 kg target applies to what a session needs.** The 2.0 kg ceiling stays for everything on, goggles and ear cups included.

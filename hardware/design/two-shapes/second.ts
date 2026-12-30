@@ -12,9 +12,9 @@ import { all, rd, S, USABLE, type Body, type Pair } from "./mix";
 import { layoutOf, load, pairOf } from "./pack";
 
 export const PICK = ["hex45 + hex25", "hex50 + pent28.9"], DEPTH = [-1, 2, 5, 8, 11, 14, 17];
-const spots = (s: Shape, h: number) => { const o: [number, number][] = [], R = Math.ceil(s.reach); for (let u = -R; u <= R; u += h) for (let v = -R; v <= R; v += h) if (outlineDist(s, u, v) <= 0) o.push([u, v]); return [...o, ...rimOf(s, 1)]; };
+export const spots = (s: Shape, h: number) => { const o: [number, number][] = [], R = Math.ceil(s.reach); for (let u = -R; u <= R; u += h) for (let v = -R; v <= R; v += h) if (outlineDist(s, u, v) <= 0) o.push([u, v]); return [...o, ...rimOf(s, 1)]; };
 /** Least sideways distance from the points of body a to body b. */
-function reach(P: [number, number][], a: Mod, s: Shape, b: Mod, stop = -Infinity) { let least = 99; for (const [u, v] of P) for (const r of DEPTH) { const x = sub(place(a, u, v, r), b.p), h = dot(x, b.n); if (h < -RULE.hIn || h > RULE.hOut) continue; const d = outlineDist(s, dot(x, b.e), dot(x, b.b)); if (d < least) { least = d; if (d < stop) return d; } } return least; }
+export function reach(P: [number, number][], a: Mod, s: Shape, b: Mod, stop = -Infinity) { let least = 99; for (const [u, v] of P) for (const r of DEPTH) { const x = sub(place(a, u, v, r), b.p), h = dot(x, b.n); if (h < -RULE.hIn || h > RULE.hOut) continue; const d = outlineDist(s, dot(x, b.e), dot(x, b.b)); if (d < least) { least = d; if (d < stop) return d; } } return least; }
 if (import.meta.main) {
 const c = await load(), out: any[] = [];
 for (const id of PICK) { const q = c[id]!, Q: Pair = pairOf(q.a, q.b), M = all(layoutOf(q.lead[q.share.indexOf(Math.max(...q.share))]!)), P = Q.map((s) => spots(s, 1.5)); let least = 99, edge = 99;

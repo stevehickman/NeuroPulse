@@ -17,7 +17,7 @@ export type P2 = [number, number];
  * `centre` (may a module's middle stand here?), `faces` (does light from this point of the face count?) and `slices` (pie slices a module can light one by one).
  * With `faces` set, a slice counts only if at least `litFrom` of its field faces the target.
  */
-export const AIM: { room: (p: V3) => number; centre: (p: V3) => boolean; faces: ((p: V3) => boolean) | null; slices: number; litFrom: number } = { room: (p) => S.margin(p) - RULE.edge, centre: () => true, faces: null, slices: 1, litFrom: 0.5 };
+export const AIM: { room: (p: V3) => number; centre: (p: V3) => boolean; faces: ((p: V3) => boolean) | null; slices: number; litFrom: number; /** Another figure of merit, cm2, in place of emitting area (goal.ts). */ score: ((Q: Pair, L: Layout) => number) | null } = { room: (p) => S.margin(p) - RULE.edge, centre: () => true, faces: null, slices: 1, litFrom: 0.5, score: null };
 const area = (v: P2[]) => Math.abs(sum(v.map((p, i) => { const q = v[(i + 1) % v.length]!; return p[0] * q[1] - p[1] * q[0]; }))) / 2;
 const per = (v: P2[]) => sum(v.map((p, i) => { const q = v[(i + 1) % v.length]!; return Math.hypot(q[0] - p[0], q[1] - p[1]); }));
 /** A module outline from sharp corners, counter-clockwise, its own mirror image about u. `turns`: ways it drops into its socket. */
@@ -76,7 +76,7 @@ const field = (s: Shape) => { let f = FIELD.get(s); if (!f) { f = []; const R = 
 export function litSlices(s: Shape, m: Mod): { lit: boolean; cm2: number }[] { const n = AIM.slices, c = Array.from({ length: n }, () => [0, 0]), F = field(s); for (const [u, v] of F) { const i = Math.floor((((Math.atan2(v, u) / (2 * Math.PI)) % 1) + 1) * n) % n; c[i]![0]!++; if (!AIM.faces || AIM.faces(S.foot(place(m, u, v)).p)) c[i]![1]!++; } return c.map(([a, b]) => ({ lit: a! > 0 && b! >= AIM.litFrom * a!, cm2: (s.activeCm2 * a!) / F.length })); }
 /** Emitting area that counts, cm2. */
 export const gain = (s: Shape, m: Mod) => (AIM.faces ? sum(litSlices(s, m).map((q) => (q.lit ? q.cm2 : 0))) : s.activeCm2);
-export const value = (Q: Pair, L: Layout) => sum(L.map((m) => times(m) * gain(Q[m.k], m)));
+export const value = (Q: Pair, L: Layout) => AIM.score ? AIM.score(Q, L) : sum(L.map((m) => times(m) * gain(Q[m.k], m)));
 export const counts = (L: Layout) => [0, 1].map((k) => sum(L.filter((m) => m.k === k).map(times))) as [number, number];
 const spin = (m: Mod, a: number): V3 => add(add([0, 0, 0], m.e, Math.cos(a)), m.b, Math.sin(a));
 /** A midline module, turned to the nearest turn at which it is its own mirror image. */

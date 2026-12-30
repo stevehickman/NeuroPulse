@@ -1,0 +1,79 @@
+{
+ "_generator": "hardware/design/two-shapes/second-brain.ts",
+ "checks": [
+  {
+   "layout": "new rim: hex40",
+   "modules": 39,
+   "leastSidewaysDistanceMm": 1.01,
+   "leastDistanceToRimMm": 5.51,
+   "leastRoomToRearStripMm": 0.24,
+   "targetCm2": [
+    698,
+    758,
+    811
+   ],
+   "underBodyPct": [
+    74.7,
+    71.2,
+    66.6
+   ],
+   "underLitPct": [
+    56.6,
+    53.8,
+    50.2
+   ],
+   "mainSearchScoreCm2": 511.59,
+   "secondSearchLargeHexagonOnly": [
+    {
+     "modules": 38,
+     "scoreCm2": 499.2
+    },
+    {
+     "modules": 38,
+     "scoreCm2": 497.6
+    },
+    {
+     "modules": 37,
+     "scoreCm2": 486.7
+    }
+   ]
+  },
+  {
+   "layout": "new rim: hex45 + hex25",
+   "modules": 42,
+   "leastSidewaysDistanceMm": 1,
+   "leastDistanceToRimMm": 5.12,
+   "leastRoomToRearStripMm": 0.12,
+   "targetCm2": [
+    698,
+    758,
+    811
+   ],
+   "underBodyPct": [
+    78.6,
+    75,
+    70.3
+   ],
+   "underLitPct": [
+    59.9,
+    57.3,
+    53.6
+   ],
+   "mainSearchScoreCm2": 534.83,
+   "secondSearchLargeHexagonOnly": [
+    {
+     "modules": 29,
+     "scoreCm2": 488.2
+    },
+    {
+     "modules": 29,
+     "scoreCm2": 491.8
+    },
+    {
+     "modules": 30,
+     "scoreCm2": 509.7
+    }
+   ]
+  }
+ ]
+}
