@@ -330,6 +330,14 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 3. **The part of a module that does not face the brain is not lit.** It would waste energy and add heat.
 4. **So every module must be able to light in pie slices:** sections that start at the middle and run with straight edges to the outer edge.
 
+**45 mm module, without slices (the principal, 2026-12-30: "45 mm without slices").** After [two-shapes.md](two-shapes/two-shapes.md):
+
+- **One flat hexagon, 45 mm across flats, 14 mm deep, one cut corner as the key,** in 31 sockets placed for the brain target. It replaces the 40 mm module and the 34 sockets everywhere in this folder.
+- **Every module lights as a whole.** Points 3 and 4 above are dropped: at 45 mm, 4 of 186 slices would be off on a small head and none on a median or large one.
+- **Known costs, stated when it was chosen:** the heat margin at 30 °C is about 0.2 °C for the closest protocol that still runs, and the Cassano protocol is refused in a 30 °C room, as it would be with 40 mm modules in new places.
+- The redraw is in `helmet45/`. Earlier 40 mm drawings are history and must not be printed or ordered from.
+- Contacts stay in every socket, now 31.
+
 **First trial shell (the principal, 2026-12-29: "Try both on the shell").** From [brain-cover.md](brain-cover/brain-cover.md), the first printed trial shell tries both:
 
 - **Lower temples:** the rim drops from 42 to 18 mm there, with a soft lower edge. Check easy entry, spectacle arms and side view.
