@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 975" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1120" height="975" fill="#fff"/>
+<text x="24" y="34" font-size="19" font-weight="bold">A lever tool that pulls the module home and lets it go</text>
+<text x="24" y="55" >An idea, sizes in mm, calculated, not built. The head side is at the top. It needs two new slots in each module and two windows in each pocket.</text>
+<text x="120" y="100" font-weight="bold" font-size="15">1. Lever up, cut across the claws</text>
+<path d="M282.1 484.7 L284.6 484.7 L284.6 538.9 L236 538.9 L236 533.5 L282.1 533.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M117.9 484.7 L115.4 484.7 L115.4 538.9 L164 538.9 L164 533.5 L117.9 533.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M121.9 476.4 L278.1 476.4 L278.1 533.1 L121.9 533.1 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M280.3 447.6 L282.1 447.6 L282.1 495.1 L280.3 495.1 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M282.1 490.8 L283.9 490.8 L283.9 495.1 L282.1 495.1 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M117.9 447.6 L119.7 447.6 L119.7 495.1 L117.9 495.1 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M116.1 490.8 L117.9 490.8 L117.9 495.1 L116.1 495.1 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M129.8 465.6 L270.2 465.6 L270.2 476.4 L129.8 476.4 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
+<path d="M110 386.4 L290 386.4 L290 447.6 L110 447.6 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
+<path d="M135.7 386.3 L210 122.9 L224.1 111.8 L230.8 128.5 L163.5 393.7 Z" fill="#aeb7c2" stroke="#333" stroke-width="0.8"/>
+<circle cx="149.6" cy="390" r="6" fill="#333"/>
+<text x="600" y="100" font-weight="bold" font-size="15">2. Lever down, cut across the wedges</text>
+<path d="M762.1 484.7 L767.1 484.7 L767.1 538.9 L716 538.9 L716 533.5 L762.1 533.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M597.9 484.7 L592.9 484.7 L592.9 538.9 L644 538.9 L644 533.5 L597.9 533.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M601.9 476.4 L758.1 476.4 L758.1 533.1 L601.9 533.1 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M756 498 L758.8 501.6 L758.8 523.9 L755.6 523.9 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M758.8 447.6 L762.1 447.6 L762.1 509.5 L758.8 509.5 Z" fill="#c47a22" stroke="#333" stroke-width="0.8"/>
+<path d="M604 498 L601.2 501.6 L601.2 523.9 L604.4 523.9 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M597.9 447.6 L601.2 447.6 L601.2 509.5 L597.9 509.5 Z" fill="#c47a22" stroke="#333" stroke-width="0.8"/>
+<path d="M609.8 465.6 L750.2 465.6 L750.2 476.4 L609.8 476.4 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
+<path d="M590 386.4 L770 386.4 L770 447.6 L590 447.6 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
+<path d="M625.9 376.1 L891.1 308.8 L907.8 315.5 L896.7 329.6 L633.3 403.9 Z" fill="#aeb7c2" stroke="#333" stroke-width="0.8"/>
+<circle cx="629.6" cy="390" r="6" fill="#333"/>
+<path d="M205.5 181.4 L324 196" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="205.5" cy="181.4" r="2.2" fill="#222"/>
+<text x="330" y="200" >Lever, 80 long</text>
+<path d="M272 415.2 L324 386" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="272" cy="415.2" r="2.2" fill="#222"/>
+<text x="330" y="390" >Body</text>
+<path d="M254 471 L324 428" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="254" cy="471" r="2.2" fill="#222"/>
+<text x="330" y="432" >Block that finds the raised border</text>
+<path d="M281.2 471 L324 470" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="281.2" cy="471" r="2.2" fill="#222"/>
+<text x="330" y="474" >Claw, holds in the pocket wall</text>
+<path d="M283.2 512.4 L324 512" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="283.2" cy="512.4" r="2.2" fill="#222"/>
+<text x="330" y="516" >Pocket</text>
+<path d="M243.2 519.6 L324 554" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="243.2" cy="519.6" r="2.2" fill="#222"/>
+<text x="330" y="558" >Module</text>
+<path d="M760.3 469.2 L794 470" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="760.3" cy="469.2" r="2.2" fill="#222"/>
+<text x="800" y="474" >Wedge, pushes the leaf in</text>
+<path d="M757.4 512.4 L794 512" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="757.4" cy="512.4" r="2.2" fill="#222"/>
+<text x="800" y="516" >Catch leaf</text>
+<path d="M886.9 321.1 L954 226" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="886.9" cy="321.1" r="2.2" fill="#222"/>
+<text x="960" y="230" >Hand pushes here</text>
+<text x="24" y="600" >The claws pull on the pocket the module sits in. So the force closes inside one socket: nothing pushes on the shell, on a neighbour or on the head.</text>
+<text x="24" y="620" >A switch on the body chooses the job: press home, or let go and lift. The wedges are only used to let go.</text>
+<text x="120" y="662" font-weight="bold" font-size="15">3. One claw in its window, large</text>
+<path d="M120 700 L244 700 L270 748 L270 952 L120 952 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M312 792 L340 792 L340 860 L312 860 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M312 920 L340 920 L340 952 L312 952 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M350 716 L440 716 L440 952 L350 952 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M292 692 L312 692 L312 864 L332 864 L332 880 L304 912 L292 912 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M400 780 L494 708" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="400" cy="780" r="2.2" fill="#222"/>
+<text x="500" y="712" >Next module (it leans away in truth)</text>
+<path d="M326 820 L494 748" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="326" cy="820" r="2.2" fill="#222"/>
+<text x="500" y="752" >Pocket wall, 0.7 thick</text>
+<path d="M326 872 L494 788" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="326" cy="872" r="2.2" fill="#222"/>
+<text x="500" y="792" >Claw, 3 wide and 0.5 thick, hook 0.5</text>
+<path d="M326 900 L494 828" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="326" cy="900" r="2.2" fill="#222"/>
+<text x="500" y="832" >Window in the wall, 3 wide and 1.5 high</text>
+<text x="128" y="820" >This module,</text>
+<text x="128" y="838" >with a new slot</text>
+<text x="128" y="856" >1.05 deep</text>
+<text x="128" y="740" >Slanted mouth</text>
+<path d="M226 736 L252 718" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="252" cy="718" r="2.2" fill="#222"/>
+</svg>
