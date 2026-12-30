@@ -21,8 +21,8 @@ PR-0019,blank,Blank,Blank body,14,15,0,changed,"Formed from 0.4 mm sheet, 45 mm;
 PR-0020,blank,Blank,Blank insert board with 1 kΩ link,14,15,0,changed,One a blank,,undesigned,"helmet45/module, helmet45/structure"
 PR-0022,mechanical,Socket frame,"Module socket, moulded pocket",34,31,31,changed,"45 mm pocket, one corner cut",,undesigned,"helmet45/module, helmet45/structure"
 PR-0023,mechanical,Socket frame,Socket spring contact,680,620,620,changed,"20 a socket, same pin",40,candidate,"helmet45/module, helmet45/structure"
-PR-0028,electronic,Cluster controller,"Cluster controller board, rigid-flex",7,7,7,changed,"Seven new outlines, 378 cm² in all; five carry 5 sockets and two carry 3",,undesigned,"helmet45/module, helmet45/structure"
-PR-0029,electronic,Cluster controller,"Cluster tail, flex",7,7,7,changed,"New lengths, 43 to 246 mm",,undesigned,"helmet45/module, helmet45/structure"
+PR-0028,electronic,Cluster controller,"Cluster controller board, rigid-flex",7,7,7,changed,"Seven new outlines, 372 cm² in all; five carry 5 sockets and two carry 3",,undesigned,"helmet45/module, helmet45/structure"
+PR-0029,electronic,Cluster controller,"Cluster tail, flex",7,7,7,changed,"New lengths, 43 to 299 mm",,undesigned,"helmet45/module, helmet45/structure"
 PR-0030,electronic,Cluster controller,Controller microcontroller,7,7,7,same,,,candidate,parts-register.csv
 PR-0031,electronic,Cluster controller,"I2C switch, 8 channels",7,7,7,same,,,candidate,parts-register.csv
 PR-0032,electronic,Cluster controller,Photodiode multiplexer,14,14,14,same,,,candidate,parts-register.csv

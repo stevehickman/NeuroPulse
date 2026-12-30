@@ -4,7 +4,7 @@
 
 **Files:** `weight45.ts` writes `weight45.json`, `weight45-items.csv`, `balance.svg` and `old-and-new.svg`. `heat45.ts` writes `heat45.json`. Both take `--check`.
 
-**Later change:** new module turns moved the board outlines after this text was written. The files now give about 3 g more (1,952 g for the standard fit with everything on). The text keeps the earlier figures, because the choice of catch will change them again.
+**Later change:** new module turns and the tool catch moved the board outlines after this text was written. After the tool catch was drawn the files give 1,948 g for the standard fit with everything on, 2 g less than here. The text keeps the earlier figures.
 
 ## 1. Result
 

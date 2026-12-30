@@ -2,7 +2,7 @@
 
 **Status:** Working draft, 2026-12-30. Calculated, not built, weighed or worn. Not a controlled document.
 
-**Basis:** One flat 45 mm hexagon, 14 mm deep, for every socket, lit as a whole, without pie slices ([PROGRAM_PLAN.md](../../PROGRAM_PLAN.md)). The places come from [two-shapes](../../two-shapes/two-shapes.md), case "new rim: hex45". The rim with lowered temples is that of [brain-cover.md](../../brain-cover/brain-cover.md). Pocket, key, contacts and post come from [interface.json](../module/interface.json), version 3, and [module.md](../module/module.md). The build of the shell follows [structure.md](../../structure/structure.md) with the lighter parts of [lighter-2.md](../../lighter-2/lighter-2.md), set (a).
+**Basis:** One flat 45 mm hexagon, 14 mm deep, for every socket, lit as a whole, without pie slices, held by catches that a tool releases ([PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8, "Tool catch"; [tool-catch.md](../tool-catch/tool-catch.md)). The places come from [two-shapes](../../two-shapes/two-shapes.md), case "new rim: hex45". The rim with lowered temples is that of [brain-cover.md](../../brain-cover/brain-cover.md). Pocket, key, contacts and post come from [interface.json](../module/interface.json), version 4, and [module.md](../module/module.md). The build of the shell follows [structure.md](../../structure/structure.md) with the lighter parts of [lighter-2.md](../../lighter-2/lighter-2.md), set (a).
 
 **Files:** six generators, each with `--check`, each under 30 s. Run them in this order, because each reads the ones before it. [boards.ts](boards.ts) with [routes.ts](routes.ts) makes [boards45.json](boards45.json). [layout.ts](layout.ts) with [plan.ts](plan.ts) makes [layout45.json](layout45.json). [verify.ts](verify.ts) makes [layout45-check.json](layout45-check.json), the second method. [structure.ts](structure.ts) makes [structure45.json](structure45.json). [shell.ts](shell.ts) makes [trial-shell45.json](trial-shell45.json) and three STL files. [drawings.ts](drawings.ts) makes the five drawings.
 
@@ -12,11 +12,11 @@
 
 - **31 modules fit.** They light 59.2 / 56.7 / 52.9 % of the brain area within reach, on the small, median and large head. A second method gives 59.7 / 57.1 / 53.4 %.
 - **16 modules make the standard fit.** They serve the same ten protocols as today's 20.
-- **Two checks fail. The first is the gap between modules.** It is 1.0 mm only if the module's corners are rounded by 2 mm. The module allows 1 mm at most, and then it is 0.9 mm at the tightest (§2).
-- **The second is room for a fingertip at the catches.** At the face it is under the wanted 2.5 mm at 12 of 31 sockets, and 1.3 mm at the worst, even with the best turn for every socket. Moving the centres by up to 1 mm would nearly cure it. That is not applied (§2).
-- **Seven controller boards on seven frame pieces.** The longest sensitive trace is 48.8 mm against the 50 mm rule. Every board needs two analogue areas (§3).
-- **The frame weighs 188 g**, against 240 g before, and is stiff enough on paper (§4).
-- **The outside is 266 × 220 × 171 mm.** It was 270 × 224 × 173 with the 16 mm deep module.
+- **Every check passes.** The least gap between modules is 0.9 mm, which is accepted (plan §8).
+- **The release tool fits at every socket.** Its blade clears the neighbours by 1.2 mm or more.
+- **Seven controller boards on seven frame pieces.** The longest sensitive trace is 47.6 mm against the 50 mm rule. Every board has two analogue areas (§3).
+- **The frame weighs 187 g**, against 240 g before, and is stiff enough on paper (§4).
+- **The outside is 266 × 220 × 171 mm.**
 - **The helmet weighs about 1,960 g worn** in the standard fit. That is under the 2,000 g ceiling and 260 g over the 1,700 g target.
 - **The heat limit of 42 °C still refuses most protocols at full output.** The new layout does not change that (§5).
 - **The lowered temples are easy to put on for 96 % of modelled heads** with a soft edge, and 93 % without (§6).
@@ -31,78 +31,65 @@
 
 **Numbers are stable.** They run from front to back, left before right. Twins have mirrored places and mirrored contact sides. Their cut corners are *not* mirrored, so one module and one key fit both sides.
 
-| No. | x, y, height | Twin | Board | Zone | Standard fit | Neighbours | Catch room, face | Catch room, hook |
+| No. | x, y, height | Twin | Board | Zone | Standard fit | Neighbours | Tool clear by, mm | Room at hook, mm |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 102, -23, 72 | 2 | A | Frontal | yes | 2, 3, 7 | 5.7 | 7.1 |
-| 2 | 102, 23, 72 | 1 | B | Frontal | yes | 1, 4, 8 | 5.7 | 7.1 |
-| 3 | 78, -62, 71 | 4 | A | Frontal | yes | 1, 5, 7, 9 | 3.1 | 5.4 |
-| 4 | 78, 62, 71 | 3 | B | Frontal | yes | 2, 6, 8, 10 | 3.1 | 5.4 |
-| 5 | 39, -81, 54 | 6 | A | Frontal | yes | 3, 9, 15 | 8.3 | 9.6 |
-| 6 | 39, 81, 54 | 5 | B | Frontal | yes | 4, 10, 16 | 8.3 | 9.6 |
-| 7 | 75, -34, 110 | 8 | A | Frontal | yes | 1, 3, 9, 11, 12 | 4.6 | 7.4 |
-| 8 | 75, 34, 110 | 7 | B | Frontal | yes | 2, 4, 10, 11, 13 | 4.6 | 7.4 |
-| 9 | 42, -68, 98 | 10 | A | Frontal | yes | 3, 5, 7, 12, 15 | 4.3 | 5.9 |
-| 10 | 42, 68, 98 | 9 | B | Frontal | yes | 4, 6, 8, 13, 16 | 4.3 | 5.9 |
-| 11 | 54, 0, 133 | middle | C | Frontal, Motor / SMA | yes | 7, 8, 12, 13, 14 | **1.6** | 3.4 |
-| 12 | 28, -41, 132 | 13 | C | Frontal, Motor / SMA | yes | 7, 9, 11, 14, 17 | 4.9 | 7.5 |
-| 13 | 28, 41, 132 | 12 | C | Frontal, Motor / SMA | yes | 8, 10, 11, 14, 18 | 4.9 | 7.5 |
-| 14 | 10, 0, 146 | middle | C | Frontal | yes | 11, 12, 13, 17, 18, 19 | **1.6** | 4 |
-| 15 | -6, -78, 84 | 16 | D | Temporal | yes | 5, 9, 20 | 13.3 | 14.4 |
-| 16 | -6, 78, 84 | 15 | E | Temporal | yes | 6, 10, 21 | 13.3 | 14.4 |
-| 17 | -21, -43, 132 | 18 | F | Parietal | – | 12, 14, 19, 20, 22 | 4.6 | 6.5 |
-| 18 | -21, 43, 132 | 17 | F | Parietal | – | 13, 14, 19, 21, 23 | 4.6 | 6.5 |
-| 19 | -38, 0, 140 | middle | F | Parietal | – | 14, 17, 18, 22, 23 | **1.7** | 3.5 |
-| 20 | -55, -63, 98 | 21 | D | Parietal | – | 15, 17, 22, 25, 27 | **1.4** | 3.3 |
-| 21 | -55, 63, 98 | 20 | E | Parietal | – | 16, 18, 23, 26, 28 | **1.4** | 3.3 |
-| 22 | -71, -25, 118 | 23 | G | Parietal | – | 17, 19, 20, 23, 24, 25 | **1.7** | 3.7 |
-| 23 | -71, 25, 118 | 22 | G | Parietal | – | 18, 19, 21, 22, 24, 26 | **1.7** | 3.7 |
-| 24 | -97, 0, 90 | middle | G | Occipital | – | 22, 23, 25, 26, 29 | **1.8** | 2.8 |
-| 25 | -91, -44, 78 | 26 | D | Occipital | – | 20, 22, 24, 27, 30 | **1.3** | 3.6 |
-| 26 | -91, 44, 78 | 25 | E | Occipital | – | 21, 23, 24, 28, 31 | **1.3** | 3.6 |
-| 27 | -65, -73, 54 | 28 | D | Occipital | – | 20, 25, 30 | **2.2** | 4 |
-| 28 | -65, 73, 54 | 27 | E | Occipital | – | 21, 26, 31 | **2.2** | 4 |
-| 29 | -108, 0, 43 | middle | G | Occipital | – | 24, 30, 31 | 5.2 | 6.6 |
-| 30 | -96, -47, 32 | 31 | D | Occipital | – | 25, 27, 29 | 4.3 | 6.8 |
-| 31 | -96, 47, 32 | 30 | E | Occipital | – | 26, 28, 29 | 4.3 | 6.8 |
+| 1 | 102, -23, 72 | 2 | A | Frontal | yes | 2, 3, 7 | 3.8 | 5.8 |
+| 2 | 102, 23, 72 | 1 | B | Frontal | yes | 1, 4, 8 | 3.8 | 5.8 |
+| 3 | 78, -62, 71 | 4 | A | Frontal | yes | 1, 5, 7, 9 | 4.1 | 6.5 |
+| 4 | 78, 62, 71 | 3 | B | Frontal | yes | 2, 6, 8, 10 | 4.1 | 6.5 |
+| 5 | 39, -81, 54 | 6 | A | Frontal | yes | 3, 9, 15 | 8.2 | 10.2 |
+| 6 | 39, 81, 54 | 5 | B | Frontal | yes | 4, 10, 16 | 8.2 | 10.2 |
+| 7 | 75, -34, 110 | 8 | C | Frontal | yes | 1, 3, 9, 11, 12 | 4.4 | 8.6 |
+| 8 | 75, 34, 110 | 7 | C | Frontal | yes | 2, 4, 10, 11, 13 | 4.4 | 8.6 |
+| 9 | 42, -68, 98 | 10 | A | Frontal | yes | 3, 5, 7, 12, 15 | 4.5 | 6.6 |
+| 10 | 42, 68, 98 | 9 | B | Frontal | yes | 4, 6, 8, 13, 16 | 4.5 | 6.6 |
+| 11 | 54, 0, 133 | middle | C | Frontal, Motor / SMA | yes | 7, 8, 12, 13, 14 | 1.3 | 4.2 |
+| 12 | 28, -41, 132 | 13 | D | Frontal, Motor / SMA | yes | 7, 9, 11, 14, 17 | 3.9 | 8.6 |
+| 13 | 28, 41, 132 | 12 | E | Frontal, Motor / SMA | yes | 8, 10, 11, 14, 18 | 3.9 | 8.6 |
+| 14 | 10, 0, 146 | middle | F | Frontal | yes | 11, 12, 13, 17, 18, 19 | 2.1 | 5.1 |
+| 15 | -6, -78, 84 | 16 | A | Temporal | yes | 5, 9, 20 | 6.1 | 8 |
+| 16 | -6, 78, 84 | 15 | B | Temporal | yes | 6, 10, 21 | 6.1 | 8 |
+| 17 | -21, -43, 132 | 18 | D | Parietal | – | 12, 14, 19, 20, 22 | 4.9 | 7.2 |
+| 18 | -21, 43, 132 | 17 | E | Parietal | – | 13, 14, 19, 21, 23 | 4.9 | 7.2 |
+| 19 | -38, 0, 140 | middle | F | Parietal | – | 14, 17, 18, 22, 23 | 2.1 | 4.9 |
+| 20 | -55, -63, 98 | 21 | D | Parietal | – | 15, 17, 22, 25, 27 | 1.3 | 5.1 |
+| 21 | -55, 63, 98 | 20 | E | Parietal | – | 16, 18, 23, 26, 28 | 1.3 | 5.1 |
+| 22 | -71, -25, 118 | 23 | F | Parietal | – | 17, 19, 20, 23, 24, 25 | 2 | 4.6 |
+| 23 | -71, 25, 118 | 22 | F | Parietal | – | 18, 19, 21, 22, 24, 26 | 2 | 4.6 |
+| 24 | -97, 0, 90 | middle | F | Occipital | – | 22, 23, 25, 26, 29 | 1.8 | 3.8 |
+| 25 | -91, -44, 78 | 26 | D | Occipital | – | 20, 22, 24, 27, 30 | 1.2 | 4 |
+| 26 | -91, 44, 78 | 25 | E | Occipital | – | 21, 23, 24, 28, 31 | 1.2 | 4 |
+| 27 | -65, -73, 54 | 28 | D | Occipital | – | 20, 25, 30 | 2 | 5.1 |
+| 28 | -65, 73, 54 | 27 | E | Occipital | – | 21, 26, 31 | 2 | 5.1 |
+| 29 | -108, 0, 43 | middle | G | Occipital | – | 24, 30, 31 | 5.8 | 7.7 |
+| 30 | -96, -47, 32 | 31 | G | Occipital | – | 25, 27, 29 | 1.6 | 5.2 |
+| 31 | -96, 47, 32 | 30 | G | Occipital | – | 26, 28, 29 | 1.6 | 5.2 |
 
 The exact vectors, and every zone name the protocols use, are in [layout45.json](layout45.json). Socket counts per zone: Frontal 14, Motor / SMA 3, Temporal 1 each side, Parietal 4 each side, Occipital 5 each side. Middle sockets count for both sides.
 
-**Catch room** is the space for a fingertip beside the worse of the two catches, over 14 mm of flat. The module wants 2.5 mm. Neighbours lean together, so the room at the face, where the finger goes in, is smaller than at the hook, 3.5 mm behind the window. The first issue of this layout gave only the hook figure. Bold: under 2.5.
+**Tool clearance** is the least distance from the tool's blade to a neighbour while it goes in, at the worse of the socket's two slots. About 1 mm is wanted. **Room at the hook** is measured 5.5 mm behind the window. With 2.6 mm two facing hooks can share a wall.
 
-**The turns are chosen for room at the face.** Each socket has three catch axes, and each now uses its best one, or one that gives 2.5 mm, or one within 0.1 mm of its best that also keeps 2.5 at the hook. Centres and normals did not move.
+**How the turns were chosen.** Only turns with 1.15 mm or more at the blade and 2.6 mm at the hook were allowed. Every socket has at least one. Among them the search took short traces. Centres, normals and cover did not change.
 
-| | First issue | Now |
-|---|---|---|
-| Sockets under 2.5 mm at the face | 14 | 12: 11, 14 and 19 to 28 |
-| Least at the face | 1.0 (sockets 22, 23) | 1.3 (sockets 25, 26) |
-| Least at the hook | 2.6 | 2.8 |
-| Longest trace, seven boards | 48.0 | 48.8, with the sockets grouped anew |
-
-- **No turn gains more than 0.1 mm** at those 12 sockets. All 12 lie behind the standard fit except 11 and 14.
-- **A small shift would nearly clear the rest. Not applied.** A search moved centres by at most 1.0 mm and turned modules by at most 4.5°. Then only 14 (2.4) and 24 (2.3) stay clearly under. Cover does not fall, the longest trace is 47.9 mm, and the rim and rear strip hold. **The price:** two pairs of modules come to 0.9 mm by the finer check, even with 2 mm corners, and every figure, board outline and the trial shell must be made again. The search was not exhaustive.
-- **With at most 0.7 mm,** nine sockets stay under, at 2.1 to 2.4 mm. With 1.5 mm only socket 14 does, at 2.4.
-- **One trade was made at sockets 20 and 21.** Their very best turn gives 0.06 mm more at the face and a trace of 47.8 mm, but only 2.3 mm at the hook, where the module wants 2.5.
-- **For the test piece use sockets 21, 26 and 28.** Each has a catch that looks at another of the three: 26 toward 21 (1.3 mm), 21 toward 28 (1.4) and 28 toward 26 (2.4). They lean 24 to 35° to each other. Sockets 23, 24 and 29 are no longer the tightest set.
+- **The least clearance is 1.2 mm,** at sockets 25 and 26. No turn there gives more.
+- **A fault of the last issue is mended.** Sockets 17 and 18 did not have mirrored contact sides. All twins do now, and the independent check tests it.
+- **For the test piece use sockets 25, 27 and 30,** or their twins 26, 28 and 31. Each has a slot that faces another of the three: 25 toward 30 with 1.2 mm, the least on the helmet; 30 toward 27 with 1.6; 27 toward 25 with 2.0. The gap between 27 and 30 is 0.98 mm. The least anywhere is 0.94, between 5 and 9. The three lean 27 to 35° to each other.
 
 **The independent check** reads only the written file and measures the bodies again.
 
 | Check | Wanted | Found | Result |
 |---|---|---|---|
-| Gap between modules, corners rounded 2 mm | 1.0 | 1.0 | passes, nothing to spare |
-| Gap, corners rounded 1 mm, as the module allows | 1.0 | 0.9; six pairs are under 1.0 | **fails** |
-| Gap, sharp corners | 1.0 | 0.7; eleven pairs are under 1.0 | fails |
-| Room at the catches, at the face | 2.5 | 1.3; twelve sockets are under 2.5 | **fails** |
-| Room at the catches, at the hook | 2.5 | 2.8 | passes |
-| Room for a shared pocket wall, 2 mm deep and more | 1.3 | 1.9 to 2.2 | passes |
+| Gap between modules, corners rounded 1 mm | 0.9 | 0.94 | passes |
+| Tool blade to the nearest neighbour | about 1 | 1.2 | passes |
+| Room at the hook | 2.6 | 3.8 | passes |
+| Room for a shared pocket wall, 2 mm deep and more | 1.3 | 2.1 | passes |
 | Module to rim | 5.0 | 5.7 | passes |
 | Empty strip at the rear | 0 | touches, 0.1 mm over | passes by rounding only |
 | Farthest pocket corner to the shield | 0 | 0.9 mm left, socket 30 | passes |
 | Cover under light, against the study | same | 0.5 points higher | agrees |
-| Twins and key | exact | exact | passes |
+| Twins, contact sides and key | exact | exact | passes |
 
-- **The gap needs a decision.** Rounding the five whole corners to 2 mm in the module cures it. The other way is to accept 0.9 mm. At the worst sizes about 0.1 mm more is lost.
 - **A flat window on a curved head** leaves its corners up to 4.8 mm from the inner face (socket 7). A wider flat module makes this larger than before.
-- **The largest dark gap between lights is 32 mm.**
 
 ## 3. Frame pieces and controller boards
 
@@ -112,22 +99,21 @@ The exact vectors, and every zone name the protocols use, are in [layout45.json]
 
 | Board | Sockets | Longest trace, mm | Analogue areas on sockets | Outline laid flat, mm | Tail, mm |
 |---|---|---|---|---|---|
-| A | 1, 3, 5, 7, 9 | 43.9 | 1, 9 | 155 × 105 | 225 |
-| B | 2, 4, 6, 8, 10 | 43.9 | 2, 10 | as A, mirrored | 225 |
-| C | 11, 12, 13, 14 | 43.5 | 12, 13 | 93 × 149 | 246 |
-| D | 15, 20, 25, 27, 30 | 48.8 | 20, 30 | 169 × 107 | 64 |
-| E | 16, 21, 26, 28, 31 | 48.8 | 21, 31 | as D, mirrored | 64 |
-| F | 17, 18, 19 | 45.3 | 17, 18 | 65 × 151 | 191 |
-| G | 22, 23, 24, 29 | 43.8 | 24, 29 | 143 × 101 | 43 |
+| A | 1, 3, 5, 9, 15 | 47.6 | 1, 9 | 188 × 94 | 195 |
+| B | 2, 4, 6, 10, 16 | 47.6 | 2, 10 | as A, mirrored | 195 |
+| C | 7, 8, 11 | 39.7 | 7, 8 | 75 × 129 | 299 |
+| D | 12, 17, 20, 25, 27 | 45.2 | 12, 20 | 201 × 106 | 102 |
+| E | 13, 18, 21, 26, 28 | 45.2 | 13, 21 | as D, mirrored | 102 |
+| F | 14, 19, 22, 23, 24 | 43.9 | 14, 24 | 189 × 102 | 100 |
+| G | 29, 30, 31 | 46.6 | 30, 31 | 56 × 162 | 43 |
 
-- **The grouping changed with the turns.** The first grouping still meets the rule with the new turns, but at 49.5 mm.
+- **Why this grouping.** It has the shortest worst trace found. Two others were weighed. One, at 48.1 mm, has more compact boards, but its two front boards carry six sockets each, which is a fifth more current. The last issue's grouping, at 48.8 mm, has a longest board of 169 mm in place of 201 and little else to gain. Neither is clearly simpler.
 - **The rule** is `SH2-DRC-03`: the photodiode, temperature and analogue ground lines run at most 50 mm from the contacts to the amplifier. The path measured follows the plates and flex bridges, and keeps 1 mm clear of each post hole (J).
-- **Two analogue areas per board are necessary.** With one, boards C, F and G would reach 81, 71 and 70 mm. Each area serves at most four sockets, because a multiplexer takes eight photodiodes.
-- **The margin is 1.2 mm,** on boards D and E. These are planned paths, not a laid-out board.
+- **Two analogue areas per board are necessary.** With one, board C would reach 78 mm and board G 72. Each area serves at most four sockets, because a multiplexer takes eight photodiodes.
+- **The margin is 2.4 mm,** on boards A and B. These are planned paths, not a laid-out board.
 - **Room on the plates.** Parts fill 33 % of the free area; the limit used is 55 %. Parts may be 2.8 mm tall near the middle and 1.4 mm at the corners. At the worst sizes about 0.9 mm less is left, so tall parts belong near the middle.
 - **Supply.** A five-socket board drives 69 cm² of light. A six-socket board of the 40 mm design drove 64. The 24 V switch must carry about 9 % more current.
-- **Spare positions.** The wiring node has eight places and seven are used. The eighth is also the way out: eight boards bring the longest trace to 43.8 mm. Six boards would reach 52.0 and fail.
-- **Not a spare:** the safety processor's pins allow about eight boards. A ninth would need a new pin plan.
+- **Spare positions.** The wiring node has eight places and seven are used. The eighth is also the way out if a real layout needs it: eight boards bring the longest trace to 43.8 mm. Six boards fail: 56.7 mm in this search.
 
 ## 4. Shell, frame and rim
 
@@ -136,6 +122,8 @@ The exact vectors, and every zone name the protocols use, are in [layout45.json]
 ![Rim from the side](rim-side.svg)
 
 **The stack is 25.0 mm** from the light face to the outside. It was 27.0 with the deeper module. Order, from the head: module, frame floor at 14.85 to 16.35, controller board, cap and pad of the post, shield, carbon skins on foam, heat film. The shield and shell layers are unchanged. The module touches the shell only through its heat post. The floor starts 0.1 mm behind the module's back, because the module hangs on its hooks with that much play.
+
+**The pocket for the tool catch.** On each catch flat two ledges stand 0.15 mm in from the wall, from 1.9 to 5.5 mm deep. The middle 6.6 mm between them is open for the tool. Behind the ledges the wall is 1.5 mm thick, with a recess for the hooks, and is 0.7 again from 8.1 mm. The module's two slots are 6 mm wide. The same pocket takes a later module with a 1.5 mm border.
 
 **The rim.**
 - The front edge is 42.3 mm above the ear canals. The temples are lowered to 18 mm, between x = 22 and 62. The ear notch is 57 mm high, as before.
@@ -149,10 +137,11 @@ The exact vectors, and every zone name the protocols use, are in [layout45.json]
 |---|---|---|
 | Springs of all heat posts | 0.02 mm | 4 MPa |
 | One module pushed with 45 N | 0.39 mm | 19 MPa |
-| The same, joints between pieces at 30 % stiffness | 0.52 mm | 51 MPa |
+| The same, joints between pieces at 30 % stiffness | 0.50 mm | 36 MPa |
 | Whole helmet, 200 g shock | 0.29 mm | 42 MPa |
+| Wall at the hook recess, the same shock, 38 N a leaf | – | 44 MPa |
 
-The larger sockets leave fewer walls: 31 instead of 34. That is where the 52 g are saved, together with the lighter nylon.
+The new ledges leave the frame as stiff as before. The model leaves out the thicker wall, which only helps. At the recess the wall is 0.85 mm; the hooks press on the ledges with 19 MPa at the worst sizes.
 
 **Places at the rear.**
 - **On the head, always:** the main processor, the safety processor, the power cut-off and every enable line. They sit on the head board: outside the shield, at the back, in two halves of 48 × 62 mm. Nothing here moves them to the clothing or the hub.
@@ -160,7 +149,6 @@ The larger sockets leave fewer walls: 31 instead of 34. That is where the 52 g a
 - **The wiring node and the EEG board must change shape.** The middle rear pocket ends 19.5 mm above the ear canals. The boards must be 60 × 18 mm, not 60 × 20, and sit 10 mm high. The parts need 1,956 mm²; two sides of 60 × 18 give 2,160.
 - The dial is outside on the rear rim. The net plug is inside, right of the middle. The cable enters in the middle, below the mu-metal.
 - The reserved hang point moves 10 mm forward, to x = −21, so that it clears every heat insert by its own size.
-- The forehead pad and the ear cup mounts stay where they were.
 
 ## 5. What 45 mm changes in heat and mass
 
@@ -188,7 +176,6 @@ These masses assume the lighter set (a). Two of its parts are conditional: the p
 - **Soft temple edge:** the hard edge stops 6 mm above the finished one. A strip of soft rubber laps 8 mm over it on the outside, in a step 1.5 mm deep.
 - **Forehead pad seat:** a recess 1 mm deep and 194 mm round. **Only the top 4.7 mm of the 12 mm pad lies on the shell.** The rest hangs below the front edge on a thin strip.
 - **Socket outlines** stand 0.5 mm proud on the *outside*, so the inside stays smooth for the head. A large dot marks the cut corner, three small dots the contact side.
-- **It answers:** size, putting on and taking off, spectacles, the pad and the reach of the temples. It carries no module and no light.
 
 **Putting it on.** The method is that of [headfit](../../checks/headfit-report.md): 240 modelled people, hair 1.3 mm, helmet tilted back as it goes on.
 
@@ -198,7 +185,6 @@ These masses assume the lighter set (a). Two of its parts are conditional: the p
 | Soft temple edge that gives 2 mm (J) | 96 % | 98 % | 100 % |
 
 - **"Easy"** means that the hard rim presses 0.5 mm or less. The soft edge may press 2 mm more.
-- The small and median heads never touch. The large head is pressed 1.6 mm by a hard edge.
 - **Not in the model:** spectacle arms, goggles arms, hair worn up, and ears pushed forward. All of them pass the lowered temple. The trial shell has to show them.
 
 ## 7. If the lowered temples fail
@@ -207,31 +193,21 @@ Today's rim takes 30 modules of the same kind ([two-shapes](../../two-shapes/two
 
 ## 8. Why three older checks fail
 
-| Check | What differs | Is this work affected? |
-|---|---|---|
-| `cad/skeleton/surface.ts --check` | one shape factor, 1.058377 against 1.058376, and last digits in a drawing | no: 0.000001 of a radius |
-| `checks/packing/packing.ts --check` | 20 zone counts, by one, for modules lying exactly on the middle line | no: the 40 mm layouts are not used here |
-| `checks/packing/two-size.ts --check` | one label position, in the 14th digit | no: its data are the same |
-
-- **Cause:** the scripts compare every digit, and the last digits of the arithmetic differ between machines or program versions. Ties on the middle line then fall to the other side. The inputs have not changed since the files were made. That makes this the likely cause; I could not run the old machine to prove it.
-- **What I rely on reproduces exactly:** `headfit.ts`, `cover.ts`, `structure.ts`, `export-notched.ts` and `second-brain.ts`.
-- **Proposed fix, not made:** compare numbers with a tolerance of 0.000002, round drawing positions before writing them, and break ties with a fixed margin of 1e-9. Then regenerate the three once.
+`surface.ts`, `packing.ts` and `two-size.ts` fail their `--check` by last-digit differences only: a shape factor off by 0.000001, 20 zone counts off by one for modules exactly on the middle line, and one label position. Nothing here depends on them. The likely cause is a different machine or program version. **Proposed fix, not made:** compare with a tolerance of 0.000002, round drawing positions, and break ties with a fixed margin.
 
 ## 9. Decisions needed
 
-1. **Module corners:** round them to 2 mm, or accept a 0.9 mm gap.
-2. **Finger room:** adopt the shift of up to 1 mm, or accept 1.3 mm and a catch that is dragged from the front.
-3. **Lowered temples:** keep them after a trial shell has been worn, or go back to today's rim with 30 modules.
-4. **Release of purchases** for the trial shell.
-5. **Seven boards or eight.** Seven leaves 1.2 mm on the 50 mm rule and one spare place. Eight leaves 6 mm and none.
-6. **Wiring node and EEG board** at 60 × 18 mm. The wiring review must agree.
-7. **The two conditional parts** in the lighter set: EMC and Safety.
+1. **Lowered temples:** keep them after a trial shell has been worn, or go back to today's rim with 30 modules.
+2. **Release of purchases** for the trial shell.
+3. **The two conditional parts** in the lighter set: EMC and Safety.
+
+The wiring review still has to agree to the wiring node and EEG board at 60 × 18 mm.
 
 ## 10. Weakest points
 
 - **The gap and the rear strip have nothing to spare.** Any growth of the module breaks the layout.
-- **A fingertip does not fit** beside 12 sockets' catches at the face.
-- **The 1.2 mm margin on the traces** is on a planned path. A real layout may use it up.
+- **The hook recess leaves 0.85 mm of wall.** A print or a mould has to show that it fills and holds.
+- **The 2.4 mm margin on the traces** is on a planned path. A real layout may use it up.
 - **The post springs' and frame's stiffness** come from a beam model with a judged modulus and judged joints.
 - **Heat at the rear** under the head board is not calculated.
 - **The people are modelled**, from published sizes. Nobody has worn anything.
@@ -240,8 +216,8 @@ Today's rim takes 30 modules of the same kind ([two-shapes](../../two-shapes/two
 
 For the unjustified-choices register, if this design is adopted.
 
-- **Boards:** plate 39 mm across, tongue to 20.9 mm, 1 mm trace clearance, 55 % fill limit.
-- **Layout, taken over from the study:** 5 mm from module to rim, 1 mm between modules.
+- **Boards:** plate 39 mm across, tongue to 20.9 mm, 1 mm trace clearance, 55 % fill limit; 1.15 mm wanted at the tool's blade.
+- **Layout, taken over from the study:** 5 mm from module to rim. The 0.9 mm gap is the principal's decision.
 - **Frame:** walls, skin and ribs 0.7 mm; ribs 12 mm; floor half open; 12 screws; joints at 30 % as the bad case.
 - **Stiffness and loads:** nylon 5,500 MPa, carbon 50,000 MPa; 45 N push and 200 g shock, both from the 40 mm design.
 - **Trial shell:** wall 3 mm, pad seat 1 mm, outlines 0.5 mm; soft edge 6 mm high, 8 mm lap, 1.5 mm step, 40 Shore A, gives 2 mm.

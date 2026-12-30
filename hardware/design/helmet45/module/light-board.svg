@@ -4,10 +4,8 @@
 <path d="M612 436.6 L612 333.4 L485.9 115 L174.1 115 L18.2 385 L174.1 655 L485.9 655 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
 <path d="M601.2 395.3 L601.2 374.7 L468.6 145 L191.4 145 L52.9 385 L191.4 625 L468.6 625 Z" fill="#dde8f5" stroke="#8aa3b8" stroke-width="0.8"/>
 <path d="M601.2 419.3 L601.2 350.7 L475.5 133 L419.4 133 L419.4 146.8 L240.6 146.8 L240.6 133 L184.5 133 L39 385 L184.5 637 L240.6 637 L240.6 623.2 L419.4 623.2 L419.4 637 L475.5 637 Z" fill="#68af88" fill-opacity="0.45" stroke="#333" stroke-width="0.8"/>
-<path d="M258 145 L402 145 L402 115 L258 115 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
-<path d="M270 136.6 L390 136.6 L390 124.6 L270 124.6 Z" fill="#6f211c" />
-<path d="M258 655 L402 655 L402 625 L258 625 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
-<path d="M270 645.4 L390 645.4 L390 633.4 L270 633.4 Z" fill="#6f211c" />
+<path d="M294 124 L366 124 L366 115 L294 115 Z" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<path d="M294 655 L366 655 L366 646 L294 646 Z" fill="#fff" stroke="#333" stroke-width="0.8"/>
 <circle cx="330" cy="385" r="72" fill="none" stroke="#666" stroke-dasharray="5 4"/>
 <path d="M283 390.5 L324.4 390.5 L324.4 349.1 L283 349.1 Z" fill="#fff" stroke="#555" stroke-width="0.8"/>
 <text x="303.7" y="374.3" text-anchor="middle" font-size="12">light</text>
@@ -163,18 +161,18 @@
 <path d="M612 385 L682 385 L686 385" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="612" cy="385" r="2.2" fill="#222" />
 <text x="690" y="389" >Cut corner, the key</text>
-<path d="M390 128.2 L682 120 L686 120" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="390" cy="128.2" r="2.2" fill="#222" />
-<text x="690" y="124" >Catch; the contacts are behind this one</text>
+<path d="M358.8 119.8 L682 120 L686 120" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="358.8" cy="119.8" r="2.2" fill="#222" />
+<text x="690" y="124" >Slot for the tool; the contacts are behind this one</text>
 <path d="M529.2 209.8 L682 176 L686 176" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="529.2" cy="209.8" r="2.2" fill="#222" />
 <text x="690" y="180" >Border, 2.5 mm, no light</text>
 <path d="M473.4 137.8 L682 148 L686 148" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="473.4" cy="137.8" r="2.2" fill="#222" />
 <text x="690" y="152" >Edge of the light board</text>
-<path d="M390 641.8 L682 642 L686 642" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="390" cy="641.8" r="2.2" fill="#222" />
-<text x="690" y="646" >Second catch</text>
+<path d="M358.8 650.2 L682 642 L686 642" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="358.8" cy="650.2" r="2.2" fill="#222" />
+<text x="690" y="646" >Second slot</text>
 <path d="M690 458 L704 458 L704 472 L690 472 Z" fill="#f3d35c" stroke="#333" stroke-width="0.8"/>
 <text x="712" y="470" >Near-infrared, about 810 nm, 5 strings of 7</text>
 <path d="M690 482 L704 482 L704 496 L690 496 Z" fill="#e58a80" stroke="#333" stroke-width="0.8"/>

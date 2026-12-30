@@ -1,7 +1,7 @@
 {
  "_generator": "hardware/design/helmet45/module/module.ts",
  "_status": "Calculated, not measured. Working draft, not a controlled document. No limit and no protocol is changed. Watts are heat unless a name says electrical.",
- "version": "3, 2026-12-30",
+ "version": "4, 2026-12-30",
  "lightBoard": {
   "places": 75,
   "pitchMm": 4.39,
@@ -566,13 +566,13 @@
  "driverBoard": {
   "parts": 54,
   "strings": 8,
-  "boardMm2": 1246,
-  "usableMm2": 926,
+  "boardMm2": 1225,
+  "usableMm2": 915,
   "partBodiesMm2": 123,
   "needsAtSixtyPctFillMm2": 204,
   "tallestMm": 2.5,
   "roomTowardTheHeadMm": 3.17,
-  "boardGrams": 1.15,
+  "boardGrams": 1.13,
   "flexWays": 18,
   "padsMissTheHoleBy": 6
  },
@@ -1197,28 +1197,59 @@
   "nearHookWorst": 16.39
  },
  "catches": {
-  "squeezeN": 6.28,
-  "capMove": 1.6,
+  "tool": {
+   "ridgeMoves": 0.82,
+   "forceEachLeafN": 20.93,
+   "strainPct": 1.92,
+   "hookMoves": 0.95,
+   "hookClears": 0.45,
+   "hookClearsWorst": 0.25,
+   "withAHair": 0.35,
+   "withAHairWorst": 0.15,
+   "withALayer": 0.25,
+   "withALayerWorst": 0.05,
+   "behindTheLeaf": 0.9,
+   "behindTheNose": 0.34
+  },
+  "hexKey": {
+   "ridgeMoves": 0.78,
+   "forceEachLeafN": 19.91,
+   "strainPct": 1.82,
+   "hookMoves": 0.9,
+   "hookClears": 0.4,
+   "hookClearsWorst": 0.2,
+   "withAHair": 0.3,
+   "withAHairWorst": 0.1,
+   "withALayer": 0.2,
+   "withALayerWorst": 0,
+   "behindTheLeaf": 0.95,
+   "behindTheNose": 0.39
+  },
+  "leverHookOverRidge": 1.16,
+  "strainPctAsTheNibPasses": 2.27,
+  "strainPctModuleToOneSide": 2.27,
+  "strainPctBoth": 2.62,
+  "strainPctPressingHome": 0.97,
+  "pushToolN": 25.46,
+  "leafRampDeg": 41.82,
+  "pushKeyEachSideN": 26.54,
+  "sideForceEachLeafAt100NPush": 82.2,
   "engageNominal": 0.5,
   "engageWorst": 0.25,
-  "engageRss": 0.32,
-  "buckleN": 57.72,
-  "worstN": 16.39,
-  "hairN": 26.39,
-  "dropN": 38.01,
-  "marginHair": 2.19,
-  "marginDrop": 1.52,
-  "insertN": 29.95,
-  "insertWorstN": 38.35,
-  "squeezedLeafInside": {
-   "r0": 20.4,
-   "r0.4": 20.48,
-   "r2": 20.76,
-   "r2.6": 20.85,
-   "r3.2": 20.93,
-   "r3.6": 20.98,
-   "r5": 21.13,
-   "r8.6": 21.29
+  "holdsUntilItFoldsN": 59.22,
+  "worstOnHookN": 16.39,
+  "marginHair": 2.24,
+  "marginDrop": 1.57,
+  "insertN": 26.53,
+  "insertWorstN": 34.93,
+  "springsLiftWithN": 12.74,
+  "slotSpareEach": 0.13,
+  "bladeEndToPinTips": 5.89,
+  "lastResort": {
+   "eachLeafFoldsAtN": 85.54,
+   "bothLeavesPullN": 158.34,
+   "ledgeBearingMPa": 23.12,
+   "glueOnWindowMPa": 0.12
   }
  },
  "key": {
@@ -1475,25 +1506,79 @@
    },
    {
     "part": "Two catch leaves",
-    "g": 0.44,
-    "low": 0.35,
-    "high": 0.7
+    "g": 0.23,
+    "low": 0.18,
+    "high": 0.37
+   },
+   {
+    "part": "Shelf in front of the leaves",
+    "g": 0.04,
+    "low": 0.03,
+    "high": 0.05
    }
   ],
-  "moduleG": 22,
-  "lowG": 18.2,
-  "highG": 29,
-  "sixteenG": 353,
-  "thirtyOneG": 683
+  "moduleG": 21.9,
+  "lowG": 18.1,
+  "highG": 28.7,
+  "sixteenG": 350,
+  "thirtyOneG": 678
  },
  "border1p5": {
   "lightFieldCm2": 15.28,
   "now": 13.86,
-  "needsAtTheCatchMm": {
-   "skirt": 0.5,
-   "gapToLeaf": 0.65,
-   "leafSqueezedIn": 1.55,
-   "now": 2.5
-  }
+  "edgeLeftToBondTheWindowAtTheSlotMm": {
+   "now": 1.75,
+   "with1p5": 0.75
+  },
+  "study": "../tool-catch/tool-catch.md"
+ },
+ "catchSizes": {
+  "slotWide": 6,
+  "slotTo": 21.75,
+  "slotEnd": 4.95,
+  "shelfFrom": 4.15,
+  "frontIn": 20.5,
+  "nibGroove": 0.2,
+  "nibGrooveWide": 3.6,
+  "pocket": 22.8,
+  "ledge": 22.65,
+  "ledgeNotch": 6.6,
+  "ledgeFrom": 1.9,
+  "recess": 23.45,
+  "recessTo": 6.5,
+  "recessEnd": 8,
+  "leafW": 14,
+  "hookEach": 4,
+  "hookR": 5.5,
+  "hookLand": 0.5,
+  "hookTip": 23.15,
+  "leadDeg": 25,
+  "rootR": 12.2,
+  "root": 1.07,
+  "tip": 0.4,
+  "leafOut": 22.4,
+  "ridge": 22.7,
+  "ridgeR": 6,
+  "noseR": 5.05,
+  "noseOut": 21.85,
+  "noseIn": 21.55,
+  "blade": 0.92,
+  "bladeWide": 5,
+  "shank": 0.65,
+  "nib": 0.15,
+  "nibWide": 3,
+  "nibR": [6.3, 6.8],
+  "fullTo": 6.8,
+  "bladeEnd": 8.2,
+  "rampDeg": 20,
+  "keyAF": 0.88,
+  "worst": 0.2,
+  "friction": 0.2,
+  "hair": 0.1,
+  "layer": 0.2
+ },
+ "toolG": {
+  "steel": 2.2,
+  "handle": 10
  }
 }

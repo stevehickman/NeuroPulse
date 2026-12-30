@@ -20,9 +20,9 @@
 <text x="830.8" y="150" font-size="12">625</text>
 <text x="218" y="184" text-anchor="end">Light modules</text>
 <path d="M230 164h389.3q3 0 3 3v8q0 3 -3 3h-389.3z" fill="#a9a9a4"/>
-<path d="M230 180h334.3q3 0 3 3v8q0 3 -3 3h-334.2z" fill="#2a78d6"/>
+<path d="M230 180h331.4q3 0 3 3v8q0 3 -3 3h-331.4z" fill="#2a78d6"/>
 <text x="629.3" y="176" font-size="12">413</text>
-<text x="574.3" y="192" font-size="12">355</text>
+<text x="571.4" y="192" font-size="12">352</text>
 <text x="218" y="226" text-anchor="end">Socket frame</text>
 <path d="M230 206h231.7q3 0 3 3v8q0 3 -3 3h-231.6z" fill="#a9a9a4"/>
 <path d="M230 222h180.4q3 0 3 3v8q0 3 -3 3h-180.3z" fill="#2a78d6"/>
@@ -30,9 +30,9 @@
 <text x="420.4" y="234" font-size="12">193</text>
 <text x="218" y="268" text-anchor="end">Controllers and contacts</text>
 <path d="M230 248h145.2q3 0 3 3v8q0 3 -3 3h-145.2z" fill="#a9a9a4"/>
-<path d="M230 264h150q3 0 3 3v8q0 3 -3 3h-149.9z" fill="#2a78d6"/>
+<path d="M230 264h149q3 0 3 3v8q0 3 -3 3h-149z" fill="#2a78d6"/>
 <text x="385.2" y="260" font-size="12">156</text>
-<text x="390" y="276" font-size="12">161</text>
+<text x="389" y="276" font-size="12">160</text>
 <text x="218" y="310" text-anchor="end">Ear cups</text>
 <path d="M230 290h121.5q3 0 3 3v8q0 3 -3 3h-121.4z" fill="#a9a9a4"/>
 <path d="M230 306h121.5q3 0 3 3v8q0 3 -3 3h-121.4z" fill="#2a78d6"/>

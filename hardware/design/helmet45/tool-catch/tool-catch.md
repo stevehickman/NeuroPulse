@@ -2,6 +2,8 @@
 
 **Status:** Study, 2026-12-30, for the principal to choose from. Calculated, not built or measured. Not a controlled document. It changes no limit, no protocol, no layout and no interface.
 
+**Chosen 2026-12-30, and since redrawn.** The sizes that count are in [module.md](../module/module.md) §7 and `interface.json` version 4. This study is kept as it was: its scripts read the module and layout before the redraw and no longer run against today's files. **It missed hair and dirt:** with the sizes below, one hair could have stopped the release.
+
 **Asked:** "Why do you need a fingertip? Can't there be a tool?" And later: a custom tool is acceptable if nothing else works, a standard one is preferred; and what happened to the clusters with the lever.
 
 **Basis:** [interface.json](../module/interface.json) version 3, [module.md](../module/module.md), [layout45.json](../structure/layout45.json) with the new turns, and the principles in [OI-SVC-07](../../../../docs/human-input/oi-svc-07-module-replacement.md) §6. **(J)** marks a judgement.

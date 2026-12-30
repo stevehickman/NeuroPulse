@@ -36,7 +36,7 @@ const L1 = { sandwich: 2 * g1(0.75, D.cf) + g1(1, D.foam) + g1(0.05, D.glue), so
 const mid = (ids: number[], r: number): P2 => { const v = SOCK.filter((s) => ids.includes(s.id)); return v.length ? [sum(v.map((s) => s.centre[0] + s.normal[0] * r)) / v.length, -sum(v.map((s) => s.centre[2] + s.normal[2] * r)) / v.length] : [0, 0]; };
 const RIMX = sum(ST.frame.screws.map((s: any) => s.onInnerFace[0])) / ST.frame.screws.length, RIMZ = sum(ST.frame.screws.map((s: any) => s.heightMm)) / ST.frame.screws.length, rim: P2 = [RIMX, RIMZ];
 const place = (n: string): P2 => { const p = ST.places.find((x: any) => x.part.startsWith(n)).xyz; return [p[0], -p[2]]; }, HEAD = place("Head board"), NODE = place("Wiring node"), DIAL = place("Dial"), CABLE = place("Cable entry"), PAD = place("Forehead"), SIDE = place("Side pads");
-const RMOD: Record<string, number> = { "Side walls": 7.5, "Back": 14, "Window": 0.6, "Heat plate": 3, "Heat post": 12, "Light board": 1.8, "71 LEDs": 1.5, "Driver board": 11, "Seal": 7, "Two catch": 9 };
+const RMOD: Record<string, number> = { "Side walls": 7.5, "Back": 14, "Window": 0.6, "Heat plate": 3, "Heat post": 12, "Light board": 1.8, "71 LEDs": 1.5, "Driver board": 11, "Seal": 7, "Two catch": 9, "Shelf": 4.5 };
 export interface Fit { fitted: number[]; goggles: boolean; cups: boolean }
 export function items(f: Fit): Item[] {
   const o: Item[] = [], put = (group: string, part: string, g: number, at: P2, from: string, band: string | P2) => { const b = typeof band === "string" ? BAND[band]! : band; o.push({ group, part, g, low: g * b[0], high: g * b[1], at, from }); }, abs = (l: number, n: number, h: number): P2 => [l / n, h / n];

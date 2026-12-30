@@ -1,11 +1,12 @@
 {
  "_generator": "hardware/design/helmet45/module/module.ts",
  "_status": "Working draft, calculated, not measured. Not a controlled document.",
- "version": "3, 2026-12-30",
+ "version": "4, 2026-12-30",
  "changes": [
   "1, 2026-12-30: first issue, with a 14 mm post, a 20 mm cap and a 21.4 mm hole.",
   "2, 2026-12-30: post 12, cap 18, hole in the floor and controller board 19.4, plate 1.7 at the post. It is 1.6 g lighter and costs 0.1 °C. The insert stays 23. Nothing else moved.",
-  "3, 2026-12-30: the frame floor is 14.85 to 16.35, not 14.75 to 16.25, because the hanging module has 0.1 of play in front of it. The boards behind it have 5.15, not 5.25; the shell does not move. Pin tips, pads and travel were already worked out from the right floor. The finger cap is 0.9 proud of the window with a groove for the nail. The room wanted beside a catch is now also given at the face. The key is checked at every lean."
+  "3, 2026-12-30: the frame floor is 14.85 to 16.35, not 14.75 to 16.25, because the hanging module has 0.1 of play in front of it. The boards behind it have 5.15, not 5.25; the shell does not move. Pin tips, pads and travel were already worked out from the right floor. The finger cap is 0.9 proud of the window with a groove for the nail. The room wanted beside a catch is now also given at the face. The key is checked at every lean.",
+  "4, 2026-12-30: a tool releases the catches, not the fingers. New: hooks at 5.5 in place of 3.5, leaf 14 wide with its hooks beside a gap of 6, ledge from 1.9 to 5.5 and open 6.6 in the middle, recess for the hooks behind it, two slots in the edge. Gone: finger cap, nail groove and every wish for finger room. Outline, key, border, contacts, heat post, floor and seal lip have not moved. The pocket also takes a later module with a 1.5 border, unchanged."
  ],
  "frame": {
   "origin": "module's middle line, outer face of the window",
@@ -250,8 +251,25 @@
   ],
   "clearEachSide": 0.3,
   "clearAtHooks": 0.15,
+  "ledge": {
+   "atY": 22.65,
+   "r": [1.9, 5.5],
+   "wide": 14,
+   "openInTheMiddle": 6.6,
+   "wallInTheOpeningAtY": 22.8
+  },
+  "hookRecess": {
+   "atY": 23.45,
+   "r": [5.5, 6.5],
+   "slopesBackToWallAtR": 8,
+   "wide": 14.6,
+   "note": "the middle 6.6 stays at the plain wall, for the tool to lie on"
+  },
   "wall": 0.7,
   "wallThickerAtHooksBy": 0.8,
+  "wallThickerAtHooksR": [2, 7.3],
+  "thickeningEndsAtR": 8.1,
+  "readyForBorder1p5": "yes, no size here changes",
   "wallFromR": 2,
   "wallToR": 16.35,
   "outsideAcrossFlats": 47,
@@ -364,42 +382,61 @@
   "springForceAllWorstN": 17.4
  },
  "catches": {
-  "capFrom": -0.5,
-  "capFromMeans": "the depth at which the squeeze force is worked out; the drawn front is cap.frontAtR",
+  "releasedBy": "a tool from the head side; pressed in by hand",
   "where": "the flats at +y (beside the contacts) and -y",
-  "leafWide": 12,
   "middleOfFlat": true,
-  "hookFaceAtR": 3.5,
+  "leafWide": 14,
+  "middleGapBetweenHooks": 6,
+  "hookEachWide": 4,
+  "hookFaceAtR": 5.5,
   "hookStandsOut": 0.65,
+  "hookEdgeRounded": 0.1,
+  "leafFrontAtR": 5.05,
+  "leafFootAtR": 12.2,
   "holdsOn": {
    "nominal": 0.5,
    "worst": 0.25
   },
-  "cap": {
-   "frontAtR": -0.9,
-   "backAtR": -0.3,
-   "y": [20, 22.5],
-   "groove": {
-    "y": [20.7, 21.7],
-    "deep": 0.4,
-    "long": 10
-   },
-   "use": "a nail in each groove, drawn toward the middle of the module from the head side"
+  "hookClearsWhenOpen": {
+   "tool": 0.45,
+   "toolWorst": 0.25,
+   "hexKey": 0.4,
+   "hexKeyWorst": 0.2
   },
-  "fingerRoomToNextModuleAtR3p5": {
-   "wanted": 2.5,
-   "over": 14
+  "fingerRoomWanted": "none",
+  "pressHomeN": 27,
+  "pressHomeWorstN": 35
+ },
+ "slots": {
+  "count": 2,
+  "where": "in the module's edge, in the middle of each catch flat",
+  "wide": 6,
+  "floorAtY": 21.75,
+  "deepFromFlat": 0.75,
+  "openToPocketWall": 1.05,
+  "r": [-1, 4.95],
+  "grooveForNib": {
+   "wide": 3.6,
+   "deep": 0.2
+  }
+ },
+ "tool": {
+  "blades": 2,
+  "bladeWide": 5,
+  "tipThick": 0.92,
+  "shankThick": 0.65,
+  "tipAtR": 8.2,
+  "stopsOn": "the module's own border, at r -1",
+  "outerFacesApart": 45.5,
+  "handle": {
+   "wide": 16,
+   "long": 45,
+   "fromR": -9,
+   "toR": -28
   },
-  "fingerRoomAtTheFace": {
-   "measuredAtR": -0.9,
-   "wantedWithTheGroove": 1,
-   "over": 14,
-   "basis": "judgement, to be tried on the test piece"
-  },
-  "squeezeEachSideN": 6.3,
-  "capMoves": 1.6,
-  "pressHomeN": 30,
-  "pressHomeWorstN": 38
+  "pushN": 25,
+  "backup": "0.9 mm hex key, one side at a time",
+  "roomBesideTheModule": "the blade reaches 0.25 beyond the module's flat, 5 wide, from r -14 inward"
  },
  "seal": {
   "lipAtR": 13,
@@ -407,7 +444,7 @@
   "wallStraightWithin": 0.15
  },
  "massG": {
-  "module": 22,
+  "module": 21.9,
   "low": 18,
   "high": 29,
   "includes": "post, cap and leaves; not the insert, foil, contacts, frame or board",
