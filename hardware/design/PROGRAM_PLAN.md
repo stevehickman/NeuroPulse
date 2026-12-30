@@ -338,6 +338,14 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 - The redraw is in `helmet45/`. Earlier 40 mm drawings are history and must not be printed or ordered from.
 - Contacts stay in every socket, now 31.
 
+**Tool catch (the principal, 2026-12-30: "Use the tool catch").** After [tool-catch.md](helmet45/tool-catch/tool-catch.md), on the terms of the question put:
+
+- **Each module has two slots in its edge.** It is pressed in by hand until it clicks and comes out with a tool. No finger room is needed.
+- **A supplied U-shaped tool** opens both sides and lifts the module. It lives in the lid of the case. A standard 0.9 mm hex key is the backup. The principal allows a custom tool where a standard one cannot do the job.
+- **The border stays 2.5 mm for now.** The socket is drawn so that 1.5 mm can follow; that is decided after the LED bench test.
+- The test piece carries one finger-catch socket as well, to compare by hand.
+- The lever clusters of the two-bowl design do not return: they need the gap between two bowls.
+
 **Details settled in the redraw (design choices, not decisions of the principal; each can be reopened):** a gap of 0.9 mm between modules at the tightest pairs is accepted in place of 1.0, which was itself a judgement; seven controller boards, which leaves 2 mm on the 50 mm trace rule and one spare place; the wiring node and EEG board at 60 × 18 mm, for the wiring review to confirm. No controller board is laid out before the trial shell has been worn, because the sockets change if the lowered temples fail.
 
 **First trial shell (the principal, 2026-12-29: "Try both on the shell").** From [brain-cover.md](brain-cover/brain-cover.md), the first printed trial shell tries both:
