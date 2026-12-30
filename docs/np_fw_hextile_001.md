@@ -204,6 +204,13 @@ The identity block's worst case ends at `0x40` + 142 − 1 = `0xCD`, which is th
 so one transaction reads or writes it. It can grow down as far as `0xCE`: 50 bytes is the largest record one
 transaction can read or write without moving the identity block (Rev 7).
 
+> **Rev {NP-FW-HEXTILE-001 to} ({date}) — the map needs a light-calibration block; decided, not built.** Each module is to store its own
+> light calibration (the principal, the helmet design-basis entry in the [decision log](status/completed-decisions.md)): the nine values of
+> `NP-FW-PBM1064-001` §6.6, 36 bytes, with a check code. The table above has no place for it, and none is assigned here.
+> The longest reserved run is `0x1E`–`0x3F`, 34 bytes, and `0xCE`–`0xDB` is 14, so one block of 36 bytes and a check code
+> fits neither. Where it is stored is open too: the odometer takes the whole EEPROM (§8.1) and the identity block is in
+> protected flash (§7). Until a place is chosen and the firmware written, a tile holds no calibration record.
+
 **5.2a The pulse frequency (`OI-PBMTILE-01`, the principal, 2026-11-21).** The tile takes the frequency itself, in millihertz, and not one of six codes (the codes of `NP-FW-PBM1064-001` §5.2 are retired). Which millihertz values the tile can realise follows from its timer's clock and width, and **that range and resolution are not yet stated** (`OI-PBMTILE-03`: the tile firmware is not in this repository). Until they are, the tile's rule is: a value it can realise to within its timer's resolution is kept; any other is refused, and the register keeps its previous value (`REQ-FWTILE-15`). It never rounds to a frequency nobody authored. The hub reads each `FREQ_x` back after writing it and fails the command on a mismatch (`np_pbm_drive.c`, `NP_PBM_ERR_FREQ_REFUSED`), so a refusal is never mistaken for a start. Base (T1-A) tiles have no MCU: their [PWM](GLOSSARY.md#pwm) comes from the cluster controller, whose design range is 2–40 Hz (`NP-HW-HUB-001` §3.2), and a frequency outside what that seam can generate is refused by `np_mod_pbm_hal_socket_pwm_set()` with an error and drives nothing.
 
 ### 5.3 When a gate is driven, and what setpoint 0 means

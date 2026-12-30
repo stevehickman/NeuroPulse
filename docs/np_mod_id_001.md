@@ -206,6 +206,15 @@ The CRC covers the module's own UID as well as the payload, so a record
 physically transplanted between modules fails validation rather than silently
 transferring one part's history to another.
 
+> **Rev {NP-MOD-ID-001 to} ({date}) — the module's light calibration needs room too; decided, not built.** Each module is to store its own
+> light calibration, 36 bytes and a check code (the principal, the helmet design-basis entry in the
+> [decision log](status/completed-decisions.md); `NP-FW-PBM1064-001` §6.6). **It does not fit this layout.** Each slot has 28 bytes
+> after its record. Taking it as one block with a 4-byte check code like the odometer's, 40 of the 128 bytes would go to
+> it, which leaves 44 for each slot: enough for today's 36-byte record, and less than the 50 it may grow to. The choice between
+> that and the processor's flash, where the identity block is (`NP-FW-HEXTILE-001` §7), is not made here, and this
+> layout does not change. The values are a factory fact about the part and stay in the SHDR class
+> (`NP-FW-NVRAM-001` §8.1). Nothing about what leaves the device changes.
+
 ### 5.3 Write-endurance budget
 
 Cadence is one update per session end, plus at most one mate write per `U1`
