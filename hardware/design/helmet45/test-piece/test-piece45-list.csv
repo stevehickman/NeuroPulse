@@ -1,0 +1,28 @@
+replaces,file,number,process,material,note
+T1,stl/frame.stl,1,SLS,PA12,Largest part: 149 x 80 x 51 mm. Ask the maker to confirm 0.7 mm walls and a spread of 0.2 mm
+T1,stl/module-body.stl,2,SLS,PA12,
+T1,stl/module-face.stl,2,SLS,PA12,Replaces the window blanks (T4) too
+T1,stl/blank.stl,1,SLS,PA12,
+T1,stl/leaf-printed.stl,8,SLS,PA12,Six are used. For the first round only: its forces are not those of the design
+T1,stl/post.stl,1,SLS,PA12,
+T1,stl/cap-printed.stl,1,SLS,PA12,
+T1,stl/landing-bridge.stl,1,SLS,PA12,Replaces the landing discs
+T1,stl/witness-block.stl,1,SLS,PA12,
+T1,stl/old-40-outline.stl,1,SLS,PA12,
+T1,stl/contact-carrier.stl,1,Resin print,"Smooth, tough resin",Holes 1.8 mm for the contacts. Replaces the contact board of T6
+T1,stl/pocket-gauge.stl,1,Resin print,"Smooth, tough resin",
+T1,stl/room-gauge.stl,1,Resin print,"Smooth, tough resin",
+T2,step/leaf-acetal.step,8,CNC,Acetal (POM),Six are used. Second round only. Must not be printed
+T3,step/cap-aluminium.step,1,Turned,Aluminium 6082 or 6061,"Second round only, and only if the printed cap sticks. The heat test needs its own metal set, not drawn"
+T4,,0,,,Not needed: the printed face plate stands for the window
+T5,,0,,,Not needed: the room gauge pushes the catch
+T6,step/pad-plate.step,1,Cut by hand or by a board maker,"Copper-clad board, 0.4 mm in all, copper on one side","Hole 2.4 mm at the seat contact. A small 0.25 mm copper disc, 2 mm across, goes in the hole"
+T6,step/carrier-shim.step,10,Cut by hand,"Plastic film, 0.10 mm",Measure the film first
+T7,,0,,,Heat test only. Wait for the heat path to be drawn at 45 mm
+T8,,0,,,Heat test only
+T9,,0,,,The seal lip is not in this set
+P1,,24,Bought,Mill-Max 0921-1-15-20-72-14-11-0,"20 used, 4 spare, in place of 60"
+P8,,2,Bought,Stock compression spring,"At most 6.0 mm outside, about 0.5 N/mm, 18 mm free, under 10 mm solid: 3.0 N at 12 mm. The special ring spring is not needed here"
+P9,,1 set,Bought,Screws and pins,"M1.6 x 3 countersunk: 12 and spares. M2 x 8 countersunk with nuts: 4 and spares. Two pins of 1.0 mm wire, 2.8 long"
+P11,,1 pack,Bought or at hand,"Modelling clay, or steel nuts",8.5 g for one dummy. Tungsten is not needed
+extra,,1 each,At hand or bought,Tools,"Caliper, feeler gauges, luggage scale to 5 kg, bathroom or kitchen scale to 5 kg, multimeter, strong cord, ink pad or marker, soft pad 0.5 mm"
