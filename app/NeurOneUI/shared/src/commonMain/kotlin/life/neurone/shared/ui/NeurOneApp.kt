@@ -113,11 +113,7 @@ fun NeurOneApp(services: AppServices) {
             // camera) and both sides, where a landscape camera or a vertical system bar can sit and can move when the window changes
             // (iPhone Duo puts its bar on a side and changes size at every fold). The bottom is left to each screen, so the main bottom bar
             // can reach under the home indicator and stay under the keyboard while the screen above it keeps clear of both.
-            Column(
-                Modifier.fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-            ) {
+            Column(Modifier.wholeWindow()) {
                 SimulatedHubNotice(services)
                 StorageNotice(services)
                 UnreadableHealthDataNotice(services)
@@ -130,21 +126,36 @@ fun NeurOneApp(services: AppServices) {
     }
 }
 
+/** The background to every edge of the window, and the content out of its safe area at the top and both sides. */
+@Composable
+private fun Modifier.wholeWindow(): Modifier = fillMaxSize()
+    .background(MaterialTheme.colorScheme.background)
+    .windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+
 /**
- * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)) or after the clear that follows a move
- * (`SWR-MG-06`): the screens of the run [holder] holds, composed again from scratch when it is replaced, so no screen keeps a reference to,
- * or state from, the run that was dropped. The fresh run then says what was done, until the person dismisses it ([ErasedNotice],
- * [ClearedNotice]).
+ * The whole app on a host that keeps its state on disk: the screens of the run [holder] holds, composed again from scratch when a phone's is
+ * replaced after an erase (`SWR-MG-17` (d)) or after the clear that follows a move (`SWR-MG-06`), so no screen keeps a reference to, or state
+ * from, the run that was dropped. The fresh run then says what was done, until the person dismisses it ([ErasedNotice], [ClearedNotice]).
+ * While there is no run yet, the one page there is says what is being finished ([StoppedClearPage]).
  */
 @Composable
 fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
     val services by holder.current.collectAsState()
     val wiped by holder.lastErase.collectAsState()
-    androidx.compose.runtime.key(services) { NeurOneApp(services) }
+    val run = services
+    if (run != null) {
+        androidx.compose.runtime.key(run) { NeurOneApp(run) }
+    } else {
+        holder.stopped?.let { clear ->
+            MaterialTheme {
+                Column(Modifier.wholeWindow()) { StoppedClearPage(clear, holder.platform, holder::finish) }
+            }
+        }
+    }
     wiped?.let { done ->
         MaterialTheme {
             when (done) {
-                is EraseStep.Done -> ErasedNotice(done) { holder.acknowledgeErase() }
+                is EraseStep.Done -> ErasedNotice(done, holder.platform) { holder.acknowledgeErase() }
                 is ClearStep.Done -> ClearedNotice(done) { holder.acknowledgeErase() }
             }
         }
@@ -208,9 +219,10 @@ private fun UnreadableHealthDataNotice(services: AppServices) {
 const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 /**
- * Two pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]) and
- * the report of a restore ([AppServices.restoreReport]). A move straight from or to another phone is a page like them from the start
- * ([AppServices.receiving], [AppServices.sending]), and so are a backup and a restore ([AppServices.backingUp], [AppServices.restoring]).
+ * Three pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]),
+ * the erase of this device once it is asked for ([AppServices.eraseDevice]) and the report of a restore ([AppServices.restoreReport]). A
+ * move straight from or to another phone is a page like them from the start ([AppServices.receiving], [AppServices.sending]), and so are a
+ * backup and a restore ([AppServices.backingUp], [AppServices.restoring]).
  *
  * Whose state is shown (`REQ-SW03-47` (a), (b)): with no profile open, the person chooses theirs or adds one before anything of a person's
  * is collected or shown; with one open, that person's own onboarding and then the app, composed afresh for each person so no screen
@@ -220,20 +232,22 @@ const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 private fun Root(services: AppServices) {
     val openId by services.openProfile.idFlow.collectAsState()
     val id = openId
-    // The page the open person chose. It outlives the two pages, so back from a clear that failed is Settings again, where it was asked for.
+    // The page the open person chose. It outlives those pages, so back from a clear that failed is Settings again, where it was asked for.
     val chosen = remember(id) { mutableStateOf<AppTab?>(null) }
 
     val clearing by services.clearing.model.collectAsState()
     val confirmed = clearing
+    val erasing = services.eraseDevice?.takeIf { it.step.collectAsState().value != EraseStep.Idle }
     val restored by services.restoreReport.collectAsState()
     val report = restored
     val moveHere = services.receiving.model.collectAsState().value
     val moveAway = services.sending.phase.collectAsState().value
     val restore = services.restoring.page.collectAsState().value
     val backup = services.backingUp.page.collectAsState().value
-    if (confirmed != null || report != null || moveHere != null || moveAway != null || restore != null || backup != null) {
+    if (confirmed != null || erasing != null || report != null || moveHere != null || moveAway != null || restore != null || backup != null) {
         Frame(services, AppTab.SETTINGS, onSelect = null) { modifier ->
             if (confirmed != null) ClearSteps(services, confirmed, services.clearing::leave, modifier)
+            else if (erasing != null) ErasePage(services, erasing, modifier)
             else if (report != null) RestoredPage(report, services::acknowledgeRestore, modifier)
             else if (moveHere != null) MigrationLinkReceiveScreen(services, moveHere, services.receiving::leave, modifier)
             else if (moveAway != null) MigrationLinkSendScreen(services, moveAway, services.sending::leave, modifier)
@@ -250,6 +264,7 @@ private fun Root(services: AppServices) {
                 onDone = {},
                 choosing = true,
                 onRemove = { services.removeProfile(it) },
+                removalBlocked = services::removalBlocked,
                 stealthLockedByOwner = services.stealthForbidden(hub),
             )
         }
@@ -349,18 +364,23 @@ private fun MainScaffold(services: AppServices, chosen: MutableState<AppTab?>) {
     val hub by services.gattManager.hubIdentifier.collectAsState()
     val ownerOffer = remember { OwnerFirstOffer(services.warrantyAnalyticsGate) }
     var ownerFirst by remember { mutableStateOf(false) }
+    // Someone here handed the open person the owner role (`REQ-SW03-48` (f), (h)): they are asked as their profile opens, before anything else.
+    val me = services.openProfile.id
+    var takeOver by remember { mutableStateOf(services.ownerHandOver.handedBy(me) != null) }
     // Held back while the owner is backing up or restoring from Settings: it would end the run, or drop a backup not yet saved to its file.
     var ownerBusy by remember { mutableStateOf(false) }
-    LaunchedEffect(hub, setupComplete, ownerBusy) {
+    LaunchedEffect(hub, setupComplete, ownerBusy, takeOver) {
         val h = hub
-        if (setupComplete && !ownerBusy && h != null && ownerOffer.due(h)) {
+        if (setupComplete && !ownerBusy && !takeOver && h != null && ownerOffer.due(h) && services.ownerHandOver.isOpenTo(me, h)) {
             ownerOffer.markOffered(h)
             ownerFirst = true
         }
     }
 
     Frame(services, selected, onSelect = { tab -> if (tab != AppTab.SESSION || setupComplete) chosen.value = tab }) { modifier ->
-        if (ownerFirst) {
+        if (takeOver && setupComplete) {
+            OwnerTakeOverScreen(services, onDone = { takeOver = false }, modifier = modifier)
+        } else if (ownerFirst) {
             WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
         } else when (selected) {
             AppTab.SESSION -> SessionTab(services, modifier)

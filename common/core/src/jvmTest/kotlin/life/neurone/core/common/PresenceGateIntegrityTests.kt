@@ -149,9 +149,26 @@ class PresenceGateIntegrityTests {
         // The clear's first step destroyed both keys and the gate; it stopped before forgetting the values.
         device.destroy()
         gated.destroy()
-        host.putString(EncryptedKeyValueStore.clearProgressKey(), "destroyEncryptionKey")
-        assertFalse(ProtectedStorage.holdsValueSealedElsewhere(host, device, EncryptedKeyValueStore.uhdrKeys()))
-        assertEquals(StorageProtection.SEALED, ProtectedStorage.openOnGateHost(host, device) { EncryptedKeyValueStore.uhdrKeys() }.state)
+        // As this version records it, and as an earlier one did.
+        for (record in listOf("clear,destroyEncryptionKey", "destroyEncryptionKey")) {
+            host.putString(EncryptedKeyValueStore.clearProgressKey(), record)
+            assertFalse(ProtectedStorage.holdsValueSealedElsewhere(host, device, EncryptedKeyValueStore.uhdrKeys()), record)
+            assertEquals(StorageProtection.SEALED, ProtectedStorage.openOnGateHost(host, device) { EncryptedKeyValueStore.uhdrKeys() }.state, record)
+        }
+    }
+
+    // @verifies REQ-PRES-11#b
+    @Test fun a_clear_that_has_not_destroyed_the_key_or_is_finished_opens_no_gated_value_ungated() {
+        val host = InMemoryKeyValueStore()
+        val device = InMemorySecretKeyStore()
+        gatedOnce(host, device)
+        host.remove(enabledFlag)
+        for ((key, record) in listOf(EncryptedKeyValueStore.clearProgressKey() to "clear", EncryptedKeyValueStore.clearedMarkerKey() to "clear,bond")) {
+            host.putString(key, record)
+            assertTrue(ProtectedStorage.holdsValueSealedElsewhere(host, device, EncryptedKeyValueStore.uhdrKeys()), "$key: $record")
+            assertEquals(StorageProtection.LOCKED, ProtectedStorage.openOnGateHost(host, device) { EncryptedKeyValueStore.uhdrKeys() }.state, "$key: $record")
+            host.remove(key)
+        }
     }
 
     // @verifies REQ-PRES-11#b

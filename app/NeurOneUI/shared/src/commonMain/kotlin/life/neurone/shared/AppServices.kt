@@ -28,6 +28,7 @@ import life.neurone.core.analytics.PostHogAnalyticsBackend
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.analytics.WarrantyAnalyticsGate
 import life.neurone.core.analytics.WarrantyOwnerStore
+import life.neurone.core.common.ClearRecord
 import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PassphraseKey
@@ -99,6 +100,10 @@ class AppServices(
     /** Keeps the screen on while a direct move needs the link (SWR-MG-10); the screens reach it through [LocalScreenAwakeGuard]. */
     val screenAwakeGuard = ScreenAwakeGuard(platform.screenKeeper)
 
+    /** The host's key stores as this run found them, asked for once: a computer that has none looks again each time, which can take a minute. */
+    private val dataKeyStore = platform.secretKeyStore
+    private val ownerKeyStore = platform.ownerKeyStore
+
     /**
      * The person's presence for UHDR (`NP-APP-PRESENCE-001`), or null when the gate is not on: no host supplies [PlatformServices.gatedKeyStore]
      * yet, and a host that does answers [GatedSecretKeyStore.isEnabled] false until the person turns it on, so this is null and storage opens as before.
@@ -114,7 +119,7 @@ class AppServices(
      * then does not open the person's data ungated, where the next write would seal it again under a key the device releases alone.
      */
     private fun gateIsOn(gated: life.neurone.core.common.GatedSecretKeyStore): Boolean {
-        val secrets = platform.secretKeyStore ?: return false
+        val secrets = dataKeyStore ?: return false
         if (gated.isEnabled) return true
         val keys = runCatching { EncryptedKeyValueStore.uhdrKeys() }.getOrNull() ?: return false
         return runCatching { ProtectedStorage.holdsValueSealedElsewhere(platform.keyValueStore, secrets, keys) }.getOrDefault(true)
@@ -125,25 +130,25 @@ class AppServices(
         presenceLock?.let { lock -> scope.launch { while (true) { kotlinx.coroutines.delay(PRESENCE_TICK_MS); lock.tick() } } }
     }
 
-    /** What this run keeps goes to the host's store through here, so that it stops for a run that is over ([stopAfterClear]). */
+    /** What this run keeps goes to the host's store through here, so that it stops when the data is cleared or erased ([ownFiles], [stopAfterClear]). */
     private val hostStore = RunStore(platform.keyValueStore)
 
     private val protectedStorage: ProtectedStorage = run {
-        val gated = platform.gatedKeyStore
+        val gated = platform.gatedKeyStore?.let { hostStore.keys(it) }
         val lock = presenceLock
-        val secrets = platform.secretKeyStore
+        val secrets = dataKeyStore?.let { hostStore.keys(it) }
         val users = if (gated != null && lock != null && secrets != null) {
             ProtectedStorage.openGated(hostStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
         } else if (gated != null) {
             // A host that offers the gate fails closed over a value sealed under the gated key (`REQ-PRES-11` (b)).
-            ProtectedStorage.openOnGateHost(hostStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
+            ProtectedStorage.openOnGateHost(hostStore, secrets) { EncryptedKeyValueStore.uhdrKeys() }
         } else {
-            ProtectedStorage.open(hostStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
+            ProtectedStorage.open(hostStore, secrets) { EncryptedKeyValueStore.uhdrKeys() }
         }
         // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
         // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). Named first, never chained onto the last branch: a call after
         // the closing brace belongs to the inner `if` alone, and the gated run then opened with no owner's tier at all.
-        users.withOwnerTier(hostStore, platform.ownerKeyStore, platform.secretKeyStore)
+        users.withOwnerTier(hostStore, ownerKeyStore?.let { hostStore.keys(it) }, secrets)
     }
 
     /** What turning the gate on or off came to. */
@@ -199,9 +204,15 @@ class AppServices(
     /**
      * The install's store as a migration carries and clears it (`SWR-MG-01`, `SWR-MG-09`): each per-person value whole, every person's
      * entry under their profile, so a backup and its restore keep every person's state and keep it theirs (`REQ-SW03-47` (a)). The
-     * backup, restore, move and clear screens use it; every store and other screen reads through [keyValueStore].
+     * backup, restore and move screens use it, and the clear in its own way ([clearStore]); every store and other screen reads through
+     * [keyValueStore].
      */
     val installStore: KeyValueStore = protectedStorage.store
+
+    /** [installStore] for the clear, which goes on writing after the rest of the run is shut out ([RunStore]). Nothing it writes is sealed. */
+    internal val clearStore: KeyValueStore = object : KeyValueStore by platform.keyValueStore {
+        override fun getString(key: String): String? = installStore.getString(key)
+    }
 
     /**
      * The keys kept per person (`REQ-SW03-47` (a)), from the core's one list. A run whose core cannot name them cannot name the sealed
@@ -335,6 +346,13 @@ class AppServices(
      */
     val ownerBackup = life.neurone.shared.migration.OwnerBackup(
         keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
+    )
+    private val ownerRoles = life.neurone.core.analytics.OwnerRoleRecord(keyValueStore)
+
+    /** Who owns the helmets on this install, and the hand-over from one profile here to another (`REQ-SW03-48` (f), (h)). */
+    val ownerHandOver = life.neurone.shared.migration.OwnerHandOver(
+        ownerRoles, ownerRecoveryCode, ownerBackup,
+        profiles = { if (openProfile.isKnown) limitsStore.profiles.map { it.id }.toSet() else null },
     )
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
     /**
@@ -703,7 +721,7 @@ class AppServices(
      * The clear's two platform steps (SWR-MG-06, SWR-MG-09), written once: destroy the data key in the keystore, and drop the
      * link to the helmet and forget it. Null when the data is not sealed, so there is no key to destroy.
      */
-    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it, gattManager, platform.gatedKeyStore) }
+    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it::destroyKey, gattManager::forgetHub, platform.gatedKeyStore) }
 
     /** The clear once the person has confirmed it, which ends this run as an erase does (SWR-MG-06): restarted in place, or closed by the person. */
     val clearing = life.neurone.shared.migration.ClearingPhone(scope, platform.restartAfterErase.takeIf { platform.endRunAfterErase == null })
@@ -720,12 +738,18 @@ class AppServices(
     }
 
     /**
-     * The app's own files for the clear and the erase, with the folder the person chose for the backup left out when it is inside them.
-     * The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is not
-     * known until the person unlocks; locked, only the default folder is left out (`OI-PRIV-19`: an erase never needs the credential).
+     * The app's own files, for the clear and the erase and nothing else, with the folder the person chose for the backup left out when it is
+     * inside them. The folder is read from the sealed choice each time a file is listed or deleted, because it can change and because it is
+     * not known until the person unlocks; locked, only the default folder is left out (`OI-PRIV-19`: an erase never needs the credential).
+     *
+     * The key the files were sealed under is always gone by the time they are asked for, because every try destroys it first, so from then on
+     * this run keeps nothing more ([RunStore]).
      */
-    val ownFiles: life.neurone.core.migration.FileStore? = platform.migrationFiles?.let { fixed ->
-        life.neurone.shared.migration.DeferredFileStore { platform.migrationFilesExcluding(backupFolder?.folder?.value) ?: fixed }
+    val ownFiles: life.neurone.shared.migration.DeferredFileStore? = platform.migrationFiles?.let { fixed ->
+        life.neurone.shared.migration.DeferredFileStore {
+            hostStore.shut()
+            platform.migrationFilesExcluding(backupFolder?.folder?.value) ?: fixed
+        }
     }
 
     /**
@@ -737,9 +761,9 @@ class AppServices(
     val eraseDevice: life.neurone.shared.migration.EraseDeviceModel? =
         (platform.endRunAfterErase ?: platform.restartAfterErase)?.let {
             life.neurone.shared.migration.EraseDeviceModel(
-                platform.keyValueStore, ownFiles, platform.secretKeyStore, gattManager,
+                platform.keyValueStore, ownFiles, dataKeyStore, gattManager,
                 gated = platform.gatedKeyStore,
-                owner = platform.ownerKeyStore,
+                owner = ownerKeyStore,
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {
@@ -754,6 +778,23 @@ class AppServices(
                 endCloudAccess = cloudAuth?.let { auth -> { auth.signOutAll().any { it.second != life.neurone.core.cloudauth.Revocation.REVOKED } } },
             )
         }
+
+    /**
+     * Closes the app from the page on which a computer says that it was cleared or erased ([PlatformServices.endRunAfterErase]). Whoever closes
+     * it there has read that, so the next launch does not say it again ([RestartableAppServices.lastErase]). Null on a phone.
+     */
+    val closeAfterErase: (() -> Unit)? = platform.endRunAfterErase?.let { endRun ->
+        {
+            runCatching { ClearRecord.wasRead(platform.keyValueStore) }
+            endRun()
+        }
+    }
+
+    /**
+     * Whether the app's files are being overwritten and deleted now. An app that ended meanwhile would leave some of them behind (SWR-MG-06).
+     * Not while the network is waited for, before an erase or after a clear: its answer may never come.
+     */
+    val isWiping: Boolean get() = ownFiles?.isInUse == true
 
     /** The user's PBM wavelength rules; the descriptor compiler reads the resolved set at each upload (NP-NPPS-REF-001 §7a). */
     val wavelengthRulesStore = NPWavelengthRulesStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
@@ -894,14 +935,25 @@ class AppServices(
         }
     }
 
+    /** Why [id]'s profile cannot be removed now, or null when it can (`REQ-SW03-48` (g)). */
+    fun removalBlocked(id: String): RemovalBlocked? = when {
+        ownerRoles.mayRemove(id) -> null
+        ownerRoles.hasUnreadable() -> RemovalBlocked.OWNER_UNKNOWN
+        else -> RemovalBlocked.HOLDS_OWNER_ROLE
+    }
+
+    enum class RemovalBlocked { HOLDS_OWNER_ROLE, OWNER_UNKNOWN }
+
     /**
      * Remove [id]'s profile and everything kept for that person on this install (`REQ-SW03-47` (a)): their consent and its records,
      * treatment consent, release, age declaration, history, analytics identity and portal token. Their analytics ID is queued for erasure
      * from the vendor first (`REQ-SW03-19`), since it could never be asked about again. False, changing nothing, while the presence gate is
-     * locked: whose entries are whose cannot be read then.
+     * locked: whose entries are whose cannot be read then. False too while the person holds the warranty owner role (`REQ-SW03-48` (g)); a
+     * hand-over waiting for them goes back to its holder.
      */
     fun removeProfile(id: String): Boolean {
-        if (!openProfile.isKnown) return false
+        if (!openProfile.isKnown || removalBlocked(id) != null) return false
+        ownerHandOver.withdraw(id)
         val person = personView.pinnedTo(id)
         // A withdrawal said to be this person's and still waiting for their profile to open goes with the profile: the ID is queued
         // here, with the day the withdrawal asked for it, and its reminder is withdrawn (`REQ-SW03-47` (g)).

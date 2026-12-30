@@ -14,13 +14,20 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.datetime.LocalDate
 import life.neurone.core.analytics.AnalyticsConfig
+import life.neurone.core.common.GatedSecretKeyStore
+import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.SecretKeyStore
+import life.neurone.core.migration.FileStore
 import life.neurone.core.migration.Link
 import life.neurone.core.migration.LinkTransport
+import life.neurone.core.migration.StoredFile
+import life.neurone.core.net.HttpRequest
+import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
 import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPIndividualProfile
@@ -42,6 +49,8 @@ import life.neurone.shared.migration.BackupKind
 import life.neurone.shared.migration.BackupStep
 import life.neurone.shared.migration.FileTransfer
 import life.neurone.shared.migration.MigrationBackupModel
+import life.neurone.shared.migration.MigrationRestoreModel
+import life.neurone.shared.migration.RestoreStep
 import life.neurone.shared.migration.Wiped
 import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.MigrationBackupScreen
@@ -58,7 +67,7 @@ import kotlin.time.TimeSource
 // move carries, and the hands that work the app's screens.
 
 /** A host with only what a test gives it. */
-internal class TestHost(
+internal open class TestHost(
     override val keyValueStore: KeyValueStore,
     override val secretKeyStore: SecretKeyStore? = null,
     override val linkTransport: LinkTransport? = null,
@@ -69,6 +78,9 @@ internal class TestHost(
     override val screenKeeper: ScreenKeeper? = null,
     override val endRunAfterErase: (() -> Unit)? = null,
     override val restartAfterErase: ((Wiped) -> Unit)? = null,
+    override val migrationFiles: FileStore? = null,
+    override val ownerKeyStore: SecretKeyStore? = null,
+    override val gatedKeyStore: GatedSecretKeyStore? = null,
     private val fileTransfer: FileTransfer? = null,
 ) : PlatformServices {
     override val protocolSigner = Ed25519ProtocolSigner()
@@ -79,6 +91,59 @@ internal class TestHost(
 
     @Composable
     override fun rememberFileTransfer(): FileTransfer? = fileTransfer
+}
+
+/** A host's store that can tell what reaches it. */
+internal class WatchedStore(private val kept: KeyValueStore = InMemoryKeyValueStore()) : KeyValueStore by kept {
+    private val written = mutableListOf<String>()
+
+    /** The keys that are written when [app] saves one more of each thing it keeps. */
+    fun writtenBy(app: AppServices): List<String> {
+        written.clear()
+        app.saveOneMoreOfEach()
+        return written.toList()
+    }
+
+    override fun putString(key: String, value: String) { written += key; kept.putString(key, value) }
+    override fun putInt(key: String, value: Int) { written += key; kept.putInt(key, value) }
+    override fun putBoolean(key: String, value: Boolean) { written += key; kept.putBoolean(key, value) }
+}
+
+/** The relay that has an analytics ID erased at the vendor. It answers when the test lets it. */
+internal class Relay : HttpTransport {
+    val asked = CompletableDeferred<Unit>()
+    val answer = CompletableDeferred<Unit>()
+    override suspend fun post(request: HttpRequest): HttpResponse {
+        asked.complete(Unit)
+        answer.await()
+        return HttpResponse(200, emptyMap(), ByteArray(0))
+    }
+}
+
+/** The app's own files on a phone: one recording. Overwriting it takes until the test says how that ends. */
+internal class OneRecording : FileStore {
+    private var files = listOf(StoredFile("UHDR/session.edf", 10))
+    private var write = CompletableDeferred<Boolean>()
+    var isBeingOverwritten = false
+        private set
+
+    fun ends(well: Boolean) {
+        val ending = write
+        write = CompletableDeferred()
+        isBeingOverwritten = false
+        ending.complete(well)
+    }
+
+    /** The recording of a session since. */
+    fun isThereAgain() { files = listOf(StoredFile("UHDR/session.edf", 10)) }
+
+    override suspend fun list() = files
+    override suspend fun write(path: String, offset: Long, bytes: ByteArray) {
+        isBeingOverwritten = true
+        check(write.await()) { "the disk is broken" }
+    }
+    override suspend fun sync(path: String) {}
+    override suspend fun delete(path: String) { files = emptyList() }
 }
 
 /** Two phones that find each other inside one process (`SWR-MG-10`). The sockets themselves are [LanLinkTransportTest]'s. */
@@ -159,6 +224,14 @@ internal suspend fun AppServices.backUpForAMove(place: MigrationPlace) {
     backup.usePassphrase()
     backup.submitPassphrase(MOVE_PASSPHRASE)
     assertTrue(backup.step.value is BackupStep.Done, "the backup was not made: ${backup.step.value}")
+}
+
+/** A new phone restores that backup from [place], and says so there, where the old one looks for it. */
+internal suspend fun aNewPhoneRestoresFrom(place: MigrationPlace) {
+    val restore = MigrationRestoreModel(place, InMemoryKeyValueStore())
+    restore.look()
+    restore.submitSecret(MOVE_PASSPHRASE)
+    assertTrue((restore.step.value as RestoreStep.Done).report.confirmed)
 }
 
 /** The app's own words for the strings a test looks for, read inside its composition. */

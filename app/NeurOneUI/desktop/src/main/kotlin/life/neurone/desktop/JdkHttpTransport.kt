@@ -1,6 +1,7 @@
 package life.neurone.desktop
 
-import kotlinx.coroutines.future.await
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
@@ -10,10 +11,14 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest as JdkRequest
 import java.net.http.HttpResponse as JdkResponse
 import java.time.Duration
+import java.util.concurrent.CompletionException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The desktop [HttpTransport]: the JDK's own client, with no cookie handler, no cache and no redirects. A request that is not
- * answered (no network, a timeout, a certificate that did not verify) gives null.
+ * answered (no network, a timeout, a certificate that did not verify, an answer that stops part way) gives null.
  *
  * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). A URL of any other scheme, plain `http` included, gives null and nothing is
  * sent: no connection is opened and no name is looked up. Every caller on the desktop speaks `https` (the cloud adapters, the analytics host,
@@ -39,19 +44,34 @@ class JdkHttpTransport internal constructor(
         val uri = URI.create(request.url)
         if (!sendable(uri)) throw IllegalArgumentException("not an https URL")
         val builder = JdkRequest.newBuilder(uri)
-            .timeout(Duration.ofSeconds(request.timeoutSeconds.toLong()))
         // Any method the caller names (the cloud object stores need DELETE and others); a GET or HEAD carries no body.
         if (request.method == "GET" || request.method == "HEAD") builder.method(request.method, JdkRequest.BodyPublishers.noBody())
         else builder.method(request.method, JdkRequest.BodyPublishers.ofByteArray(request.body))
         request.headers.forEach { (k, v) -> builder.header(k, v) }
-        val answer = client.sendAsync(builder.build(), JdkResponse.BodyHandlers.ofByteArray()).await()
-        HttpResponse(answer.statusCode(), answer.headers().map().mapValues { it.value.firstOrNull().orEmpty() }, answer.body())
+        // The limit is on the whole call (SWR-MG-21 (f)). The JDK's own request timeout stops counting when the answer's headers arrive, and an
+        // answer that stopped after them was then waited for without end.
+        withTimeoutOrNull(request.timeoutSeconds.seconds) {
+            val answer = exchange(builder.build())
+            HttpResponse(answer.statusCode(), answer.headers().map().mapValues { it.value.firstOrNull().orEmpty() }, answer.body())
+        }
     } catch (e: java.io.IOException) {
         null
     } catch (e: IllegalArgumentException) {
         null // a URL the JDK will not take is not an answer either
-    } catch (e: java.util.concurrent.CompletionException) {
+    } catch (e: CompletionException) {
         null
+    }
+
+    /**
+     * The whole answer to [request]. A caller that stops waiting ends the exchange too. `CompletableFuture.await()` would not: it cancels with
+     * `cancel(false)`, after which this client keeps the connection and reads on, all of an answer that nobody waits for.
+     */
+    private suspend fun exchange(request: JdkRequest): JdkResponse<ByteArray> = suspendCancellableCoroutine { cont ->
+        val call = client.sendAsync(request, JdkResponse.BodyHandlers.ofByteArray())
+        cont.invokeOnCancellation { call.cancel(true) }
+        call.whenComplete { answer, e ->
+            if (e == null) cont.resume(answer) else cont.resumeWithException((e as? CompletionException)?.cause ?: e)
+        }
     }
 
     /** `https`; or, for the tests' variant only, plain `http` to a loopback literal. The scheme is compared without regard to case (RFC 3986 §3.1). */

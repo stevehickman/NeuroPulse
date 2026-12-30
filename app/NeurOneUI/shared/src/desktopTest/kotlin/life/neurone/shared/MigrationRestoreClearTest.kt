@@ -272,9 +272,9 @@ class MigrationRestoreClearTest {
         assertNotNull(old.getString("np.migration.cleared"))
     }
 
-    // A disk that is full or gone fails a step by throwing. The person is told, as of any step that fails, and the next try carries on.
+    // A disk that is full or gone fails a step by throwing. The person is told, as of any step that fails, and the next try does it all again.
     // @verifies SWR-MG-08
-    @Test fun a_clear_whose_storage_throws_has_failed_and_carries_on_at_the_next_try() = runTest {
+    @Test fun a_clear_whose_storage_throws_has_failed_and_the_next_try_does_every_step_again() = runTest {
         val store = MemoryStore()
         val old = filled()
         backUp(store, old)
@@ -294,7 +294,7 @@ class MigrationRestoreClearTest {
         m.clear()
         assertTrue(m.step.value is ClearStep.Done)
         assertNull(old.getString("np.session.history"))
-        assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord"), actions.ran, "no step that was done is done again")
+        assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord", "destroyEncryptionKey", "forgetPairingRecord"), actions.ran)
     }
 
     // OI-ANALYTICS-01 (5c): the vendor is asked about the old phone's analytics IDs only once the core has accepted the clear.
