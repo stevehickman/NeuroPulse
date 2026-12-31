@@ -280,7 +280,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 | G2-7 | **A random printed code on each module, also stored in it.** The code and last place are kept only in the owner's app and never sent to NeurOne | Format; check against `NP-MOD-ID-001` `MODID-1` |
 | G2-8 | **The tester shows wear as a word, never a count, and sends no data to NeurOne** | |
 | G2-9 | **The tester also has Bluetooth**, because iPhone apps probably cannot use its USB link | Confirm the iPhone limit; encrypted link (`CLAUDE.md` §23) |
-| G2-10 | **Each tile stores its own light calibration** | Change to `NP-FW-PBM1064-001` §6.6 and the tile memory map |
+| G2-10 | **Each tile stores its own light calibration.** A module whose calibration is missing or damaged does not light, and a protocol that needs it is refused (the principal, 2026-12-31) | Change to `NP-FW-PBM1064-001` §6.6 and the tile memory map |
 | G2-11 | **Test access to the safety lines is for the factory and Depot only** | Safety's review |
 
 **The structure (the principal, 2026-12-26: "Use the lighter layout"), D1 to D6 of [decisions-needed.md](interfaces/decisions-needed.md).** This is the design basis from here on, and replaces the two-bowl layout wherever an earlier file in this folder uses it:
