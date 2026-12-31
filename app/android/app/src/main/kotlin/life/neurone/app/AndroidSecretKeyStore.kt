@@ -71,16 +71,24 @@ class AndroidSecretKeyStore(
 
     override fun destroy() {
         // The Keystore entry first: with it gone the wrapped bytes open under nothing, whatever becomes of the preferences file.
-        val ks = keystore()
-        if (ks.containsAlias(names.alias)) ks.deleteEntry(names.alias)
-        prefs.edit().remove(WRAPPED).commit()
+        try {
+            val ks = keystore()
+            if (ks.containsAlias(names.alias)) ks.deleteEntry(names.alias)
+        } finally {
+            // Also when the Keystore keeps it: these stay in memory while the erase overwrites their file, so the fresh run would seal what is
+            // saved from now on under a key that ends with the process.
+            prefs.edit().remove(WRAPPED).commit()
+        }
     }
 
     companion object {
         /** The data key that seals the app's UHDR-class state (SWR-MG-06). */
         val DATA = Names(alias = "np-data-key-wrap", prefs = "np-data-key")
 
-        /** The warranty owner's key (`REQ-SHDR-10` (e)): a user's clear destroys [DATA] and leaves this; an erase destroys both. */
+        /**
+         * The warranty owner's key (`REQ-SHDR-10` (e)): a user's clear destroys [DATA] and leaves this; an erase destroys both. The clear also
+         * overwrites the app's files, and the core knows the one of this key by its name (`OWNER_KEY_FILE_PREFIX`), to leave it.
+         */
         val OWNER = Names(alias = "np-owner-key-wrap", prefs = "np-owner-key")
 
         private const val PROVIDER = "AndroidKeyStore"

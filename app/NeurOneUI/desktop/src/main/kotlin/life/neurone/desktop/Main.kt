@@ -11,8 +11,8 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
-import life.neurone.shared.AppServices
 import life.neurone.shared.LoginItemFiles
+import life.neurone.shared.RestartableAppServices
 import life.neurone.shared.createAppScope
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.trayText
@@ -26,7 +26,7 @@ fun main(args: Array<String>) {
 
 private fun app(args: Array<String>) = application {
     val platform = remember { DesktopPlatformServices() }
-    val services = remember { AppServices(platform, createAppScope()) }
+    val services = remember { RestartableAppServices(createAppScope(), platform) }
     // Started at sign-in (LoginItemFiles.BACKGROUND_ARGUMENT), the app stays out of sight in the tray; without a tray there would be no
     // way back to the window, so then it opens as usual.
     var windowShown by remember { mutableStateOf(!LoginItemFiles.startsInTray(args.toList(), isTraySupported)) }
@@ -43,7 +43,7 @@ private fun app(args: Array<String>) = application {
         onCloseRequest = {
             when {
                 services.isWiping -> {}
-                keepsRunningInTray(isTraySupported, services.scheduledBackup.isOn) -> windowShown = false
+                keepsRunningInTray(isTraySupported, services.current.value?.scheduledBackup?.isOn == true) -> windowShown = false
                 else -> exitApplication()
             }
         },

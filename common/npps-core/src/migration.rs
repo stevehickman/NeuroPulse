@@ -528,8 +528,8 @@ fn clear_decision(req: &Value) -> R<Value> {
 }
 
 /// `SWR-MG-06`, `SWR-MG-08`, `SWR-MG-09`: what the old phone does when it clears, in order. The key goes first: with the
-/// key destroyed, whatever flash still holds is unreadable. `done` names the steps already finished, so a clear interrupted
-/// by a kill resumes at the next launch; a steps list that is not empty means a clear is in progress.
+/// key destroyed, whatever flash still holds is unreadable. `done` names the steps this try has finished: one that carries on what an
+/// earlier try left takes them all from the first (`migration_flow`).
 fn clear_plan(req: &Value) -> R<Value> {
     const STEPS: [&str; 6] = [
         "destroyEncryptionKey",
@@ -798,9 +798,11 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
             m["warrantyOwner"] = json!(warranty_owner());
             m["perPerson"] = json!(per_person());
             m["ownerFilePrefix"] = json!(OWNER_FILE_PREFIX);
-            // The key an interrupted clear keeps its progress under (`SWR-MG-08`), so a host can tell values sealed under a key the
-            // clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)).
+            // Where a clear that has begun is recorded, for the launch to finish it (`SWR-MG-08`), and so that a host can tell values sealed
+            // under a key the clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)); and
+            // where one that finished says so until the person has read it (`SWR-MG-06`). `clearRecord` says what either holds.
             m["clearProgressKey"] = json!(crate::migration_flow::CLEAR_PROGRESS_KEY);
+            m["clearedMarkerKey"] = json!(crate::migration_flow::CLEARED_MARKER_KEY);
             m
         }
         "readHeader" => read_header(req)?,
@@ -812,6 +814,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
         "claimDecision" => claim_decision(req)?,
         "claimReadback" => claim_readback(req)?,
         "clearDecision" => clear_decision(req)?,
+        "clearRecord" => crate::migration_flow::clear_record(req),
         "confirmationTag" => confirmation_tag(req)?,
         "claimTag" => claim_tag(req)?,
         "clearPlan" => clear_plan(req)?,

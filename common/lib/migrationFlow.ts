@@ -25,7 +25,10 @@ export interface MigrationHost {
   perform(effect: FlowEffect): Promise<Record<string, unknown>> | Record<string, unknown>;
 }
 
-/** The app's key-value store, as the flows need it: get, put and remove, and nothing else. The same role and the same names on every platform. */
+/**
+ * The app's key-value store, as the flows need it: get, put and remove, and nothing else. The same role and the same names on every platform.
+ * A change is in storage once its call returns, and the call throws when it cannot be, as `localStorage` has it.
+ */
 export interface KeyValueStore {
   getString(key: string): string | null | undefined;
   putString(key: string, value: string): void;
@@ -60,8 +63,8 @@ export interface StoredFile {
 /**
  * The calls the old phone's clear asks of the app's files (SWR-MG-06), and nothing else: the core decides how a file is
  * overwritten (every byte, run by run, then a sync, then the delete). `list` reports the UHDR-class files still there; the bytes
- * of a write are lower-case hex. A call that cannot be done rejects, and the clear stops at that step and resumes at the next
- * launch. The same role and names on every platform (Kotlin `FileStore`, Swift `FileStore`, C# `IFileStore`).
+ * of a write are lower-case hex. A call that cannot be done rejects, and the clear stops at that step; the next try, or the next launch,
+ * begins with the first step again. The same role and names on every platform (Kotlin `FileStore`, Swift `FileStore`, C# `IFileStore`).
  */
 export interface FileStore {
   list(): Promise<StoredFile[]>;
@@ -175,9 +178,7 @@ async function perform(e: FlowEffect, host: MigrationHost, { secret, keys, store
       };
     case 'writeKeys':
       if (!keys) break;
-      for (const k of e.remove as string[]) keys.remove(k);
-      for (const [k, v] of Object.entries(e.set as Record<string, string>)) keys.putString(k, v);
-      return { ok: true };
+      return e.durable ? writeDurably(e, keys) : writeKeys(e, keys);
     case 'objectGet':
     case 'objectPut':
     case 'objectCreate':
@@ -198,6 +199,30 @@ async function perform(e: FlowEffect, host: MigrationHost, { secret, keys, store
       return performFile(e, files, random);
   }
   return host.perform(e);
+}
+
+function writeKeys(e: FlowEffect, keys: KeyValueStore): Record<string, unknown> {
+  for (const k of e.remove as string[]) keys.remove(k);
+  for (const [k, v] of Object.entries(e.set as Record<string, string>)) keys.putString(k, v);
+  return { ok: true };
+}
+
+/**
+ * The same, for a write the core goes on from only once it is in storage (SWR-MG-08). A store may go on answering with a value it could
+ * not write: what was there is put back, or this run would act on what the next one never finds.
+ */
+function writeDurably(e: FlowEffect, keys: KeyValueStore): Record<string, unknown> {
+  const before = [...(e.remove as string[]), ...Object.keys(e.set as object)].map((k) => [k, keys.getString(k)] as const);
+  try {
+    return writeKeys(e, keys);
+  } catch {
+    for (const [k, v] of before) {
+      try {
+        if (v === null || v === undefined) keys.remove(k); else keys.putString(k, v);
+      } catch { /* what could not be written cannot always be put back either */ }
+    }
+    return { failed: true };
+  }
 }
 
 /** One link call. A link that breaks is reported to the core as failed; the core decides what that means (SWR-MG-11). */

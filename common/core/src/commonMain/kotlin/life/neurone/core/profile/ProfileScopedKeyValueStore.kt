@@ -62,6 +62,8 @@ class ProfileScopedKeyValueStore(
         if (key !in perPerson) base.remove(key) else write(key, null)
     }
 
+    override fun sync() = base.sync()
+
     /** This view for [id]'s profile whoever is open: for the upgrade and the migration, which reach each person's entry in turn. */
     fun pinnedTo(id: String): ProfileScopedKeyValueStore = ProfileScopedKeyValueStore(base, perPerson) { Whose.Profile(id) }
 

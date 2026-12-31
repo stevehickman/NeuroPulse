@@ -152,6 +152,7 @@ class UserDefaultsKeyValueStore(
         if (defaults.objectForKey(key) == null) default else defaults.boolForKey(key)
     override fun putBoolean(key: String, value: Boolean) = defaults.setBool(value, forKey = key)
     override fun remove(key: String) = defaults.removeObjectForKey(key)
+    override fun sync() = check(defaults.synchronize()) { "the user defaults could not be written" }
 }
 
 /**

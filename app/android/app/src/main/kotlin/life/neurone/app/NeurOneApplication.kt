@@ -5,23 +5,13 @@ import android.content.Context
 import life.neurone.app.ble.AndroidBleCentral
 import life.neurone.core.cloudauth.ExternalBrowserLauncher
 import life.neurone.core.session.Ed25519ProtocolSigner
-import life.neurone.shared.session.ProtocolUploader
-import life.neurone.core.analytics.ResearchAnalyticsGate
-import life.neurone.core.analytics.WarrantyAnalyticsGate
 import life.neurone.shared.AppServices
 import life.neurone.shared.NoOpAnalyticsBackend
 import life.neurone.shared.RestartableAppServices
-import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.core.common.KeyValueStore
-import life.neurone.core.consent.ConsentStore
-import life.neurone.core.consumable.ConsumableTracker
-import life.neurone.core.protocol.NPLimitsStore
-import life.neurone.core.protocol.NPProtocolLibrary
 import life.neurone.core.protocol.NPValidationText
-import life.neurone.core.research.ResearchSuggestionStore
 import life.neurone.core.migration.AppFolder
 import life.neurone.core.migration.appFileStore
-import life.neurone.core.session.SessionHistoryStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +33,9 @@ class SharedPrefsKeyValueStore(context: Context) : KeyValueStore {
     override fun putBoolean(key: String, value: Boolean) =
         prefs.edit().putBoolean(key, value).apply()
     override fun remove(key: String) = prefs.edit().remove(key).apply()
+
+    /** The writes above go to the file later, on another thread. A commit waits for them, even with nothing of its own, and says how they ended. */
+    override fun sync() = check(prefs.edit().commit()) { "the preferences could not be written" }
 }
 
 class NeurOneApplication : Application() {
@@ -54,8 +47,8 @@ class NeurOneApplication : Application() {
     lateinit var restartable: RestartableAppServices
         private set
 
-    /** The current run of the composition root. Everything below is a view onto it; read it each time, since an erase replaces it. */
-    val services: AppServices get() = restartable.current.value
+    /** The current run of the composition root, or null while a clear that an earlier one began is finished; read it each time, since an erase replaces it. */
+    val services: AppServices? get() = restartable.current.value
 
     /**
      * The sign-in to a cloud provider opens the system browser and is answered by an intent to [life.neurone.app.ui.MainActivity],
@@ -69,22 +62,10 @@ class NeurOneApplication : Application() {
     /** `FLAG_SECURE` while a screen that shows the recovery code, a backup, consent or the history is on show (`REQ-SW03-36` (c)). */
     private val screenCapture = AndroidScreenCaptureBlocker()
 
-    val keyValueStore: KeyValueStore get() = services.keyValueStore
-    val researchAnalyticsGate: ResearchAnalyticsGate get() = services.researchAnalyticsGate
-    val warrantyAnalyticsGate: WarrantyAnalyticsGate get() = services.warrantyAnalyticsGate
-    val consentStore: ConsentStore get() = services.consentStore
-    val sessionHistoryStore: SessionHistoryStore get() = services.sessionHistoryStore
-    val protocolLibrary: NPProtocolLibrary get() = services.protocolLibrary
-    val gattManager: NeurOneGattManager get() = services.gattManager
-    val consumableTracker: ConsumableTracker get() = services.consumableTracker
-    val researchSuggestionStore: ResearchSuggestionStore get() = services.researchSuggestionStore
-    val limitsStore: NPLimitsStore get() = services.limitsStore
-
     /** Real Android BLE central. Permission-aware — no scan until BLUETOOTH_SCAN/CONNECT
      *  are granted. Call `bleCentral.refresh()` after a permission grant to start scanning. */
     lateinit var bleCentral: AndroidBleCentral
         private set
-    val protocolUploader: ProtocolUploader get() = services.protocolUploader
 
     private val bleScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -125,15 +106,16 @@ class NeurOneApplication : Application() {
             // Firmware travels inside the app release (REQ-SW03-74, OI-OTA-01): read from the assets, never fetched.
             firmwareSource = life.neurone.core.ota.BundledFirmwareSource(AndroidAssetFiles(assets)),
         )
-        restartable = RestartableAppServices(bleScope) { scope -> AppServices(platform = platform, scope = scope) }
+        restartable = RestartableAppServices(bleScope, platform)
     }
 
     /**
      * SWR-MG-06: the files the old phone's clear overwrites and deletes. The key-value store's backing file is
      * `shared_prefs/np-app.xml`, and the framework keeps `np-app.xml.bak` beside it while it writes; both can hold the plain
      * values of keys not yet sealed, so both are listed, with everything in the app's private `files` folder. The backup place
-     * is a document the person chose through the system's dialogs, outside these folders. The preferences are then written
-     * again from memory as the clear removes its keys, so a clear that stops part way does not lose its progress.
+     * is a document the person chose through the system's dialogs, outside these folders. The clear takes `np-app.xml`, which says
+     * that it has begun, after every other file, and its next step writes it again from memory, so the next launch finds that in it
+     * for as long as anything else of the person's is left.
      */
     private fun ownFiles() = appFileStore(
         listOf(

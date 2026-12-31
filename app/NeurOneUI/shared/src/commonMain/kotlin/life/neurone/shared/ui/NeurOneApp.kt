@@ -109,11 +109,7 @@ fun NeurOneApp(services: AppServices) {
             // camera) and both sides, where a landscape camera or a vertical system bar can sit and can move when the window changes
             // (iPhone Duo puts its bar on a side and changes size at every fold). The bottom is left to each screen, so the main bottom bar
             // can reach under the home indicator and stay under the keyboard while the screen above it keeps clear of both.
-            Column(
-                Modifier.fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-            ) {
+            Column(Modifier.wholeWindow()) {
                 SimulatedHubNotice(services)
                 StorageNotice(services)
                 UnreadableHealthDataNotice(services)
@@ -126,21 +122,36 @@ fun NeurOneApp(services: AppServices) {
     }
 }
 
+/** The background to every edge of the window, and the content out of its safe area at the top and both sides. */
+@Composable
+private fun Modifier.wholeWindow(): Modifier = fillMaxSize()
+    .background(MaterialTheme.colorScheme.background)
+    .windowInsetsPadding(safeAreaInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+
 /**
- * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)) or after the clear that follows a move
- * (`SWR-MG-06`): the screens of the run [holder] holds, composed again from scratch when it is replaced, so no screen keeps a reference to,
- * or state from, the run that was dropped. The fresh run then says what was done, until the person dismisses it ([ErasedNotice],
- * [ClearedNotice]).
+ * The whole app on a host that keeps its state on disk: the screens of the run [holder] holds, composed again from scratch when a phone's is
+ * replaced after an erase (`SWR-MG-17` (d)) or after the clear that follows a move (`SWR-MG-06`), so no screen keeps a reference to, or state
+ * from, the run that was dropped. The fresh run then says what was done, until the person dismisses it ([ErasedNotice], [ClearedNotice]).
+ * While there is no run yet, the one page there is says what is being finished ([StoppedClearPage]).
  */
 @Composable
 fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
     val services by holder.current.collectAsState()
     val wiped by holder.lastErase.collectAsState()
-    androidx.compose.runtime.key(services) { NeurOneApp(services) }
+    val run = services
+    if (run != null) {
+        androidx.compose.runtime.key(run) { NeurOneApp(run) }
+    } else {
+        holder.stopped?.let { clear ->
+            MaterialTheme {
+                Column(Modifier.wholeWindow()) { StoppedClearPage(clear, holder.platform, holder::finish) }
+            }
+        }
+    }
     wiped?.let { done ->
         MaterialTheme {
             when (done) {
-                is EraseStep.Done -> ErasedNotice(done) { holder.acknowledgeErase() }
+                is EraseStep.Done -> ErasedNotice(done, holder.platform) { holder.acknowledgeErase() }
                 is ClearStep.Done -> ClearedNotice(done) { holder.acknowledgeErase() }
             }
         }

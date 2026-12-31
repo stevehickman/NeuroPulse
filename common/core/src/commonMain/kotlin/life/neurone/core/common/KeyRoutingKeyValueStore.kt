@@ -18,4 +18,5 @@ class KeyRoutingKeyValueStore(
     override fun getBoolean(key: String, default: Boolean): Boolean = of(key).getBoolean(key, default)
     override fun putBoolean(key: String, value: Boolean) = of(key).putBoolean(key, value)
     override fun remove(key: String) = of(key).remove(key)
+    override fun sync() { default.sync(); routed.sync() }
 }

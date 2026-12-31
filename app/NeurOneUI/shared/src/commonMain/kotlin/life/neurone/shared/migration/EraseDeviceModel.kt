@@ -34,9 +34,9 @@ sealed interface EraseStep {
     data object Running : EraseStep
 
     /**
-     * The erase finished. [keyKept] is true when the data key could not be removed from the system's credential store (a locked
-     * keychain, a tool that failed): everything it protected has been overwritten and deleted, so what is left is a key for
-     * nothing, and the person is told it can be removed by hand.
+     * The erase finished. [keyKept] is true when a key could not be removed from the system's credential store (a locked keychain, a
+     * tool that failed) or the store could not be reached ([DeviceKeys]): everything it protected has been overwritten and deleted, so
+     * what is left is a key for nothing. The person is told, and it is tried again before the next run is built.
      *
      * [cloudAccessMayRemain] is true when the person had cloud sign-ins here and not every provider confirmed it ended the app's access (it has
      * no call for that, the call failed, or the sign-ins could not be read): the credentials are erased from this device all the same, and the
@@ -46,9 +46,9 @@ sealed interface EraseStep {
      * deleted them (the relay could not be reached, or refused): the vendor's events under them can no longer be erased by this
      * device (`OI-PRIV-08` (1), `OI-ANALYTICS-01` (5)). Zero in the ordinary case, where there was no ID or the relay took it.
      */
-    class Done(val keyKept: Boolean, val analyticsIdsNotErased: Int = 0, val cloudAccessMayRemain: Boolean = false) : EraseStep, Wiped
+    data class Done(val keyKept: Boolean, val analyticsIdsNotErased: Int = 0, val cloudAccessMayRemain: Boolean = false) : EraseStep, Wiped
 
-    /** The core's reason code (`step_failed`, ...). The erase stops at the step and carries on at the next try (`SWR-MG-08`). */
+    /** The core's reason code (`step_failed`, ...). The erase stopped at a step, and the next try, or the next launch, does every step again (`SWR-MG-08`). */
     class Failed(val reason: String) : EraseStep
 }
 
@@ -58,27 +58,15 @@ sealed interface EraseStep {
  * the person has no other way out. A key that cannot be destroyed is reported ([keyKept]) and the erase goes on, since the files
  * the key opened are overwritten and deleted by the next step. The pairing record is likewise best effort.
  */
-class EraseActions(
-    private val secrets: SecretKeyStore?,
-    private val gatt: NeurOneGattManager,
-    /** The presence gate's key, when the host has one: an erase removes it with the data key it guarded (`OI-PRES-10`, issue 935). */
-    private val gated: GatedSecretKeyStore? = null,
-    /** The warranty owner's key, when the host has one: a user's clear leaves it, an erase removes it (`SWR-MG-17`, `OI-PRIV-63`). */
-    private val owner: SecretKeyStore? = null,
-) : ClearActions {
-    var keyKept: Boolean = false
+class EraseActions(private val keys: DeviceKeys, private val forgetHub: () -> Unit) : ClearActions {
+    override var keyKept: Boolean = false
         private set
 
     override suspend fun run(step: String): Boolean {
         when (step) {
-            "destroyEncryptionKey" -> {
-                // Each key on its own, so one that cannot be removed does not leave the other behind.
-                try { secrets?.destroy() } catch (ignored: Exception) { keyKept = true }
-                try { gated?.destroy() } catch (ignored: Exception) { keyKept = true }
-                try { owner?.destroy() } catch (ignored: Exception) { keyKept = true }
-            }
+            "destroyEncryptionKey" -> keyKept = keys.destroy(leftBefore = keyKept)
             "forgetPairingRecord" -> try {
-                gatt.forgetHub()
+                forgetHub()
             } catch (ignored: Exception) {
                 // The link to the helmet is forgotten with the stored keys; the central's own record is not worth stopping for.
             }
@@ -144,10 +132,15 @@ class EraseDeviceModel(
     private val state = MutableStateFlow<EraseStep>(EraseStep.Idle)
     val step: StateFlow<EraseStep> = state.asStateFlow()
 
+    // What any try could not do. One that failed has destroyed the key and forgotten the sign-ins, so the next has nothing to ask with.
+    private val actions = EraseActions(DeviceKeys(keys, secrets, gated, owner), gatt::forgetHub)
+    private var notErased = 0
+    private var cloudMayRemain = false
+
     suspend fun erase() {
         if (state.value is EraseStep.Running) return
         state.value = EraseStep.Running
-        val notErased = try {
+        val unanswered = try {
             beforeWipe?.invoke() ?: 0
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             state.value = EraseStep.Idle
@@ -156,7 +149,8 @@ class EraseDeviceModel(
             // A locked or unreadable store, a transport that threw: the person's erase is not held back by the vendor's.
             UNKNOWN_NOT_ERASED
         }
-        val cloudMayRemain = try {
+        notErased = maxOf(notErased, unanswered)
+        val unconfirmed = try {
             endCloudAccess?.invoke() ?: false
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             state.value = EraseStep.Idle
@@ -164,7 +158,7 @@ class EraseDeviceModel(
         } catch (ignored: Exception) {
             true
         }
-        val actions = EraseActions(secrets, gatt, gated, owner)
+        cloudMayRemain = cloudMayRemain || unconfirmed
         val params = buildJsonObject {
             put("erase", true)
             put("canRemoveOsBond", false)

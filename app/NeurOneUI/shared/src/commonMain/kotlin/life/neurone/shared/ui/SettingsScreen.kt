@@ -576,6 +576,8 @@ internal class EraseTexts(
     val done: StringResource,
     val failed: StringResource,
     val keyKept: StringResource,
+    /** The same once there is a fresh run, which may use that key: it does not say how to delete it. */
+    val keyStillKept: StringResource,
     val analyticsKept: StringResource,
     val analyticsLocked: StringResource,
     val cloudKept: StringResource,
@@ -584,14 +586,19 @@ internal class EraseTexts(
 private val ERASE_COMPUTER_TEXT = EraseTexts(
     Res.string.settings_erase_device_title, Res.string.settings_erase_device_body, Res.string.settings_erase_device_button,
     Res.string.settings_erase_device_done, Res.string.settings_erase_device_failed, Res.string.settings_erase_device_key_kept,
+    Res.string.settings_erase_device_key_still_kept,
     Res.string.settings_erase_device_analytics_kept, Res.string.settings_erase_device_analytics_locked, Res.string.settings_erase_device_cloud_kept,
 )
 
 private val ERASE_PHONE_TEXT = EraseTexts(
     Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_body, Res.string.settings_erase_phone_button,
     Res.string.settings_erase_phone_done, Res.string.settings_erase_phone_failed, Res.string.settings_erase_phone_key_kept,
+    Res.string.settings_erase_phone_key_kept,
     Res.string.settings_erase_phone_analytics_kept, Res.string.settings_erase_phone_analytics_locked, Res.string.settings_erase_phone_cloud_kept,
 )
+
+internal fun eraseTexts(platform: life.neurone.shared.PlatformServices) =
+    if (platform.endRunAfterErase != null) ERASE_COMPUTER_TEXT else ERASE_PHONE_TEXT
 
 /**
  * Erase this device's copy of everything the app keeps (SWR-MG-17). It cannot be undone, so the button stays disabled until the
@@ -605,9 +612,9 @@ private val ERASE_PHONE_TEXT = EraseTexts(
  */
 @Composable
 internal fun EraseDeviceSection(app: AppServices, model: EraseDeviceModel) {
-    val endRun = app.platform.endRunAfterErase
-    val text = if (endRun != null) ERASE_COMPUTER_TEXT else ERASE_PHONE_TEXT
-    val restart = if (endRun != null) null else app.platform.restartAfterErase
+    val close = app.closeAfterErase
+    val text = eraseTexts(app.platform)
+    val restart = if (close != null) null else app.platform.restartAfterErase
     val step by model.step.collectAsState()
     // Said already, by a person whose erase failed.
     var understood by remember { mutableStateOf(step != EraseStep.Idle) }
@@ -620,9 +627,9 @@ internal fun EraseDeviceSection(app: AppServices, model: EraseDeviceModel) {
             if (s.keyKept) Text(stringResource(text.keyKept), style = MaterialTheme.typography.bodySmall)
             if (s.analyticsIdsNotErased > 0) Text(stringResource(text.analyticsKept), style = MaterialTheme.typography.bodySmall)
             if (s.cloudAccessMayRemain) Text(stringResource(text.cloudKept), style = MaterialTheme.typography.bodySmall)
-            if (endRun != null) {
+            if (close != null) {
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
+                Button(onClick = close) { Text(stringResource(Res.string.settings_erase_device_close)) }
             }
         }
         EraseStep.Running -> Busy(Res.string.settings_erase_device_running)
@@ -665,25 +672,26 @@ internal suspend fun eraseThenRestart(model: EraseDeviceModel, restart: ((EraseS
 }
 
 /**
- * What the erase reported, shown by the fresh run a phone starts after it (SWR-MG-17 (d)): the screen that made the erase went with the
- * old run, so this is where the person learns it finished and what it could not do (a key the system kept, analytics IDs the relay did
- * not take, a cloud provider that did not confirm). Dismissed by the person.
+ * What the erase reported, shown by the first run after it (SWR-MG-17 (d)): the screen that made the erase went with the old run, so this is
+ * where the person learns it finished and what it could not do (a key the system kept, analytics IDs the relay did not take, a cloud provider
+ * that did not confirm). A computer's comes only at a launch, so it leaves out the line that asks for the app to be closed. Only its button
+ * dismisses it, as with [ClearedNotice].
  */
 @Composable
-internal fun ErasedNotice(done: EraseStep.Done, onDismiss: () -> Unit) {
+internal fun ErasedNotice(done: EraseStep.Done, platform: life.neurone.shared.PlatformServices, onDismiss: () -> Unit) {
+    val text = eraseTexts(platform)
+    val phone = platform.endRunAfterErase == null
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {},
         title = { Text(stringResource(Res.string.settings_erase_phone_done_title)) },
-        text = {
+        text = if (!phone && !done.keyKept) null else ({
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(Res.string.settings_erase_phone_done))
-                if (done.keyKept) Text(stringResource(Res.string.settings_erase_phone_key_kept), style = MaterialTheme.typography.bodySmall)
-                if (done.analyticsIdsNotErased > 0) {
-                    Text(stringResource(Res.string.settings_erase_phone_analytics_kept), style = MaterialTheme.typography.bodySmall)
-                }
-                if (done.cloudAccessMayRemain) Text(stringResource(Res.string.settings_erase_phone_cloud_kept), style = MaterialTheme.typography.bodySmall)
+                if (phone) Text(stringResource(text.done))
+                if (done.keyKept) Text(stringResource(text.keyStillKept), style = MaterialTheme.typography.bodySmall)
+                if (done.analyticsIdsNotErased > 0) Text(stringResource(text.analyticsKept), style = MaterialTheme.typography.bodySmall)
+                if (done.cloudAccessMayRemain) Text(stringResource(text.cloudKept), style = MaterialTheme.typography.bodySmall)
             }
-        },
+        }),
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_ok)) } },
     )
 }

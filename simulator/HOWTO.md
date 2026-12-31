@@ -236,7 +236,7 @@ Each installed zone can emit one, two, or three wavelengths simultaneously. Clic
 |--------|------------------|---------------|
 | 660 nm | Red (visible) | Surface / skin |
 | 808 nm | Near-infrared | Cortical ~5–8 mm depth |
-| 1064 nm | Deep NIR (NIR-II) | Cortical ~10–15 mm depth — requires 1064 nm smart zone module |
+| 1064 nm | Deep NIR (NIR-II) | Cortical ~10–15 mm depth — requires 1064 nm smart zone module. **On hold since 2026-12-30: the module is not offered for now** (the simulator still shows it) |
 
 All three can be active simultaneously for the three-tier penetration stack.
 
@@ -265,6 +265,10 @@ Sockets are frequently claimed by more than one zone at once — not just incide
 A socket not claimed by any currently-installed zone shows as uninstalled, even if it was previously lit by a zone that's since been toggled off.
 
 **Example:** turn on "Frontal Left" (660 nm, 10 Hz), then turn on "Motor / SMA" (1064 nm, 2 Hz). Sockets exclusive to Frontal Left show 660 nm/10 Hz; sockets exclusive to Motor / SMA show 1064 nm/2 Hz; the sockets both zones share (26–29) show Motor / SMA's setting, because it was selected last. Now reconfigure "Frontal Left" again (e.g. switch it to 808 nm) — the shared sockets switch to Frontal Left's new setting, since Frontal Left is now the more recently selected of the two. Compare this to turning on "Frontal" (which contains "Motor / SMA" as a proper subset) instead of "Frontal Left": no matter which order you select them in, "Motor / SMA" always keeps its own setting for its own sockets.
+
+> **Since 2026-12-30 the 1064 nm module is on hold and not offered.** To follow the example with a wavelength that is
+> offered, use 808 nm at 2 Hz for "Motor / SMA". Every step works the same way, because the two zones still differ in
+> frequency.
 
 ### 5.2 Accessories
 
@@ -557,6 +561,11 @@ As of this writing that's **65 protocols** — the 15 numbered T1/T2 presets (`0
 | **PBM — Cognitive Enhancement 1064nm** | T1 | 20 min | Frontal Right (excl. midline) | 660, 808, 1064 nm | varies | PBM · EEG |
 | **PBM — Parkinson's (transcranial)** | T1 | 20 min | Motor / SMA | 660, 808 nm | 40 Hz | PBM |
 | **TMS — Depression (L-DLPFC 10Hz)** | T2 | varies | (TMS targets DLPFC_L directly, not a PBM zone) | 660, 808, 1064 nm | 10 Hz | PBM · EEG · TMS · HD-tDCS |
+
+> **Corrected 2026-12-30.** Two rows above do not match the library. No protocol named "PBM — Cognitive Enhancement
+> 1064nm" is in it any more, and the TMS depression protocol has no 1064 nm block. The library still holds two protocols
+> that use 1064 nm, Memory Boost and the 1064 nm Alzheimer's protocol. They need the 1064 nm module, which is on hold and
+> not offered for now.
 
 **Zone target** comes straight from each protocol's `pbm_transcranial { zones: [...] }` block, referencing the named zones in §5.1. **Tier** (T1/T2) is derived from which modalities the protocol uses — any protocol using a T2-only modality (qEEG-21ch, TMS, 1170nm deep PBM, clinical tACS, HD-tDCS, cervical VNS) is shown as T2. In the simulator, T2 protocols run identically to T1 for visualisation purposes.
 

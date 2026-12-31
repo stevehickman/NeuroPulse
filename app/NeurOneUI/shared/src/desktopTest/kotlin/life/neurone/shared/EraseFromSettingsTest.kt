@@ -78,7 +78,7 @@ class EraseFromSettingsTest {
     )
 
     private lateinit var holder: RestartableAppServices
-    private val current get() = holder.current.value
+    private val current get() = holder.current.value!!
 
     /** Counted up to build every screen again over the same services, as Android does when the phone is turned. */
     private var built by mutableStateOf(0)
@@ -86,7 +86,7 @@ class EraseFromSettingsTest {
     private fun ComposeUiTest.showAnnsApp(host: TestHost) {
         // What an earlier test read is forgotten, so the words on the screen are the ones the app reads for itself.
         NPValidationText.use(null)
-        holder = RestartableAppServices(parent) { scope -> AppServices(host, scope) }
+        holder = RestartableAppServices(parent, host)
         current.belongsToAnn()
         setContent {
             words.Read()

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,10 +30,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import life.neurone.shared.AppServices
 import life.neurone.shared.MigrationPlace
+import life.neurone.shared.PlatformServices
 import life.neurone.shared.migration.ClearStep
 import life.neurone.shared.migration.MessageGroup
 import life.neurone.shared.migration.MigrationClearModel
+import life.neurone.shared.migration.StoppedClear
 import life.neurone.shared.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // Clear this phone after a move (SWR-MG-06, SWR-MG-08, SWR-MG-09; issue #569 package 6p). The erase cannot be undone, so the
@@ -70,10 +74,7 @@ internal fun ClearSteps(app: AppServices, model: MigrationClearModel, onDone: ()
     LaunchedEffect(model) { if (model.step.value == ClearStep.Looking) model.look() }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Text(stringResource(Res.string.migration_clear_title), style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(Res.string.migration_clear_intro), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(16.dp))
+        Heading(Res.string.migration_clear_title, Res.string.migration_clear_intro)
 
         when (val s = step) {
             ClearStep.NotAvailable -> Text(stringResource(Res.string.migration_clear_not_available))
@@ -99,19 +100,12 @@ internal fun ClearSteps(app: AppServices, model: MigrationClearModel, onDone: ()
                     Text(stringResource(Res.string.migration_clear_bond_notice))
                 }
                 // A computer. A phone has started afresh by now, and its fresh run says this ([ClearedNotice]).
-                app.platform.endRunAfterErase?.let { endRun ->
+                app.closeAfterErase?.let { close ->
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
+                    Button(onClick = close) { Text(stringResource(Res.string.settings_erase_device_close)) }
                 }
             }
-            is ClearStep.Failed -> {
-                Text(stringResource(Res.string.migration_clear_failed_title), style = MaterialTheme.typography.titleMedium)
-                Text(words(MessageGroup.REASONS, s.reason))
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(Res.string.migration_clear_retry_note), style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { scope.launch { model.retry() } }) { Text(stringResource(Res.string.migration_restore_try_again)) }
-            }
+            is ClearStep.Failed -> NotCleared(s.reason) { scope.launch { model.retry() } }
         }
 
         if (!model.begun) {
@@ -121,9 +115,53 @@ internal fun ClearSteps(app: AppServices, model: MigrationClearModel, onDone: ()
     }
 }
 
+@Composable
+private fun Heading(title: StringResource, intro: StringResource?) {
+    Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
+    Spacer(Modifier.height(8.dp))
+    if (intro != null) Text(stringResource(intro), style = MaterialTheme.typography.bodyMedium)
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun NotCleared(reason: String, onTryAgain: () -> Unit) {
+    Text(stringResource(Res.string.migration_clear_failed_title), style = MaterialTheme.typography.titleMedium)
+    Text(words(MessageGroup.REASONS, reason))
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(Res.string.migration_clear_retry_note), style = MaterialTheme.typography.bodySmall)
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(onClick = onTryAgain) { Text(stringResource(Res.string.migration_restore_try_again)) }
+}
+
 /**
- * What the fresh run a phone starts after the clear says (SWR-MG-06): that it was cleared, and that the helmet is still to be removed from
- * the phone's Bluetooth list. Only its button dismisses it: it comes up by itself, perhaps under a finger that was tapping the page before.
+ * All there is of the app while a launch finishes the clear or the erase that an earlier run did not (SWR-MG-08). The person may be opening
+ * the app days later, so it says what is being done and why, and nothing leads away from it.
+ */
+@Composable
+internal fun StoppedClearPage(clear: StoppedClear, platform: PlatformServices, onTryAgain: () -> Unit) {
+    val failed by clear.hasFailed.collectAsState()
+    Column(Modifier.fillMaxSize().windowInsetsPadding(bottomInsets(platform)).verticalScroll(rememberScrollState()).padding(24.dp)) {
+        if (clear.isErase) {
+            val text = eraseTexts(platform)
+            // A computer's ends by asking for the app to be closed and opened again, which is what the person has just done.
+            Heading(text.title, text.body.takeIf { platform.endRunAfterErase == null })
+            if (!failed) {
+                Busy(Res.string.settings_erase_device_running)
+            } else {
+                Text(stringResource(text.failed), color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onTryAgain) { Text(stringResource(Res.string.migration_restore_try_again)) }
+            }
+        } else {
+            Heading(Res.string.migration_clear_title, Res.string.migration_clear_intro)
+            if (!failed) Busy(Res.string.migration_clear_running) else NotCleared("step_failed", onTryAgain)
+        }
+    }
+}
+
+/**
+ * What the first run after the clear says (SWR-MG-06): that this device was cleared, and that the helmet is still to be removed from its
+ * Bluetooth list. Only its button dismisses it: it comes up by itself, perhaps under a finger that was tapping the page before.
  */
 @Composable
 internal fun ClearedNotice(done: ClearStep.Done, onDismiss: () -> Unit) {
