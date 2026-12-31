@@ -276,6 +276,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 { EdfDownloadSection(edf, session.epoch, fileTransfer) }
             } else null,
             onConnect = requestConnect,
+            // SWR-PF-04 (a): what the fleet predicts for a part fitted now, put to whoever is about to start a session. It blocks nothing.
+            beforeSession = { PredictionReminderCards(services) },
             onChooseProtocol = { showMenu = true },
             // The Session tab opens only once first-run setup has finished (the first-setup gate), as the card of the retired SwiftUI app appeared on its complete step.
             onProgramAutonomous = { programMode = true; showMenu = true },

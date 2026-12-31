@@ -1109,6 +1109,11 @@
           "note": "Per-consumable reminder snooze counts."
         },
         {
+          "name": "PREDICTION_SNOOZE_KEY",
+          "value": "np.prediction.snooze-counts",
+          "note": "How often each predicted fault's reminder was snoozed on this install, per helmet (SWR-PF-03 (a)). Keyed by a salted hash of the helmet and a digest of the part and fault; it holds no list."
+        },
+        {
           "name": "PARTICIPATION_KEY",
           "value": "np.consent.study-participations",
           "note": "Study participations the user has joined."

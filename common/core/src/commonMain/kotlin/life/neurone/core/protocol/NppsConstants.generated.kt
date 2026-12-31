@@ -689,6 +689,9 @@ object PersistedKeys {
     const val CONSUMABLE_RESET_KEY: String = "np.consumable.pending-resets"
     // Per-consumable reminder snooze counts.
     const val SNOOZE_KEY: String = "np.consumable.snooze-counts"
+    // How often each predicted fault's reminder was snoozed on this install, per helmet (SWR-PF-03 (a)).
+    // Keyed by a salted hash of the helmet and a digest of the part and fault; it holds no list.
+    const val PREDICTION_SNOOZE_KEY: String = "np.prediction.snooze-counts"
     // Study participations the user has joined.
     const val PARTICIPATION_KEY: String = "np.consent.study-participations"
     // Locally stored research suggestions.

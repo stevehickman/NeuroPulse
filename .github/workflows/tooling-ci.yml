@@ -377,6 +377,9 @@ jobs:
         common/core/**
         firmware/**
         scripts/check-consumable-triggers.ts
+        locales/**
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/PredictedFaults.kt
+        scripts/check-prediction-catalogue.ts
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -742,6 +745,7 @@ jobs:
           assert scope.consumables.paths true  docs/reference/commercial-model.md
           assert scope.consumables.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt
           assert scope.consumables.paths true  firmware/hub_control/src/np_session_log.c
+          assert scope.consumables.paths true  scripts/check-prediction-catalogue.ts
           assert scope.consumables.paths false docs/reference/modality-stack.md
           assert scope.consumables.paths false vitest.config.mts
           # The littlefs caller-rules gate. The store is the file it parses; a
@@ -1949,6 +1953,14 @@ jobs:
       # measurement reads as compliant. So this asks where the producer is.
       - name: Every §2.3 row declares an admissible trigger whose producer exists
         run: bun scripts/check-consumable-triggers.ts
+
+      # The other reminders the app shows: the faults the fleet predicts (NP-SW-001 §6.3.11, SWR-PF-03 (e)). Same rule, and
+      # the same job: each carries a value the helmet measured, and none may block a session.
+      - name: Prediction catalogue self-test (prove P1–P5 can fail)
+        run: bun scripts/check-prediction-catalogue.ts --self-test
+
+      - name: Every predicted fault the app shows is a reminder by the rules
+        run: bun scripts/check-prediction-catalogue.ts
 
   lfs-caller-rules:
     name: littlefs is reached only through its caller rules (NP-SOUP-LFS-001 §13)

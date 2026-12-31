@@ -368,6 +368,19 @@ class AppServices(
     val characterisationEnrolmentGate = CharacterisationEnrolmentGate(warrantyOwnerStore, warrantyAnalyticsGate)
 
     /**
+     * The list the fleet returned with this install's last upload, on its way to the helmet (`SWR-PF-02` (a), (d)). Every install reads
+     * the set from the helmet, this one too, so nothing here is shown.
+     */
+    private val predictionOffer = life.neurone.core.prediction.PredictionOffer { hub, list -> gattManager.replacePredictedFaults(hub, list) }
+
+    /** Which of the connected helmet's predicted faults are shown, to whom, and how often each was put off (`SWR-PF-03` to `-05`). */
+    val predictionReminders = life.neurone.core.prediction.PredictionReminders(keyValueStore, readable = { protectedStorage.isReadable })
+
+    /** Changes when [predictionReminders] was given another set, or none: a screen that shows them reads them again. */
+    val predictionsRead = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+
+    /**
      * The SHDR fleet uploader, gated only by the warranty owner's consent (`REQ-SHDR-01`), on a host that can pin the relay's
      * certificate (`REQ-SHDR-04`); null elsewhere. Its token store is the sealed one, so a helmet's token never leaves it in the clear.
      */
@@ -388,6 +401,7 @@ class AppServices(
                 // The gateway's signed key list, fetched through the relay on the same pinned transport and kept in the install's
                 // own store, not the owner's (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`). The upload reads it off the store context.
                 keyList = life.neurone.core.analytics.FleetKeyList(it, keyValueStore),
+                onPredictions = { hub, list -> predictionOffer.received(hub, list) },
             )
         }
     /**
@@ -1055,6 +1069,7 @@ class AppServices(
         }
         composeFleetUpload()
         composeCharacterisationWindow()
+        composePredictions()
     }
 
     /**
@@ -1066,6 +1081,24 @@ class AppServices(
         scope.launch {
             gattManager.characterisationWindow.collect {
                 CharacterisationWindowWiring.apply(it, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
+            }
+        }
+    }
+
+    /**
+     * The predicted faults the connected helmet holds (`NP-SW-001` §6.3.11): read by every install, whoever's upload brought them, and
+     * dropped with the link. A list this install's upload brought is offered to its helmet once the link has shown it is encrypted.
+     */
+    private fun composePredictions() {
+        scope.launch {
+            gattManager.helmetPredictions.collect {
+                predictionReminders.connected(gattManager.hubIdentifier.value, it)
+                predictionsRead.value++
+            }
+        }
+        scope.launch {
+            gattManager.encryptedReadShown.collect { shown ->
+                if (shown) gattManager.hubIdentifier.value?.let(predictionOffer::connected)
             }
         }
     }
