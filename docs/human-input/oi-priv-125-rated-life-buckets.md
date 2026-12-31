@@ -16,7 +16,8 @@ Every factual claim below is marked **(checked: source)**, read on `main` at `e9
 You ruled on 2026-12-25 (`OI-PRIV-82` Q4 A) that the helmet coarsens each count of use into a few buckets of the part's
 rated life before anything leaves it, that the bucket sizes are chosen after an initial set of data has been collected,
 and (Q4a A) that until then exact counts come only from helmets in the characterisation window. Nothing here reopens
-the coarsening. No edge, bucket count or rated life is set in the code or the schema, and this brief sets none.
+the coarsening. **No bucket can be chosen from data until the window collects some, and nothing collects it yet** (§2). No
+edge, bucket count or rated life is set in the code or the schema, and this brief sets none.
 
 Looking for what could be prepared before the data arrives showed that **the window cannot supply most of what the
 ruling waits for.** That is the reason for Q1. Your ruling named it as a reason to reopen Q4a ("if the window's cohort
@@ -50,10 +51,11 @@ says nothing about the edges that matter,** which are the ones near and past the
 
 Two more facts bear on the questions:
 
-- **Nothing collects the data yet.** The hub writes none of the three window tables, and USB-C insertions,
+- **Why nothing collects it yet.** The hub writes none of the three window tables, and USB-C insertions,
   [supercapacitor](../GLOSSARY.md#supercapacitor) cycles, IRLT sessions and mating cycles per socket have no counter in the firmware (checked:
-  `NP-FW-HUB-001` §6.12; a search of `firmware/`). No helmet can enrol either: the consent wording is unwritten
-  (`OI-EMMC2-12`).
+  `NP-FW-HUB-001` §6.12; a search of `firmware/`). No helmet can enrol either: the enrolment wording is not finished
+  (`OI-EMMC2-12`). The hub's writer and the four counters are not part of this item; the `OI-PRIV-123` work takes them or
+  raises an item for them.
 - **Buckets of a long life say almost nothing about use.** At one insertion a day, half of a 10,000-insertion life is
   13.7 years away. That is good for privacy, and it is also a reason to ask whether such a count is worth sending (Q3).
 
