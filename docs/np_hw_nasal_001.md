@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-NASAL-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-15
+**Date:** 2026-12-31
 
 **Status:** DRAFT — **requirements-grade. No probe geometry, no emitter selection and no mucosal exposure limit exist; §8 names each absence rather than supplying a value.**
 
@@ -395,3 +395,4 @@ analysis is still owed. Inputs, unscored:
 | 5 | 2026-11-23 | NeurOne Firmware Engineering | **REQ-NASAL-16 added: the sleeve-authentication SHDR record carries no session count and a failure is recorded once per insertion (OI-PRIV-38 (NP-PRIV-ANALYSIS-004) part 3).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 8 | 2026-12-31 | NeurOne Hardware Engineering | **`REQ-NASAL-12`: the probe is blocked above +30 °C, with no derate band (the principal, 2026-12-31).** |

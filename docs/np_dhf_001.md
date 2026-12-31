@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 794
+**Revision:** 795
 
 **Date:** 2026-12-31
 
@@ -92,10 +92,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 794 | 2026-12-31 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 795 | 2026-12-31 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 334 | 2026-12-30 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 335 | 2026-12-31 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | [Corrective and Preventive Action](GLOSSARY.md#capa) Procedure | 3 | 2026-12-15 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 3 | 2026-12-15 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
 | NP-DT-001 | Design Input/Output Traceability Matrix | 20 | 2026-12-31 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
@@ -128,7 +128,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d), T1-C) | 39 | 2026-12-31 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TCAP-001 | T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment | 4 | 2026-12-15 | [np_hw_tcap_001.md](./np_hw_tcap_001.md) | DRAFT | SPEC-HW |
 | NP-HW-AUDIO-001 | Audio Cup Assembly — Hardware Specification | 32 | 2026-12-15 | [np_hw_audio_001.md](./np_hw_audio_001.md) | DRAFT | SPEC-HW |
-| NP-HW-NASAL-001 | Intranasal Bilateral Y-Probe and Hygiene Sleeve — Hardware Specification | 7 | 2026-12-15 | [np_hw_nasal_001.md](./np_hw_nasal_001.md) | DRAFT | SPEC-HW |
+| NP-HW-NASAL-001 | Intranasal Bilateral Y-Probe and Hygiene Sleeve — Hardware Specification | 8 | 2026-12-31 | [np_hw_nasal_001.md](./np_hw_nasal_001.md) | DRAFT | SPEC-HW |
 | NP-HW-VNSCLIP-001 | [Auricular VNS](GLOSSARY.md#tavns) / [HRV](GLOSSARY.md#hrv) Clip — Hardware Specification | 7 | 2026-12-15 | [np_hw_vnsclip_001.md](./np_hw_vnsclip_001.md) | DRAFT | SPEC-HW |
 | NP-HW-CVNS-001 | [Cervical VNS](GLOSSARY.md#tcvns) Accessory — Electrode Assembly, Cable and Connector Hardware Specification | 8 | 2026-12-15 | [np_hw_cvns_001.md](./np_hw_cvns_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TMS-001 | [TMS](GLOSSARY.md#tms) Focal Figure-8 Coil Applicator (T2) — Hardware Specification | 3 | 2026-12-15 | [np_hw_tms_001.md](./np_hw_tms_001.md) | DRAFT | SPEC-HW |

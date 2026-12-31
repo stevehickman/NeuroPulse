@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 334
+**Revision:** 335
 
-**Date:** 2026-12-30
+**Date:** 2026-12-31
 
 **Status:** ACTIVE
 
@@ -596,7 +596,7 @@ stays separate, and that the wording is drafted from the documents for Clinical 
 
 #### 6.3.12 Room temperature
 
-> **Rev {NP-SW-001 to} ({date}) — new (the principal, 2026-12-31: "Use sensor plus entry", "no light above 30 deg C").** Specified, not
+> **Rev 335 (2026-12-31) — new (the principal, 2026-12-31: "Use sensor plus entry", "no light above 30 deg C").** Specified, not
 > built.
 
 The room decides which light protocols can run, because a warmer room leaves less room under the 42 °C limit. The helmet reads the
@@ -1139,3 +1139,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 332 | 2026-12-28 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-06`: the app goes on answering the person while the files are overwritten, the panic control included, and an overwrite of any size finishes in one go: the file stores work on another thread, one call overwrites up to 1 MiB, and the random bytes no longer cross the core's boundary as text (64 MiB: 2.9 s with the screens standing still before, 0.06 to 0.10 s beside them now, on a busy Mac). Because the app goes on meanwhile, the run that makes the clear puts nothing more in the store and makes no key from the first file on, the files are listed again as it goes and gone through up to three times, a file that is gone meanwhile is passed over, and a computer's app is not closed while they are overwritten. `SWR-MG-17`: new part (e), the same for an erase, which is now the only page from the moment the person has asked for it: leaving Settings or turning the phone does not stop it, and one that failed is tried again, with no way back to the app. `SWR-SS-09`: the erase's page ends above the panic control too.** |
 | 333 | 2026-12-29 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-21` (f), new: a call to a cloud service that is not answered, or whose answer stops part way, ends by the time its limit has passed and counts as no answer. Android's and the computer's transport did this only up to the answer's headers; both now do it for the whole call, and one set of checks runs against both. iOS's limit is its system's and has no test.** |
 | 334 | 2026-12-30 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-08`: a clear that has begun is finished, by the person's next try or by the next launch before anything else reads what the app keeps, every step again from the first and with no confirmation asked for again; that it has begun is in storage before its first step, and where that cannot be written nothing is destroyed; a clear that has not begun waits for its own confirmation. Until now the steps a stopped clear had recorded let the next one go ahead with no confirmation, let an erase skip the key's destruction, and a record that could not be written had every later try refused; on Android a clear finished later also lost the key made since, and all that was sealed under it. `SWR-MG-06`: the notice of a finished clear is said at every launch until it has been read. `SWR-MG-17`: (a) an erase takes every step from the first, and the next launch finishes one that was stopped; (b) a key in a credential store that cannot be reached is reported as kept, and a key that was kept is tried again before the next run starts, until something has been sealed again; (c), (d) that it finished is said again until it has been read. `SWR-MG-09`: a user's clear on Android leaves the file with the warranty owner's wrapped key. A computer's app starts again over a store file that an overwrite left unreadable (`SWR-MG-08`).** |
+| 335 | 2026-12-31 | NeurOne Software Engineering | **§6.3.12: new section on room temperature, `SWR-RT-01` to `SWR-RT-04`. Specified, not built; not a safety control.** |
