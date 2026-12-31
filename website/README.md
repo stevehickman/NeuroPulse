@@ -20,6 +20,8 @@ Then open <http://localhost:8099>. The first command builds the simulator's prot
 
 **Review sections**, at the bottom right of the page, labels each section with its file name and what needs checking, and lets you remove sections in the browser to see how the site reads without them. It copies a list of what you removed. `bun website/build.ts --release` builds without it.
 
+Some preview hosts refuse `.npps` files. `bun website/build.ts --preview` sends the same protocols to the simulator as one JSON file instead.
+
 ## Change something
 
 | To change | Edit |

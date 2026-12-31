@@ -1,12 +1,14 @@
 // Builds the website into website/dist/ (git-ignored).  Run from the repository root:  bun website/build.ts
+//   --preview   for a host that refuses .npps files, such as a Claude preview page: the same protocol files travel as one JSON
+//               file, and one small script added to the copy of the simulator hands them over
 //   --release   leaves out review mode (the section labels, notes and Remove buttons)
 // What it does: joins sections/<page>/<section>.html in the order site.json gives, turns protocols/predefined/*.npps into data
 // for the protocol browser, copies the simulator beside the page unchanged, and checks links and wording. A section or page
 // deleted from site.json takes its navigation entries and the links that point at it with it.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const here = import.meta.dir, root = join(here, '..'), out = join(here, 'dist'), release = process.argv.includes('--release');
+const here = import.meta.dir, root = join(here, '..'), out = join(here, 'dist'), release = process.argv.includes('--release'), preview = process.argv.includes('--preview');
 const read = (f: string) => readFileSync(join(here, f), 'utf8'), json = (f: string) => JSON.parse(read(f));
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 type Page = { id: string; title: string; sections: string[] };
@@ -91,6 +93,16 @@ writeFileSync(join(out, 'data/sample.txt'), readFileSync(join(lib, '11-hrv-coher
 // The simulator is copied, never edited. It reads the protocol library at ../protocols/predefined/.
 if (existsSync(join(root, 'simulator/js/generated/neurone_npps.wasm'))) {
   cpSync(join(root, 'simulator'), join(out, 'simulator'), { recursive: true, filter: s => !/\/simulator\/(launcher|server|src)(\/|$)|\.(md|test\.mjs)$/.test(s) });
-  cpSync(lib, join(out, 'protocols/predefined'), { recursive: true });
+  renameSync(join(out, 'simulator/vendor/three/LICENSE'), join(out, 'simulator/vendor/three/LICENSE.txt'));
+  if (preview) {
+    const files = Object.fromEntries(readdirSync(lib).filter(f => f.endsWith('.npps')).map(f => [f, readFileSync(join(lib, f), 'utf8')]));
+    mkdirSync(join(out, 'protocols/predefined'), { recursive: true });
+    writeFileSync(join(out, 'protocols/predefined/library.json'), JSON.stringify(files));
+    cpSync(join(lib, 'manifest.json'), join(out, 'protocols/predefined/manifest.json'));
+    cpSync(join(here, 'tools/preview-library.js'), join(out, 'simulator/js/preview-library.js'));
+    const f = join(out, 'simulator/index.html'), html = readFileSync(f, 'utf8'), at = html.indexOf('<link rel="stylesheet"');
+    if (at < 0) throw new Error('simulator/index.html: no place found for the preview script');
+    writeFileSync(f, html.slice(0, at) + '<script src="js/preview-library.js"></script>\n  ' + html.slice(at));
+  } else cpSync(lib, join(out, 'protocols/predefined'), { recursive: true });
 } else console.log('note: the simulator is left out. Build its parser first: scripts/build-npps-wasm.sh');
 console.log(`website/dist: ${site.pages.length} pages, ${used.size} sections, ${protocols.length} protocols, ${papers.length} studies${review ? ', review mode on' : ''}`);
