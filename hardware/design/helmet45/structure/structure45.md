@@ -108,6 +108,8 @@ The exact vectors, and every zone name the protocols use, are in [layout45.json]
 
 - **A flat window on a curved head** leaves its corners up to 4.8 mm from the inner face (socket 7). A wider flat module makes this larger than before.
 
+**No two modules overlap.** Asked again by the principal, 2026-12-31, and checked by a third, separate method: [overlap.py](overlap.py) builds all 31 as solid bodies from the stored places and measures every pair ([overlap.json](overlap.json)). The least gap is 0.82 mm with sharp corners, between 24 and 29; with corners rounded as drawn it is 0.9. The pockets stay 1.3 mm or more apart, and one shared wall needs 0.7. If two neighbours are both 0.1 mm oversize and pushed together through all their 0.3 mm of play, about 0.1 mm is left.
+
 ## 3. Frame pieces and controller boards
 
 ![Frame pieces and boards](boards.svg)

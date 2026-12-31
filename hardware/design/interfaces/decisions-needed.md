@@ -43,7 +43,7 @@ The first four hold up other work.
 
 ## 3. For Safety
 
-Safety must review [safety-circuits.md](safety-circuits.md) with the independent check, [H-safety-circuits.md](../review/H-safety-circuits.md). Its §7 is the question list. Where the last column says so, the principal decides after Safety.
+Safety must review [safety-circuits.md](safety-circuits.md) with the independent check, [H-safety-circuits.md](../review/H-safety-circuits.md). Its §7 is the question list. **To hand to a reviewer, use the [Safety question sheet](../review/safety-questions.md), 2026-12-31;** it carries the questions below, brought up to date for the 45 mm helmet. Where the last column says so, the principal decides after Safety.
 
 | # | Question | Recommendation | Also decides |
 |---|---|---|---|
