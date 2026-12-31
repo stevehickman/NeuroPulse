@@ -27,6 +27,7 @@
 #include "../include/np_char_window.h"
 #include "np_uhdr_export.h"
 #include "../include/np_profile_open.h"
+#include "../include/np_prediction_store.h"
 #include "np_crypto.h"
 
 static int g_failures = 0;
@@ -80,6 +81,16 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     memcpy(buf, g_serial, len < sizeof g_serial ? len : sizeof g_serial);
     return NP_HUB_OK;
 }
+
+/* The predicted faults' file on the SHDR partition (REQ-FWHUB-150): never written, or a store that cannot be read. */
+static np_hub_status_t g_pred_rc = NP_HUB_ERR_NOT_PRESENT;
+np_hub_status_t np_pred_hal_read(uint8_t *buf, size_t cap, size_t *len_out)
+{
+    (void)buf; (void)cap;
+    *len_out = 0U;
+    return g_pred_rc;
+}
+np_hub_status_t np_pred_hal_write(const uint8_t *buf, size_t len) { (void)buf; (void)len; return NP_HUB_OK; }
 
 /* TRNG */
 static uint8_t         g_trng_fill;     /* first byte of the next draw */
@@ -464,6 +475,7 @@ static void test_uuids_match_the_contract(void)
         { NP_GATT_PPX_SENSITIVITY_ID,       "4E455550-0020-1000-8000-00805F9B34FB" },
         { NP_GATT_CARDIAC_SENSITIVITY_ID,   "4E455550-0021-1000-8000-00805F9B34FB" },
         { NP_GATT_CHAR_WINDOW_ID,           "4E455550-0023-1000-8000-00805F9B34FB" },
+        { NP_GATT_PREDICTED_FAULTS_ID,      "4E455550-0025-1000-8000-00805F9B34FB" },
         { NP_GATT_UPLOAD_CHALLENGE_ID,      "4E455550-0024-1000-8000-00805F9B34FB" },
     };
     bool ok = true;
@@ -485,7 +497,7 @@ static void test_table_is_what_the_hub_produces(void)
 {
     size_t n = 0U;
     const np_gatt_char_t *t = np_gatt_table(&n);
-    check(n == 21U, "table: twenty-one characteristics, each with a producer (UPLOAD_CHALLENGE, REQ-FWHUB-97, is the twenty-first)");
+    check(n == 22U, "table: twenty-two characteristics, each with a producer (PREDICTED_FAULTS, REQ-FWHUB-150, is the twenty-second)");
 
     bool coherent = true;
     bool pending_absent = true;
@@ -1872,6 +1884,46 @@ static void test_a_disconnect_closes_the_open_profile(void)
     check(!np_profile_open_id(NULL), "open profile: the link went down, and with it the open profile");
 }
 
+/* @verifies REQ-FWHUB-150#b,d */
+static void test_predicted_faults_are_read_in_pages_over_an_encrypted_link_and_no_write_changes_them(void)
+{
+    static const uint8_t LIST[] = { 'N','P','P','F', 1U, 3U,
+        2U, 0U, 1U, 6U, 'S','O','C','K','E','T', 12U, 'c','o','n','t','a','c','t','_','w','e','a','r', 4U, 'p','1','-','0',
+        2U, 0U, 2U, 6U, 'S','O','C','K','E','T', 12U, 'c','o','n','t','a','c','t','_','w','e','a','r', 4U, 'p','1','-','0',
+        2U, 0U, 3U, 6U, 'S','O','C','K','E','T', 12U, 'c','o','n','t','a','c','t','_','w','e','a','r', 4U, 'p','1','-','0' };
+    uint8_t buf[NP_GATT_VALUE_MAX];
+    size_t  len = 0U;
+    const uint8_t page0[2] = { 0U, 0U }, page1[2] = { 1U, 0U }, page9[2] = { 9U, 0U };
+
+    reset_world();
+    g_pred_rc = NP_HUB_ERR_NOT_PRESENT;
+    (void)np_pred_boot(true);
+    check(np_gatt_on_read(NP_GATT_PREDICTED_FAULTS_ID, 0U, buf, sizeof buf, &len) == NP_ATT_OK && len == 14U &&
+          memcmp(&buf[8], "NPHF\x01\x00", 6U) == 0, "predicted faults: a helmet that never received a list says so");
+    check(np_pred_replace(NP_TRANSPORT_SRC_BLE_ENCRYPTED, NP_PAIRING_ROLE_ADMIN, LIST, sizeof LIST) == NP_HUB_OK, "a list is held");
+    check(np_gatt_on_write(NP_GATT_PREDICTED_FAULTS_ID, page0, 2U) == NP_ATT_OK &&
+          np_gatt_on_read(NP_GATT_PREDICTED_FAULTS_ID, 0U, buf, sizeof buf, &len) == NP_ATT_OK && len == NP_GATT_VALUE_MAX &&
+          buf[4] == 7U + sizeof LIST, "predicted faults: page 0 is a whole value and says how long the set is");
+    check(np_gatt_on_write(NP_GATT_PREDICTED_FAULTS_ID, page1, 2U) == NP_ATT_OK &&
+          np_gatt_on_read(NP_GATT_PREDICTED_FAULTS_ID, 0U, buf, sizeof buf, &len) == NP_ATT_OK && buf[6] == 1U &&
+          len == 8U + 7U + sizeof LIST - NP_GATT_PREDICTED_FAULTS_PAGE_BYTES, "predicted faults: page 1 is the rest");
+    check(np_gatt_on_write(NP_GATT_PREDICTED_FAULTS_ID, page9, 2U) == NP_ATT_APP_REFUSED, "predicted faults: no page past the end");
+    check(np_gatt_on_write(NP_GATT_PREDICTED_FAULTS_ID, LIST, sizeof LIST) == NP_ATT_INVALID_VALUE_LENGTH,
+          "predicted faults: a list cannot be written over GATT");
+    np_gatt_on_disconnect();
+    (void)np_gatt_on_connect();
+    check(np_gatt_on_read(NP_GATT_PREDICTED_FAULTS_ID, 0U, buf, sizeof buf, &len) == NP_ATT_INSUFFICIENT_ENCRYPTION &&
+          np_gatt_on_write(NP_GATT_PREDICTED_FAULTS_ID, page0, 2U) == NP_ATT_INSUFFICIENT_ENCRYPTION,
+          "predicted faults: refused on a link that is not encrypted");
+    np_gatt_set_link_encrypted(true);
+    check(np_gatt_on_read(NP_GATT_PREDICTED_FAULTS_ID, 0U, buf, sizeof buf, &len) == NP_ATT_OK && buf[6] == 0U,
+          "predicted faults: the next link starts at page 0");
+    g_pred_rc = NP_HUB_ERR_STORE_IO;
+    (void)np_pred_boot(true);
+    check(np_gatt_on_read(NP_GATT_PREDICTED_FAULTS_ID, 0U, buf, sizeof buf, &len) == NP_ATT_APP_UNAVAILABLE,
+          "predicted faults: a set the hub cannot read is unavailable, not empty");
+}
+
 int main(void)
 {
     test_the_link_starts_unencrypted_and_a_disconnect_returns_it_there();   /* first: nothing has reported a link yet */
@@ -1889,6 +1941,7 @@ int main(void)
     test_char_window_reports_ended_only_for_a_granted_window_that_ran_out();
     test_char_window_carries_the_programme_and_one_byte_and_nothing_is_written();
     test_char_window_needs_an_encrypted_link();
+    test_predicted_faults_are_read_in_pages_over_an_encrypted_link_and_no_write_changes_them();
     test_active_user_write();
     test_reenable_confirm_write();
     test_fault_status_read_and_notify_agree();

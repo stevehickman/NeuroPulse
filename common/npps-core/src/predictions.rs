@@ -58,7 +58,7 @@ pub const CONTENT_TYPE: &str = "application/octet-stream";
 pub const MAGIC: [u8; 4] = *b"NPPF";
 pub const FORMAT: u8 = 1;
 pub const HEADER_LEN: usize = 6;
-/// The count is one byte, so this is the form's own limit and not a policy (`UC-468`).
+/// The count is one byte, so this is the form's own limit and not a policy (`UC-470`).
 pub const MAX_ENTRIES: usize = 255;
 pub const PART_TYPE_MAX: usize = 24;
 pub const FAULT_TYPE_MAX: usize = 64;

@@ -19,6 +19,7 @@
 #include "np_status_led.h"
 #include "np_session_hold.h"
 #include "np_ppx_config.h"
+#include "np_prediction_store.h"
 #include "np_safety_spi.h"
 #include "np_session_progress.h"
 #include "np_session_stop.h"
@@ -214,6 +215,12 @@ static const np_gatt_char_t TABLE[] = {
     /* REQ-FWHUB-71: the detector's two clinician switches (read: flags and evidence level; write: flags). */
     { NP_GATT_PPX_CONFIG_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
       (uint8_t)NP_GATT_PPX_CONFIG_LEN, (uint8_t)NP_GATT_PPX_CONFIG_WRITE_LEN, np_ppx_config_read, np_ppx_config_write },
+
+    /* REQ-FWHUB-150, OI-PRIV-126: the faults the fleet predicts for this helmet, in pages: the write names the page to
+     * read and changes nothing the hub keeps.  Encrypted: a prediction is about the owner's device, and the set names the
+     * modules the helmet knows (CLAUDE.md section 23). */
+    { NP_GATT_PREDICTED_FAULTS_ID, NP_GATT_PROP_READ | NP_GATT_PROP_WRITE | NP_GATT_PROP_ENC,
+      (uint8_t)NP_GATT_PREDICTED_FAULTS_LEN, (uint8_t)NP_GATT_PREDICTED_FAULTS_SELECT_LEN, np_pred_read_page, np_pred_select_page },
 };
 
 #define K_TABLE_LEN (sizeof(TABLE) / sizeof(TABLE[0]))
@@ -228,6 +235,8 @@ _Static_assert(NP_GATT_UPLOAD_CHALLENGE_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the upload challenge");
 _Static_assert(NP_UPLOAD_CHECK_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the upload check");
+_Static_assert(NP_GATT_PREDICTED_FAULTS_LEN <= NP_GATT_VALUE_MAX,
+               "NP_GATT_VALUE_MAX must hold a page of the predicted faults");
 _Static_assert(NP_PROGRESS_LEN <= NP_GATT_VALUE_MAX,
                "NP_GATT_VALUE_MAX must hold the session progress frame");
 
@@ -392,6 +401,7 @@ void np_gatt_on_disconnect(void)
     /* REQ-FWHUB-139 (e), NP-FW-HUB-001 4.9.5: a profile is open for the link that opened it, and no longer.  After
      * np_transport_reset() above, so an open still waiting on its KDF finds the link ended and commits nothing. */
     np_profile_open_close();
+    np_pred_link_ended();   /* REQ-FWHUB-150 (d): the page selected was this link's */
 }
 
 np_hub_status_t np_gatt_notify(uint16_t id, const uint8_t *data, size_t len)

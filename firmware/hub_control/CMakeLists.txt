@@ -725,6 +725,7 @@ if(NP_BUILD_TESTS)
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
         src/np_profile_open.c         # REQ-FWHUB-139 (e): closed at disconnect
+        src/np_prediction_store.c     # REQ-FWHUB-150 (the GATT table serves it)
     )
     target_include_directories(np_gatt_server_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
@@ -765,6 +766,7 @@ if(NP_BUILD_TESTS)
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
         src/np_profile_open.c         # REQ-FWHUB-139 (e): closed at disconnect
+        src/np_prediction_store.c     # REQ-FWHUB-150 (the GATT table serves it)
     )
     target_include_directories(np_consumables_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
@@ -960,6 +962,32 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_transfer_secret_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-150 (NP-FW-HUB-001 §6.14; OI-PRIV-126): the fleet's predicted faults on the helmet — the list's rules
+    # against the lists common/npps-core wrote and refuses (common/testdata/predictions-golden.json), who may replace the
+    # set, a failed write, a reboot, a reset and a boot refused SHDR, the pages, and each module resolved through the
+    # real module book, module map and common/npps-boot.  Doubles: the SHDR file, the Config store's replicated record,
+    # the TRNG and the module map's file.  The characteristic itself (its link and lengths) is np_gatt_server_tests'.
+    add_executable(np_prediction_store_tests
+        tests/np_prediction_store_tests.c
+        src/np_prediction_store.c
+        src/np_prediction_resolve.c
+        src/np_modref_book.c
+        src/np_module_ref.c
+        src/np_module_map.c
+    )
+    add_dependencies(np_prediction_store_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_prediction_store_tests PRIVATE
+        ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_prediction_store_tests PRIVATE pthread m)
+    endif()
+    target_include_directories(np_prediction_store_tests PRIVATE include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_definitions(np_prediction_store_tests PRIVATE
+        NP_PREDICTIONS_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/predictions-golden.json")
+    target_compile_options(np_prediction_store_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
     # Links the real np_cervical_vns library sources directly (host build).
     set(NP_CVNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns)
@@ -1023,6 +1051,7 @@ set(HUB_SOURCES
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_shdr_record.c          # REQ-FWHUB-125..127: the SHDR fleet record's wire format (OI-FLEET-02; nothing calls it yet)
     src/np_shdr_seq_store.c       # REQ-FWHUB-140: the record's upload order kept in Config (nothing calls it yet)
+    src/np_prediction_store.c     # REQ-FWHUB-150: the fleet's predicted faults (OI-PRIV-126)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_pairing_reset.c        # REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle)

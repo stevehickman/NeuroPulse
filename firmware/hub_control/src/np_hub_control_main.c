@@ -84,6 +84,7 @@
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
+#include "np_prediction_store.h" /* REQ-FWHUB-150: the fleet's predicted faults (OI-PRIV-126) */
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
 #include "np_port_auth.h"      /* REQ-FWHUB-142: the slots' verdicts, read at bring-up */
@@ -686,6 +687,10 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-142: each accessory slot's latest authentication verdict, before any driver's detect() can note one.
      * An unreadable record leaves the verdicts unknown, and the fleet record then carries none. */
     (void)np_port_auth_boot();
+    /* REQ-FWHUB-150: the fleet's predicted faults, from their file on the SHDR partition, before the GATT service can
+     * serve them.  A boot that may not mount SHDR reads nothing.  No module resolver is installed: it needs
+     * common/npps-boot, which this image does not link (np_prediction_resolve.h). */
+    (void)np_pred_boot(data_permitted);
     /* REQ-FWHUB-100: the working-environment record.  No sensor is fitted (OI-NVRAM-24 (a)), so none is bound, and the
      * release gate is shut (OI-NVRAM-24 (f)): the seconds are counted in RAM and nothing reaches Config. */
     np_wenv_init(&NP_WENV_SENSOR_NONE);
