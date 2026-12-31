@@ -925,10 +925,15 @@ if(NP_BUILD_TESTS)
         src/np_port_auth.c            # REQ-FWHUB-142, over the same Config double
         src/np_modref_book.c          # REQ-FWHUB-143, over the same Config double
         src/np_fault_state.c          # REQ-FWHUB-151, over the same Config double
+        src/np_storage_health.c       # REQ-FWHUB-153, over a double of the platform's read
+        src/np_shdr_inventory.c       # REQ-FWHUB-154, over the real module map
+        src/np_module_map.c
+        src/np_socket_layouts.generated.c   # the layouts NP_SHDR_MODULE_ROWS_MAX is held to
     )
     # REQ-FWHUB-141: np_module_ref_derive() is common/npps-boot's (CLAUDE.md §22).  The host build of the crate the
     # bootloader's host tests already link (target np_bootloader_npps_boot_host, firmware/bootloader/CMakeLists.txt).
     add_dependencies(np_shdr_record_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_shdr_record_tests PRIVATE np_crypto)
     target_link_libraries(np_shdr_record_tests PRIVATE
         ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
     if(UNIX AND NOT APPLE)
@@ -1004,6 +1009,7 @@ set(HUB_SOURCES
     src/np_session_log.c
     src/np_port_auth.c            # REQ-FWHUB-142: each accessory slot's latest authentication verdict
     src/np_fault_state.c          # REQ-FWHUB-151: the helmet's faults as latest state
+    src/np_storage_health.c       # REQ-FWHUB-153: the eMMC's own wear verdicts
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)

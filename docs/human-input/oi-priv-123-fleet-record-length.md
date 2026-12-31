@@ -1,8 +1,8 @@
 # Question for the principal: OI-PRIV-123, how long a helmet's fleet record may be
 
-**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-31 by the user, in chat: Q1 **A** ("One fixed length"), as recommended (§4). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 asks for one; it is opened when the brief is sent.
+**GitHub issue:** none; the question was answered the day it was raised.
 
 **From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-123` in `docs/status/pending-decisions.md`). Drafted 2026-12-31.
 
@@ -58,3 +58,9 @@ them one record carries and sends the rest with the next.
 - **How long a fault stays listed.** Settled by those rulings and built: one entry per kind of fault, until service
   clears it. It counts neither how often it happened nor when (`NP-FW-HUB-001` `REQ-FWHUB-151`).
 - **The counts of use** are `OI-PRIV-125`'s.
+
+## 4. Ruling (the user, in chat, 2026-12-31)
+
+**Q1 A:** "One fixed length". Built the same day as `NP-FW-HUB-001` `REQ-FWHUB-152`: every record is 5,120 bytes, computed from
+the 4,532 bytes the firmware's longest record now takes with the faults, the module inventory, the storage wear and the
+[IRLT](../GLOSSARY.md#irlt) build flag in it. It grows with each table added, for every helmet at once.

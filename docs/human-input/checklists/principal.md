@@ -6,7 +6,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (35)
+## Not yet answered (34)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -44,8 +44,8 @@ from each request's status line and the rulings recorded in it. Not a
 - [x] **`OI-EDF-01`**, what the iOS Documents folder shows, and sealing the recordings the app keeps: [oi-edf-01-ios-documents-and-recordings-at-rest.md](../oi-edf-01-ios-documents-and-recordings-at-rest.md). *ANSWERED 2026-12-11 by the principal ("ok", read as the recommendation): Q1 A, Q2 A, Q3 A.* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q1, what Documents holds; Q2, whether the app seals the recordings it keeps, on every host, writing plain [EDF+](../../GLOSSARY.md#edf) only on export; Q3, their protection class.
   - **With:** the Privacy Lead and Software (the App Lead).
-- [ ] **`OI-PRIV-123`**, how long a helmet's fleet record may be: [oi-priv-123-fleet-record-length.md](../oi-priv-123-fleet-record-length.md). *DRAFT, not sent; recommends A.* Added 2026-12-31, after the snapshot.
-  - **Decide:** Q1, one fixed length for every helmet (A), steps of 1 KiB (B), or one 1 KiB block without the module tables (C).
+- [x] **`OI-PRIV-123`**, how long a helmet's fleet record may be: [oi-priv-123-fleet-record-length.md](../oi-priv-123-fleet-record-length.md). *ANSWERED 2026-12-31 by the user: Q1 A.* Added 2026-12-31, after the snapshot.
+  - **Decided:** Q1, one fixed length for every helmet (A), steps of 1 KiB (B), or one 1 KiB block without the module tables (C).
 - [ ] **`OI-PRIV-115`**, [k-anonymity](../../GLOSSARY.md#k-anonymity) counts a device's records, not people: [oi-priv-115-k-counts-records-not-people.md](../oi-priv-115-k-counts-records-not-people.md). *DRAFT, not sent; recommends Q1 A, Q2 A.* Added 2026-12-11, after the snapshot.
   - **Asked of you:** Q1, whether k≥10 promises people (A) or a device's records only, with the guarantee restated (B); Q2, if people, who counts them: a broker the study names (A), [NeurOne](../../GLOSSARY.md#neurone)'s research store (B, not offered under §5.1) or bins certified in advance (C). `CLAUDE.md` §5.3 is locked, so the ruling is yours.
   - **With:** the Privacy Lead.

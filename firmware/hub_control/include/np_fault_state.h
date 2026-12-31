@@ -23,7 +23,7 @@
  * failed.  np_fault_state_boot() reads it at bring-up, before the first fault is drained, and np_log_flush() writes it
  * when it changed, which is once per new kind of fault.  Config's erase at factory reset clears it.  A stored table the
  * load cannot read, or refuses by its form, leaves the faults UNKNOWN: a note changes nothing, nothing is written over
- * it, and the fleet record will carry no fault_log section, never one saying nothing failed.
+ * it, and the fleet record carries no fault_log section, never one saying nothing failed.
  *
  * HOW MANY.  NP_FAULT_STATE_ENTRIES is computed: as many entries as one replicated Config record holds
  * (NP_CFG_REPLICA_MAX_PAYLOAD).  When full, the cleared entry with the lowest fault_seq gives up its place, or with
@@ -31,8 +31,7 @@
  *
  * CONCURRENCY.  Every call but np_fault_state_boot() is made under the logger lock (np_log_lock()).
  *
- * NOT IN THE FLEET RECORD YET.  Its rows would make a record longer than the one 1 KiB bucket every upload is today;
- * how long a record may be is the principal's (docs/human-input/oi-priv-123-fleet-record-length.md).
+ * IN THE FLEET RECORD as fault_log (16), one row per entry (np_shdr_record.c).
  */
 
 #ifndef NP_FAULT_STATE_H

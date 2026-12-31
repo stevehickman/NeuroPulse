@@ -21,10 +21,10 @@
  * than its newest (REQ-SHDR-14 (d)), so the helmet would stop being updated.  Known gap: both entries lost at once
  * read as NOT_PRESENT and do restart at 1 (np_cfg_store.h says why the store cannot tell the two apart).
  *
- * THE STORED FORM.  NP_SHDR_SEQ_STORE_BYTES, fixed: record_seq (4 bytes, little-endian), content_len (2 bytes,
- * little-endian), then the content, zero-padded to NP_SHDR_REC_MAX_LEN.  A load refuses (NP_HUB_ERR_STORE_INTEGRITY)
- * a content_len above NP_SHDR_REC_MAX_LEN, a non-zero byte in the padding, and a record_seq of 0 with content or
- * above 0 without it.  It is device-condition data (a count of the record's changes and the helmet's identity),
+ * THE STORED FORM.  NP_SHDR_SEQ_STORE_BYTES, fixed: record_seq (4 bytes, little-endian), then the SHA-256 of the
+ * content (until 2026-12-31 the content itself, which outgrew the store's 256-byte record).  A load refuses
+ * (NP_HUB_ERR_STORE_INTEGRITY) a record_seq above INTEGER's maximum, and a record_seq of 0 with a digest or above 0
+ * without one.  It is device-condition data (a count of the record's changes and a digest of the last),
  * SHDR under CLAUDE.md §5.1, and it bounds no emission, so REQ-LFS-01 does not reach it.
  *
  * NOT CALLED YET: the hub keeps no identity, and the transfer to the app is not built (np_shdr_record.h).
@@ -39,7 +39,7 @@
 #include "np_hub_types.h"
 #include "np_shdr_record.h"
 
-#define NP_SHDR_SEQ_STORE_BYTES (4u + 2u + NP_SHDR_REC_MAX_LEN)
+#define NP_SHDR_SEQ_STORE_BYTES (4u + NP_SHA256_SIZE)
 
 /*
  * Read the stored state into *out.
@@ -58,6 +58,7 @@ np_hub_status_t np_shdr_seq_commit(const np_shdr_seq_state_t *s);
  *   any other  nothing is handed over: out[0 .. cap) zeroed, *len_out 0, the stored state as it was.  A load that is
  *              neither OK nor NOT_PRESENT, a build refusal, and a failed commit each return their own status.
  */
-np_hub_status_t np_shdr_seq_build_persisted(const np_shdr_identity_t *id, uint8_t *out, size_t cap, size_t *len_out);
+np_hub_status_t np_shdr_seq_build_persisted(const np_shdr_identity_t *id, const np_shdr_inventory_t *inv, uint8_t *out,
+                                            size_t cap, size_t *len_out);
 
 #endif /* NP_SHDR_SEQ_STORE_H */
