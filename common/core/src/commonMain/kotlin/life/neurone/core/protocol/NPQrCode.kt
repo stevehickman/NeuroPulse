@@ -51,6 +51,12 @@ object NPQrCode {
     /** The widest picture a camera frame is brought down to before it is read: reading a frame of a camera's full size gains nothing and costs time (`UC-257`). */
     const val MAX_SCAN_WIDTH: Int = 640
 
+    /**
+     * The least time between two frames a scanner reads, in milliseconds. Five reads a second is enough to catch a code held up to the
+     * camera and keeps the processor and the battery quiet (`UC-262`). One figure for every host.
+     */
+    const val MIN_GAP_MS: Long = 200
+
     /** A picture ready for [decode]: [luma] is [width] * [height] brightness bytes, row by row. */
     class Frame(val width: Int, val height: Int, val luma: ByteArray)
 
@@ -74,6 +80,22 @@ object NPQrCode {
             for (x in 0 until w) out[y * w + x] = plane[row + x * step * pixelStride]
         }
         return Frame(w, h, out)
+    }
+
+    /**
+     * The text of the first code in a camera's brightness plane, brought down first ([frameLuma], which says what the sizes mean), or null
+     * when none reads or the plane does not hold what its sizes say. Every scanner reads a frame through this.
+     */
+    fun readPlane(plane: ByteArray, width: Int, height: Int, rowStride: Int = width, pixelStride: Int = 1): String? =
+        frameLuma(plane, width, height, rowStride, pixelStride)?.let { decode(it.width, it.height, it.luma) }
+
+    /**
+     * One brightness byte for each colour of [argb] (`0xAARRGGBB`; alpha is not read), for a camera that gives colours and no brightness
+     * plane. The weights are the Rec. 601 luma (77, 150, 29 of 256).
+     */
+    fun brightness(argb: IntArray): ByteArray = ByteArray(argb.size) {
+        val p = argb[it]
+        ((77 * ((p shr 16) and 0xFF) + 150 * ((p shr 8) and 0xFF) + 29 * (p and 0xFF)) shr 8).toByte()
     }
 
     /** True when [text] is what a creator's key code carries: 64 hexadecimal digits, which is what the trusted-keys field takes (`REQ-NPPS-44` (d)). */

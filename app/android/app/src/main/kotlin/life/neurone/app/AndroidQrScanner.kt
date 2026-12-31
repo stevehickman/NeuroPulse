@@ -37,7 +37,7 @@ import life.neurone.shared.QrScanner
 
 /**
  * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). The camera is CameraX's; the reading is the Rust core's,
- * through [NPQrCode.decode], so this file holds no reader of its own (`CLAUDE.md` §22).
+ * through [NPQrCode.readPlane], so this file holds no reader of its own (`CLAUDE.md` §22).
  *
  * - The camera permission is asked for when the view appears, never at launch, and a refusal is reported as [QrScanProblem.DENIED] with
  *   nothing opened.
@@ -118,23 +118,17 @@ private class FrameReader(private val onText: (String) -> Unit) : ImageAnalysis.
     override fun analyze(image: ImageProxy) {
         try {
             val now = SystemClock.elapsedRealtime()
-            if (now - lastReadMs < MIN_GAP_MS) return
+            if (now - lastReadMs < NPQrCode.MIN_GAP_MS) return
             lastReadMs = now
             val plane = image.planes[0]
             val buffer = plane.buffer
             val bytes = ByteArray(buffer.remaining()).also { buffer.get(it) }
-            val frame = NPQrCode.frameLuma(bytes, image.width, image.height, plane.rowStride, plane.pixelStride) ?: return
-            NPQrCode.decode(frame.width, frame.height, frame.luma)?.let(onText)
+            NPQrCode.readPlane(bytes, image.width, image.height, plane.rowStride, plane.pixelStride)?.let(onText)
         } catch (e: Exception) {
             // A frame that cannot be read is dropped like any other; the next one is tried.
         } finally {
             image.close()
         }
-    }
-
-    private companion object {
-        /** Five reads a second is enough to catch a code held up to the camera and keeps the processor and the battery quiet (`UC-262`). */
-        const val MIN_GAP_MS = 200L
     }
 }
 

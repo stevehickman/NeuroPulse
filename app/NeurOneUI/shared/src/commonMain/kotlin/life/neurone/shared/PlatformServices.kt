@@ -23,6 +23,9 @@ import life.neurone.shared.ble.BleCentral
  * past it. Keeping it small is the point: every member is a place where behaviour can differ
  * between platforms, so each one has to earn its place. Add a member only when no common
  * implementation exists, and prefer a type from `:core` over a new one here.
+ *
+ * The defaults here are for tests. A host implements [HostPlatformServices], which has none, so it says of every member what it supplies or
+ * that it has nothing to supply (`REQ-SW03-88`).
  */
 interface PlatformServices {
 
@@ -252,8 +255,8 @@ interface PlatformServices {
     val screenKeeper: ScreenKeeper? get() = null
 
     /**
-     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Null on a host with no camera screen: the key is then
-     * typed or pasted, as before.
+     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Every host has one. With null the key is typed or
+     * pasted.
      */
     val qrScanner: QrScanner? get() = null
 

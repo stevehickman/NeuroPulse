@@ -16,7 +16,7 @@ enum class QrScanProblem {
  * A camera view that reads the QR code of a colleague's creator key (`REQ-NPPS-44`). Only a host with a camera has one
  * ([PlatformServices.qrScanner]), and the screen offers a scan only where it is not null.
  *
- * The scanner hands over the text of a code and nothing else. It reads through `NPQrCode.decode`, so the reading is the core's, and
+ * The scanner hands over the text of a code and nothing else. It reads through `NPQrCode.readPlane`, so the reading is the core's, and
  * it keeps no picture: a frame is read and dropped. What the text is, and whether it is a key, is the screen's to check.
  */
 interface QrScanner {
