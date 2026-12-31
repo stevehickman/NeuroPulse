@@ -24,7 +24,13 @@
  *
  * WHERE (the user's ruling of 2026-12-29 on OI-PRIV-119 Q1, K).  A factory reset keeps e, so the record lives outside
  * Config, in the retained store (np_retained_store.c, NP-FW-NVRAM-001 §3.6), which defines np_xfer_hal_store_read() and
- * _write().  Where that store lives and its key are not decided (OI-PRIV-127), so no hub image links either module.
+ * _write().
+ *
+ * STARTING OVER (REQ-FWHUB-152; the user's ruling of 2026-12-31 on OI-PRIV-127 Q4, S2).  A record both of whose copies
+ * were read and refused can never be transferred.  np_xfer_start_over() clears it, so that the next registration is a
+ * first one.  The hub cannot know whether that registration will be the same owner's, so it does the hand-over's two
+ * steps first, as if it were not.  An earlier registration, if there was one, stays until its own date or until its
+ * owner ends it.  Only a command the admin pairing signed may call it; that command is not built (§6.13 (c)).
  *
  * FAILING CLOSED.  One record, written whole: magic "NPXS", version 1, flags, two zero bytes, e (32), e' (32).  A record
  * the store cannot read, or that fails a content check (magic, version, a flag bit not defined, a reserved byte, a
@@ -92,13 +98,22 @@ np_hub_status_t np_xfer_discard(const uint8_t named_pending[NP_XFER_DIGEST_LEN])
  * after np_xfer_commit() and at bring-up once Config is mounted. */
 np_hub_status_t np_xfer_settle(void);
 
+/* Start over (REQ-FWHUB-152): empty the module book, renew the warranty token, then clear the record.  Only for a record
+ * the store reports as NP_HUB_ERR_STORE_INTEGRITY; otherwise nothing is done, and the return is
+ * NP_HUB_ERR_TOKEN_MISMATCH (there is a readable record, or none) or the store's status (unknown for now).  A failed step
+ * returns its status with the record still unreadable, so the command can be sent again.  A record that opened but failed
+ * a content check is not cleared: a later firmware may have written it. */
+np_hub_status_t np_xfer_start_over(void);
+
 /* ── Seams ───────────────────────────────────────────────────────────────────── */
 
-/* The store outside Config that a factory reset does not touch (OI-PRIV-127).  Read: NP_HUB_OK with exactly `len`
+/* The retained store (np_retained_store.c).  Read: NP_HUB_OK with exactly `len`
  * bytes, NP_HUB_ERR_NOT_PRESENT when never written, NP_HUB_ERR_STORE_IO or NP_HUB_ERR_STORE_INTEGRITY.  Write: the whole
  * record, NP_HUB_OK only once it is durable. */
 extern np_hub_status_t np_xfer_hal_store_read(uint8_t *buf, size_t len);
 extern np_hub_status_t np_xfer_hal_store_write(const uint8_t *buf, size_t len);
+/* Clear a record that neither copy of can be opened, and no other (np_retained_discard()). */
+extern np_hub_status_t np_xfer_hal_store_discard(void);
 
 /* common/npps-boot (feature c-abi): SHA-256 of the 32 bytes at secret into out.  0, or -2 for a NULL pointer. */
 extern int32_t np_transfer_digest(const uint8_t *secret, uint8_t *out);

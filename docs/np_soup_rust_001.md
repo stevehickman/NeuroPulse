@@ -97,10 +97,22 @@ no reachable panic.
 **The fleet's module reference (`NP-FW-HUB-001` `REQ-FWHUB-141`, `OI-PRIV-123` (7)).** The crate also holds
 `module_ref.rs`: `NP-MOD-ID-001` §4.1's `HMAC-SHA256(key, module_uid)` truncated to 16 bytes, under the per-helmet key
 of `OI-PRIV-82` Q5 A, with the C entry `np_module_ref_derive`, which checks every pointer before use. It is the same
-`hmac_sha256` as the RPMB MAC, so it adds no crate. No hub image links it yet: the hub's host test
-(`np_shdr_record_tests`) links the host build, and the device library leaves `np_module_ref.c` out until the hub's build
-links the crate. In the bootloader's image the symbol is unreferenced and `--gc-sections` drops it. Its values are
+`hmac_sha256` as the RPMB MAC, so it adds no crate. The hub's image links it since 2026-12-31 (below). In the bootloader's image the symbol is unreferenced and `--gc-sections` drops it. Its values are
 pinned against Python's `hmac` (`common/npps-boot/tests/module_ref.rs`).
+
+**The [retained store](GLOSSARY.md#retained-store)'s seal, and the crate in the hub application (`NP-FW-HUB-001` `REQ-FWHUB-149`, `OI-PRIV-127`).** Since
+2026-12-31 the hub's application image links the crate too, for the [transfer secret](GLOSSARY.md#transfer-secret)'s digest and for `retained.rs`: a
+key derived with the RPMB key's construction, and [AES-256-GCM](GLOSSARY.md#aes-gcm) over the few records a factory reset leaves alone. It
+names **`aes-gcm` 0.10.3**, already listed in §2 and §5 at the same version, with default features off and `aes` and
+`zeroize` on, and without `alloc`, so no crate is added. On the part it brings `aes-gcm`, `aead`, `aes`, `ctr`, `ghash`,
+`polyval`, `opaque-debug`, `inout` and `universal-hash` into the image. It is behind the crate's feature `retained`, which
+the bootloader's build leaves off: built into one archive, it made the bootloader 8 KB larger and left panic paths in it
+(measured 2026-12-31 with GCC 13.2.1), and without the feature the bootloader's image is the size it was. The seal is
+checked against Test Case 16 of McGrew and Viega's [GCM](GLOSSARY.md#gcm) specification (`common/npps-boot/tests/retained.rs`). Unlike the
+bootloader's, **the application's image does hold a panic handler**: the `aes` and `ctr` crates keep bounds checks on
+fixed-size arrays at opt-level "s". No input reaches them, and if one fired the hub would stop, its heartbeat would stop,
+and the safety MCU would cut all stimulation (`CLAUDE.md` §4.2). RUSTSEC-2023-0096 (§6) concerns the in-place detached
+decryption this code uses, and 0.10.3 is its first patched version.
 
 **The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught
 panic) cannot arise there: on the bare-metal target a panic aborts and cannot be caught, and no panic is reachable from
@@ -259,7 +271,7 @@ Three advisories exist for crates the core uses, and none applies to the pinned 
 
 | Advisory | Crate | Affected | Pinned | Reading |
 |----------|-------|----------|--------|---------|
-| RUSTSEC-2023-0096 | aes-gcm | `decrypt_in_place_detached`, >= 0.10.0, < 0.10.3 (plaintext released even when the tag check fails) | 0.10.3 | The pin is the first patched version. The core does not call the in-place detached function: it uses the allocating `decrypt`, which returns an error and no plaintext on a failed tag. The test `the_bundle_is_unreadable_without_the_key_and_its_plaintext_is_not_in_it` asserts that a failed open returns no `items` |
+| RUSTSEC-2023-0096 | aes-gcm | `decrypt_in_place_detached`, >= 0.10.0, < 0.10.3 (plaintext released even when the tag check fails) | 0.10.3 | The pin is the first patched version. `neurone-npps-boot`'s `retained.rs` calls the in-place detached function, at that version, and wipes its output on any failure (§2b). The core does not call it: it uses the allocating `decrypt`, which returns an error and no plaintext on a failed tag. The test `the_bundle_is_unreadable_without_the_key_and_its_plaintext_is_not_in_it` asserts that a failed open returns no `items` |
 | RUSTSEC-2021-0100 | sha2 | Only 0.9.7 (a buggy AVX2 backend, yanked) | 0.10.9 | Not the 0.10 line |
 | RUSTSEC-2019-0019 | blake2 | Before 0.8.1, and only when used inside [HMAC](GLOSSARY.md#hmac) (a wrong block size) | 0.10.6 | Argon2 uses BLAKE2b directly, not through HMAC, and the pin is far past the patch |
 

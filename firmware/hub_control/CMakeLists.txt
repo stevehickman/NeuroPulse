@@ -979,6 +979,27 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_retained_store_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-149, REQ-FWHUB-145 (f), REQ-FWHUB-152 (OI-PRIV-127): the retained store on the card, under its seal, and a
+    # factory reset's own eMMC steps run past it.  The two platform files are named one by one: np_platform itself is
+    # traps, and links into no host test.
+    add_executable(np_retained_driver_tests
+        tests/np_retained_driver_tests.c
+        src/np_retained_store.c
+        src/np_transfer_secret.c
+        ../platform/src/np_platform_retained.c
+        ../platform/src/np_platform_emmc.c
+    )
+    add_dependencies(np_retained_driver_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_retained_driver_tests PRIVATE
+        ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_retained_driver_tests PRIVATE pthread m)
+    endif()
+    target_include_directories(np_retained_driver_tests PRIVATE include ../factory_reset/include
+        ${NP_BOOTLOADER_INCLUDE_DIR} $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_options(np_retained_driver_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
     # Links the real np_cervical_vns library sources directly (host build).
     set(NP_CVNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns)
@@ -1037,6 +1058,10 @@ set(HUB_SOURCES
     src/np_session_fitting.c      # SWR-HV-02: hardware fitted at session start
     src/np_session_pause.c        # SWR-SS-05: paused session clock + slot tracker
     src/np_warranty_token.c       # OI-WA-03: NP-FW-EMMC-002 §A warranty token
+    src/np_transfer_secret.c      # REQ-FWHUB-145, -146, -152: the transfer secret (its commands are not built)
+    src/np_retained_store.c       # REQ-FWHUB-148: the store a factory reset leaves alone (OI-PRIV-127)
+    src/np_modref_book.c          # REQ-FWHUB-143: the module book the hand-over empties (nothing fills it yet)
+    src/np_module_ref.c           # REQ-FWHUB-141: what the book keys on
     src/np_consumables.c          # OI-ACC-08: CONSUMABLE_STATUS session counts
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)

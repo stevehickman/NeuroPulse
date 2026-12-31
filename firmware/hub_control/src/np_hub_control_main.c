@@ -85,6 +85,7 @@
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
+#include "np_transfer_secret.h" /* REQ-FWHUB-146: a hand-over an earlier commit still owes */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
 #include "np_port_auth.h"      /* REQ-FWHUB-142: the slots' verdicts, read at bring-up */
 #include "FreeRTOS.h"
@@ -699,6 +700,15 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-103: the physical pairing reset.  The rear toggle's pin is not named (its electrical function is not
      * established, NP-FW-HUB-001 §2.6), so the hub binds a toggle that never has a reading and nothing triggers it. */
     np_pairing_reset_init(&NP_REAR_TOGGLE_NONE);
+
+    /* REQ-FWHUB-145, REQ-FWHUB-146: the transfer secret, and the hand-over a power cut may have left owed.  After
+     * np_log_init() (a new warranty token records the session count) and before the GATT service can serve the token it
+     * replaces.  Not on a boot the reset check refused: the reset it could not finish wipes the same Config records.
+     * Unknown, and nothing is done, until the eMMC is connected (OI-FWHUB-62) or while its key cannot be made. */
+    if (data_permitted) {
+        (void)np_xfer_boot();
+        (void)np_xfer_settle();
+    }
 
     /* REQ-FWHUB-110 (g): the token's lock goes in before the GATT service can serve a read of it. */
     s_wtoken_mutex = xSemaphoreCreateMutex();

@@ -216,6 +216,33 @@ np_hub_status_t np_retained_write(np_retained_id_t id, const uint8_t *buf, size_
     return st;
 }
 
+np_hub_status_t np_retained_discard(np_retained_id_t id)
+{
+    static const uint8_t BLANK[NP_RETAINED_SLOT_LEN];
+    slot_t   s[NP_RETAINED_SLOTS];
+    unsigned best = 0u;
+
+    if ((unsigned)id >= (unsigned)NP_RETAINED_COUNT) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    np_hub_status_t st = read_both(id, s, &best);
+    wipe(s, sizeof s);
+    if (st != NP_HUB_ERR_STORE_INTEGRITY) {
+        return st == NP_HUB_ERR_STORE_IO ? st : NP_HUB_ERR_INVALID_ARG;
+    }
+    for (unsigned slot = 0u; slot < NP_RETAINED_SLOTS; slot++) {
+        st = np_retained_hal_slot_write(id, slot, BLANK);
+        if (st != NP_HUB_OK) {
+            return st;
+        }
+        read_slot(id, slot, &s[slot]);
+        if (s[slot].state != SLOT_BLANK) {
+            return NP_HUB_ERR_STORE_IO;
+        }
+    }
+    return NP_HUB_OK;
+}
+
 /* ── The transfer secret's seams (np_transfer_secret.h) ───────────────────────── */
 
 np_hub_status_t np_xfer_hal_store_read(uint8_t *buf, size_t len)
@@ -226,4 +253,9 @@ np_hub_status_t np_xfer_hal_store_read(uint8_t *buf, size_t len)
 np_hub_status_t np_xfer_hal_store_write(const uint8_t *buf, size_t len)
 {
     return np_retained_write(NP_RETAINED_TRANSFER_SECRET, buf, len);
+}
+
+np_hub_status_t np_xfer_hal_store_discard(void)
+{
+    return np_retained_discard(NP_RETAINED_TRANSFER_SECRET);
 }

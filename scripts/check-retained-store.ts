@@ -16,10 +16,12 @@
  * THE RULES. Population: every .c and .h under firmware/ except firmware/vendor/ and tests/.
  *   R1  The records of np_retained_id_t, the rows of RECORD_LEN[] and the keys of ADMITTED are the same set, and each
  *       row's length is the one admitted.
- *   R2  np_retained_read() and np_retained_write() are named only by the store, its header, and an admitted record's
- *       owner; np_xfer_hal_store_read() and _write(), the transfer secret's way in, only by the store and that owner.
- *   R3  The medium and the key (np_retained_hal_*) are named only by the store, its header and SEAM_DEFINERS, so no code
- *       writes a slot past the list.
+ *   R2  np_retained_read(), _write() and _discard() are named only by the store, its header, and an admitted record's
+ *       owner; np_xfer_hal_store_read(), _write() and _discard(), the transfer secret's way in, only by the store and
+ *       that owner.
+ *   R3  The medium and the key (np_retained_hal_*, np_app_key_retained(), np_retained_seal(), np_retained_open()) and the
+ *       partition itself (NP_RETAINED_LBA_START, NP_RETAINED_SIZE_LBA) are named only by the store, its header and SEAMS,
+ *       so no code writes a slot past the list and no reset step can be given the partition.
  *   R4  An owner's .c and .h include exactly the headers admitted for it. A new include is how something about a person
  *       would reach the record, so it is read before it is admitted.
  *
@@ -56,14 +58,20 @@ const ADMITTED: Record<string, Admitted> = {
       [`${HUB}/src/np_transfer_secret.c`]: ["np_transfer_secret.h", "np_modref_book.h", "np_warranty_token.h"],
       [`${HUB}/include/np_transfer_secret.h`]: ["np_hub_types.h"],
     },
-    aliases: ["np_xfer_hal_store_read", "np_xfer_hal_store_write"],
+    aliases: ["np_xfer_hal_store_read", "np_xfer_hal_store_write", "np_xfer_hal_store_discard"],
     about:
       "two random secrets and three flags about the helmet's registration (NP-FW-HUB-001 §6.13 (c)). They name no owner and no wearer, and are drawn by the helmet's TRNG. Kept across a reset by the user's ruling of 2026-12-29 (OI-PRIV-119 Q1 K).",
   },
 };
 
-/** R3: the files that may define np_retained_hal_*. None yet: where the slots are and their key wait on OI-PRIV-127. */
-const SEAM_DEFINERS: string[] = [];
+/** R3: the files that stand between the store and the hardware, and why each may name it. */
+const SEAMS: Record<string, string> = {
+  "firmware/platform/src/np_platform_retained.c": "the device's seams: the partition, and the seal under this helmet's key",
+  "firmware/platform_sim/src/np_sim_storage.c": "the twin's seams, which keep nothing",
+  "firmware/bootloader/include/np_config.h": "the partition map",
+  "firmware/bootloader/include/np_app_key.h": "declares the key",
+  "firmware/bootloader/src/np_rpmb_key_saes.c": "defines the key",
+};
 
 const stripComments = (s: string): string =>
   s.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m) => m.replace(/[^\n]/g, " "));
@@ -83,7 +91,7 @@ const sameSet = (a: string[], b: string[]): boolean =>
   a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /** Throws when what it must read is missing. */
-export function check(root: string, admitted = ADMITTED, definers = SEAM_DEFINERS): string[] {
+export function check(root: string, admitted = ADMITTED, definers = Object.keys(SEAMS)): string[] {
   for (const f of [STORE_C, STORE_H]) if (!existsSync(join(root, f))) throw new Error(`${f} not found`);
   const read = (f: string) => stripComments(readFileSync(join(root, f), "utf8"));
   const bad: string[] = [];
@@ -106,10 +114,10 @@ export function check(root: string, admitted = ADMITTED, definers = SEAM_DEFINER
 
   const owners = names.flatMap((n) => Object.keys(admitted[n]!.owner));
   const rules: [RegExp, string[], string][] = [
-    [/\bnp_retained_(?:read|write)\b/, owners, "R2"],
+    [/\bnp_retained_(?:read|write|discard)\b/, owners, "R2"],
     ...names.flatMap((n): [RegExp, string[], string][] =>
       admitted[n]!.aliases.map((a) => [new RegExp(`\\b${a}\\b`), Object.keys(admitted[n]!.owner), "R2"])),
-    [/\bnp_retained_hal_\w+/, definers, "R3"],
+    [/\bnp_retained_hal_\w+|\bnp_app_key_retained\b|\bnp_retained_(?:seal|open)\b|\bNP_RETAINED_(?:LBA_START|SIZE_LBA)\b/, definers, "R3"],
   ];
   for (const f of sources(root)) {
     if (f === STORE_C || f === STORE_H) continue;
@@ -171,6 +179,9 @@ function selfTest(): number {
     ["a writer nobody admitted", [[other, null, "void f(void) { (void)np_retained_write(0, 0, 0); }\n"]], "R2"],
     ["the store reached through the transfer secret's seam", [[other, null, "void f(void) { (void)np_xfer_hal_store_write(0, 0); }\n"]], "R2"],
     ["a slot written past the list", [[other, null, "void f(void) { (void)np_retained_hal_slot_write(0, 0, 0); }\n"]], "R3"],
+    ["a reset step given the partition", [[other, null, "void f(void) { np_emmc_zero(NP_RETAINED_LBA_START, NP_RETAINED_SIZE_LBA); }\n"]], "R3"],
+    ["the seal's key used elsewhere", [[other, null, "void f(uint8_t *k) { (void)np_app_key_retained(k); }\n"]], "R3"],
+    ["a record cleared by someone else", [[other, null, "void f(void) { (void)np_retained_discard(0); }\n"]], "R2"],
     ["an owner that includes a person's record", [[`${HUB}/src/np_transfer_secret.c`, '#include "np_modref_book.h"', '#include "np_modref_book.h"\n#include "np_uhdr_profile.h"']], "R4"],
     ["the same through the owner's header", [[`${HUB}/include/np_transfer_secret.h`, '#include "np_hub_types.h"', '#include "np_hub_types.h"\n#include "np_session_log.h"']], "R4"],
     ["a name in a comment only", [[other, null, "/* np_retained_write() is the store's */\n"]], null],

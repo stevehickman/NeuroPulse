@@ -304,6 +304,49 @@ static void test_absent_is_not_unknown(void)
     check(holds(a), "and reads again once the key is back");
 }
 
+/* Starting over clears a record both of whose copies were read and refused, and no other; and a cut inside it leaves the
+ * record unreadable still, or cleared.
+ * @verifies REQ-FWHUB-152#a */
+static void test_discard_only_what_cannot_be_read(void)
+{
+    uint8_t  a[LEN], got[LEN];
+    unsigned bad = 0u;
+    fill_rec(a, 1u);
+    reset_all(0x00u);
+    check(np_retained_discard(REC) == NP_HUB_ERR_INVALID_ARG && g_writes == 0u, "a record never written is not cleared");
+    (void)np_retained_write(REC, a, LEN);
+    check(np_retained_discard(REC) == NP_HUB_ERR_INVALID_ARG && holds(a), "nor one that reads");
+    g_slot[0][20] ^= 1u;
+    check(np_retained_discard(REC) == NP_HUB_ERR_INVALID_ARG && holds(a), "nor one with a good copy left");
+    g_slot[0][20] ^= 1u;
+    g_slot[1][20] ^= 1u;
+    g_unreadable[0] = true;
+    g_writes = 0u;
+    check(np_retained_discard(REC) == NP_HUB_ERR_STORE_IO && g_writes == 0u, "nor one the medium could not read");
+    g_unreadable[0] = false;
+    g_key_available = false;
+    check(np_retained_discard(REC) == NP_HUB_ERR_STORE_IO && g_writes == 0u, "nor one whose key is not available");
+    check(np_retained_discard((np_retained_id_t)NP_RETAINED_COUNT) == NP_HUB_ERR_INVALID_ARG, "nor one outside the list");
+    for (int cut = -1; cut < 2; cut++) {
+        for (size_t n = 0u; n <= NP_RETAINED_SLOT_LEN; n++) {
+            reset_all(0x00u);
+            (void)np_retained_write(REC, a, LEN);
+            g_slot[0][20] ^= 1u;
+            g_slot[1][20] ^= 1u;
+            g_writes = 0u;
+            g_cut_at = cut;
+            g_cut_bytes = n;
+            const np_hub_status_t st = np_retained_discard(REC);
+            if ((st == NP_HUB_OK) != (cut < 0)) { bad++; }
+            power_on();
+            np_hub_status_t r = np_retained_read(REC, got, LEN);
+            if (r == NP_HUB_ERR_STORE_INTEGRITY) { r = np_retained_discard(REC) == NP_HUB_OK ? np_retained_read(REC, got, LEN) : r; }
+            if (r != NP_HUB_ERR_NOT_PRESENT || np_retained_write(REC, a, LEN) != NP_HUB_OK || !holds(a)) { bad++; }
+        }
+    }
+    check(bad == 0u, "two damaged copies are cleared, through a cut at any byte, and the record can be written again");
+}
+
 /* A generation that wrapped to a low number would lose to the older copy it replaces.
  * @verifies REQ-FWHUB-148#b */
 static void test_generation_never_wraps(void)
@@ -386,6 +429,7 @@ int main(void)
     test_write_lands_in_both();
     test_power_cut_sweep();
     test_absent_is_not_unknown();
+    test_discard_only_what_cannot_be_read();
     test_generation_never_wraps();
     test_every_byte_is_checked();
     test_transfer_secret_over_the_store();

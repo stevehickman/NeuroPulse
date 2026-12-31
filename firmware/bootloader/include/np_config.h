@@ -5,7 +5,7 @@
  * Document: NP-FW-EMMC-001 Rev 1 §8.1
  *
  * All eMMC partition offsets are LBA-addressed (512-byte sectors).
- * Partition layout matches the 9-partition GPT defined in the spec.
+ * Partition layout matches the GPT defined in the spec, as ECR-EMMC-004 amends it.
  */
 
 #ifndef NP_CONFIG_H
@@ -37,12 +37,19 @@
 /* Partition 2 — Firmware Bank B (128 MiB) */
 #define NP_BANK_B_LBA_START     (NP_BANK_A_LBA_START + NP_BANK_SIZE_LBA)
 
-/* Partition 3 — Safety MCU FW staging (4 MiB) */
+/* Partition 3 — Safety MCU FW staging (3 MiB; 4 until ECR-EMMC-004) */
 #define NP_SAFETY_MCU_LBA_START (NP_BANK_B_LBA_START + NP_BANK_SIZE_LBA)
-#define NP_SAFETY_MCU_SIZE_LBA  (4UL * NP_LBA_PER_MIB)
+#define NP_SAFETY_MCU_SIZE_LBA  (3UL * NP_LBA_PER_MIB)
+
+/* Partition 8 — Retained store (1 MiB, raw): what a factory reset leaves     */
+/* alone (NP-FW-NVRAM-001 §3.6; ECR-EMMC-004, NP-FW-EMMC-002 §D.8).  Cut from */
+/* the end of partition 3, whose image is at most the safety MCU's 128 KiB of */
+/* flash, so no other partition moves.  No reset step may name it.            */
+#define NP_RETAINED_LBA_START   (NP_SAFETY_MCU_LBA_START + NP_SAFETY_MCU_SIZE_LBA)
+#define NP_RETAINED_SIZE_LBA    (1UL * NP_LBA_PER_MIB)
 
 /* Partition 4 — Config/Calibration (16 MiB, LittleFS) */
-#define NP_CONFIG_LBA_START     (NP_SAFETY_MCU_LBA_START + NP_SAFETY_MCU_SIZE_LBA)
+#define NP_CONFIG_LBA_START     (NP_RETAINED_LBA_START + NP_RETAINED_SIZE_LBA)
 #define NP_CONFIG_SIZE_LBA      (16UL * NP_LBA_PER_MIB)
 
 /* Partition 5 — SHDR (512 MiB) */

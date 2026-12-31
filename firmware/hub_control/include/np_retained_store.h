@@ -26,13 +26,15 @@
  *   NP_HUB_ERR_STORE_IO         a slot could not be read, so what it holds is unknown;
  *   NP_HUB_ERR_STORE_INTEGRITY  both slots were read and both refused.
  * Only the first is an absence.  A write is refused with the same status in the other two, so an unreadable record is
- * never written over (what the owner may do about one is OI-PRIV-127's open question Q4).  A write is also refused, with
+ * never written over except by STARTING OVER, below.  A write is also refused, with
  * NP_HUB_ERR_STORE_IO, while one copy is valid and the other cannot be read: the next read repairs it or shows it dead.
  *
- * NOT DECIDED, SO NOT BUILT (docs/human-input/oi-priv-127-reset-surviving-store.md): where the slots are (Q1) and the
- * key they are sealed under (Q2).  Both are behind the four seams below, which no target defines, so no hub image links
- * this module.  A slot fits an eMMC sector and an RPMB half-sector, and the seal may be any AEAD whose nonce and tag
- * fit NP_RETAINED_SEAL_OVERHEAD, so neither answer changes this file.
+ * WHERE AND UNDER WHAT KEY (the user's rulings of 2026-12-31 on OI-PRIV-127, Q1 A and Q2 K1).  The seams are
+ * firmware/platform/src/np_platform_retained.c: a partition of its own that no reset step names (np_config.h), and
+ * AES-256-GCM under a key only this helmet can make (np_app_key.h).
+ *
+ * STARTING OVER (Q4 S2).  np_retained_discard() clears a record both of whose copies were read and refused, and nothing
+ * else.  Only the owner's signed command may lead to it (np_xfer_start_over()).
  *
  * CONCURRENCY.  One task (task_protocol_rx, with the transfer secret); no lock.
  */
@@ -52,7 +54,7 @@ typedef enum {
 } np_retained_id_t;
 
 #define NP_RETAINED_SLOTS          2u
-#define NP_RETAINED_SLOT_LEN       256u   /* an RPMB half-sector; half an eMMC sector */
+#define NP_RETAINED_SLOT_LEN       512u   /* one eMMC sector, the least the medium writes */
 #define NP_RETAINED_HEADER_LEN     12u    /* magic 4, format 1, id 1, length 2, generation 4 */
 #define NP_RETAINED_FORMAT         1u
 #define NP_RETAINED_SEAL_OVERHEAD  28u    /* AES-256-GCM's 12-byte nonce and 16-byte tag, as elsewhere on the hub */
@@ -66,16 +68,21 @@ np_hub_status_t np_retained_read(np_retained_id_t id, uint8_t *buf, size_t len);
  * old one or the new one, and the caller must read it to know which. */
 np_hub_status_t np_retained_write(np_retained_id_t id, const uint8_t *buf, size_t len);
 
+/* Clear a record that is NP_HUB_ERR_STORE_INTEGRITY, so that it reads as never written.  NP_HUB_OK once it does; a power
+ * cut leaves it unreadable still, or cleared.  Any other record is left alone: NP_HUB_ERR_INVALID_ARG for one that reads
+ * or was never written, NP_HUB_ERR_STORE_IO while a copy cannot be read. */
+np_hub_status_t np_retained_discard(np_retained_id_t id);
+
 /* ── Seams ───────────────────────────────────────────────────────────────────── */
 
-/* The medium (Q1).  Read: NP_HUB_OK with the whole slot, or NP_HUB_ERR_STORE_IO; a slot never written reads as all
+/* The medium.  Read: NP_HUB_OK with the whole slot, or NP_HUB_ERR_STORE_IO; a slot never written reads as all
  * zeros or all ones.  Write: the whole slot, NP_HUB_OK only once it is durable.  The two slots of one record must not
  * share a unit that one interrupted write can damage. */
 extern np_hub_status_t np_retained_hal_slot_read(np_retained_id_t id, unsigned slot, uint8_t buf[NP_RETAINED_SLOT_LEN]);
 extern np_hub_status_t np_retained_hal_slot_write(np_retained_id_t id, unsigned slot,
                                                   const uint8_t buf[NP_RETAINED_SLOT_LEN]);
 
-/* The seal (Q2): authenticated encryption of `len` bytes, with the header as associated data.  `sealed` is
+/* The seal: authenticated encryption of `len` bytes, with the header as associated data.  `sealed` is
  * len + NP_RETAINED_SEAL_OVERHEAD bytes.  Open: NP_HUB_OK with pt only when it authenticates,
  * NP_HUB_ERR_STORE_INTEGRITY when it does not, and any other status when the key is not available, which says nothing
  * about the record. */

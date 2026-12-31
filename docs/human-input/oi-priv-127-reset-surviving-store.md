@@ -1,6 +1,6 @@
 # Questions for the principal: OI-PRIV-127, the store a factory reset leaves alone
 
-**Status:** DRAFT 2026-12-31, not answered. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-31 by the user, in chat: Q1 **A**, Q2 **K1**, Q3 **R1**, Q4 **S2**, each as recommended (§4). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#340](https://github.com/stevehickman/NeuroPulse/issues/340) ([eMMC](../GLOSSARY.md#emmc) data at rest and its real backing). No new issue was opened.
 
@@ -93,3 +93,19 @@ leave the earlier registration impossible to transfer (checked: `firmware/hub_co
   (`CLAUDE.md` §22).
 - The eMMC's pins, its size and the re-cut partition table stay with `OI-FWHUB-62`, `OI-EMMC2-03` and `OI-FWHUB-63`.
   Until the pins are declared, the eMMC driver refuses to start, so no store on it works on a device.
+
+## 4. Ruling (the user, in chat, 2026-12-31)
+
+"Accept A K1 R1 S2": every recommendation above.
+
+- **Q1 A.** The store is a partition of its own on the eMMC. It is 1 MiB cut from the end of the [safety MCU](../GLOSSARY.md#safety-mcu) staging area, so
+  no other partition moves (`ECR-EMMC-004`, `NP-FW-EMMC-002` §D.8).
+- **Q2 K1.** It is sealed under a key only this helmet's processor can make. NeurOne cannot read it.
+- **Q3 R1.** The transfer secret has a record of its own. The recall certification gets another when `OI-PRIV-106` (7)
+  decides its contents.
+- **Q4 S2.** The owner may start over by a signed command, only when both copies were read and refused. The hub also empties
+  the module book and renews the [warranty token](../GLOSSARY.md#warranty-token) then, because it cannot tell whether the next registration is the same
+  owner's. That is this design's addition, for the reason `REQ-FWHUB-146` gives; the ruling does not name it.
+
+Recorded in `NP-FW-NVRAM-001` §3.6 and `NP-FW-HUB-001` §6.13 (c) (`REQ-FWHUB-148`, `REQ-FWHUB-149`, `REQ-FWHUB-152`);
+`OI-PRIV-127` in `docs/status/pending-decisions.md`.
