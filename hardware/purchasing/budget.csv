@@ -38,6 +38,7 @@ B259,2,shared,Helmet parts,"Moulds for beads and block, hose, sleeves, break-awa
 B260,2,shared,Lab gear,Ready-made gel-free cap kit,fixed,us,,1,999.99,1000,1300,Search extract,demonstrator/cost.md. One kit seen at $999.99. Accepted 2026-12-27. Bought only when our board is ready: it shows whether a bad signal comes from the board or the net. High is judged,,,
 B261,2,shared,Helmet parts,Lead from the ready-made cap to our plug,fixed,us,,1,25,50,120,Judgement,demonstrator/cost.md. No quote,,,
 B262,2,shared,Lab gear,"Mu-metal sheet and phantom head for test B38",fixed,us,,1,60,150,400,Judgement,"Lets one bench test compare the EEG with and without the magnetic layer, before any formed bowl is priced for real",,,B38
+B263,2,shared,Lab gear,"Printed air-opening inserts and a curved patch, for test B40",fixed,us,,1,30,90,250,Judgement,Four plain and coated samples and a plastic that is black in infrared. No quote,,,B40
 B525,2,shared,Lab gear,Signal generator and leads,fixed,incl,,1,344,419,510,Shopping list,Makes the small EEG test signals through a divider,E1;E2,,B10;B15;C6;E16
 B527,2,shared,Lab gear,"Logic analyser, eight channels",fixed,us,,1,150,499,549,Search extract,Saleae Logic 8 at $499; low is judged for another make,,,B4;B11;B12;D8;E1
 B533,2,shared,Lab gear,Hot-air and hot-plate rework,fixed,us,,1,150,300,700,Judgement,,,,
@@ -137,6 +138,7 @@ B636,3C,first,Accessories,"Ear cups: flat drivers, bone elements, microphones, b
 B637,3C,first,Accessories,"Nasal probe: tips, Y-piece, stops, sleeves, cable",fixed,us,Accessories,2,60,180,500,Judgement,,,PR-0183;PR-0191..PR-0194,F8..F10;F29
 B638,3C,first,Accessories,"Ear clip: body, contacts, gel pads, cable",fixed,us,Accessories,2,50,150,400,Judgement,,,PR-0196..PR-0198;PR-0202,F11..F13
 B639,3C,first,Accessories,Stimulation pads and leads,fixed,us,Accessories,1,40,120,300,Judgement,,,PR-0204;PR-0205,F14
+B646,3C,first,Helmet parts,"Air-opening inserts, coated, with gaskets",fixed,us,,6,8,20,50,Judgement,4 and two spare. Bought only if test B40 shows a gain. Cutting the four holes is inside the shell line,,PR-0306;PR-0307,B40
 B640,3C,first,Accessories,"Accessory plugs and sockets, all ports",fixed,dist,Accessories,1,200,450,1000,Comparable,From the head-cable connector prices,,PR-0171;PR-0182;PR-0195;PR-0203;PR-0206;PR-0212,F20
 B641,3C,first,Accessories,"Charger, cables, power bank, case and box items",fixed,us,,1,90,180,350,Judgement,,,PR-0213..PR-0215;PR-0217..PR-0220,D1;F21;F24;F30
 B642,3C,first,Helmet parts,"Glue, tape, film, outside finish, labels and other build supplies",fixed,us,,1,130,300,700,Judgement,Outside finish and labels had no line before,,PR-0303,
@@ -165,6 +167,7 @@ B825,4,second,Helmet parts,"Housing for one module: body, plate, two leaves, lip
 B826,4,second,Helmet parts,Blank module,fixed,cnplastic,,17,8,18,45,Comparable,"15 and two spare. Formed from thin sheet, not moulded, with two leaves each that the old count left out",,,
 B828,4,second,Helmet parts,"Socket frame, seven pieces, printed in nylon with glass",fixed,cnplastic,,1,250,500,1200,Comparable,"New frame, 187 g on paper, was 240",,,
 B829,4,second,Helmet parts,"Titanium screws, edge trim, soft temple edges, foil discs, board screws, cable seal, filter plate, hang insert",fixed,us,,1,150,300,650,Judgement,"New here: two soft temple edges, 31 plated foil discs, which EMC must review, and 62 screws for the controller boards",,,
+B846,4,second,Helmet parts,"Air-opening inserts, coated, with gaskets",fixed,us,,6,8,20,50,Judgement,As line B646,,,
 B830,4,second,Helmet parts,"Fit parts: dial, lace, forehead pad, wings, side pads, strap",fixed,us,,1,100,250,700,Judgement,"A forehead pad in place of the bridge, if the wearing test agrees. Not drawn; 125 g in all",,,
 B831,4,second,Helmet parts,Shell wiring and status lights,fixed,us,,1,60,150,400,Judgement,,,,
 B832,4,second,Helmet parts,EEG net with 11 electrodes,fixed,us,EEG net,1,300,800,1800,Comparable,As line B253,,,

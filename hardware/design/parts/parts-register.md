@@ -16,12 +16,12 @@ A row is one kind of part, not one piece. A few rows are sets, for example a boa
 
 | Group | Decided | Candidate | No candidate | Undesigned | Rows |
 |---|---|---|---|---|---|
-| T1 helmet and box | 3 | 113 | 45 | 79 | 240 |
+| T1 helmet and box | 3 | 113 | 45 | 81 | 242 |
 | T1 accessories and options | 0 | 1 | 3 | 7 | 11 |
 | Not fitted on T1 | 0 | 12 | 1 | 10 | 23 |
 | Module testers | 0 | 4 | 7 | 5 | 16 |
 | T2 reserved | 0 | 3 | 6 | 6 | 15 |
-| **All** | 3 | 133 | 62 | 107 | 305 |
+| **All** | 3 | 133 | 62 | 109 | 307 |
 
 Of the 133 rows with a candidate, the leading one is rated GOOD on 81, POSSIBLE on 42 and LEAD on 10.
 30 of them have no alternative. 12 rows have no quantity, because no source sets one.

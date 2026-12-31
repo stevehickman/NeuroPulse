@@ -1,0 +1,236 @@
+{
+ "_generator": "hardware/design/helmet45/vents/vents45.ts",
+ "_status": "Calculated. Not printed, not measured. NOTHING IS TO BE PRINTED OR ORDERED BEFORE THE PRINCIPAL RELEASES PURCHASES.",
+ "frame": "mm, x forward, y right, z DOWN, from midway between the ear canals; on the outside of the shell, 25 mm from the window face",
+ "openings": 4,
+ "shellHoleMm": 40,
+ "clearCm2Each": 4.15,
+ "clearCm2FrontPair": 8.3,
+ "places": [
+  {
+   "name": "Front left",
+   "middle": [
+    79.8,
+    -73.9,
+    -109.5
+   ],
+   "heightMm": 110,
+   "outward": [
+    0.5065,
+    -0.7039,
+    -0.4979
+   ],
+   "slotsBulgeToward": [
+    -0.2908,
+    0.4042,
+    -0.8672
+   ],
+   "facesUpDeg": 30,
+   "nearestLandings": [
+    {
+     "socket": 9,
+     "edgeToHoleMm": 3.7,
+     "edgeToFlangeMm": 0.2
+    },
+    {
+     "socket": 3,
+     "edgeToHoleMm": 4.3,
+     "edgeToFlangeMm": 0.8
+    },
+    {
+     "socket": 7,
+     "edgeToHoleMm": 5.2,
+     "edgeToFlangeMm": 1.7
+    }
+   ],
+   "toScrewMm": 56,
+   "toHangPointMm": 107,
+   "toHeadBoardMm": 196,
+   "curveRadiusMm": [
+    100,
+    126
+   ],
+   "waterMustClimbMm": 1.3
+  },
+  {
+   "name": "Front right",
+   "middle": [
+    79.8,
+    73.9,
+    -109.5
+   ],
+   "heightMm": 110,
+   "outward": [
+    0.5065,
+    0.7039,
+    -0.4979
+   ],
+   "slotsBulgeToward": [
+    -0.2908,
+    -0.4042,
+    -0.8672
+   ],
+   "facesUpDeg": 30,
+   "nearestLandings": [
+    {
+     "socket": 10,
+     "edgeToHoleMm": 3.7,
+     "edgeToFlangeMm": 0.2
+    },
+    {
+     "socket": 4,
+     "edgeToHoleMm": 4.3,
+     "edgeToFlangeMm": 0.8
+    },
+    {
+     "socket": 8,
+     "edgeToHoleMm": 5.2,
+     "edgeToFlangeMm": 1.7
+    }
+   ],
+   "toScrewMm": 56,
+   "toHangPointMm": 107,
+   "toHeadBoardMm": 196,
+   "curveRadiusMm": [
+    100,
+    126
+   ],
+   "waterMustClimbMm": 1.3
+  },
+  {
+   "name": "Rear left",
+   "middle": [
+    -59.7,
+    -57.5,
+    -140.4
+   ],
+   "heightMm": 140,
+   "outward": [
+    -0.3765,
+    -0.5498,
+    -0.7456
+   ],
+   "slotsBulgeToward": [
+    0.4213,
+    0.6152,
+    -0.6664
+   ],
+   "facesUpDeg": 48,
+   "nearestLandings": [
+    {
+     "socket": 22,
+     "edgeToHoleMm": 5.8,
+     "edgeToFlangeMm": 2.3
+    },
+    {
+     "socket": 17,
+     "edgeToHoleMm": 6.3,
+     "edgeToFlangeMm": 2.8
+    },
+    {
+     "socket": 20,
+     "edgeToHoleMm": 7.6,
+     "edgeToFlangeMm": 4.1
+    }
+   ],
+   "toScrewMm": 78,
+   "toHangPointMm": 43,
+   "toHeadBoardMm": 82,
+   "curveRadiusMm": [
+    102,
+    119
+   ],
+   "waterMustClimbMm": -0.1
+  },
+  {
+   "name": "Rear right",
+   "middle": [
+    -59.7,
+    57.5,
+    -140.4
+   ],
+   "heightMm": 140,
+   "outward": [
+    -0.3765,
+    0.5498,
+    -0.7456
+   ],
+   "slotsBulgeToward": [
+    0.4213,
+    -0.6152,
+    -0.6664
+   ],
+   "facesUpDeg": 48,
+   "nearestLandings": [
+    {
+     "socket": 23,
+     "edgeToHoleMm": 5.8,
+     "edgeToFlangeMm": 2.3
+    },
+    {
+     "socket": 18,
+     "edgeToHoleMm": 6.3,
+     "edgeToFlangeMm": 2.8
+    },
+    {
+     "socket": 21,
+     "edgeToHoleMm": 7.6,
+     "edgeToFlangeMm": 4.1
+    }
+   ],
+   "toScrewMm": 78,
+   "toHangPointMm": 43,
+   "toHeadBoardMm": 82,
+   "curveRadiusMm": [
+    102,
+    119
+   ],
+   "waterMustClimbMm": -0.1
+  }
+ ],
+ "air": [
+  {
+   "breezeMs": 0.8,
+   "lps": 0.06
+  },
+  {
+   "breezeMs": 1.5,
+   "lps": 0.192
+  },
+  {
+   "breezeMs": 2.5,
+   "lps": 0.451
+  }
+ ],
+ "heatRoundTheHole": [
+  {
+   "h": 7.7,
+   "localKperW": 0.15,
+   "riseKperW": 48.61,
+   "withHoleKperW": 50.23,
+   "extraKperW": 1.62
+  },
+  {
+   "h": 15.5,
+   "localKperW": 0.17,
+   "riseKperW": 24.29,
+   "withHoleKperW": 25.2,
+   "extraKperW": 0.9
+  }
+ ],
+ "shellAreaLost": 0.046,
+ "strength": {
+  "pushN": 45,
+  "movesMm": 0.01,
+  "skinMPa": 10,
+  "atHoleEdgeMPa": 41,
+  "carbonHoldsMPa": 300,
+  "note": "a hand estimate, not a finite-element check; foam round each hole is replaced by a 4 mm ring of solid carbon"
+ },
+ "grams": {
+  "insertEach": 6.3,
+  "shellCutOutEach": 3.9,
+  "solidRingEach": 0.8,
+  "netAllFour": 14.7
+ }
+}

@@ -167,6 +167,8 @@ The new ledges leave the frame as stiff as before. The model leaves out the thic
 - The dial is outside on the rear rim. The net plug is inside, right of the middle. The cable enters in the middle, below the mu-metal.
 - The reserved hang point moves 10 mm forward, to x = −21, so that it clears every heat insert by its own size.
 
+**Four air openings, 40 mm across,** two at the front and two at the upper rear ([vents45.md](../vents/vents45.md)), from 2026-12-31. The first shell has solid patches there and no holes. They add about 15 g, not in the masses below.
+
 ## 5. What 45 mm changes in heat and mass
 
 - **Heat path:** 3.26 K/W from light board to shell, against a target of 3.28. If the three least certain layers are half as bad again, it is 3.57 and misses.

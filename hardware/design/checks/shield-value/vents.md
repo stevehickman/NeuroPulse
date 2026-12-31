@@ -1,8 +1,10 @@
 # Air openings that stop light
 
-**Working draft, 2026-12-31. Calculated, nothing measured. The shell is not changed.** Asked by the principal: can the openings be angled or curved so that light does not get through but air does? Script [vents.ts](vents.ts), figures [vents.json](vents.json).
+**Working draft, 2026-12-31. Calculated, nothing measured. The openings are now in the design, see below.** Asked by the principal: can the openings be angled or curved so that light does not get through but air does? Script [vents.ts](vents.ts), figures [vents.json](vents.json).
 
-**Answer: yes. One smooth bend is enough.** It lets through about 1 part in 2,300 of the light, and with a room fan it still allows the sixth protocol.
+**Answer: yes. One smooth bend is enough.** It lets through about 1 part in 2,300 of the light, and about 70 % of the air.
+
+**The openings were then designed: [vents45.md](../../helmet45/vents/vents45.md).** With the real inserts the gain in heat is smaller than below. That file holds the current figures.
 
 ![Openings in section](vents.svg)
 
@@ -22,7 +24,7 @@ Slots 2 mm wide, 10 cm² of openings on the windward side and 10 cm² on the lee
 - **Heat:** with a room fan at 1.5 m/s the helmet sheds 30.4 W, against 27.5 W with a closed shell. Six protocols fit at 24.4 °C, five at 30 °C. Without a fan the openings add little, as before.
 - **10 cm² a side is enough at 1.5 m/s.** Doubling it adds 0.5 W and no protocol. A close fan on high (2.5 m/s) is the exception: 8 protocols with 20 cm², 6 with 10.
 
-## Proposed shape, not drawn
+## Proposed shape, replaced by vents45.md
 
 - **Two snap-in black inserts,** front and rear, each about 14 cm² of surface with 10 cm² open, 6 mm deep. The shell is 2.9 mm thick there, so the insert stands about 3 mm proud outside. None of it goes into the crowded space behind the modules.
 - **Slots open downward** on the outside, to shed drips and overhead light.

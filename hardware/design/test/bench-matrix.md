@@ -10,7 +10,7 @@
 
 ## 1. How to read it
 
-- **154 rows:** 140 for T1, 1 for a T1 option, 11 for T2, and 2 kept for the two-bowl fallback. 38 rows reuse an existing check or requirement test by its ID. 38 rows inject a fault.
+- **155 rows:** 141 for T1, 1 for a T1 option, 11 for T2, and 2 kept for the two-bowl fallback. 38 rows reuse an existing check or requirement test by its ID. 38 rows inject a fault.
 - **Basis:** one shell, 34 sockets with 20 tiles as standard, and electronics split by a cable ([split-architecture.md](../interfaces/split-architecture.md)). "Hub" in an old row means the head board unless the row says off-head.
 - **"None stated"** means that no source gives a limit. None is invented here. Each needs a measurement or a decision before the row can pass anything.
 - **G2-1 to G2-5** are the principal's early Gate 2 decisions of 2026-12-26 (PROGRAM_PLAN.md §8). The safety ones still wait for Safety's review, so those rows may change.
@@ -88,6 +88,7 @@
 | B37 | T1 | Screws and magnets near the fluxgates | Magnetic signature of each screw, goggle and shade set, fitted and moved | Assembled shell in a quiet field. Fluxgate readings, reference magnetometer | None stated. No distance is set for the shade magnets | OI-UPG-05; OI-SHELL2-07 | None | Factory type test |
 | B38 | T1 | EEG board, net leads and contacts on a phantom head | Mains hum with and without mu-metal, in a 50 and 60 Hz magnetic field of 0.1, 1, 7 and 37.7 µT; then on a power bank and on a wall charger, and with a room fan at 0.5, 1 and 1.5 m | Demonstrator board; field coil. Field coil, reference magnetometer, EEG amplifier | Under 5 µVpp after the mains filter, without mu-metal, up to 37.7 µT. The field and limit are for EMC and Regulatory to confirm | SH2-DRC-16; IEC 61000-4-8, 30 A/m | None | Factory type test |
 | B39 | T1 | Airflow sensors and shell | Sensor reading and module face temperature with room air at 0, 0.15, 0.3, 0.8, 1.5 and 2.5 m/s from four sides; one sensor covered; fan stopped mid-run | Assembled shell on a warm-water head form. Reference airflow meter, thermocouples, room fan | Never reads moving air when it is still. Face at most 42 °C throughout, the fan stopping included. Air speed that counts: for Safety to set | CLAUDE.md §4.2; shield-value.md §4b | None | Factory type test |
+| B40 | T1 | Air openings and insert | Light through a printed insert at 660, 810 and 850 nm; air through a pair at 0.8, 1.5 and 2.5 m/s; face temperature with the openings open and taped; dripped and splashed water; radio shield across one insert | Printed coated inserts on a curved patch, then the shell. Light meter, airflow meter, thermocouples, network analyser | Face cooler with them open than taped at 1.5 m/s. No water on the boards. Light and shield limits: none stated | vents45.md; IEC 60601-1 for water | None | Factory type test |
 
 ### 2.3 EEG net
 

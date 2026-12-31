@@ -1335,6 +1335,98 @@
    "minutesTo42": 3
   }
  ],
+ "designedOpenings": [
+  {
+   "breezeMs": 0,
+   "openings": false,
+   "lps": 0,
+   "wholeHelmetHeatW24": 17.2,
+   "fits24": 5,
+   "fits30": 3,
+   "worstLed24": 2,
+   "worstLed30": 0
+  },
+  {
+   "breezeMs": 0,
+   "openings": true,
+   "lps": 0,
+   "wholeHelmetHeatW24": 17,
+   "fits24": 5,
+   "fits30": 3,
+   "worstLed24": 2,
+   "worstLed30": 0
+  },
+  {
+   "breezeMs": 0.8,
+   "openings": false,
+   "lps": 0,
+   "wholeHelmetHeatW24": 23.2,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 0
+  },
+  {
+   "breezeMs": 0.8,
+   "openings": true,
+   "lps": 0.06,
+   "wholeHelmetHeatW24": 23.2,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 0
+  },
+  {
+   "breezeMs": 1.5,
+   "openings": false,
+   "lps": 0,
+   "wholeHelmetHeatW24": 27.5,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 2
+  },
+  {
+   "breezeMs": 1.5,
+   "openings": true,
+   "lps": 0.192,
+   "wholeHelmetHeatW24": 29,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 2
+  },
+  {
+   "breezeMs": 2.5,
+   "openings": false,
+   "lps": 0,
+   "wholeHelmetHeatW24": 32.1,
+   "fits24": 6,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 3
+  },
+  {
+   "breezeMs": 2.5,
+   "openings": true,
+   "lps": 0.451,
+   "wholeHelmetHeatW24": 35.6,
+   "fits24": 6,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 5
+  }
+ ],
+ "sixthProtocolFrom": [
+  {
+   "openings": false,
+   "breezeMs": 1.9
+  },
+  {
+   "openings": true,
+   "breezeMs": 1.6
+  }
+ ],
  "eeg": {
   "limitUVpp": 5,
   "chipNoiseUVpp": 1,

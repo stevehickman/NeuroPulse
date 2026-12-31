@@ -125,6 +125,7 @@ No weight on the head, and no motor near the EEG. Planned helmet, 24.4 째C (76 �
 | Room fan close, on high, 2.5 m/s | 32.1 W | 6 / 5 | 5 / 3 | 38.4 W, 8 / 5 |
 
 - **A gentle room fan gives most of the gain.** Even 0.8 m/s brings all five protocols back in a 30 째C room.
+- **The last column is the ideal case.** As designed, with real slots and holes, the openings shed 29.0 W at 1.5 m/s and 35.6 W at 2.5 m/s, and the sixth protocol needs 1.6 m/s ([vents45.md](../../helmet45/vents/vents45.md)).
 - **Openings and a room fan together work like a bicycle helmet.** The breeze pushes air through, with no blower. Closed shell and fan are enough for the five protocols; openings matter for more.
 - **Central air helps mainly by cooling the room.** Each degree cooler adds about 0.8 W: 19.1 W at 22.2 째C (72 째F), 20.9 W at 20 째C (68 째F). With the worst LEDs, three protocols fit at 20 to 22 째C, not two.
 
