@@ -2850,7 +2850,7 @@ of the others.
 | `shdr_accel_records` (13) | `np_accel_shdr.c`'s two booleans, `drop_detected` to be kept as `REQ-FWHUB-151` keeps a fault, so a later gap without a drop does not erase it | The motion sensor's driver; a caller |
 
 **The characterisation window's three count tables** (18 to 20) have no writer either, and four of their counts have no
-counter: `OI-PRIV-130`. Their sections would bring the longest record to about 24 KB, for every helmet.
+counter: `OI-PRIV-142`. Their sections would bring the longest record to about 24 KB, for every helmet.
 
 **A row is written only from what the hub knows.** The schema gives most flags the default `FALSE`, which the fleet reads
 as "not degraded", so a table whose flags nothing measures is left out rather than sent on its defaults.
