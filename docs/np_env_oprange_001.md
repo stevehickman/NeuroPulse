@@ -50,6 +50,14 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
 
 ## 2. Per-modality operating ranges (provisional)
 
+> **Rev {NP-ENV-OPRANGE-001 to} ({date}) — no module or nasal-probe light above +30 °C (the principal, 2026-12-31: "no light above 30 deg C").**
+> The +30 to +35 °C derate band ends. Every `‖` row below, and in §4 and §5, now reads: **full dose to +30 °C, blocked above
+> +30 °C.** A protocol that lights a [PBM](GLOSSARY.md#pbm) module or the intranasal probe is refused in a warmer room; it is not dimmed to
+> fit. The cells and the text under the table are kept as written, as the record of the band this replaces. The room is known
+> from a sensor and from an entry in the app (`NP-SW-001` §6.3.12). **Not changed:** the 42 °C limit, the low bounds, and the
+> rows that carry no `‖`, the goggles among them. **Safety has not reviewed this yet.** The Class C gate, the encoding and the
+> documents that still state the band follow under `OI-POE-10` (`NP-FW-POE-001` §11).
+
 | Modality | Low bound (°C) | High bound (°C) | Limiting mechanism | Class | Enforce | Sensed by |
 |----------|---------------|-----------------|--------------------|-------|---------|-----------|
 | **[PBM](GLOSSARY.md#pbm) 660/808 ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d))** | −10 §(condensation/warm-up) | full ≤ **+30** · derate +30→**+35** · block > **+35** ‖ | scalp headroom to 42 °C shrinks with ambient | **Safety** | **HARD** | ambient [NTC](GLOSSARY.md#ntc) + THERM-1a envelope |
