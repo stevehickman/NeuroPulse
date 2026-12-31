@@ -86,7 +86,7 @@ B509,3B,shared,Circuit boards,Fitting parts to two head boards,fixed,cnpcb,Head 
 B510,3B,shared,Components and LEDs,Parts for one head board,fixed,dist,Head board,4,180,300,500,Judgement,"Processor $21.44 for one, extract. Storage, isolators and output stages are judged",,PR-0091..PR-0094;PR-0097..PR-0100;PR-0104;PR-0107..PR-0109;PR-0112;PR-0113;PR-0115..PR-0129;PR-0255..PR-0258;PR-0260..PR-0262;PR-0264;PR-0281..PR-0284;PR-0287..PR-0294,
 B511,3B,shared,Circuit boards,"Off-head board, bare, one spin",fixed,cnpcb,,2,30,80,200,Judgement,,,PR-0279,D1;D4;H5
 B512,3B,shared,Circuit boards,Fitting parts to two off-head boards,fixed,cnpcb,,2,150,300,700,Comparable,,,PR-0279,
-B513,3B,shared,Components and LEDs,Parts for one off-head board,fixed,dist,,3,90,150,260,Judgement,,,PR-0095;PR-0096;PR-0101..PR-0103;PR-0105;PR-0106;PR-0110;PR-0111;PR-0114;PR-0259;PR-0263;PR-0280;PR-0285;PR-0286;PR-0296,
+B513,3B,shared,Components and LEDs,Parts for one off-head board,fixed,dist,,3,90,150,260,Judgement,,,PR-0095;PR-0096;PR-0101..PR-0103;PR-0105;PR-0106;PR-0110;PR-0111;PR-0114;PR-0259;PR-0263;PR-0280;PR-0285;PR-0286;PR-0296;PR-0304,
 B514,3B,shared,Circuit boards,"Wiring node and its flex, bare, one spin",fixed,cnpcb,,2,60,150,400,Judgement,"Node is now 60 x 18 mm, was 60 x 20",,PR-0064;PR-0278,B15..B18
 B515,3B,shared,Circuit boards,Fitting parts to two wiring nodes,fixed,cnpcb,,2,120,250,500,Comparable,,,PR-0064,
 B516,3B,shared,Components and LEDs,Parts for one wiring node,fixed,dist,,3,30,60,120,Judgement,,,PR-0065;PR-0068..PR-0072,

@@ -244,6 +244,7 @@ PR-0300,module,Module,Cap spring of the heat post,20,16,31,changed,"3 N, on a 12
 PR-0301,module,Module,70 °C cutoff switch,20,16,31,changed,One a module,,candidate,"helmet45/module, helmet45/structure"
 PR-0302,shell,Shell,Insulating film inside the shell,1,1,1,changed,New shape,,undesigned,"helmet45/module, helmet45/structure"
 PR-0303,shell,Shell,Outside finish and labels,1,1,1,changed,New shape,,undesigned,"helmet45/module, helmet45/structure"
+PR-0304,electronic,Off-head unit,Room temperature and humidity sensor,1,1,1,same,,,no candidate,parts-register.csv
 new 1,electronic,Module,"Regulator transistors, two in one, CSD87502Q2",0,64,124,new,No line in the old register,,,module-parts.csv T1 to T4
 new 2,electronic,Module,"Sense resistor, one a string",0,128,248,new,No line in the old register,,,module-parts.csv RS
 new 3,electronic,Module,"Fixed reference LM4040, one a module",0,16,31,new,No line in the old register,,,module-parts.csv U5; it was named inside PR-0013 before

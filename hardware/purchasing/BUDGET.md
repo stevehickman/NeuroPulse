@@ -651,7 +651,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ## 8. What is still missing
 
 <!-- auto:gaps -->
-Of the 245 kinds of part fitted to a T1 helmet, **82 have no design and 44 have no part chosen or suggested**: 51 % in all.
+Of the 246 kinds of part fitted to a T1 helmet, **82 have no design and 45 have no part chosen or suggested**: 52 % in all.
 
 | Assembly | Kinds of part | No design | No candidate | Those with no candidate |
 |---|---|---|---|---|
@@ -662,7 +662,7 @@ Of the 245 kinds of part fitted to a T1 helmet, **82 have no design and 44 have 
 | Wiring node | 14 | 4 | 6 | Fluxgate converter; Node to EEG board connector; Return-electrode and guard amplifier; Low-noise EEG regulator; EEG clock; Flex and connector |
 | EEG net | 11 | 3 | 1 | Electrode gel tips |
 | Head board | 53 | 7 | 9 | Main crystal; Motion sensor; Radio switch and run control; Vibration amplifier; Nasal light driver; Heart-sensor and nasal light-sensor amplifiers; Status light driver; AUX converter; Safety rail regulator |
-| Off-head unit | 26 | 8 | 4 | Antenna; Off-head temperature sensor and comparator; Fan connector; Air filter |
+| Off-head unit | 27 | 8 | 5 | Antenna; Off-head temperature sensor and comparator; Fan connector; Air filter; Room temperature and humidity sensor |
 | Fit system | 8 | 5 | 0 | - |
 | Goggles | 20 | 8 | 3 | Guard lanyard; Goggle red micro-LED; Goggle near-infrared micro-LED |
 | Audio cups | 11 | 6 | 3 | Planar magnetic driver; Bone-conduction element; In-cup microphone |

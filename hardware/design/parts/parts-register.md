@@ -16,12 +16,12 @@ A row is one kind of part, not one piece. A few rows are sets, for example a boa
 
 | Group | Decided | Candidate | No candidate | Undesigned | Rows |
 |---|---|---|---|---|---|
-| T1 helmet and box | 3 | 116 | 44 | 82 | 245 |
+| T1 helmet and box | 3 | 116 | 45 | 82 | 246 |
 | T1 accessories and options | 0 | 1 | 3 | 7 | 11 |
 | Not fitted on T1 | 0 | 9 | 0 | 7 | 16 |
 | Module testers | 0 | 4 | 7 | 5 | 16 |
 | T2 reserved | 0 | 3 | 6 | 6 | 15 |
-| **All** | 3 | 133 | 60 | 107 | 303 |
+| **All** | 3 | 133 | 61 | 107 | 304 |
 
 Of the 133 rows with a candidate, the leading one is rated GOOD on 81, POSSIBLE on 42 and LEAD on 10.
 30 of them have no alternative. 13 rows have no quantity, because no source sets one.
@@ -134,7 +134,7 @@ Only the two goggle micro-LEDs and the cap spring were searched for and not foun
 
 ### Parts with no bench row
 
-**Every T1 row but two now has a bench row.** The two are the insulating film inside the shell (PR-0302) and the outside finish and labels (PR-0303), added on 2026-12-29 because no list held them. The first version had 32 without one, among them the eye-open sensor. Rows were added to the [bench matrix](../test/bench-matrix.md) for them, and for the head cable, the off-head unit, the frame, the catch, the detachable goggles and ear cups, and the optional support arm.
+**Every T1 row but three now has a bench row.** Two are the insulating film inside the shell (PR-0302) and the outside finish and labels (PR-0303), added on 2026-12-29 because no list held them. The third is the room sensor (PR-0304), approved on 2026-11-29 and left out until 2026-12-31. The first version had 32 without one, among them the eye-open sensor. Rows were added to the [bench matrix](../test/bench-matrix.md) for them, and for the head cable, the off-head unit, the frame, the catch, the detachable goggles and ear cups, and the optional support arm.
 
 - **A bench row is not a test that can pass.** The scalp-facing sensor (A19), the motion sensor (D17) and three of the fit parts (B35) are still not designed, and many rows have no limit.
 - **Rows still without a test** are not T1 parts: spares of the two-bowl design, footprints not fitted, five accessories and three T2 parts.
