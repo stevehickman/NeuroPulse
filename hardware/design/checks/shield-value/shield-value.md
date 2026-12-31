@@ -19,7 +19,7 @@ The "shield" is two different things, and they deserve different answers.
 | **Money, two prototype helmets, from the budget** | About $4,600 ($1,500 to $14,800) | About $1,300 ($350 to $5,000) for the cloth |
 | **Verdict** | **Not worth it in a typical home** | **Worth it** |
 
-**Recommendation:** keep the electric part. Plan the home helmet without the mu-metal and coils, subject to one bench test (§6).
+**Recommendation:** keep the electric part. Plan the home helmet without the mu-metal and coils, subject to one bench test (§6). Cheaper steps, most of them free, clean the EEG better (§5).
 
 ## 2. Protecting the brain
 
@@ -75,17 +75,48 @@ Hottest module face, °C. Limit 42.
 - Vents become possible without mu-metal. They would gain about another 0.4 °C, but let in water, dust and light. This is a rough chimney estimate.
 - **No protocol changes from "too hot" to "allowed".** Cassano is still over 42 °C in a 30 °C room.
 
-## 5. Alternatives
+## 5. Alternatives, from a free habit to a Faraday cage
 
-You asked for alternatives if the benefit and the heat saving were both significant. They are not, for either part. These are still the better ways to spend effort on a clean EEG:
+Estimates from [alternatives.ts](alternatives.ts) and [alternatives.json](alternatives.json). Start point: the helmet **without** mu-metal and coils, with its carbon shell, cloth and guarded leads. Figures are the hum left, µV peak to peak; the limit is 5 and the EEG chip's own noise is about 1.
 
-| Option | Heat | Weight | What it does |
+**First finding: the charger may matter more than the room.** A wall charger lets a tiny current leak through the wearer. I put its hum at p50 1.4 and p95 28 µV, against 0.11 and 0.7 for magnetic hum. No shield on the helmet stops it. This is my least certain figure: it falls sharply if the unit gets a patient isolation barrier, which is undecided (`OI-PWRSRC-10`). Measure it first.
+
+| Option | Cost | On a wall charger, p50 / p95 | **On a power bank, p50 / p95** |
 |---|---|---|---|
-| **Keep each lead beside its reference lead**, so the loop is small | None | About 0 | Halving the loop halves magnetic pickup, about what the mu-metal gives low on the head |
-| **Keep the guard on every lead** | None | Already counted | The main defence against electric hum |
-| **Digital filter at 60 or 50 Hz** | None | 0 | Removes steady mains hum of both kinds |
-| **Hum check at the start of a session** | None | 0 | The app says "move away from the appliance". Covers the rare bad spot |
-| Mu-metal at half thickness | About the same | Saves about 88 g | Up to 6 dB less shielding. A middle way with little point if the benefit is this small |
+| Ordinary seat, nothing done | | 1.6 / 29 | **0.24 / 2.0** |
+| *For comparison: mu-metal and coils* | *276 g, about $4,600 for two prototypes* | *1.6 / 29* | *0.15 / 1.8* |
+| Sit 5 ft from walls and appliances | Free | 1.5 / 28 | **0.11 / 1.0** |
+| Fluorescent, dimmed and nearby plug-in lamps unplugged | Free | 1.5 / 28 | 0.17 / 1.4 |
+| Turn the chair to the quietest direction | Free | 1.6 / 29 | 0.18 / 1.9 |
+| Damp the contacts well, part the hair | Free | 0.7 / 12 | 0.17 / 1.2 |
+| Switch off that room's breaker | Free | Not possible | 0.08 / 0.6 |
+| Parked car, engine off | Free | Not possible | 0.04 / 0.4 |
+| Outdoors, away from power lines | Free | Not possible | 0.02 / 0.2 |
+| **The free indoor habits together** (5 ft, lamps, damp contacts) | Free | Not possible | **0.06 / 0.4** |
+| **Mains filter in the helmet** | Software | 0.04 / 0.9 | **0.01 / 0.07** |
+| Conductive throw over the chair back | $60 to $200 (J) | 1.6 / 28 | 0.20 / 1.4 |
+| Silver-mesh canopy round the chair | $275 to $930 [3] | 1.5 / 28 | 0.15 / 1.0 |
+| Copper Faraday cage | $8,000 to $40,000 (J) | 0.2 / 2.5 | 0.11 / 0.7 |
+| Magnetically shielded room | $150,000 to $1,000,000 [4] | 0.07 / 2.3 | Under 0.01 / 0.05 |
+
+- **Sitting 5 ft away on a power bank beats the mu-metal and coils.** Both start from the same seat.
+- **A copper cage does not stop 60 Hz magnetic fields.** It stops electric hum and radio only. The free habits do better in my estimate.
+- **The filter is the best value and is not built.** The helmet accepts a filter setting, but no driver filters on it yet (`OI-FWHUB-52`). It removes steady hum, not clicks from motors or dimmers, and it cannot rescue a signal that has overloaded the chip.
+
+**Low-cost ideas to build in**
+
+1. **Hum meter in the app.** The EEG already measures hum. Show it live while the person moves or turns the chair, then remember the best spot. No new parts.
+2. **Power bank as the normal way to run an EEG session.** A 65 W one costs about $40 to $90 (J). The app could say "unplug the charger" when hum is high.
+3. **A listening wire.** One spare lead that touches nothing picks up the same hum, and software subtracts it. Pennies, if an input is free.
+4. **Two-minute room check at first setup.** The app asks the person to switch off lamps, fridge or fan one at a time and names the worst.
+5. **Contact check before starting.** Damp the contacts that read poorly. This helps every kind of electric hum.
+
+**Cautions**
+
+- Do not join the wearer directly to a wall outlet's earth. It makes a fault elsewhere more dangerous. A throw or canopy should be used only with its maker's lead and without skin contact.
+- Before switching off a breaker, check for medical equipment, alarms and the fridge.
+- Never run the car, and do not use the helmet while driving. A closed car can pass the 30 °C room limit quickly.
+- The outdoor and car rows also depend on shade and weather.
 
 ## 6. What dropping the magnetic part would involve
 
@@ -112,3 +143,5 @@ Ranges assumed, p50 and p95: home field 0.1 and 0.5 µT; lead loop 10 and 25 cm�
 
 [1] German Federal Office for Radiation Protection, [household appliances](https://www.bfs.de/EN/topics/emf/lff/application/household-electrical/household-electrical.html): 0.01 to 7 µT at 30 cm.
 [2] [IARC monograph](https://publications.iarc.who.int/_publications/media/download/2596/8a0090bad0dd0e251416d84a6f22b733f7c45d97.pdf), read as a search extract: 1 to 20 V/m in the middle of a room, a few hundred near appliances and cables.
+[3] Listed prices: [Faraday Fiber](https://faradayfiber.com/collections/faraday-tent-1), [FaradayLabz](https://faradaylabz.com/products/canopy). Sellers' shielding claims were not checked.
+[4] [QuSpin compact room](https://quspin.com/a-small-low-cost-magnetically-shielded-room/), about $150,000; larger rooms about $1 million.
