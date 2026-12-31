@@ -106,7 +106,7 @@ the length field + signature (FMEA-M07-04 pattern). Little-endian.
 | `n_points` | u8 | high-side derate breakpoints, ≥2 |
 | `points[n]` | {i16 temp_dC, u8 duty_pct} | monotonic ↑ temp, monotonic ↓ duty; [0]=full-dose knee (duty 100), [n-1]=block (duty 0) |
 
-> **2026-12-31 — the derate band ends (the principal, 2026-12-31).** No light above +30 °C, and no reduced dose
+> **2026-12-31 — the derate band ends ([the principal](GLOSSARY.md#the-principal), 2026-12-31).** No light above +30 °C, and no reduced dose
 > below it: a protocol that lights a module or the intranasal probe has `max_duty` 100 % up to +30 °C and 0 % above. The `points`
 > curve, the efficacy floor and the worked example below still describe the +30 to +35 °C band. They are kept until `OI-POE-10`
 > settles the encoding with Safety; nothing here is built yet (`OI-POE-02`).
