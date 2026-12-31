@@ -16,7 +16,7 @@
 | D4 | Ear notch 57 mm high, with flared sides | Ears clear on about 95 % of modelled adults |
 | D5 | Ceiling of 2.0 kg worn without support, target 1.7 kg | Now missed by a little: D31 |
 | D6 | On-ear cups or bone conduction | Audio has still to confirm it (section 5) |
-| D23 | LEDs first; a head fan is the fallback only | LEDs are chosen for the bench test: 28 near-infrared and 24 red a tile |
+| D23 | LEDs first; a head fan is the fallback only. **From 2026-12-31 extra cooling is planned from a room fan, not a head fan** (PROGRAM_PLAN.md §8) | LEDs are chosen for the bench test: 28 near-infrared and 24 red a tile |
 | - | The support arm is a fallback, not part of the product | None is built until there is demand |
 | - | Python is approved for CAD, in `hardware/design/` only | Everything else stays in TypeScript |
 | - | Purchases are on hold until the principal releases them | [SHOPPING-LIST.md](../../purchasing/SHOPPING-LIST.md), [BUDGET.md](../../purchasing/BUDGET.md) |
@@ -59,6 +59,7 @@ Safety must review [safety-circuits.md](safety-circuits.md) with the independent
 | D39 | With one shell there are no latches. Does the latch interlock fall away, or does a "frame fitted" signal replace it? (`OI-TSHELL2-02`) | None made. The interlock stays required until Safety rules | - |
 | D40 | Is a catch that an owner opens with two fingers acceptable on a part that delivers light? | Yes, if the test piece shows no release in 1,000 rubs at 45 N | - |
 | D41 | What drop must a helmet and a tile survive? None is specified; 200 g was assumed | None made. Needed before tooling | - |
+| D45 | May an airflow sensor allow a protocol that would be too hot in still air? | **Yes, with two sensors that must agree,** still air assumed on any doubt, and light off when the air stops. What air speed counts, how fast the light must stop, and whether the safety processor must read the sensors are for Safety | [shield-value.md](../checks/shield-value/shield-value.md) §4b; PROGRAM_PLAN.md §8 |
 
 ## 4. For Clinical
 

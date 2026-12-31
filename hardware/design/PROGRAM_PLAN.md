@@ -304,7 +304,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 - **Look for ways to make the other parts lighter.** This is a standing aim for every part on the head.
 - **The support arm is a fallback, not part of the product.** Design it far enough to know its cost and parts list. Do not build any until there is demand.
 
-- **LEDs first, fan as fallback only** (D23). Close the heat gap with more efficient LEDs, even if the light board changes ([heat-options.md](checks/heat-options/heat-options.md)). No fan goes on the head unless that fails.
+- **LEDs first, fan as fallback only** (D23). Close the heat gap with more efficient LEDs, even if the light board changes ([heat-options.md](checks/heat-options/heat-options.md)). No fan goes on the head unless that fails. (Added 2026-12-31: extra cooling now comes from a room fan, below.)
 
 **Design priorities for the helmet (the principal, 2026-12-29).** They rank above any socket count, tile size or outer dimension written earlier in this folder:
 
@@ -447,6 +447,20 @@ Found while recording this:
 6. **The locked documents are not changed yet.** `CLAUDE.md` §1 and §4.3 still list both parts, `OI-BIBEMF-04` still gates the removal, and `OI-BIBEMF-05` is the question answered here. They change when B38 passes and EMC and Regulatory have reviewed it.
 7. **The mains filter becomes necessary.** No driver filters on the helmet's setting yet (`OI-FWHUB-52`). A hum meter in the app is recommended with it, not decided.
 8. **The Pro model is not covered.** Its magnetic stimulator needs its own study.
+
+**Extra cooling comes from a room fan, with an airflow sensor on the helmet (the principal, 2026-12-31, "Plan for a room fan").** Figures are in [shield-value.md](checks/shield-value/shield-value.md) §4b; all are calculated.
+
+1. **The helmet works without a fan.** In still air it runs the protocols that fit still air: five at 76 °F, three at 30 °C, with typical LEDs. A fan at 0.8 m/s brings all five back at 30 °C, and five at 76 °F with the worst LEDs, where still air allows two.
+2. **Only the sensor counts, never the person's word** (`NP-THERM-COOL-001` §6.8). Two heated sensors outside the shell, front and rear (PR-0305, no part chosen). Both must read moving air. No reading, a fault or a disagreement counts as still air.
+3. **A protocol that needs the breeze does not start without it.** The app says so and asks for the fan. It is never dimmed to fit.
+4. **If the air stops, that protocol's light stops.** Two protocols would pass 42 °C about 3 minutes later in a 30 °C room, so the light goes off well before. Protocols that fit still air carry on.
+5. **No light above 30 °C still holds,** fan or no fan.
+6. **Advice to the user:** fan and cord at least 5 ft (1.5 m) away, steady, not swinging, aimed at the outside of the helmet.
+7. **This is not the safety cut-off.** The 42 °C limit and the modules' own cut-off do not change. Safety reviews all of it, above all what happens if a sensor wrongly reads moving air (D45).
+8. **No fan or hose goes on the head, and no openings are drawn in the shell.** Openings add a sixth protocol at 76 °F with a fan; they stay an option for later.
+9. **LEDs first still stands.** Their bench test decides how much the fan is needed.
+
+The app and firmware rules, and the text in eleven languages, are owed to the controlled documents after Safety's review.
 
 **Not decided yet:** D7 to D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 

@@ -6,7 +6,7 @@
 
 ## 1. Result
 
-- **248 lines make one helmet with its accessories and box:** 186 the same as in the old register, 52 changed, 9 new, 1 removed.
+- **249 lines make one helmet with its accessories and box:** 187 the same as in the old register, 52 changed, 9 new, 1 removed.
 - 65 more lines of the old register are not in one helmet: tester, T2, options and parts no longer fitted. They are not repeated. The mu-metal and coil lines left on 2026-12-31, until bench test B38.
 - **"Same" means that this redesign does not touch the line.** Many of those have no chosen part yet. Twelve have no quantity (§4).
 - **78 purchase lines need attention:** 67 are out of date and 11 want a check.

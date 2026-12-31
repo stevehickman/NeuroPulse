@@ -198,14 +198,14 @@ Every enquiry is free, needs no order, and can be made with a sketch and no proj
 ## 5. Lab gear: buy, rent or send out
 
 <!-- auto:uses -->
-Counted from the 140 T1 rows of [bench-matrix.csv](../design/test/bench-matrix.csv).
+Counted from the 141 T1 rows of [bench-matrix.csv](../design/test/bench-matrix.csv).
 
 | Gear | Rows that need it | Choice | Why |
 |---|---|---|---|
 | Oscilloscope | 44 | Buy | Used at every stage from the demonstrator on |
 | Light sensor, sphere or photodiode | 21 | Buy a small kit; lab makes the references | Too many uses to send out. Not needed for the LED test itself |
 | Force gauge | 13 | Buy | First needed for the test piece |
-| Thermocouples | 11 | Buy | Cheap |
+| Thermocouples | 12 | Buy | Cheap |
 | Current logger | 5 | Buy one bench meter | Rental saves about $500 only if all stimulation tests fit in one week |
 | Logic analyser or programmer | 5 | Buy | Also finds faults in bring-up, which the matrix does not count |
 | Break-out boards | 5 | Make | Own design |
@@ -652,14 +652,14 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ## 8. What is still missing
 
 <!-- auto:gaps -->
-Of the 239 kinds of part fitted to a T1 helmet, **79 have no design and 44 have no part chosen or suggested**: 51 % in all.
+Of the 240 kinds of part fitted to a T1 helmet, **79 have no design and 45 have no part chosen or suggested**: 52 % in all.
 
 | Assembly | Kinds of part | No design | No candidate | Those with no candidate |
 |---|---|---|---|---|
 | Tile | 23 | 9 | 3 | 1064 nm LED (CH_C); Scalp-facing temperature sensor; Cap spring of the heat post |
 | Socket frame | 6 | 4 | 0 | - |
 | Cluster controller | 17 | 3 | 1 | Over-temperature test pulls and tap buffer |
-| Shell | 13 | 7 | 2 | Heat spreader overwrap; Status light (green |
+| Shell | 14 | 7 | 3 | Heat spreader overwrap; Status light (green; Airflow sensor |
 | Wiring node | 13 | 4 | 5 | Node to EEG board connector; Return-electrode and guard amplifier; Low-noise EEG regulator; EEG clock; Flex and connector |
 | EEG net | 11 | 3 | 1 | Electrode gel tips |
 | Head board | 52 | 7 | 9 | Main crystal; Motion sensor; Radio switch and run control; Vibration amplifier; Nasal light driver; Heart-sensor and nasal light-sensor amplifiers; Status light driver; AUX converter; Safety rail regulator |
