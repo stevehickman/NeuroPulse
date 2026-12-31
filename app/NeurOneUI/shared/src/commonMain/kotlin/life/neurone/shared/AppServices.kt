@@ -367,6 +367,9 @@ class AppServices(
      */
     val characterisationEnrolmentGate = CharacterisationEnrolmentGate(warrantyOwnerStore, warrantyAnalyticsGate)
 
+    /** Whether the connected helmet's owner lets it report, as the upload asks it: the owner need not be logged in (`REQ-SHDR-10` (l)). */
+    private val fleetUploadGate by lazy { FleetUploadGate(FleetUploadRecords(protectedStorage.fleetUploadStore, staging = platform.shdrStaging)) }
+
     /**
      * The list the fleet returned with this install's last upload, on its way to the helmet (`SWR-PF-02` (a), (d)). Every install reads
      * the set from the helmet, this one too, so nothing here is shown.
@@ -390,10 +393,9 @@ class AppServices(
             // (`REQ-SHDR-10` (l); the principal, 2026-12-01). It opens the owner's consent, the hub token and the staged records, and
             // nothing else of the owner's (the user, 2026-12-09, `OI-PRIV-89` Q4 A). The screens keep [warrantyOwnerStore], which the
             // login closes.
-            val uploadStore = protectedStorage.fleetUploadStore
             FleetUploader(
-                SealedDeviceTokenStore(uploadStore),
-                FleetUploadGate(FleetUploadRecords(uploadStore, staging = platform.shdrStaging)),
+                SealedDeviceTokenStore(protectedStorage.fleetUploadStore),
+                fleetUploadGate,
                 it,
                 // Where the screens and the token's collector write the owner's store, the main thread: the upload's own steps on that
                 // store run there too, so none of them interleaves with a custody end or a revoke (`REQ-SHDR-08`, `REQ-SHDR-09` (d)).
@@ -1098,7 +1100,9 @@ class AppServices(
         }
         scope.launch {
             gattManager.encryptedReadShown.collect { shown ->
-                if (shown) gattManager.hubIdentifier.value?.let(predictionOffer::connected)
+                val hub = gattManager.hubIdentifier.value
+                // Only an install the owner's consent opened uploads for writes the set; one whose consent ended since drops the list.
+                if (shown && hub != null) if (fleetUploadGate.isOpen(hub)) predictionOffer.connected(hub) else predictionOffer.forget(hub)
             }
         }
     }

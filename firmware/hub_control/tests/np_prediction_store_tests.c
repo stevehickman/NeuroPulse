@@ -276,7 +276,7 @@ static void test_the_set_is_replaced_whole_and_a_failed_write_keeps_the_old_one(
     check(np_pred_boot(true) == NP_HUB_OK && serves(big, big_n, 255u), "across a reboot");
 }
 
-/* @verifies REQ-FWHUB-150#c */
+/* @verifies REQ-FWHUB-150#c SWR-PF-02#c */
 static void test_a_reset_a_refused_boot_and_a_damaged_file(void)
 {
     uint8_t v[NP_GATT_PREDICTED_FAULTS_LEN];
