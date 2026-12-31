@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 49
+**Revision:** 50
 
-**Date:** 2026-12-26
+**Date:** 2026-12-31
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -1776,7 +1776,7 @@ custody constraint that makes this a storage question and not only an upload que
 | `module_uid` (8 B) | Map 3 store, hub RAM | **SHDR class, never uploaded raw** | A component identifier, *"analogous to accessory authentication"* (`np_module_map.h`). `NP-MOD-ID-001` MODID-1 requires the raw UID never leave the device; what leaves is `HMAC-SHA256(fleet_key, uid)` |
 | `major`, `minor` | Inventory blob | **SHDR** | Device configuration. It is what the device is, not who used it |
 | `health` (opaque byte) | Inventory blob | **SHDR** | Device condition, by definition |
-| `cal[9]` factory coefficients | Inventory blob | **SHDR** | Measured on the part at manufacture (`NP-FW-PBM1064-001` §6.6); a factory fact. *(Rev {NP-FW-NVRAM-001 to}: the module is to hold them itself, and this copy becomes a cache; decided, not built. The class does not change)* |
+| `cal[9]` factory coefficients | Inventory blob | **SHDR** | Measured on the part at manufacture (`NP-FW-PBM1064-001` §6.6); a factory fact. *(Rev 50: the module is to hold them itself, and this copy becomes a cache; decided, not built. The class does not change)* |
 | Element type list | Inventory blob | **SHDR** | Configuration |
 | `session_count` per module | Map 3 / Map 4 | **SHDR — as a bare unsigned count only** | Directly on precedent: *"device session count (unsigned integer) → SHDR; session timestamps → UHDR."* The qualifier is the whole rule (§8.2). *(Rev 15:* in Map 3's per-session row it is not a bare count but one step per session beside `ordinal`, so it goes with the `ordinal` row below until `OI-PRIV-38` (NP-PRIV-ANALYSIS-004) part 1 is ruled.) *(Rev 16, ruled: the count of sessions the module was present for, kept as a running total per module, is SHDR. Presence is not use; exposure to a session is wear (§8.5).)* |
 | `mate_cycles_observed` | Map 4, mirrored in Map 3 *(Rev 18: Map 3's `mate_cycles` is this helmet's own count, §3.3.1.6)* | **SHDR as a total; per-event record is not written at all** | An aggregate insertion count is wear data on a contact rated ≥500 cycles. A per-event *record* is a log of when the wearer reconfigured their helmet — which areas they changed treating — and it is not needed for anything (§8.4) |
@@ -2359,7 +2359,7 @@ store. The three consequences below still hold on target until the call sites ex
 > Vielight is unavailable at every boot.** That is the number this study is worth, and it is
 > arithmetic on figures already in the record.
 
-> **Rev {NP-FW-NVRAM-001 to} ({date}) — where the calibration lives changes; decided, not built.** Each module is to store its own
+> **Rev 50 (2026-12-31) — where the calibration lives changes; decided, not built.** Each module is to store its own
 > light calibration (the principal, the helmet design-basis entry in the [decision log](status/completed-decisions.md)). The hub
 > will read it from the module at start-up, and the copy in the inventory blob becomes a cache. Consequence 2 above, and
 > consequence 3 with it, then no longer depend on the blob surviving a power cycle. Until that is built, the blob is the
@@ -2662,3 +2662,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 47 | 2026-12-21 | NeurOne Firmware Engineering | **§3.3: a third raw writer inside Config (the bootloader's OTA records at Config +0/+1, inside the filesystem's superblock pair) found and moved to the firmware banks' tails; Config is the filesystem's alone again, as D-21 requires (OI-NVRAM-33, closed; REQ-SW02-25).** |
 | 48 | 2026-12-09 | NeurOne Systems Engineering | **§4.3.1: "pad-length stagger" corrected to "stagger"; NP-HW-HEXTILE-001 §7.3 now sets the order by spring-pin height (OI-HEXTILE-28). Group 3 keeps its meaning; nothing in this document changes.** |
 | 49 | 2026-12-26 | NeurOne Systems Engineering + principal | **The hub interface contract is cited at 234/260 pins, not 216/240 (NP-HW-HUB-001 §7.4, OI-HUB-C25). No decision changed.** |
+| 50 | 2026-12-31 | NeurOne Firmware Engineering | **§8.1 and §10.2: the calibration values are to be read from the module at start-up, and the copy in the inventory blob becomes a cache. Decided, not built; their data class (SHDR) does not change.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 166
+**Revision:** 167
 
-**Date:** 2026-12-26
+**Date:** 2026-12-31
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -3678,7 +3678,7 @@ code everywhere would be describing, not specifying.
 | `REQ-FWHUB-25` | A verified socket-addressed command reaches the addressed emitters | **Rev 2: the path exists (§3.4, `REQ-FWHUB-31…34`) and every drive is refused at the power gate (§5.6).** Was: `dispatch_command()` dropped every non-`SLOT` target kind (`OI-FWHUB-01`, closed) | **`OI-FWHUB-09`** (blocking) |
 | `REQ-FWHUB-26` | Every modality in CLAUDE.md §3's T1 roster has a dispatchable path | as `REQ-FWHUB-25`: transcranial PBM is dispatchable and not admitted | **`OI-FWHUB-09`** |
 | `REQ-FWHUB-27` | Every source file's `Document:` banner cites a revision of this document that exists | three files cite Rev 2 | `OI-FWHUB-02` (fixed in this change) |
-| `REQ-FWHUB-147` | **(Rev {NP-FW-HUB-001 to}) A module whose own light calibration is missing or damaged does not light (the principal, 2026-12-31, "Refuse to light"; `NP-FW-PBM1064-001` §6.2, §6.6).** (a) A protocol that lights a [PBM](GLOSSARY.md#pbm) module whose calibration record is absent, or fails its check code, is refused before it starts; it is not run on the firmware defaults, on another module's values, or on the hub's cached copy. (b) It is refused whole, not run with that module left dark (`CLAUDE.md` §3: a protocol is refused, never reshaped). (c) The refusal names the socket, so the person knows which module to change. (d) A protocol that does not use that module is not affected. *Fails without it:* the module's light output and its dose reading are a guess, shown to the person as a treatment. | **Not built:** no module stores a record yet, so today every module runs on the hub's record or the firmware defaults (`OI-HUB-C06`). Building this before the factory writes records would refuse every light protocol. Safety has not reviewed it. | `OI-HUB-C06` |
+| `REQ-FWHUB-147` | **(Rev 167) A module whose own light calibration is missing or damaged does not light (the principal, 2026-12-31, "Refuse to light"; `NP-FW-PBM1064-001` §6.2, §6.6).** (a) A protocol that lights a [PBM](GLOSSARY.md#pbm) module whose calibration record is absent, or fails its check code, is refused before it starts; it is not run on the firmware defaults, on another module's values, or on the hub's cached copy. (b) It is refused whole, not run with that module left dark (`CLAUDE.md` §3: a protocol is refused, never reshaped). (c) The refusal names the socket, so the person knows which module to change. (d) A protocol that does not use that module is not affected. *Fails without it:* the module's light output and its dose reading are a guess, shown to the person as a treatment. | **Not built:** no module stores a record yet, so today every module runs on the hub's record or the firmware defaults (`OI-HUB-C06`). Building this before the factory writes records would refuse every light protocol. Safety has not reviewed it. | `OI-HUB-C06` |
 | ~~`REQ-FWHUB-03`~~ | *Moved to §10.1 in Rev 12: met by exclusion (the session lease, §2.2).* Was: held by a state check re-read per slot, not by exclusion | — | `OI-FWHUB-17` (closed) |
 | ~~`REQ-FWHUB-28`~~ | *Moved to §10.1 in Rev 7 — met.* | — | `OI-FWHUB-03` (closed) |
 

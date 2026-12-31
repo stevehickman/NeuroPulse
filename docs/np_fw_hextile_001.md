@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HEXTILE-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-15
+**Date:** 2026-12-31
 
 **Status:** DRAFT
 
@@ -204,7 +204,7 @@ The identity block's worst case ends at `0x40` + 142 − 1 = `0xCD`, which is th
 so one transaction reads or writes it. It can grow down as far as `0xCE`: 50 bytes is the largest record one
 transaction can read or write without moving the identity block (Rev 7).
 
-> **Rev {NP-FW-HEXTILE-001 to} ({date}) — the map needs a light-calibration block; decided, not built.** Each module is to store its own
+> **Rev 10 (2026-12-31) — the map needs a light-calibration block; decided, not built.** Each module is to store its own
 > light calibration (the principal, the helmet design-basis entry in the [decision log](status/completed-decisions.md)): the nine values of
 > `NP-FW-PBM1064-001` §6.6, 36 bytes, with a check code. The table above has no place for it, and none is assigned here.
 > The longest reserved run is `0x1E`–`0x3F`, 34 bytes, and `0xCE`–`0xDB` is 14, so one block of 36 bytes and a check code
@@ -632,3 +632,4 @@ Nothing below has been run, because no tile firmware exists.
 | 7 | 2026-12-12 | NeurOne Firmware Engineering | **§2, §5.2, §7 and §8.1: the odometer record is 36 bytes in two 64-byte slots (`NP-MOD-ID-001` Rev 9). Its window moves from `0xE0`–`0xFF` to `0xDC`–`0xFF`, still one transaction, and the reserved range above the identity block shrinks to `0xCE`–`0xDB`. The window can grow down to `0xCE`, a 50-byte record, without moving the identity block.** |
 | 8 | 2026-12-12 | NeurOne Firmware Engineering | **Front matter, Related Issues: no longer cites `OI-PBM-08` for the never-written `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam.** `NP-CONV-001` `OI-CONV-11`. No other change. |
 | 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 10 | 2026-12-31 | NeurOne Firmware Engineering | **§5.2: a note that the register map needs a light-calibration block and has no reserved run long enough for it. No register is assigned.** |
