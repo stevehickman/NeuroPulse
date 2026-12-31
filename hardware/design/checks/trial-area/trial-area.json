@@ -1,0 +1,966 @@
+{
+ "_generator": "hardware/design/checks/trial-area/trial-area.ts",
+ "_status": "Calculated, not measured. Settled temperatures. Modules nearest each site are a reading of the layout, not a registered fit.",
+ "startLimitC": 39.5,
+ "note": "each pair is typical LEDs, worst LEDs the maker may ship",
+ "cases": [
+  {
+   "name": "Cassano",
+   "what": "two modules each side, both sides at once, 36 mW/cm2 continuous",
+   "heat": [
+    0.67,
+    1.005
+   ],
+   "at": [
+    3,
+    9,
+    4,
+    10
+   ]
+  },
+  {
+   "name": "Maiello",
+   "what": "six modules across the forehead, 30 mW/cm2 continuous",
+   "heat": [
+    0.561,
+    0.84
+   ],
+   "at": [
+    1,
+    2,
+    3,
+    4,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Naeser, set A",
+   "what": "10 minutes: a line down the middle and two on the forehead",
+   "heat": [
+    0.415,
+    0.62
+   ],
+   "at": [
+    1,
+    2,
+    11,
+    14,
+    3,
+    4,
+    7,
+    8
+   ]
+  },
+  {
+   "name": "Schiffer",
+   "what": "one module at a time, 250 mW/cm2 continuous, settled",
+   "heat": [
+    4.435,
+    6.716
+   ],
+   "at": [
+    3
+   ]
+  },
+  {
+   "name": "Chun, pulsed",
+   "what": "one module each side, 300 mW/cm2 at 25 % duty, as our file has it",
+   "heat": [
+    1.325,
+    2.008
+   ],
+   "at": [
+    3,
+    4
+   ]
+  },
+  {
+   "name": "Chun, continuous",
+   "what": "one module each side, 300 mW/cm2 continuous",
+   "heat": [
+    5.3,
+    8.032
+   ],
+   "at": [
+    3,
+    4
+   ]
+  },
+  {
+   "name": "Papi, whole module",
+   "what": "one module, 285 mW/cm2 at 25 % duty, as our file has it",
+   "heat": [
+    1.26,
+    1.909
+   ],
+   "at": [
+    2
+   ]
+  },
+  {
+   "name": "Papi, trial's light",
+   "what": "0.4 W of light in all, from a few LEDs of one module",
+   "heat": [
+    0.4629374483328742,
+    0.7013869752916324
+   ],
+   "at": [
+    2
+   ]
+  },
+  {
+   "name": "Wang, trial's light",
+   "what": "0.243 W of light in all, from a few LEDs of one module",
+   "heat": [
+    0.2810690445026179,
+    0.42650981675392674
+   ],
+   "at": [
+    3
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "breezeMs": 0,
+   "roomC": 22.2,
+   "faceC": {
+    "Cassano": [
+     33,
+     35.4
+    ],
+    "Maiello": [
+     34,
+     36.8
+    ],
+    "Naeser, set A": [
+     33.1,
+     35.5
+    ],
+    "Schiffer": [
+     49.4,
+     60.2
+    ],
+    "Chun, pulsed": [
+     35.4,
+     39.1
+    ],
+    "Chun, continuous": [
+     56.5,
+     70.8
+    ],
+    "Papi, whole module": [
+     34.4,
+     37.5
+    ],
+    "Papi, trial's light": [
+     30.5,
+     31.7
+    ],
+    "Wang, trial's light": [
+     29.6,
+     30.3
+    ]
+   }
+  },
+  {
+   "breezeMs": 0,
+   "roomC": 24.4,
+   "faceC": {
+    "Cassano": [
+     34.3,
+     36.7
+    ],
+    "Maiello": [
+     35.3,
+     38.1
+    ],
+    "Naeser, set A": [
+     34.4,
+     36.8
+    ],
+    "Schiffer": [
+     50.7,
+     61.5
+    ],
+    "Chun, pulsed": [
+     36.7,
+     40.4
+    ],
+    "Chun, continuous": [
+     57.8,
+     72.1
+    ],
+    "Papi, whole module": [
+     35.6,
+     38.7
+    ],
+    "Papi, trial's light": [
+     31.8,
+     33
+    ],
+    "Wang, trial's light": [
+     30.9,
+     31.6
+    ]
+   }
+  },
+  {
+   "breezeMs": 0,
+   "roomC": 27,
+   "faceC": {
+    "Cassano": [
+     35.9,
+     38.2
+    ],
+    "Maiello": [
+     36.9,
+     39.7
+    ],
+    "Naeser, set A": [
+     36,
+     38.3
+    ],
+    "Schiffer": [
+     52.2,
+     63
+    ],
+    "Chun, pulsed": [
+     38.3,
+     41.9
+    ],
+    "Chun, continuous": [
+     59.3,
+     73.6
+    ],
+    "Papi, whole module": [
+     37.2,
+     40.3
+    ],
+    "Papi, trial's light": [
+     33.4,
+     34.5
+    ],
+    "Wang, trial's light": [
+     32.5,
+     33.2
+    ]
+   }
+  },
+  {
+   "breezeMs": 0,
+   "roomC": 30,
+   "faceC": {
+    "Cassano": [
+     37.7,
+     40
+    ],
+    "Maiello": [
+     38.6,
+     41.4
+    ],
+    "Naeser, set A": [
+     37.8,
+     40.1
+    ],
+    "Schiffer": [
+     54,
+     64.8
+    ],
+    "Chun, pulsed": [
+     40,
+     43.7
+    ],
+    "Chun, continuous": [
+     61.1,
+     75.4
+    ],
+    "Papi, whole module": [
+     39,
+     42.1
+    ],
+    "Papi, trial's light": [
+     35.1,
+     36.3
+    ],
+    "Wang, trial's light": [
+     34.2,
+     34.9
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.3,
+   "roomC": 22.2,
+   "faceC": {
+    "Cassano": [
+     32,
+     34.3
+    ],
+    "Maiello": [
+     32.9,
+     35.6
+    ],
+    "Naeser, set A": [
+     32,
+     34.3
+    ],
+    "Schiffer": [
+     48.2,
+     58.8
+    ],
+    "Chun, pulsed": [
+     34.4,
+     37.9
+    ],
+    "Chun, continuous": [
+     55,
+     69.2
+    ],
+    "Papi, whole module": [
+     33.4,
+     36.4
+    ],
+    "Papi, trial's light": [
+     29.7,
+     30.8
+    ],
+    "Wang, trial's light": [
+     28.8,
+     29.5
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.3,
+   "roomC": 24.4,
+   "faceC": {
+    "Cassano": [
+     33.4,
+     35.7
+    ],
+    "Maiello": [
+     34.3,
+     37
+    ],
+    "Naeser, set A": [
+     33.4,
+     35.7
+    ],
+    "Schiffer": [
+     49.6,
+     60.2
+    ],
+    "Chun, pulsed": [
+     35.8,
+     39.3
+    ],
+    "Chun, continuous": [
+     56.4,
+     70.6
+    ],
+    "Papi, whole module": [
+     34.8,
+     37.9
+    ],
+    "Papi, trial's light": [
+     31.1,
+     32.2
+    ],
+    "Wang, trial's light": [
+     30.2,
+     30.9
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.3,
+   "roomC": 27,
+   "faceC": {
+    "Cassano": [
+     35.1,
+     37.3
+    ],
+    "Maiello": [
+     36,
+     38.7
+    ],
+    "Naeser, set A": [
+     35.1,
+     37.3
+    ],
+    "Schiffer": [
+     51.2,
+     61.9
+    ],
+    "Chun, pulsed": [
+     37.5,
+     41
+    ],
+    "Chun, continuous": [
+     58.1,
+     72.3
+    ],
+    "Papi, whole module": [
+     36.5,
+     39.5
+    ],
+    "Papi, trial's light": [
+     32.8,
+     33.9
+    ],
+    "Wang, trial's light": [
+     31.9,
+     32.6
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.3,
+   "roomC": 30,
+   "faceC": {
+    "Cassano": [
+     37,
+     39.3
+    ],
+    "Maiello": [
+     37.9,
+     40.6
+    ],
+    "Naeser, set A": [
+     37,
+     39.3
+    ],
+    "Schiffer": [
+     53.2,
+     63.8
+    ],
+    "Chun, pulsed": [
+     39.4,
+     42.9
+    ],
+    "Chun, continuous": [
+     60,
+     74.2
+    ],
+    "Papi, whole module": [
+     38.4,
+     41.4
+    ],
+    "Papi, trial's light": [
+     34.7,
+     35.8
+    ],
+    "Wang, trial's light": [
+     33.8,
+     34.5
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.8,
+   "roomC": 22.2,
+   "faceC": {
+    "Cassano": [
+     31,
+     33.1
+    ],
+    "Maiello": [
+     31.8,
+     34.3
+    ],
+    "Naeser, set A": [
+     31,
+     33
+    ],
+    "Schiffer": [
+     46.9,
+     57.2
+    ],
+    "Chun, pulsed": [
+     33.4,
+     36.8
+    ],
+    "Chun, continuous": [
+     53.1,
+     66.6
+    ],
+    "Papi, whole module": [
+     32.6,
+     35.5
+    ],
+    "Papi, trial's light": [
+     29,
+     30.1
+    ],
+    "Wang, trial's light": [
+     28.1,
+     28.8
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.8,
+   "roomC": 24.4,
+   "faceC": {
+    "Cassano": [
+     32.6,
+     34.6
+    ],
+    "Maiello": [
+     33.3,
+     35.8
+    ],
+    "Naeser, set A": [
+     32.5,
+     34.5
+    ],
+    "Schiffer": [
+     48.4,
+     58.7
+    ],
+    "Chun, pulsed": [
+     34.9,
+     38.3
+    ],
+    "Chun, continuous": [
+     54.6,
+     68.1
+    ],
+    "Papi, whole module": [
+     34.1,
+     37
+    ],
+    "Papi, trial's light": [
+     30.5,
+     31.6
+    ],
+    "Wang, trial's light": [
+     29.6,
+     30.3
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.8,
+   "roomC": 27,
+   "faceC": {
+    "Cassano": [
+     34.3,
+     36.4
+    ],
+    "Maiello": [
+     35.1,
+     37.6
+    ],
+    "Naeser, set A": [
+     34.3,
+     36.3
+    ],
+    "Schiffer": [
+     50.2,
+     60.5
+    ],
+    "Chun, pulsed": [
+     36.7,
+     40.1
+    ],
+    "Chun, continuous": [
+     56.4,
+     69.9
+    ],
+    "Papi, whole module": [
+     35.9,
+     38.8
+    ],
+    "Papi, trial's light": [
+     32.3,
+     33.3
+    ],
+    "Wang, trial's light": [
+     31.4,
+     32.1
+    ]
+   }
+  },
+  {
+   "breezeMs": 0.8,
+   "roomC": 30,
+   "faceC": {
+    "Cassano": [
+     36.4,
+     38.5
+    ],
+    "Maiello": [
+     37.2,
+     39.6
+    ],
+    "Naeser, set A": [
+     36.3,
+     38.3
+    ],
+    "Schiffer": [
+     52.2,
+     62.6
+    ],
+    "Chun, pulsed": [
+     38.8,
+     42.1
+    ],
+    "Chun, continuous": [
+     58.4,
+     71.9
+    ],
+    "Papi, whole module": [
+     37.9,
+     40.9
+    ],
+    "Papi, trial's light": [
+     34.3,
+     35.4
+    ],
+    "Wang, trial's light": [
+     33.5,
+     34.1
+    ]
+   }
+  },
+  {
+   "breezeMs": 1.5,
+   "roomC": 22.2,
+   "faceC": {
+    "Cassano": [
+     30.3,
+     32.3
+    ],
+    "Maiello": [
+     31,
+     33.3
+    ],
+    "Naeser, set A": [
+     30.2,
+     32
+    ],
+    "Schiffer": [
+     45.9,
+     56
+    ],
+    "Chun, pulsed": [
+     32.7,
+     35.9
+    ],
+    "Chun, continuous": [
+     51.6,
+     64.5
+    ],
+    "Papi, whole module": [
+     32,
+     34.8
+    ],
+    "Papi, trial's light": [
+     28.4,
+     29.5
+    ],
+    "Wang, trial's light": [
+     27.6,
+     28.2
+    ]
+   }
+  },
+  {
+   "breezeMs": 1.5,
+   "roomC": 24.4,
+   "faceC": {
+    "Cassano": [
+     31.9,
+     33.9
+    ],
+    "Maiello": [
+     32.6,
+     34.9
+    ],
+    "Naeser, set A": [
+     31.8,
+     33.6
+    ],
+    "Schiffer": [
+     47.5,
+     57.5
+    ],
+    "Chun, pulsed": [
+     34.2,
+     37.5
+    ],
+    "Chun, continuous": [
+     53.1,
+     66.1
+    ],
+    "Papi, whole module": [
+     33.5,
+     36.4
+    ],
+    "Papi, trial's light": [
+     30,
+     31.1
+    ],
+    "Wang, trial's light": [
+     29.2,
+     29.8
+    ]
+   }
+  },
+  {
+   "breezeMs": 1.5,
+   "roomC": 27,
+   "faceC": {
+    "Cassano": [
+     33.8,
+     35.7
+    ],
+    "Maiello": [
+     34.4,
+     36.7
+    ],
+    "Naeser, set A": [
+     33.6,
+     35.5
+    ],
+    "Schiffer": [
+     49.4,
+     59.4
+    ],
+    "Chun, pulsed": [
+     36.1,
+     39.4
+    ],
+    "Chun, continuous": [
+     55,
+     68
+    ],
+    "Papi, whole module": [
+     35.4,
+     38.3
+    ],
+    "Papi, trial's light": [
+     31.9,
+     32.9
+    ],
+    "Wang, trial's light": [
+     31.1,
+     31.7
+    ]
+   }
+  },
+  {
+   "breezeMs": 1.5,
+   "roomC": 30,
+   "faceC": {
+    "Cassano": [
+     35.9,
+     37.9
+    ],
+    "Maiello": [
+     36.6,
+     38.9
+    ],
+    "Naeser, set A": [
+     35.8,
+     37.6
+    ],
+    "Schiffer": [
+     51.5,
+     61.6
+    ],
+    "Chun, pulsed": [
+     38.3,
+     41.5
+    ],
+    "Chun, continuous": [
+     57.2,
+     70.1
+    ],
+    "Papi, whole module": [
+     37.6,
+     40.4
+    ],
+    "Papi, trial's light": [
+     34,
+     35.1
+    ],
+    "Wang, trial's light": [
+     33.2,
+     33.9
+    ]
+   }
+  },
+  {
+   "breezeMs": 2.5,
+   "roomC": 22.2,
+   "faceC": {
+    "Cassano": [
+     29.7,
+     31.6
+    ],
+    "Maiello": [
+     30.3,
+     32.4
+    ],
+    "Naeser, set A": [
+     29.5,
+     31.2
+    ],
+    "Schiffer": [
+     45.1,
+     54.9
+    ],
+    "Chun, pulsed": [
+     32,
+     35.2
+    ],
+    "Chun, continuous": [
+     50.3,
+     62.8
+    ],
+    "Papi, whole module": [
+     31.4,
+     34.2
+    ],
+    "Papi, trial's light": [
+     28,
+     29
+    ],
+    "Wang, trial's light": [
+     27.2,
+     27.8
+    ]
+   }
+  },
+  {
+   "breezeMs": 2.5,
+   "roomC": 24.4,
+   "faceC": {
+    "Cassano": [
+     31.3,
+     33.2
+    ],
+    "Maiello": [
+     31.9,
+     34.1
+    ],
+    "Naeser, set A": [
+     31.1,
+     32.9
+    ],
+    "Schiffer": [
+     46.7,
+     56.5
+    ],
+    "Chun, pulsed": [
+     33.7,
+     36.8
+    ],
+    "Chun, continuous": [
+     51.9,
+     64.4
+    ],
+    "Papi, whole module": [
+     33.1,
+     35.9
+    ],
+    "Papi, trial's light": [
+     29.6,
+     30.7
+    ],
+    "Wang, trial's light": [
+     28.8,
+     29.4
+    ]
+   }
+  },
+  {
+   "breezeMs": 2.5,
+   "roomC": 27,
+   "faceC": {
+    "Cassano": [
+     33.3,
+     35.2
+    ],
+    "Maiello": [
+     33.9,
+     36
+    ],
+    "Naeser, set A": [
+     33.1,
+     34.8
+    ],
+    "Schiffer": [
+     48.6,
+     58.4
+    ],
+    "Chun, pulsed": [
+     35.6,
+     38.8
+    ],
+    "Chun, continuous": [
+     53.9,
+     66.4
+    ],
+    "Papi, whole module": [
+     35,
+     37.8
+    ],
+    "Papi, trial's light": [
+     31.6,
+     32.6
+    ],
+    "Wang, trial's light": [
+     30.8,
+     31.4
+    ]
+   }
+  },
+  {
+   "breezeMs": 2.5,
+   "roomC": 30,
+   "faceC": {
+    "Cassano": [
+     35.5,
+     37.4
+    ],
+    "Maiello": [
+     36.1,
+     38.2
+    ],
+    "Naeser, set A": [
+     35.3,
+     37
+    ],
+    "Schiffer": [
+     50.9,
+     60.7
+    ],
+    "Chun, pulsed": [
+     37.9,
+     41
+    ],
+    "Chun, continuous": [
+     56.1,
+     68.6
+    ],
+    "Papi, whole module": [
+     37.2,
+     40
+    ],
+    "Papi, trial's light": [
+     33.8,
+     34.8
+    ],
+    "Wang, trial's light": [
+     33,
+     33.6
+    ]
+   }
+  }
+ ]
+}

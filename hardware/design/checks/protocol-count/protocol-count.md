@@ -6,6 +6,9 @@ No protocol and no limit is changed here.
 **Conditions:** the 45 mm home helmet, 76 °F (24.4 °C), a light breeze (0.3 m/s), typical LEDs, and no start above a
 calculated 39.5 °C at the module face.
 
+**These counts are for the files as they stand.** Lighting only what each trial lit changes the light rows: [trial-area.md](../trial-area/trial-area.md).
+That page also found that the Woźniak-Mitał and Chun files do not describe their trials.
+
 ## Count
 
 | Result | Count | Which |

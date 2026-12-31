@@ -487,6 +487,14 @@ The app and firmware rules, and the text in eleven languages, are owed to the co
 5. Protocols are refused before they start, with the reason. None is dimmed to fit.
 6. Of all 72 predefined protocols and composites, 36 can work on the home helmet at 76 °F in a light breeze: [protocol-count.md](checks/protocol-count/protocol-count.md).
 
+**Protocols match what the research used, area included (the principal, 2026-12-31, "The protocols should match exactly what the research used").** Calculated in [trial-area.md](checks/trial-area/trial-area.md):
+
+1. **With only the trials' areas lit, Cassano, Maiello, Naeser and Papi start even at 86 °F in still air** with typical LEDs, on the standard 16 modules or fewer.
+2. Wang fits if part of a module can be lit. Chun depends on whether its light was pulsed. **Schiffer stays too hot:** its lamp had its own fan.
+3. **Two files do not describe their trial:** Chun lit both sides of the forehead, not the whole head, and Woźniak-Mitał put its light in the nose and used tDCS.
+4. The ten presets have no trial to match, and stay too hot.
+5. The protocol files change only through a PR, after Clinical agrees and the full papers are read.
+
 **Not decided yet:** D7 to D20, D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 
 ## 9. Where the files go
