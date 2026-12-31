@@ -97,7 +97,7 @@ class AppServices(
     /** Keeps the window out of capture while a screen that asks is on show (REQ-SW03-36 (b)); the screens reach it through [LocalScreenCaptureGuard]. */
     val screenCaptureGuard = ScreenCaptureGuard(platform.screenCaptureBlocker)
 
-    /** Keeps the screen on while a direct move needs the link (SWR-MG-10); the screens reach it through [LocalScreenAwakeGuard]. */
+    /** Keeps the screen on while a direct move, a clear or an erase needs it (SWR-MG-06, SWR-MG-10, SWR-MG-17); the screens reach it through [LocalScreenAwakeGuard]. */
     val screenAwakeGuard = ScreenAwakeGuard(platform.screenKeeper)
 
     /** The host's key stores as this run found them, asked for once: a computer that has none looks again each time, which can take a minute. */

@@ -52,7 +52,7 @@ class AndroidPlatformServices(
     override val appInForeground: kotlinx.coroutines.flow.StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true),
     /** `FLAG_SECURE` on the app's windows while a screen asks (`REQ-SW03-36` (c)); see [AndroidScreenCaptureBlocker]. */
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null,
-    /** `FLAG_KEEP_SCREEN_ON` on the app's windows while a direct move needs the link (SWR-MG-10); see [AndroidScreenKeeper]. */
+    /** `FLAG_KEEP_SCREEN_ON` on the app's windows while a direct move, a clear or an erase needs it (SWR-MG-06, SWR-MG-10, SWR-MG-17); see [AndroidScreenKeeper]. */
     override val screenKeeper: life.neurone.shared.ScreenKeeper? = null,
     override val qrScanner: life.neurone.shared.QrScanner? = null,
     /**

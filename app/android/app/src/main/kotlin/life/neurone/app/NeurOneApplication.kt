@@ -62,7 +62,7 @@ class NeurOneApplication : Application() {
     /** `FLAG_SECURE` while a screen that shows the recovery code, a backup, consent or the history is on show (`REQ-SW03-36` (c)). */
     private val screenCapture = AndroidScreenCaptureBlocker()
 
-    /** `FLAG_KEEP_SCREEN_ON` while a direct move needs the link (SWR-MG-10). */
+    /** `FLAG_KEEP_SCREEN_ON` while a direct move, a clear or an erase needs it (SWR-MG-06, SWR-MG-10, SWR-MG-17). */
     private val screenKeeper = AndroidScreenKeeper()
 
     /** Real Android BLE central. Permission-aware — no scan until BLUETOOTH_SCAN/CONNECT

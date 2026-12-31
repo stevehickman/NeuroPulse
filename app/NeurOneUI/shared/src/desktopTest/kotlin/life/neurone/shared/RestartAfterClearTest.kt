@@ -23,11 +23,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import life.neurone.core.analytics.AnalyticsConfig
 import life.neurone.core.common.EncryptedKeyValueStore
-import life.neurone.core.common.GatedSecretKeyStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.core.common.KeyValueStore
-import life.neurone.core.common.SecretKeyStore
 import life.neurone.core.common.UUID
 import life.neurone.core.data.BundleKeyDerivation
 import life.neurone.core.data.BundleSecretResult
@@ -123,6 +121,10 @@ class RestartAfterClearTest {
 
     private val nothing = Held(setOf(""), emptySet(), emptySet(), emptySet())
 
+    /** The host's switch for the phone's screen, as the app left it. */
+    private var keptOn = false
+    private val keeper = ScreenKeeper { keptOn = it }
+
     private fun host(
         relay: Relay? = null,
         helmet: BleCentral = UnavailableBleCentral(),
@@ -130,12 +132,15 @@ class RestartAfterClearTest {
         endRun: (() -> Unit)? = null,
         restart: Boolean = false,
         files: FileStore? = null,
+        gate: Gate? = null,
     ) = TestHost(
         raw, secrets, link, place, helmet, relay, relay?.let { AnalyticsConfig("analytics.example.org", null) },
+        screenKeeper = keeper,
         endRunAfterErase = endRun,
         restartAfterErase = if (restart) ({ done -> holder.restart(done) }) else null,
         migrationFiles = files,
         ownerKeyStore = ownersKey,
+        gatedKeyStore = gate,
     )
 
     private fun AppServices.belongsToAnnAndIsBackedUp() {
@@ -149,9 +154,16 @@ class RestartAfterClearTest {
     private val current get() = holder.current.value!!
 
     /** Ann's old phone, with a backup of it made for a move. */
-    private fun annsPhone(relay: Relay? = null, helmet: BleCentral = UnavailableBleCentral(), link: LinkTransport? = null, files: FileStore? = null) {
-        val host = host(relay, helmet, link, restart = true, files = files)
+    private fun annsPhone(
+        relay: Relay? = null,
+        helmet: BleCentral = UnavailableBleCentral(),
+        link: LinkTransport? = null,
+        files: FileStore? = null,
+        gate: Gate? = null,
+    ) {
+        val host = host(relay, helmet, link, restart = true, files = files, gate = gate)
         holder = RestartableAppServices(parent, host)
+        runBlocking { current.presenceLock?.unlock("to open your data") }
         current.belongsToAnnAndIsBackedUp()
     }
 
@@ -272,15 +284,6 @@ class RestartAfterClearTest {
         assertEquals(nothing, current.held())
     }
 
-    /** The key of a phone that asks for its person's presence before it opens their data. */
-    private class Gate(private val kept: SecretKeyStore = InMemorySecretKeyStore()) : GatedSecretKeyStore, SecretKeyStore by kept {
-        override val isUnlocked = true
-        override val isEnabled = true
-        override suspend fun unlock(reason: String) = true
-        override suspend fun enable(reason: String) = true
-        override fun lock() {}
-    }
-
     // @verifies SWR-MG-06
     @Test fun no_key_is_made_either_on_a_phone_that_asks_for_its_persons_presence() = runBlocking<Unit> {
         val gate = Gate()
@@ -296,8 +299,8 @@ class RestartAfterClearTest {
         assertNull(secrets.load())
     }
 
-    private fun annsPhoneWithAnAnalyticsId(relay: Relay, helmet: BleCentral = UnavailableBleCentral()) {
-        annsPhone(relay, helmet)
+    private fun annsPhoneWithAnAnalyticsId(relay: Relay, helmet: BleCentral = UnavailableBleCentral(), files: FileStore? = null) {
+        annsPhone(relay, helmet, files = files)
         current.analyticsErasureQueue.enqueue("0b1c2d3e4f5061728394a5b6c7d8e9f0")
     }
 
@@ -667,5 +670,88 @@ class RestartAfterClearTest {
         waitFor(words[Res.string.migration_clear_done_title])
         assertNotSame(old, current)
         assertEquals(nothing, current.held())
+    }
+
+    /** Whether the phone's screen is kept on now, and still is, or is not, once the phone is turned. */
+    private fun ComposeUiTest.assertKeptOn(on: Boolean, why: String) {
+        waitForIdle()
+        assertEquals(on, keptOn, why)
+        built++
+        waitForIdle()
+        assertEquals(on, keptOn, "$why, and the phone is turned")
+    }
+
+    // A phone that nobody touches locks itself. The system then suspends the app, and what is left of the files stays with the key gone.
+    // @verifies SWR-MG-06
+    @Test fun the_phones_screen_is_kept_on_from_the_moment_the_clear_is_confirmed_until_it_has_ended() = runComposeUiTest {
+        val recording = OneRecording()
+        val relay = Relay()
+        annsPhoneWithAnAnalyticsId(relay, files = recording)
+        theNewPhoneHasIt()
+        showThePhone()
+        tab(words, AppTab.SETTINGS).performClick()
+        waitForIdle()
+        press(words[Res.string.settings_clear_button])
+        waitFor(words[Res.string.migration_clear_confirm])
+        assertFalse(keptOn, "nothing is under way while the person decides")
+
+        confirmTheClear()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertKeptOn(true, "the recording is overwritten")
+        recording.ends(well = true)
+        waitFor("the question to the vendor") { relay.asked.isCompleted }
+        assertKeptOn(true, "the IDs to ask about are only in memory now")
+        relay.answer.complete(Unit)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertKeptOn(false, "the phone is cleared")
+    }
+
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-10
+    @Test fun after_a_direct_move_the_screen_is_kept_on_at_each_try_to_clear_the_phone_and_not_between_them() = runComposeUiTest {
+        val recording = OneRecording()
+        moveDirectly(recording)
+        press(words[Res.string.migration_link_clear_button])
+        waitFor(words[Res.string.migration_clear_confirm])
+        assertFalse(keptOn, "the move is over and the clear is not confirmed")
+
+        confirmTheClear()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertKeptOn(true, "the first try")
+        recording.ends(well = false)
+        waitFor(words[Res.string.migration_clear_failed_title])
+        assertKeptOn(false, "it failed")
+
+        press(words[Res.string.migration_restore_try_again])
+        waitFor(words[Res.string.migration_clear_confirm])
+        assertFalse(keptOn)
+        confirmTheClear()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertKeptOn(true, "the second try")
+        recording.ends(well = true)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertKeptOn(false, "the phone is cleared")
+    }
+
+    // The person was away for longer than the lock allows. It takes the clear's page away and not the clear, and cannot be opened: its key went
+    // first.
+    // @verifies SWR-MG-06
+    @Test fun the_screen_is_kept_on_also_when_the_presence_lock_closes_over_the_clear() = runComposeUiTest {
+        val recording = OneRecording()
+        val gate = Gate()
+        annsPhone(files = recording, gate = gate)
+        theNewPhoneHasIt()
+        showThePhone()
+        clearFromSettings()
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+
+        gate.personIsThere = false
+        current.presenceLock!!.lock()
+        waitForIdle()
+        notShown(Res.string.migration_clear_running)
+        assertKeptOn(true, "the clear goes on behind the lock")
+        recording.ends(well = true)
+        waitFor(words[Res.string.migration_clear_done_title])
+        assertKeptOn(false, "the phone is cleared")
     }
 }
