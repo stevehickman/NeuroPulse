@@ -72,7 +72,7 @@ Hottest module face, °C. Limit 42.
 
 - **The shield traps very little heat.** Each module's metal post carries heat straight through to the graphite film outside. Metal shield layers conduct well and are thin. What holds the heat in is the air space behind the modules and the slow loss from the shell to the room.
 - Most of the saving is the coils' own power, not the mu-metal.
-- Vents become possible without mu-metal. They would gain about another 0.4 °C, but let in water, dust and light. This is a rough chimney estimate.
+- Vents become possible without mu-metal. They would gain about another 0.4 °C, but let in water, dust and light. This is a rough chimney estimate. Moving air does much more (§4a).
 - **No protocol changes from "too hot" to "allowed".** Cassano is still over 42 °C in a 30 °C room.
 
 **Could the freed weight buy cooling, and so more protocols?** Of the 19 light protocols, with typical LEDs and no 2.5 °C margin:
@@ -88,6 +88,28 @@ Hottest module face, °C. Limit 42.
 - Moving air brings back Cassano and Woźniak-Mitał in a warm room. It adds no sixth protocol, though Papi comes within 1 °C.
 - The other 13 need light sources that waste less, or less light. They are far too hot for air alone.
 - A desk fan costs no weight, but the helmet cannot tell that it is running. A head fan's cover makes the helmet hotter if the fan stops.
+
+## 4a. Air channels, as in a bicycle helmet
+
+**Without the mu-metal they become possible.** Outside air behind the modules was rejected before because it needs holes in the mu-metal. Carbon and cloth still block hum and radio through small or mesh-covered openings.
+
+**Sitting still, holes alone do little.** A bicycle helmet works because riding pushes air through it. Three ways to get the effect in a chair, all calculated, planned helmet without mu-metal and coils:
+
+| Build | Heat it can shed, 24.4 °C | Hottest face, Cassano, 24.4 / 30 °C | Fit, typical LEDs, 24.4 / 30 °C | Fit, worst LEDs, 24.4 / 30 °C | If a fan stops |
+|---|---|---|---|---|---|
+| No openings | 17.2 W | 40.1 / 43.4 | 5 / 3 | 2 / 0 | No fan |
+| 20 cm² of openings | 17.8 W | 39.7 / 43.0 | 5 / 3 | 2 / 0 | No fan |
+| **Ribs 8 mm high outside, no fan,** about 70 g | 21.3 W | 38.3 / 41.9 | 5 / 5 | 3 / 0 | No fan |
+| **Openings and a little air drawn through, 1 L/s** | **26.4 W** | **36.7 / 40.5** | **5 / 5** | **5 / 1** | As with no fan |
+| The same, 2 L/s | 28.1 W | 36.3 / 40.1 | 5 / 5 | 5 / 1 | As with no fan |
+| 2 L/s and a desk fan | 36.3 W | 34.0 / 38.3 | 6 / 5 | 5 / 5 | Loses the gain |
+
+- **1 L/s is a gentle flow,** about 0.7 m/s, and more adds little. It sheds about half as much heat again.
+- **It beats the fan and cover studied before.** The outside goes on cooling, so a stopped fan leaves the helmet no hotter than today. The light must still stop, or drop to a protocol that fits, when the flow fails.
+- **The gain is safety margin, not new protocols.** With the worst LEDs the maker may ship, five protocols fit at 24.4 °C in place of two. Papi, the sixth, needs a desk fan as well.
+- **What it costs, not designed or weighed:** a small blower and its noise, filters or mesh to keep out dust, hair and splashes, light-tight bends, and holes in the carbon to check for strength. A blower on the head puts a motor near the EEG; a hose to the off-head unit adds a second line.
+- **Assumed:** 3 mm of the 5.25 mm space is clear, the air spreads at 60 %, and heat crosses the shell's foam to reach it (J). Boards, contacts and posts crowd that space, so this is the figure to test.
+- LEDs first and a fan only as fallback is still the decision (D23).
 
 ## 5. Alternatives, from a free habit to a Faraday cage
 
