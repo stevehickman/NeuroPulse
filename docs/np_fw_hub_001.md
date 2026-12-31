@@ -2825,7 +2825,7 @@ keeps: the `devices` row and, since this revision, the accessory slots' verdicts
 
 **What fills each remaining table.** The hub writes none of these rows yet. The longest record is to grow from 208 bytes
 to about 4.7 KB with `fault_log`, `module_inventory`, `irlt_telemetry` and `storage_health`, and to at most 16 KB with
-every table, so it no longer fits the one 1 KiB bucket every upload is today; **how long a record is, and so whether these
+every general table (24 KB with the characterisation window's counts), so it no longer fits the one 1 KiB bucket every upload is today; **how long a record is, and so whether these
 sections go in, is the principal's** (`docs/human-input/oi-priv-123-fleet-record-length.md`).
 
 | Table | Source on the hub | Waits on |
@@ -2843,6 +2843,9 @@ sections go in, is the principal's** (`docs/human-input/oi-priv-123-fleet-record
 | `calibration_history` (11) | None that may be sent. **A module's own coefficients never go in:** its nine measured values are as good as a serial number, the same in every helmet the module visits, which is the link `module_ref` exists to prevent (`OI-PRIV-82` Q5 A) | A coefficient of the helmet itself |
 | `eeg_impedance_trend` (12) | None: the only impedance measured goes through the wearer, so it is UHDR | The device-only test (`OI-FWHUB-36`) |
 | `shdr_accel_records` (13) | `np_accel_shdr.c`'s two booleans, `drop_detected` to be kept as `REQ-FWHUB-149` keeps a fault, so a later gap without a drop does not erase it | The motion sensor's driver; a caller |
+
+**The characterisation window's three count tables** (18 to 20) have no writer either, and four of their counts have no
+counter: `OI-PRIV-128`.
 
 **A row is written only from what the hub knows.** The schema gives most flags the default `FALSE`, which the fleet reads
 as "not degraded", so a table whose flags nothing measures is left out rather than sent on its defaults.
