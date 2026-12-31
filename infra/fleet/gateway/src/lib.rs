@@ -1,7 +1,8 @@
 //! The Oblivious HTTP gateway in front of the SHDR fleet ingest (RFC 9458; `NP-INFRA-001` §3.3b; `REQ-SHDR-07`; `OI-FLEET-01` (1)).
 //!
 //! A helmet's record arrives here sealed to this gateway's key, by way of a **relay** run by someone else. The gateway opens it,
-//! forwards the one request it may (`POST /v1/shdr`) to the ingest service on the internal network, and seals the answer. It
+//! forwards the one request it may (`POST /v1/shdr`) to the ingest service on the internal network, and seals the answer, with
+//! the body the ingest gave it: the helmet's predicted faults (`REQ-SHDR-27`, `NP-INFRA-001` §3.3g (7)). It
 //! sees the relay's address and the record, never the phone's address; the relay sees the phone's address and ciphertext, never
 //! the record. **That only holds while one party does not run both**, and nothing here can check it.
 //!
@@ -22,7 +23,7 @@
 //!
 //! | route | |
 //! |---|---|
-//! | `POST /gateway` with `Content-Type: message/ohttp-req` | `200 message/ohttp-res` (the ingest's status is *inside* it), or `400` when the message names no key held here or does not open |
+//! | `POST /gateway` with `Content-Type: message/ohttp-req` | `200 message/ohttp-res` (the ingest's status and body are *inside* it), or `400` when the message names no key held here or does not open |
 //! | `GET /ohttp-keys` | `200 application/ohttp-keys`: every key configuration held, each length-prefixed, in the order configured |
 //! | `GET /keys` | `200`: the signed key list, the file's bytes as they are; `404` when none is configured, `503` when it cannot be read |
 //! | `GET /healthz` | `200` |
@@ -48,6 +49,11 @@ pub const FORWARDED_HEADERS: [&str; 2] = ["x-np-device-token", "content-type"];
 const MAX_HEAD: usize = 8 * 1024;
 const MAX_BODY: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// The most of an ingest answer that is read: a head as long as one this service takes, and the longest prediction list
+/// (`predictions::MAX_LEN`), which is the longest body the ingest sends. An answer past it is not one the ingest gives.
+const MAX_ANSWER: usize = MAX_HEAD + neurone_npps_core::predictions::MAX_LEN;
+/// The one content type of an ingest answer that is passed on, so the ingest's edge cannot put text of its own inside the seal.
+const ANSWER_TYPE: &str = neurone_npps_core::predictions::CONTENT_TYPE;
 
 /// One of the gateway's keys: its configuration and its private key, hex. The configuration's first byte is the key's
 /// `key_id`, which a sealed request names (RFC 9458 §3.1, §4.3).
@@ -247,21 +253,64 @@ fn reply(stream: &mut TcpStream, status: u16, content_type: &str, body: &[u8]) {
 
 // ── Forwarding to the ingest ────────────────────────────────────────────────────────────────────────────────────────
 
-/// POST the opened record to the ingest over mutual TLS and return its status (502 when it could not be reached, or the
+/// What the ingest answered: its status, and its body when it gave one.
+struct IngestAnswer {
+    status: u16,
+    /// Present only with [`ANSWER_TYPE`], and then whole. An empty body with that type is `Some`.
+    body: Option<Vec<u8>>,
+}
+
+impl IngestAnswer {
+    /// The gateway's own answer when the ingest gave none it can pass on.
+    fn none() -> Self {
+        IngestAnswer { status: 502, body: None }
+    }
+}
+
+/// An ingest answer read whole, or a 502: an answer cut short, or longer than [`MAX_ANSWER`], is not passed on in part. The
+/// phone then keeps its record and sends it again, which the ingest takes as the resend it is.
+fn read_answer(answer: &[u8]) -> IngestAnswer {
+    let Some(end) = answer.windows(4).position(|w| w == b"\r\n\r\n") else { return IngestAnswer::none() };
+    let Ok(head) = std::str::from_utf8(&answer[..end]) else { return IngestAnswer::none() };
+    let mut lines = head.split("\r\n");
+    let Some(status) = lines.next().and_then(|l| l.split(' ').nth(1)).and_then(|c| c.parse::<u16>().ok()) else {
+        return IngestAnswer::none();
+    };
+    let (mut length, mut typed) = (0usize, false);
+    for (k, v) in lines.filter_map(|l| l.split_once(':')) {
+        match k.trim().to_ascii_lowercase().as_str() {
+            "content-length" => match v.trim().parse() {
+                Ok(n) => length = n,
+                Err(_) => return IngestAnswer::none(),
+            },
+            "content-type" => typed = v.trim() == ANSWER_TYPE,
+            "transfer-encoding" => return IngestAnswer::none(),
+            _ => {}
+        }
+    }
+    let body = &answer[end + 4..];
+    if body.len() < length {
+        return IngestAnswer::none();
+    }
+    IngestAnswer { status, body: typed.then(|| body[..length].to_vec()) }
+}
+
+/// POST the opened record to the ingest over mutual TLS and return its answer (502 when it could not be reached, or the
 /// handshake failed: a wrong CA, a wrong name, a refused client certificate, a peer that does not speak TLS). No header the
 /// sender chose beyond [`FORWARDED_HEADERS`] is passed on, and no address: the ingest sees this gateway. Nothing is written
 /// before the handshake completes, so a failed one sends no part of the record.
-fn forward(ingest: &str, tls: &IngestTls, headers: &[(String, String)], body: &[u8]) -> u16 {
-    let Some(addr) = ingest.to_socket_addrs().ok().and_then(|mut a| a.next()) else { return 502 };
-    let Ok(tcp) = TcpStream::connect_timeout(&addr, TIMEOUT) else { return 502 };
+fn forward(ingest: &str, tls: &IngestTls, headers: &[(String, String)], body: &[u8]) -> IngestAnswer {
+    let none = IngestAnswer::none;
+    let Some(addr) = ingest.to_socket_addrs().ok().and_then(|mut a| a.next()) else { return none() };
+    let Ok(tcp) = TcpStream::connect_timeout(&addr, TIMEOUT) else { return none() };
     let _ = tcp.set_read_timeout(Some(TIMEOUT));
     let _ = tcp.set_write_timeout(Some(TIMEOUT));
-    let Ok(conn) = rustls::ClientConnection::new(tls.config.clone(), tls.server_name.clone()) else { return 502 };
+    let Ok(conn) = rustls::ClientConnection::new(tls.config.clone(), tls.server_name.clone()) else { return none() };
     let mut s = rustls::StreamOwned::new(conn, tcp);
     // Finish the handshake first, so the record is never queued behind one that may fail.
     while s.conn.is_handshaking() {
         if s.conn.complete_io(&mut s.sock).is_err() {
-            return 502;
+            return none();
         }
     }
     let mut req = format!("POST {ALLOWED_PATH} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nContent-Length: {}\r\n", tls.host(), body.len());
@@ -274,16 +323,13 @@ fn forward(ingest: &str, tls: &IngestTls, headers: &[(String, String)], body: &[
     let mut message = req.into_bytes();
     message.extend_from_slice(body);
     if s.write_all(&message).and_then(|_| s.flush()).is_err() {
-        return 502;
+        return none();
     }
-    // A peer that closes without close_notify ends the read with an error; whatever arrived before it is kept.
+    // A peer that closes without close_notify ends the read with an error; whatever arrived before it is kept, and
+    // `read_answer` refuses an answer that is not whole.
     let mut answer = Vec::new();
-    let _ = (&mut s).take(16 * 1024).read_to_end(&mut answer);
-    std::str::from_utf8(&answer[..answer.len().min(64)])
-        .ok()
-        .and_then(|t| t.split(' ').nth(1))
-        .and_then(|c| c.parse::<u16>().ok())
-        .unwrap_or(502)
+    let _ = (&mut s).take(MAX_ANSWER as u64).read_to_end(&mut answer);
+    read_answer(&answer)
 }
 
 // ── The gateway ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -342,9 +388,9 @@ fn handle(mut stream: TcpStream, cfg: &Gateway, counters: &Counters) {
                 return reply(&mut stream, 400, "text/plain", b"");
             };
             let allowed = o["method"] == ALLOWED_METHOD && o["path"] == ALLOWED_PATH;
-            let status = if !allowed {
+            let answer = if !allowed {
                 counters.refused.fetch_add(1, Ordering::Relaxed);
-                403
+                IngestAnswer { status: 403, body: None }
             } else {
                 let headers: Vec<(String, String)> = o["headers"]
                     .as_array()
@@ -352,18 +398,20 @@ fn handle(mut stream: TcpStream, cfg: &Gateway, counters: &Counters) {
                     .unwrap_or_default();
                 let record: Vec<u8> = o["body"].as_str().unwrap_or("").as_bytes().chunks(2)
                     .map(|c| u8::from_str_radix(std::str::from_utf8(c).unwrap_or("0"), 16).unwrap_or(0)).collect();
-                let s = forward(&cfg.ingest, &cfg.ingest_tls, &headers, &record);
-                if (200..300).contains(&s) {
+                let a = forward(&cfg.ingest, &cfg.ingest_tls, &headers, &record);
+                if (200..300).contains(&a.status) {
                     counters.forwarded.fetch_add(1, Ordering::Relaxed);
                 } else {
                     counters.ingest_failed.fetch_add(1, Ordering::Relaxed);
                 }
-                s
+                a
             };
+            let headers = if answer.body.is_some() { json!([["content-type", ANSWER_TYPE]]) } else { json!([]) };
             let sealed = match response_secret.first() {
                 Some(secret) => ask_with_secrets(
                     json!({
-                        "op": "ohttpGatewaySeal", "enc": o["enc"], "secret": { "$secret": 0 }, "status": status, "headers": [], "body": "",
+                        "op": "ohttpGatewaySeal", "enc": o["enc"], "secret": { "$secret": 0 }, "status": answer.status, "headers": headers,
+                        "body": hex(answer.body.as_deref().unwrap_or_default()),
                         "entropy": hex(&random(16)),
                     }),
                     &[secret],

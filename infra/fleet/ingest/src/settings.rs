@@ -29,8 +29,8 @@ pub const RULES: &[Rule] = &[
     Rule { setting: "synchronous_commit", allowed: &["on", "remote_write", "remote_apply", "local"], why: "with it off, a crash loses uploads already answered 200" },
 ];
 
-/// Every way this session's server is not set up as `NP-INFRA-001` §3.4 requires. Empty means none found.
-pub fn violations(pg: &mut Pg) -> Result<Vec<String>, String> {
+/// The rules every connection the service opens is held to, whatever its role: [`RULES`], and the local socket.
+pub fn server_violations(pg: &mut Pg) -> Result<Vec<String>, String> {
     let mut out = vec![];
     for r in RULES {
         let v = pg.value("SELECT COALESCE(current_setting($1, true), '')", &[Some(r.setting)]).map_err(|e| e.to_string())?.unwrap_or_default();
@@ -43,6 +43,12 @@ pub fn violations(pg: &mut Pg) -> Result<Vec<String>, String> {
     if socket.as_deref() != Some("true") {
         out.push("the ingest is connected over TCP; it must use the local Unix socket with peer authentication".into());
     }
+    Ok(out)
+}
+
+/// Every way this session's server is not set up as `NP-INFRA-001` §3.4 requires. Empty means none found.
+pub fn violations(pg: &mut Pg) -> Result<Vec<String>, String> {
+    let mut out = server_violations(pg)?;
     // Staging is the ingest's alone. A superuser can read everything and is not listed. PostgreSQL's built-in roles
     // (pg_read_all_data and the like) reach every schema but cannot log in; a role granted one of them reaches
     // np_stage through it and is listed by name, as is any role granted np_stage directly or through membership.

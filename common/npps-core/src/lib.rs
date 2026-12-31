@@ -38,6 +38,7 @@ pub mod object_route;
 pub mod ohttp;
 pub mod ohttp_key_list;
 pub mod parser;
+pub mod predictions;
 pub mod primitives;
 pub mod profile_credential;
 pub mod pulse_shape;

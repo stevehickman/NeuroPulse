@@ -9,8 +9,10 @@
 
 use neurone_fleet_ingest::pg::{Pg, PgConfig};
 use neurone_fleet_ingest::live_tokens::{LiveTokenGate, MAX_AGE};
+use neurone_fleet_ingest::predictions::PredictionReader;
 use neurone_fleet_ingest::record::ShdrRecord;
-use neurone_fleet_ingest::{serve, Ingest, RecordParser, Refusal};
+use neurone_fleet_ingest::{serve, Answer, Ingest, RecordParser, Refusal};
+use neurone_npps_core::predictions::{self, Part, Prediction};
 use neurone_npps_core::warranty_registry::{encode_live_tokens, public_key};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -481,6 +483,153 @@ fn the_reference_roles_let_the_ingest_run_and_keep_readers_out_of_staging() {
     assert_eq!(one(&mut pg, "SELECT count(*) FROM devices"), "1");
     assert_eq!(one(&mut pg, "SELECT has_schema_privilege('np_shdr_reader', 'np_stage', 'USAGE')::text"), "false");
     assert_eq!(one(&mut pg, "SELECT has_table_privilege('np_shdr_reader', 'public.devices', 'SELECT')::text"), "true");
+}
+
+// ── The predicted faults in the answer (REQ-SHDR-27, OI-PRIV-126) ─────────────────────────────────────────────────────
+
+/// A cluster with the reference roles.
+fn with_roles() -> Cluster {
+    let c = Cluster::start(REFERENCE_CONF);
+    c.psql_file(&format!("{ROOT}/infra/fleet/ingest/deploy/roles.sql"));
+    c
+}
+
+fn reader(c: &Cluster) -> PredictionReader {
+    PredictionReader::start(c.config("np_prediction_return"), "np_ingest").unwrap()
+}
+
+/// Puts helmets 1 and 2 in the fleet and gives helmet 1 one prediction of every kind, helmet 2 one of its own.
+fn predict(c: &Cluster) {
+    let ingest = Ingest::start(c.config("np_ingest"), Box::new(JsonRecord), &c.keys()).unwrap();
+    for n in 1..=2 {
+        assert_eq!(ingest.stage(&token(n), &body(&upload(5)), Some(MONTH)), 200);
+    }
+    ingest.flush().unwrap();
+    let mut pg = c.sql();
+    for (n, kind, part, key, value, fault) in [
+        (1, "MODULE", "T1-A-PBM-BASE", "module_ref", "'\\x11111111111111111111111111111111'", "derate"),
+        (1, "PORT", "VNS_CLIP", "accessory_slot", "9", "contact_wear"),
+        (1, "SOCKET", "SOCKET", "socket_number", "12", "contact_wear"),
+        (1, "HELMET", "SUPERCAP", "module_ref", "NULL", "capacitance_low"),
+        (2, "HELMET", "EMMC", "module_ref", "NULL", "wear"),
+    ] {
+        pg.exec(&format!("INSERT INTO predictions (warranty_token, part_kind, part_type, {key}, fault_type, model_version) \
+                          VALUES ('\\x{}', '{kind}', '{part}', {value}, '{fault}', 'p1-0')", token(n)), &[]).unwrap();
+    }
+}
+
+fn faults(list: &[u8]) -> Vec<(Part, String)> {
+    predictions::decode(list).unwrap().into_iter().map(|p: Prediction| (p.part, p.fault_type)).collect()
+}
+
+// @verifies REQ-SHDR-27#a,b,c
+#[test]
+fn a_taken_upload_is_answered_with_the_helmets_whole_current_set_and_no_other_helmets() {
+    let c = with_roles();
+    predict(&c);
+    let ingest = Ingest::start(c.config("np_ingest"), Box::new(JsonRecord), &c.keys()).unwrap().with_predictions(reader(&c));
+    let a = ingest.answer(&token(1), &body(&upload(6)), None);
+    assert_eq!(a.status, 200);
+    assert_eq!(faults(a.list.as_deref().unwrap()), vec![
+        (Part::Helmet, "capacitance_low".to_string()),
+        (Part::Socket(12), "contact_wear".into()),
+        (Part::Port(9), "contact_wear".into()),
+        (Part::Module([0x11; 16]), "derate".into()),
+    ]);
+    // An unchanged helmet's upload is answered with its set again, and a helmet with none with an empty list.
+    assert_eq!(ingest.answer(&token(1), &body(&upload(6)), None), a);
+    assert_eq!(ingest.answer(&token(3), &body(&upload(6)), None), Answer { status: 200, list: Some(b"NPPF\x01\x00".to_vec()) });
+
+    // The model withdraws one: the next answer does not have it.
+    let mut pg = c.sql();
+    pg.exec(&format!("DELETE FROM predictions WHERE warranty_token = '\\x{}' AND part_kind = 'SOCKET'", token(1)), &[]).unwrap();
+    assert_eq!(faults(ingest.answer(&token(1), &body(&upload(6)), None).list.as_deref().unwrap()).len(), 3);
+}
+
+// @verifies REQ-SHDR-27#a
+#[test]
+fn an_answer_that_is_not_a_200_carries_no_list() {
+    let c = with_roles();
+    predict(&c);
+    let path = c.dir.join("live-tokens.bin");
+    let ingest = Ingest::start(c.config("np_ingest"), Box::new(JsonRecord), &c.keys()).unwrap()
+        .with_live_tokens(LiveTokenGate::new(&path, public_key(&EXPORT_SEED)))
+        .with_predictions(reader(&c));
+    let ask = |t: &str, b: &[u8]| ingest.answer(t, b, None);
+    assert_eq!(ask(&token(1), &body(&upload(6))), Answer { status: 503, list: None }, "no live-token list yet");
+    write_list(&path, &EXPORT_SEED, unix_now(), &[1]);
+    assert_eq!(ask(&token(2), &body(&upload(6))), Answer { status: 410, list: None }, "helmet 2's registration is not live");
+    assert_eq!(ask("x", &body(&upload(6))), Answer { status: 400, list: None });
+    assert_eq!(ask(&token(1), b"not a record"), Answer { status: 400, list: None });
+    let refused = json!({ "devices": [{ "device_model": "NP-T1-HOME-STD", "hw_revision": "B", "manufacture_date": "2026-01-01", "factory_id": "F1", "record_seq": -1 }] });
+    assert_eq!(ask(&token(1), &body(&refused)), Answer { status: 400, list: None }, "a record the tables refuse is not committed");
+    assert!(ask(&token(1), &body(&upload(6))).list.is_some(), "control: the same helmet's upload, taken");
+}
+
+// @verifies REQ-SHDR-27#a,b
+#[test]
+fn a_set_that_cannot_be_read_or_carried_whole_leaves_a_200_with_no_list() {
+    let c = with_roles();
+    predict(&c);
+    let ingest = Ingest::start(c.config("np_ingest"), Box::new(JsonRecord), &c.keys()).unwrap().with_predictions(reader(&c));
+    let mut pg = c.sql();
+    // 256 predictions are one more than a list holds: none is returned, not 255 of them.
+    pg.exec(&format!("INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) \
+                      SELECT '\\x{}', 'HELMET', 'EMMC', 'f' || g, 'p1-0' FROM generate_series(1, 256) g", token(3)), &[]).err().expect("helmet 3 is not in the fleet yet");
+    pg.exec(&format!("INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) \
+                      SELECT '\\x{}', 'HELMET', 'EMMC', 'f' || g, 'p1-0' FROM generate_series(1, 256) g", token(2)), &[]).unwrap();
+    assert_eq!(ingest.answer(&token(2), &body(&upload(6)), None), Answer { status: 200, list: None });
+    pg.exec("REVOKE SELECT ON predictions FROM np_prediction_return", &[]).unwrap();
+    assert_eq!(ingest.answer(&token(1), &body(&upload(6)), None), Answer { status: 200, list: None }, "the record was still taken");
+    assert_eq!(ingest.counters.no_list.load(Ordering::Relaxed), 2);
+    assert_eq!(ingest.counters.staged.load(Ordering::Relaxed), 2);
+}
+
+// @verifies REQ-SHDR-27#a REQ-SHDR-26#d
+#[test]
+fn the_service_refuses_a_predictions_role_that_reaches_more_or_is_audited() {
+    let c = with_roles();
+    let start = || PredictionReader::start(c.config("np_prediction_return"), "np_ingest").err();
+    assert_eq!(start(), None);
+    let mut pg = c.sql();
+    for (what, broken, mended) in [
+        ("public.devices", "GRANT SELECT ON devices TO np_prediction_return", "REVOKE ALL ON devices FROM np_prediction_return"),
+        ("np_stage.sealed", "GRANT SELECT ON np_stage.sealed TO np_prediction_return", "REVOKE ALL ON np_stage.sealed FROM np_prediction_return"),
+        ("change predictions", "GRANT DELETE ON predictions TO np_prediction_return", "REVOKE DELETE ON predictions FROM np_prediction_return"),
+        ("cannot read", "REVOKE SELECT ON predictions FROM np_prediction_return", "GRANT SELECT ON predictions TO np_prediction_return"),
+        ("np_ingest", "GRANT SELECT ON predictions TO np_ingest", "REVOKE ALL ON predictions FROM np_ingest"),
+        ("np_ingest", "GRANT UPDATE ON predictions_for_claims TO np_ingest", "REVOKE ALL ON predictions_for_claims FROM np_ingest"),
+        ("pgaudit.role", "ALTER ROLE np_prediction_return SET pgaudit.role = 'np_auditor'", "ALTER ROLE np_prediction_return SET pgaudit.role = ''"),
+    ] {
+        pg.exec(broken, &[]).unwrap();
+        let e = start().unwrap_or_else(|| panic!("started after: {broken}"));
+        assert!(e.contains(what), "{broken}: {e}");
+        pg.exec(mended, &[]).unwrap();
+        assert_eq!(start(), None, "after: {mended}");
+    }
+}
+
+// @verifies REQ-SHDR-27#a,b
+#[test]
+fn the_list_is_the_body_of_the_http_answer_with_its_type() {
+    let c = with_roles();
+    predict(&c);
+    let ingest = Arc::new(Ingest::start(c.config("np_ingest"), Box::new(JsonRecord), &c.keys()).unwrap().with_predictions(reader(&c)));
+    let addr = serve("127.0.0.1:0", ingest).unwrap();
+    let post = |t: &str, b: &[u8]| -> (String, Vec<u8>) {
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.write_all(format!("POST /v1/shdr HTTP/1.1\r\nHost: x\r\nContent-Type: application/octet-stream\r\nX-NP-Device-Token: {t}\r\nContent-Length: {}\r\n\r\n", b.len()).as_bytes()).unwrap();
+        s.write_all(b).unwrap();
+        let mut out = vec![];
+        s.read_to_end(&mut out).unwrap();
+        let end = out.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        (String::from_utf8(out[..end].to_vec()).unwrap(), out[end + 4..].to_vec())
+    };
+    let (head, list) = post(&token(1), &body(&upload(6)));
+    assert!(head.starts_with("HTTP/1.1 200") && head.contains("Content-Type: application/octet-stream") && head.contains(&format!("Content-Length: {}", list.len())), "{head}");
+    assert_eq!(faults(&list).len(), 4);
+    let (head, list) = post(&token(1), b"not a record");
+    assert!(head.starts_with("HTTP/1.1 400") && !head.contains("Content-Type") && list.is_empty(), "{head}");
 }
 
 // ── The registry's live-token list (REQ-SHDR-16, OI-PRIV-109) ────────────────────────────────────────────────────────

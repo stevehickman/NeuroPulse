@@ -28,10 +28,17 @@
 //! and nothing is stored, and the phone drops the record; with no current list the answer is `503` and the phone keeps
 //! it. The service refuses to start without the list configured (`main.rs`).
 //!
+//! **The predicted faults** (`REQ-SHDR-27`; `NP-INFRA-001` §3.3g). The `200` to an upload, and no other answer, carries
+//! the helmet's whole current set from `predictions` as an `NP-PREDICTIONS-V1` list ([`predictions`]). It is read after
+//! the upload is committed, under a login role that can read that table and nothing else, so the role that writes
+//! uploads can neither read nor write a prediction. When the set cannot be read the answer is still `200`, because the
+//! record was taken, and it carries no list, which the app does not mistake for an empty one.
+//!
 //! **What it logs:** nothing per request. Counts, and one line per month written.
 
 pub mod keys;
 pub mod live_tokens;
+pub mod predictions;
 pub mod record;
 /// The PostgreSQL client, shared with the warranty registry (`infra/pg`).
 pub use neurone_infra_pg as pg;
@@ -40,6 +47,7 @@ pub mod settings;
 use keys::KeyStore;
 use live_tokens::{Admission, LiveTokenGate};
 use pg::{Pg, PgConfig, PgError};
+use predictions::PredictionReader;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -88,6 +96,16 @@ pub struct Counters {
     pub not_live: AtomicU64,
     pub refused: AtomicU64,
     pub failed: AtomicU64,
+    /// Uploads answered `200` with no list, because the helmet's predictions could not be read or written as one.
+    pub no_list: AtomicU64,
+}
+
+/// What an upload is answered with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Answer {
+    pub status: u16,
+    /// The helmet's predicted faults (`NP-PREDICTIONS-V1`), only ever with a `200` (`REQ-SHDR-27` (a)).
+    pub list: Option<Vec<u8>>,
 }
 
 pub struct Ingest {
@@ -96,6 +114,7 @@ pub struct Ingest {
     keys: KeyStore,
     conn: Mutex<Option<Pg>>,
     live: Option<LiveTokenGate>,
+    predictions: Option<PredictionReader>,
     part_uploads: usize,
     pub counters: Counters,
 }
@@ -160,7 +179,7 @@ impl Ingest {
     /// Connects, checks the server against the deployment rules, and removes keys that can open nothing.
     pub fn start(pg: PgConfig, parser: Box<dyn RecordParser>, key_dir: &str) -> Result<Ingest, String> {
         let keys = KeyStore::new(key_dir).map_err(|e| format!("{key_dir}: {e}"))?;
-        let ingest = Ingest { pg, parser, keys, conn: Mutex::new(None), live: None, part_uploads: PART_UPLOADS, counters: Counters::default() };
+        let ingest = Ingest { pg, parser, keys, conn: Mutex::new(None), live: None, predictions: None, part_uploads: PART_UPLOADS, counters: Counters::default() };
         let mut c = ingest.connect()?;
         let current = c.value("SELECT DATE_TRUNC('month', NOW())::date::text", &[]).map_err(err)?.unwrap_or_default();
         let written: Vec<String> = c.query("SELECT month::text FROM np_stage.batches", &[]).map_err(err)?.into_iter().filter_map(|r| r.into_iter().next().flatten()).collect();
@@ -180,6 +199,24 @@ impl Ingest {
     pub fn with_live_tokens(mut self, gate: LiveTokenGate) -> Ingest {
         self.live = Some(gate);
         self
+    }
+
+    /// Answers each upload it takes with the helmet's predicted faults (`REQ-SHDR-27`). The service always sets it; a
+    /// test of the staging alone may leave it out, and then no answer carries a list.
+    pub fn with_predictions(mut self, reader: PredictionReader) -> Ingest {
+        self.predictions = Some(reader);
+        self
+    }
+
+    /// Takes one upload and answers it: [`Ingest::stage`], and after a `200`, once the upload is committed, the
+    /// helmet's list. `token` was checked by `stage`, so no other answer reads anything.
+    pub fn answer(&self, token: &str, record: &[u8], month: Option<&str>) -> Answer {
+        let status = self.stage(token, record, month);
+        let list = match &self.predictions {
+            Some(reader) if status == 200 => reader.list(token).map_err(|_| self.counters.no_list.fetch_add(1, Ordering::Relaxed)).ok(),
+            _ => None,
+        };
+        Answer { status, list }
     }
 
     /// Sets the uploads per part of a month's batch ([`PART_UPLOADS`] by default). For tests and the benchmark: a
@@ -504,7 +541,7 @@ fn read_request(stream: &mut TcpStream) -> Result<Request, u16> {
     Ok(Request { method, path, token, content_type, body })
 }
 
-fn reply(stream: &mut TcpStream, status: u16) {
+fn reply(stream: &mut TcpStream, status: u16, list: Option<&[u8]>) {
     let reason = match status {
         200 => "OK",
         400 => "Bad Request",
@@ -518,8 +555,11 @@ fn reply(stream: &mut TcpStream, status: u16) {
         503 => "Service Unavailable",
         _ => "Error",
     };
-    let head = format!("HTTP/1.1 {status} {reason}\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
-    let _ = stream.write_all(head.as_bytes());
+    // The content type is what says a list is there: an empty one still has bytes, and an answer without a list has none.
+    let typed = if list.is_some() { format!("Content-Type: {}\r\n", neurone_npps_core::predictions::CONTENT_TYPE) } else { String::new() };
+    let body = list.unwrap_or_default();
+    let head = format!("HTTP/1.1 {status} {reason}\r\n{typed}Content-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n", body.len());
+    let _ = stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(body));
 }
 
 fn handle(mut stream: TcpStream, ingest: &Ingest) {
@@ -527,7 +567,7 @@ fn handle(mut stream: TcpStream, ingest: &Ingest) {
     let _ = stream.set_write_timeout(Some(TIMEOUT));
     let req = match read_request(&mut stream) {
         Ok(r) => r,
-        Err(code) => return reply(&mut stream, code),
+        Err(code) => return reply(&mut stream, code, None),
     };
     let status = match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/healthz") => 200,
@@ -535,13 +575,14 @@ fn handle(mut stream: TcpStream, ingest: &Ingest) {
             if req.content_type.as_deref() != Some("application/octet-stream") {
                 415
             } else {
-                ingest.stage(req.token.as_deref().unwrap_or(""), &req.body, None)
+                let a = ingest.answer(req.token.as_deref().unwrap_or(""), &req.body, None);
+                return reply(&mut stream, a.status, a.list.as_deref());
             }
         }
         (_, "/v1/shdr") | (_, "/healthz") => 405,
         _ => 404,
     };
-    reply(&mut stream, status)
+    reply(&mut stream, status, None)
 }
 
 /// Binds and serves on a thread per connection. Returns the bound address (for port 0).
