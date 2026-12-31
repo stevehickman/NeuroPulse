@@ -485,6 +485,7 @@ The app and firmware rules, and the text in eleven languages, are owed to the co
 3. **The app has to know how good each module's LEDs are.** The module already stores its own calibration; how that enters the sum is not designed.
 4. **A breeze counts only from the airflow sensors.** If the air stops and the still-air figure is above 39.5 °C, the light stops, as already decided.
 5. Protocols are refused before they start, with the reason. None is dimmed to fit.
+6. Of all 72 predefined protocols and composites, 36 can work on the home helmet at 76 °F in a light breeze: [protocol-count.md](checks/protocol-count/protocol-count.md).
 
 **Not decided yet:** D7 to D20, D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 
