@@ -1,6 +1,6 @@
 # Questions for the principal: OI-PRIV-125, the rated-life buckets for counts of use
 
-**Status:** DRAFT 2026-12-31, not answered. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-31 by the user, in chat: Q1 to Q4 each **A**, as recommended (§5). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-125` in `docs/status/pending-decisions.md`).
 
@@ -114,3 +114,24 @@ the second.
   that appears in two helmets' rows would join them (`NP-MOD-ID-001` §6.3), which your Q5 ruling prevents.
 - **The two mating-cycle figures (500 and 1,000) are for Hardware Engineering to reconcile.** Until then neither is
   used as a rated life.
+
+## 5. Ruling (the user, 2026-12-31)
+
+*Given in chat as "Accept all four", in answer to "Do you accept option A on all four questions?".* The §4 points were put
+to the user in the same message and drew no objection.
+
+- **Q1: A.** For a part whose rated life the window cannot reach, the buckets are up to half of the rated life, up to 80%,
+  up to 100%, and past it. The fractions are provisional (`UC-469`). The hydrogel tips, clip pads and cup foam still wait
+  for the window's data. This changes the 2026-12-25 ruling that bucket sizes wait for data, for the lasting parts only.
+- **Q2: A.** A helmet sends nothing for a part whose rated life has no source (a datasheet for the selected part, a test
+  or a derivation).
+- **Q3: A.** The supercapacitor cycle count gets no bucket. Its exact count stays in the window's table.
+- **Q4: A.** The window's exact-count tables close with the programme, and the consumables' edges are derived before the
+  rows are deleted.
+
+**Rationale:** as recommended (§3); no further reason stated. **Reopens:** Q1, when parts near their rating exist to
+check the fractions against; Q3, if the supercapacitor's measured condition proves a poor predictor of its failure.
+
+**What it changes now: nothing leaves a helmet.** No lasting part has a sourced rated life, so under Q2 none sends a
+bucket, and the consumables have no edges. A bucket column added today would be empty in every row, so neither it nor the
+helmet's coarsening is built; each is built with the first rated life that has a source.

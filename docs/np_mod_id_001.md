@@ -393,7 +393,9 @@ is no mitigation. **OI-MODID-02** (§9).
 > §5.2), so a worn module does not look new on its next helmet, and no separate carried-in baseline is sent: §6.2's
 > columns are not added (the fleet schema has none). The exact counts a helmet in the
 > characterisation window sends (`REQ-SHDR-25`) are that helmet's own totals, never the odometer's, because an exact
-> total in two helmets' rows is the join this section exists to break. The edges are not chosen. Nothing is built.
+> total in two helmets' rows is the join this section exists to break. The edges are
+> 50%, 80% and 100% of the rated life, provisional (`UC-469`; the user, 2026-12-31), and a helmet sends no bucket until
+> the part's rated life has a source. Nothing is built.
 
 ---
 
