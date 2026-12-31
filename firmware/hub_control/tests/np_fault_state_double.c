@@ -1,5 +1,5 @@
 /*
- * np_fault_state_double.c — a double of the fault table (REQ-FWHUB-148) for tests that link np_session_log.c but not the
+ * np_fault_state_double.c — a double of the fault table (REQ-FWHUB-149) for tests that link np_session_log.c but not the
  * Config store.  It records what the logger noted and how often it asked for a write; the real table is tested in
  * np_shdr_record_tests.
  */

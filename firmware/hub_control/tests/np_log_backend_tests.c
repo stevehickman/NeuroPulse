@@ -1812,7 +1812,7 @@ extern uint8_t  g_fault_state_double_type;
 extern uint8_t  g_fault_state_double_code;
 extern unsigned g_fault_state_double_syncs;
 
-/* @verifies REQ-FWHUB-148#a,c */
+/* @verifies REQ-FWHUB-149#a,c */
 static void test_the_fault_table_is_told_of_exactly_the_faults_the_log_holds(void)
 {
     logger_session_open();

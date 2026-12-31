@@ -440,7 +440,7 @@ static void test_predrive_refusals(void)
           "no metering slot: refused before the tile is lit, so nothing runs unmetered");
 }
 
-/* @verifies REQ-FWHUB-148#b */
+/* @verifies REQ-FWHUB-149#b */
 static void test_a_tiles_fault_codes_are_no_refusals_code(void)
 {
     bool distinct = NP_PBM_SHDR_EV_THERMAL != NP_PBM_SHDR_EV_DRIVE_FAULT;

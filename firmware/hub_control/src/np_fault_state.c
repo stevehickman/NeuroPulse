@@ -1,5 +1,5 @@
 /*
- * NeurOne Hub Control Program — the helmet's faults as latest state (REQ-FWHUB-148; OI-PRIV-123 (6))
+ * NeurOne Hub Control Program — the helmet's faults as latest state (REQ-FWHUB-149; OI-PRIV-123 (6))
  * Document: NP-FW-HUB-001 §6.12
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *

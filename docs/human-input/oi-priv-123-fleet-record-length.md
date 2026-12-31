@@ -53,5 +53,5 @@ What would reopen it: a helmet with more than 80 sockets, or a table with no upp
 
 - **What the tables hold.** Your rulings of 2026-12-25 on `OI-PRIV-82` fix that; no table or field is added here.
 - **How long a fault stays listed.** Settled by those rulings and built: one entry per kind of fault, until service
-  clears it. It counts neither how often it happened nor when (`NP-FW-HUB-001` `REQ-FWHUB-148`).
+  clears it. It counts neither how often it happened nor when (`NP-FW-HUB-001` `REQ-FWHUB-149`).
 - **The counts of use** are `OI-PRIV-125`'s.

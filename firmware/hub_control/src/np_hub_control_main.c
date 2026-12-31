@@ -86,7 +86,7 @@
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
-#include "np_fault_state.h"    /* REQ-FWHUB-148: the faults as latest state, read at bring-up */
+#include "np_fault_state.h"    /* REQ-FWHUB-149: the faults as latest state, read at bring-up */
 #include "np_port_auth.h"      /* REQ-FWHUB-142: the slots' verdicts, read at bring-up */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -658,7 +658,7 @@ void np_hub_control_app_main(void)
     np_log_init(session_count);
     np_log_set_count_commit(np_session_count_commit);
     np_log_set_isr_check(log_in_isr);   /* OI-FWHUB-14 */
-    /* REQ-FWHUB-148: the faults the helmet already knows of, before the first fault below can be noted.  An unreadable
+    /* REQ-FWHUB-149: the faults the helmet already knows of, before the first fault below can be noted.  An unreadable
      * table leaves them unknown, and nothing is written over it. */
     (void)np_fault_state_boot();
 
