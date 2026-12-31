@@ -13,16 +13,16 @@
 #include "np_modref_book.h"
 #include "np_warranty_token.h"
 
-#define OFF_MAGIC    0u
-#define OFF_VERSION  4u
-#define OFF_FLAGS    5u
-#define OFF_RESERVED 6u
-#define OFF_CURRENT  8u
-#define OFF_PENDING  (OFF_CURRENT + NP_XFER_SECRET_LEN)
+#define XS_OFF_MAGIC    0u
+#define XS_OFF_VERSION  4u
+#define XS_OFF_FLAGS    5u
+#define XS_OFF_RESERVED 6u
+#define XS_OFF_CURRENT  8u
+#define XS_OFF_PENDING  (XS_OFF_CURRENT + NP_XFER_SECRET_LEN)
 
-_Static_assert(OFF_PENDING + NP_XFER_SECRET_LEN == NP_XFER_RECORD_LEN, "the record is 72 bytes (np_transfer_secret.h)");
+_Static_assert(XS_OFF_PENDING + NP_XFER_SECRET_LEN == NP_XFER_RECORD_LEN, "the record is 72 bytes (np_transfer_secret.h)");
 
-#define FLAGS_DEFINED (NP_XFER_FLAG_CURRENT | NP_XFER_FLAG_PENDING | NP_XFER_FLAG_HANDOVER)
+#define XS_FLAGS_DEFINED (NP_XFER_FLAG_CURRENT | NP_XFER_FLAG_PENDING | NP_XFER_FLAG_HANDOVER)
 
 static uint8_t         s_rec[NP_XFER_RECORD_LEN];   /* the record as stored; all zero when none is */
 static bool            s_known;
@@ -67,9 +67,9 @@ static bool equal(const uint8_t *a, const uint8_t *b, size_t n)
 
 static bool record_valid(const uint8_t *r)
 {
-    const uint8_t f = r[OFF_FLAGS];
-    if (r[0] != 'N' || r[1] != 'P' || r[2] != 'X' || r[3] != 'S' || r[OFF_VERSION] != NP_XFER_RECORD_VERSION ||
-        (f & (uint8_t)~FLAGS_DEFINED) != 0u || r[OFF_RESERVED] != 0u || r[OFF_RESERVED + 1u] != 0u) {
+    const uint8_t f = r[XS_OFF_FLAGS];
+    if (r[0] != 'N' || r[1] != 'P' || r[2] != 'X' || r[3] != 'S' || r[XS_OFF_VERSION] != NP_XFER_RECORD_VERSION ||
+        (f & (uint8_t)~XS_FLAGS_DEFINED) != 0u || r[XS_OFF_RESERVED] != 0u || r[XS_OFF_RESERVED + 1u] != 0u) {
         return false;
     }
     /* HAND-OVER OWED is set only by a commit, which leaves e current and nothing pending. */
@@ -78,13 +78,13 @@ static bool record_valid(const uint8_t *r)
     }
     const bool cur = (f & NP_XFER_FLAG_CURRENT) != 0u;
     const bool pen = (f & NP_XFER_FLAG_PENDING) != 0u;
-    if (cur ? all_one_value(&r[OFF_CURRENT], NP_XFER_SECRET_LEN) : !all_zero(&r[OFF_CURRENT], NP_XFER_SECRET_LEN)) {
+    if (cur ? all_one_value(&r[XS_OFF_CURRENT], NP_XFER_SECRET_LEN) : !all_zero(&r[XS_OFF_CURRENT], NP_XFER_SECRET_LEN)) {
         return false;
     }
-    if (pen ? all_one_value(&r[OFF_PENDING], NP_XFER_SECRET_LEN) : !all_zero(&r[OFF_PENDING], NP_XFER_SECRET_LEN)) {
+    if (pen ? all_one_value(&r[XS_OFF_PENDING], NP_XFER_SECRET_LEN) : !all_zero(&r[XS_OFF_PENDING], NP_XFER_SECRET_LEN)) {
         return false;
     }
-    if (cur && pen && equal(&r[OFF_CURRENT], &r[OFF_PENDING], NP_XFER_SECRET_LEN)) {
+    if (cur && pen && equal(&r[XS_OFF_CURRENT], &r[XS_OFF_PENDING], NP_XFER_SECRET_LEN)) {
         return false;
     }
     return true;
@@ -137,7 +137,7 @@ static np_hub_status_t write_record(const uint8_t next[NP_XFER_RECORD_LEN])
         memcpy(s_rec, next, NP_XFER_RECORD_LEN);
         return NP_HUB_OK;
     }
-    if ((s_rec[OFF_FLAGS] & FLAGS_DEFINED) != 0u) {
+    if ((s_rec[XS_OFF_FLAGS] & XS_FLAGS_DEFINED) != 0u) {
         (void)np_xfer_hal_store_write(s_rec, NP_XFER_RECORD_LEN);
     }
     wipe(s_rec, sizeof s_rec);
@@ -160,7 +160,7 @@ static np_hub_status_t held_digest(uint8_t flag, size_t off, uint8_t out[NP_XFER
     if (st != NP_HUB_OK) {
         return st;
     }
-    if ((s_rec[OFF_FLAGS] & flag) == 0u) {
+    if ((s_rec[XS_OFF_FLAGS] & flag) == 0u) {
         return NP_HUB_ERR_NOT_PRESENT;
     }
     return digest_of(&s_rec[off], out);
@@ -168,12 +168,12 @@ static np_hub_status_t held_digest(uint8_t flag, size_t off, uint8_t out[NP_XFER
 
 np_hub_status_t np_xfer_current_digest(uint8_t out[NP_XFER_DIGEST_LEN])
 {
-    return held_digest(NP_XFER_FLAG_CURRENT, OFF_CURRENT, out);
+    return held_digest(NP_XFER_FLAG_CURRENT, XS_OFF_CURRENT, out);
 }
 
 np_hub_status_t np_xfer_pending_digest(uint8_t out[NP_XFER_DIGEST_LEN])
 {
-    return held_digest(NP_XFER_FLAG_PENDING, OFF_PENDING, out);
+    return held_digest(NP_XFER_FLAG_PENDING, XS_OFF_PENDING, out);
 }
 
 np_hub_status_t np_xfer_current_secret(uint8_t out[NP_XFER_SECRET_LEN])
@@ -186,17 +186,17 @@ np_hub_status_t np_xfer_current_secret(uint8_t out[NP_XFER_SECRET_LEN])
     if (st != NP_HUB_OK) {
         return st;
     }
-    if ((s_rec[OFF_FLAGS] & NP_XFER_FLAG_CURRENT) == 0u) {
+    if ((s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_CURRENT) == 0u) {
         return NP_HUB_ERR_NOT_PRESENT;
     }
-    memcpy(out, &s_rec[OFF_CURRENT], NP_XFER_SECRET_LEN);
+    memcpy(out, &s_rec[XS_OFF_CURRENT], NP_XFER_SECRET_LEN);
     return NP_HUB_OK;
 }
 
 /* Does `name` name the secret the flag says is held?  With none held, only 32 zero bytes do. */
 static bool names_held(uint8_t flag, size_t off, const uint8_t name[NP_XFER_DIGEST_LEN])
 {
-    if ((s_rec[OFF_FLAGS] & flag) == 0u) {
+    if ((s_rec[XS_OFF_FLAGS] & flag) == 0u) {
         return flag == NP_XFER_FLAG_CURRENT && all_zero(name, NP_XFER_DIGEST_LEN);
     }
     uint8_t d[NP_XFER_DIGEST_LEN];
@@ -216,29 +216,29 @@ np_hub_status_t np_xfer_prepare(const uint8_t named_current[NP_XFER_DIGEST_LEN],
     if (st != NP_HUB_OK) {
         return st;
     }
-    if (!names_held(NP_XFER_FLAG_CURRENT, OFF_CURRENT, named_current)) {
+    if (!names_held(NP_XFER_FLAG_CURRENT, XS_OFF_CURRENT, named_current)) {
         return NP_HUB_ERR_TOKEN_MISMATCH;
     }
-    if ((s_rec[OFF_FLAGS] & NP_XFER_FLAG_PENDING) == 0u) {
+    if ((s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_PENDING) == 0u) {
         uint8_t next[NP_XFER_RECORD_LEN];
         memcpy(next, s_rec, sizeof next);
         next[0] = 'N'; next[1] = 'P'; next[2] = 'X'; next[3] = 'S';
-        next[OFF_VERSION] = NP_XFER_RECORD_VERSION;
-        if (np_warranty_hal_trng_generate(&next[OFF_PENDING], NP_XFER_SECRET_LEN) != NP_HUB_OK ||
-            all_one_value(&next[OFF_PENDING], NP_XFER_SECRET_LEN) ||
-            ((next[OFF_FLAGS] & NP_XFER_FLAG_CURRENT) != 0u &&
-             equal(&next[OFF_PENDING], &next[OFF_CURRENT], NP_XFER_SECRET_LEN))) {
+        next[XS_OFF_VERSION] = NP_XFER_RECORD_VERSION;
+        if (np_warranty_hal_trng_generate(&next[XS_OFF_PENDING], NP_XFER_SECRET_LEN) != NP_HUB_OK ||
+            all_one_value(&next[XS_OFF_PENDING], NP_XFER_SECRET_LEN) ||
+            ((next[XS_OFF_FLAGS] & NP_XFER_FLAG_CURRENT) != 0u &&
+             equal(&next[XS_OFF_PENDING], &next[XS_OFF_CURRENT], NP_XFER_SECRET_LEN))) {
             wipe(next, sizeof next);
             return NP_HUB_ERR_GENERIC;
         }
-        next[OFF_FLAGS] = (uint8_t)(next[OFF_FLAGS] | NP_XFER_FLAG_PENDING);
+        next[XS_OFF_FLAGS] = (uint8_t)(next[XS_OFF_FLAGS] | NP_XFER_FLAG_PENDING);
         st = write_record(next);
         wipe(next, sizeof next);
         if (st != NP_HUB_OK) {
             return st;
         }
     }
-    return digest_of(&s_rec[OFF_PENDING], pending_digest_out);
+    return digest_of(&s_rec[XS_OFF_PENDING], pending_digest_out);
 }
 
 np_hub_status_t np_xfer_commit(const uint8_t named_pending[NP_XFER_DIGEST_LEN], bool *replaced_out)
@@ -253,18 +253,18 @@ np_hub_status_t np_xfer_commit(const uint8_t named_pending[NP_XFER_DIGEST_LEN], 
     if (st != NP_HUB_OK) {
         return st;
     }
-    if ((s_rec[OFF_FLAGS] & NP_XFER_FLAG_PENDING) == 0u ||
-        !names_held(NP_XFER_FLAG_PENDING, OFF_PENDING, named_pending)) {
+    if ((s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_PENDING) == 0u ||
+        !names_held(NP_XFER_FLAG_PENDING, XS_OFF_PENDING, named_pending)) {
         return NP_HUB_ERR_TOKEN_MISMATCH;
     }
-    const bool replaced = (s_rec[OFF_FLAGS] & NP_XFER_FLAG_CURRENT) != 0u;
+    const bool replaced = (s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_CURRENT) != 0u;
     uint8_t next[NP_XFER_RECORD_LEN];
     memcpy(next, s_rec, sizeof next);
-    memcpy(&next[OFF_CURRENT], &s_rec[OFF_PENDING], NP_XFER_SECRET_LEN);
-    memset(&next[OFF_PENDING], 0, NP_XFER_SECRET_LEN);
+    memcpy(&next[XS_OFF_CURRENT], &s_rec[XS_OFF_PENDING], NP_XFER_SECRET_LEN);
+    memset(&next[XS_OFF_PENDING], 0, NP_XFER_SECRET_LEN);
     /* A hand-over already owed stays owed; this commit owes one if it replaced an e. */
-    next[OFF_FLAGS] = (uint8_t)(NP_XFER_FLAG_CURRENT | (replaced ? NP_XFER_FLAG_HANDOVER : 0u) |
-                                (s_rec[OFF_FLAGS] & NP_XFER_FLAG_HANDOVER));
+    next[XS_OFF_FLAGS] = (uint8_t)(NP_XFER_FLAG_CURRENT | (replaced ? NP_XFER_FLAG_HANDOVER : 0u) |
+                                (s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_HANDOVER));
     st = write_record(next);
     wipe(next, sizeof next);
     if (st == NP_HUB_OK && replaced_out != NULL) {
@@ -282,14 +282,14 @@ np_hub_status_t np_xfer_discard(const uint8_t named_pending[NP_XFER_DIGEST_LEN])
     if (st != NP_HUB_OK) {
         return st;
     }
-    if ((s_rec[OFF_FLAGS] & NP_XFER_FLAG_PENDING) == 0u ||
-        !names_held(NP_XFER_FLAG_PENDING, OFF_PENDING, named_pending)) {
+    if ((s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_PENDING) == 0u ||
+        !names_held(NP_XFER_FLAG_PENDING, XS_OFF_PENDING, named_pending)) {
         return NP_HUB_ERR_TOKEN_MISMATCH;
     }
     uint8_t next[NP_XFER_RECORD_LEN];
     memcpy(next, s_rec, sizeof next);
-    memset(&next[OFF_PENDING], 0, NP_XFER_SECRET_LEN);
-    next[OFF_FLAGS] = (uint8_t)(next[OFF_FLAGS] & (uint8_t)~NP_XFER_FLAG_PENDING);
+    memset(&next[XS_OFF_PENDING], 0, NP_XFER_SECRET_LEN);
+    next[XS_OFF_FLAGS] = (uint8_t)(next[XS_OFF_FLAGS] & (uint8_t)~NP_XFER_FLAG_PENDING);
     st = write_record(next);
     wipe(next, sizeof next);
     return st;
@@ -301,7 +301,7 @@ np_hub_status_t np_xfer_settle(void)
     if (st != NP_HUB_OK) {
         return st;
     }
-    if ((s_rec[OFF_FLAGS] & NP_XFER_FLAG_HANDOVER) == 0u) {
+    if ((s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_HANDOVER) == 0u) {
         return NP_HUB_OK;
     }
     /* Both steps are idempotent in effect: a book emptied twice is empty, and a token renewed twice still begins an
@@ -316,7 +316,7 @@ np_hub_status_t np_xfer_settle(void)
     }
     uint8_t next[NP_XFER_RECORD_LEN];
     memcpy(next, s_rec, sizeof next);
-    next[OFF_FLAGS] = (uint8_t)(next[OFF_FLAGS] & (uint8_t)~NP_XFER_FLAG_HANDOVER);
+    next[XS_OFF_FLAGS] = (uint8_t)(next[XS_OFF_FLAGS] & (uint8_t)~NP_XFER_FLAG_HANDOVER);
     st = write_record(next);
     wipe(next, sizeof next);
     return st;

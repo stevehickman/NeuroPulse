@@ -367,8 +367,8 @@ static void test_a_discard_drops_only_the_named_pending_secret(void)
 
 static void fit_a_module(uint8_t ref[NP_MODULE_REF_LEN])
 {
-    static const uint8_t uid[NP_MODULE_REF_UID_LEN] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-    (void)np_modref_book_note(uid, ref);
+    static const uint8_t FIT_UID[NP_MODULE_REF_UID_LEN] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    (void)np_modref_book_note(FIT_UID, ref);
 }
 
 /* @verifies REQ-FWHUB-146#a */
