@@ -42,6 +42,7 @@
 
 pub mod kdf;
 pub mod module_ref;
+pub mod transfer_digest;
 
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
