@@ -26,7 +26,7 @@
  * Config, in the retained store (np_retained_store.c, NP-FW-NVRAM-001 §3.6), which defines np_xfer_hal_store_read() and
  * _write().
  *
- * STARTING OVER (REQ-FWHUB-152; the user's ruling of 2026-12-31 on OI-PRIV-127 Q4, S2).  A record both of whose copies
+ * STARTING OVER (REQ-FWHUB-155; the user's ruling of 2026-12-31 on OI-PRIV-127 Q4, S2).  A record both of whose copies
  * were read and refused can never be transferred.  np_xfer_start_over() clears it, so that the next registration is a
  * first one.  The hub cannot know whether that registration will be the same owner's, so it does the hand-over's two
  * steps first, as if it were not.  An earlier registration, if there was one, stays until its own date or until its
@@ -98,7 +98,7 @@ np_hub_status_t np_xfer_discard(const uint8_t named_pending[NP_XFER_DIGEST_LEN])
  * after np_xfer_commit() and at bring-up once Config is mounted. */
 np_hub_status_t np_xfer_settle(void);
 
-/* Start over (REQ-FWHUB-152): empty the module book, renew the warranty token, then clear the record.  Only for a record
+/* Start over (REQ-FWHUB-155): empty the module book, renew the warranty token, then clear the record.  Only for a record
  * the store reports as NP_HUB_ERR_STORE_INTEGRITY; otherwise nothing is done, and the return is
  * NP_HUB_ERR_TOKEN_MISMATCH (there is a readable record, or none) or the store's status (unknown for now).  A failed step
  * returns its status with the record still unreadable, so the command can be sent again.  A record that opened but failed

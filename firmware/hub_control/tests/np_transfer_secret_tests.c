@@ -444,7 +444,7 @@ static void test_a_hand_over_cut_short_is_finished_by_the_next_settle(void)
 }
 
 /* Starting over: only for a record the store read and refused, the hand-over's steps first, and the record last.
- * @verifies REQ-FWHUB-152#a,b */
+ * @verifies REQ-FWHUB-155#a,b */
 static void test_starting_over_hands_over_first_and_clears_last(void)
 {
     uint8_t e[32], ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN], d[NP_XFER_DIGEST_LEN], tok[32];

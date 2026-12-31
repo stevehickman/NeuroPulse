@@ -1,6 +1,6 @@
 /*
  * np_retained_driver_tests — where the retained store is, its seal, and that a factory reset does not reach it
- * (REQ-FWHUB-149, REQ-FWHUB-145 (f), REQ-FWHUB-152; NP-FW-NVRAM-001 §3.6; OI-PRIV-127)
+ * (REQ-FWHUB-149, REQ-FWHUB-145 (f), REQ-FWHUB-155; NP-FW-NVRAM-001 §3.6; OI-PRIV-127)
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Linked for real: np_platform_retained.c, np_retained_store.c, np_transfer_secret.c, the reset's own eMMC steps
@@ -217,7 +217,7 @@ static void test_what_is_missing_is_unknown(void)
 }
 
 /* A replaced main board, end to end: the owner can start over, and the helmet registers again.
- * @verifies REQ-FWHUB-152#a,b */
+ * @verifies REQ-FWHUB-155#a,b */
 static void test_a_new_board_can_start_over(void)
 {
     uint8_t d[NP_XFER_DIGEST_LEN];

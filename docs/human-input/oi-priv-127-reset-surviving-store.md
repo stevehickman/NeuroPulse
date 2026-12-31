@@ -107,5 +107,5 @@ leave the earlier registration impossible to transfer (checked: `firmware/hub_co
   the module book and renews the [warranty token](../GLOSSARY.md#warranty-token) then, because it cannot tell whether the next registration is the same
   owner's. That is this design's addition, for the reason `REQ-FWHUB-146` gives; the ruling does not name it.
 
-Recorded in `NP-FW-NVRAM-001` §3.6 and `NP-FW-HUB-001` §6.13 (c) (`REQ-FWHUB-148`, `REQ-FWHUB-149`, `REQ-FWHUB-152`);
+Recorded in `NP-FW-NVRAM-001` §3.6 and `NP-FW-HUB-001` §6.13 (c) (`REQ-FWHUB-148`, `REQ-FWHUB-149`, `REQ-FWHUB-155`);
 `OI-PRIV-127` in `docs/status/pending-decisions.md`.

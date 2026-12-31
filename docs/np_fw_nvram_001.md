@@ -1040,7 +1040,7 @@ unknown, never as a weaker key.
 **A replaced main board makes every record unreadable**, as does a tamper that clears the hidden key (`OI-SEC-05`). That is
 the price of the key, and it is why the owner may start over.
 
-**Starting over** (`REQ-FWHUB-152`). A record both of whose copies were read and refused can be cleared by a command the
+**Starting over** (`REQ-FWHUB-155`). A record both of whose copies were read and refused can be cleared by a command the
 [admin pairing](GLOSSARY.md#admin-pairing) signs, and nothing else can be: not one that reads, one with a good copy left, or one the card or the key
 could not answer for. The hub then treats the next registration as a first one. Because it cannot know whether that is
 the same owner, it first does what a change of hands owes: it empties the module book and renews the

@@ -306,7 +306,7 @@ static void test_absent_is_not_unknown(void)
 
 /* Starting over clears a record both of whose copies were read and refused, and no other; and a cut inside it leaves the
  * record unreadable still, or cleared.
- * @verifies REQ-FWHUB-152#a */
+ * @verifies REQ-FWHUB-155#a */
 static void test_discard_only_what_cannot_be_read(void)
 {
     uint8_t  a[LEN], got[LEN];

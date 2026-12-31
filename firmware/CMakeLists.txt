@@ -652,7 +652,7 @@ if(NP_BUILD_TESTS)
         COMMAND np_retained_store_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # REQ-FWHUB-149, -152: the same store on the card and under its seal, with a factory reset run past it.
+    # REQ-FWHUB-149, -155: the same store on the card and under its seal, with a factory reset run past it.
     add_test(NAME np_retained_driver_tests
         COMMAND np_retained_driver_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

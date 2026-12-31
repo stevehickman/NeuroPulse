@@ -979,7 +979,7 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_retained_store_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
-    # REQ-FWHUB-149, REQ-FWHUB-145 (f), REQ-FWHUB-152 (OI-PRIV-127): the retained store on the card, under its seal, and a
+    # REQ-FWHUB-149, REQ-FWHUB-145 (f), REQ-FWHUB-155 (OI-PRIV-127): the retained store on the card, under its seal, and a
     # factory reset's own eMMC steps run past it.  The two platform files are named one by one: np_platform itself is
     # traps, and links into no host test.
     add_executable(np_retained_driver_tests
@@ -1058,7 +1058,7 @@ set(HUB_SOURCES
     src/np_session_fitting.c      # SWR-HV-02: hardware fitted at session start
     src/np_session_pause.c        # SWR-SS-05: paused session clock + slot tracker
     src/np_warranty_token.c       # OI-WA-03: NP-FW-EMMC-002 §A warranty token
-    src/np_transfer_secret.c      # REQ-FWHUB-145, -146, -152: the transfer secret (its commands are not built)
+    src/np_transfer_secret.c      # REQ-FWHUB-145, -146, -155: the transfer secret (its commands are not built)
     src/np_retained_store.c       # REQ-FWHUB-148: the store a factory reset leaves alone (OI-PRIV-127)
     src/np_modref_book.c          # REQ-FWHUB-143: the module book the hand-over empties (nothing fills it yet)
     src/np_module_ref.c           # REQ-FWHUB-141: what the book keys on
