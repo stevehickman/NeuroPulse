@@ -4,9 +4,9 @@
 
 **Document:** NP-HEX-ZM-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-15
+**Date:** 2026-12-31
 
 **Status:** DRAFT — design study; Option A committed as baseline, Option B documented as future path. NOT a locked tooling baseline; gated by the curvature-scan go/no-go (§7).
 
@@ -51,6 +51,7 @@
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-11 | NeurOne Systems Engineering | **§4a: P-1 and P-6 written in (OI-MMSOCK-12). T1-B carries two electrodes, one recording-only and one dual-rated. T1 tES through the lattice is tACS only, where a pod fits the per-phase ceiling, and T1 tDCS runs on pads, so the tES site list says so. §3.1 and §5.4a point at the 20-contact socket. Pad position and clamp force open.** |
 | 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 14 | 2026-12-31 | NeurOne Mechanical Engineering | **§2, §3, §3.1, §4a, §5.1, §5.4a: the module is a flat 45 mm hexagon, 14 mm deep, in 31 sockets, with a catch of its own; `CURV-1`, `CLUSTER-1`, `SYM-1`, `CONTIG-1`, `FLUSH-1` and `PLATE-1` are marked replaced; the two bowls are the fallback (decision log, 2026-12-30). The ≤ 1 N promise is recorded as not met on paper and is for HFE and Safety. Notes only: the older text stays readable, and no limit, requirement, gate or open item changes.** |
 
 ---
 
