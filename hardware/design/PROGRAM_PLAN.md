@@ -457,7 +457,7 @@ Found while recording this:
 5. **No light above 30 °C still holds,** fan or no fan.
 6. **Advice to the user:** fan and cord at least 5 ft (1.5 m) away, steady, not swinging, aimed at the outside of the helmet.
 7. **This is not the safety cut-off.** The 42 °C limit and the modules' own cut-off do not change. Safety reviews all of it, above all what happens if a sensor wrongly reads moving air (D45).
-8. **No fan or hose goes on the head, and no openings are drawn in the shell.** Openings add a sixth protocol at 76 °F with a fan; they stay an option for later.
+8. **No fan or hose goes on the head, and no openings are drawn in the shell.** Openings add a sixth protocol at 76 °F with a fan; they stay an option for later. **If they are adopted, each has one smooth bend, which stops the light and passes the air** ([vents.md](checks/shield-value/vents.md)). Cleaning them, dust and splashes then go in the user manual (`NP-IFU-001` §2.12), under maintenance and cleaning (the principal, 2026-12-31).
 9. **LEDs first still stands.** Their bench test decides how much the fan is needed.
 
 The app and firmware rules, and the text in eleven languages, are owed to the controlled documents after Safety's review.

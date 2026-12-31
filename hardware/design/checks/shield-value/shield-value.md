@@ -107,7 +107,7 @@ Hottest module face, °C. Limit 42.
 - **1 L/s is a gentle flow,** about 0.7 m/s, and more adds little. It sheds about half as much heat again.
 - **It beats the fan and cover studied before.** The outside goes on cooling, so a stopped fan leaves the helmet no hotter than today. The light must still stop, or drop to a protocol that fits, when the flow fails.
 - **The gain is safety margin, not new protocols.** With the worst LEDs the maker may ship, five protocols fit at 24.4 °C in place of two. Papi, the sixth, needs a desk fan as well.
-- **What it costs, not designed or weighed:** a small blower and its noise, filters or mesh to keep out dust, hair and splashes, light-tight bends, and holes in the carbon to check for strength. A blower on the head puts a motor near the EEG; a hose to the off-head unit adds a second line.
+- **What it costs, not designed or weighed:** a small blower and its noise, filters or mesh to keep out dust, hair and splashes, light-tight bends ([vents.md](vents.md): one smooth bend does it), and holes in the carbon to check for strength. A blower on the head puts a motor near the EEG; a hose to the off-head unit adds a second line.
 - **Assumed:** 3 mm of the 5.25 mm space is clear, the air spreads at 60 %, and heat crosses the shell's foam to reach it (J). Boards, contacts and posts crowd that space, so this is the figure to test.
 - LEDs first and a fan only as fallback is still the decision (D23).
 

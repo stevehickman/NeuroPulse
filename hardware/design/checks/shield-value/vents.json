@@ -1,0 +1,253 @@
+{
+ "_generator": "hardware/design/checks/shield-value/vents.ts",
+ "_status": "Calculated, not measured. A sketch, not a drawing. The shell is not changed.",
+ "walls": {
+  "black": 0.05,
+  "blackThatShinesInInfrared": 0.5
+ },
+ "shapes": [
+  {
+   "id": "straight",
+   "name": "Straight hole through the shell",
+   "depthMm": 2.9,
+   "seenStraightThroughPct": 31.14,
+   "lightThroughBlack": 0.32,
+   "lightThroughGlossyBlack": 0.33,
+   "lightThroughBlackThatShinesInInfrared": 0.4,
+   "air": [
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 0.8,
+     "lps": 0.08,
+     "shareOfFreeFlow": 0.88
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 1.5,
+     "lps": 0.25,
+     "shareOfFreeFlow": 0.83
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 2.5,
+     "lps": 0.58,
+     "shareOfFreeFlow": 0.76
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 0.8,
+     "lps": 0.08,
+     "shareOfFreeFlow": 0.95
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 1.5,
+     "lps": 0.28,
+     "shareOfFreeFlow": 0.93
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 2.5,
+     "lps": 0.69,
+     "shareOfFreeFlow": 0.9
+    }
+   ]
+  },
+  {
+   "id": "slant",
+   "name": "Straight, slanted 45°",
+   "depthMm": 2.9,
+   "seenStraightThroughPct": 19.72,
+   "lightThroughBlack": 0.2,
+   "lightThroughGlossyBlack": 0.21,
+   "lightThroughBlackThatShinesInInfrared": 0.26,
+   "air": [
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 0.8,
+     "lps": 0.08,
+     "shareOfFreeFlow": 0.85
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 1.5,
+     "lps": 0.24,
+     "shareOfFreeFlow": 0.8
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 2.5,
+     "lps": 0.56,
+     "shareOfFreeFlow": 0.73
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 0.8,
+     "lps": 0.08,
+     "shareOfFreeFlow": 0.93
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 1.5,
+     "lps": 0.27,
+     "shareOfFreeFlow": 0.91
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 2.5,
+     "lps": 0.68,
+     "shareOfFreeFlow": 0.88
+    }
+   ]
+  },
+  {
+   "id": "chevron",
+   "name": "One bend, sharp",
+   "depthMm": 6,
+   "seenStraightThroughPct": 0,
+   "lightThroughBlack": 0.00074,
+   "lightThroughGlossyBlack": 0.00006,
+   "lightThroughBlackThatShinesInInfrared": 0.024,
+   "air": [
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 0.8,
+     "lps": 0.07,
+     "shareOfFreeFlow": 0.74
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 1.5,
+     "lps": 0.21,
+     "shareOfFreeFlow": 0.69
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 2.5,
+     "lps": 0.48,
+     "shareOfFreeFlow": 0.62
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 0.8,
+     "lps": 0.08,
+     "shareOfFreeFlow": 0.86
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 1.5,
+     "lps": 0.25,
+     "shareOfFreeFlow": 0.84
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 2.5,
+     "lps": 0.62,
+     "shareOfFreeFlow": 0.81
+    }
+   ]
+  },
+  {
+   "id": "curve",
+   "name": "One bend, smooth curve",
+   "depthMm": 6,
+   "seenStraightThroughPct": 0,
+   "lightThroughBlack": 0.00043,
+   "lightThroughGlossyBlack": 0.000053,
+   "lightThroughBlackThatShinesInInfrared": 0.017,
+   "air": [
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 0.8,
+     "lps": 0.07,
+     "shareOfFreeFlow": 0.75
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 1.5,
+     "lps": 0.21,
+     "shareOfFreeFlow": 0.71
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 2.5,
+     "lps": 0.51,
+     "shareOfFreeFlow": 0.66
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 0.8,
+     "lps": 0.08,
+     "shareOfFreeFlow": 0.86
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 1.5,
+     "lps": 0.25,
+     "shareOfFreeFlow": 0.85
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 2.5,
+     "lps": 0.64,
+     "shareOfFreeFlow": 0.83
+    }
+   ]
+  },
+  {
+   "id": "double",
+   "name": "Two bends, smooth curve",
+   "depthMm": 9,
+   "seenStraightThroughPct": 0,
+   "lightThroughBlack": 0.000006,
+   "lightThroughGlossyBlack": 0.000002,
+   "lightThroughBlackThatShinesInInfrared": 0.0019,
+   "air": [
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 0.8,
+     "lps": 0.06,
+     "shareOfFreeFlow": 0.68
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 1.5,
+     "lps": 0.19,
+     "shareOfFreeFlow": 0.65
+    },
+    {
+     "cm2EachSide": 10,
+     "breezeMs": 2.5,
+     "lps": 0.46,
+     "shareOfFreeFlow": 0.6
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 0.8,
+     "lps": 0.07,
+     "shareOfFreeFlow": 0.81
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 1.5,
+     "lps": 0.24,
+     "shareOfFreeFlow": 0.8
+    },
+    {
+     "cm2EachSide": 20,
+     "breezeMs": 2.5,
+     "lps": 0.6,
+     "shareOfFreeFlow": 0.79
+    }
+   ]
+  }
+ ],
+ "radio": {
+  "cellMm": [
+   2,
+   8
+  ],
+  "pathMm": 8.8,
+  "dBAsAShortPipe": 30
+ }
+}
