@@ -1,16 +1,10 @@
 date: 2026-12-31
 ## DHF
 author: NeurOne Systems Engineering
-text: **{NP-SW-001 from → to}, {NP-ENV-OPRANGE-001 from → to}, {NP-FW-POE-001 from → to}, {NP-HW-NASAL-001 from → to}: the app asks for the room temperature and the warmer of the sensor and the entry is used; no module or nasal-probe light runs above +30 °C, which ends the +30 to +35 °C derate band. Specified, not built. Safety has not reviewed it, and the Class C gate follows under `OI-POE-10`. No other limit changed.**
+text: **{NP-SW-001 from → to}, {NP-HW-NASAL-001 from → to}, with NP-ENV-OPRANGE-001 and NP-FW-POE-001 (no revision numbers): the app asks for the room temperature and the warmer of the sensor and the entry is used; no module or nasal-probe light runs above +30 °C, which ends the +30 to +35 °C derate band. Specified, not built. Safety has not reviewed it, and the Class C gate follows under `OI-POE-10`. No other limit changed.**
 ## NP-SW-001
 author: NeurOne Software Engineering
 text: **§6.3.12: new section on room temperature, `SWR-RT-01` to `SWR-RT-04`. Specified, not built; not a safety control.**
-## NP-ENV-OPRANGE-001
-author: NeurOne Systems Engineering
-text: **§2, with §4 and §5: every PBM row is full dose to +30 °C and blocked above it (the principal, 2026-12-31). The +30 to +35 °C derate band ends; its text is kept as the record. The low bounds and the other rows are unchanged.**
-## NP-FW-POE-001
-author: NeurOne Firmware Engineering
-text: **§3 and §11: a note that the derate band has ended, and `OI-POE-10` raised to encode the +30 °C block with Safety and to set each protocol's room limit. No field or enforcement step changed.**
 ## NP-HW-NASAL-001
 author: NeurOne Hardware Engineering
 text: **`REQ-NASAL-12`: the probe is blocked above +30 °C, with no derate band (the principal, 2026-12-31).**

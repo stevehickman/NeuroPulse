@@ -50,7 +50,7 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
 
 ## 2. Per-modality operating ranges (provisional)
 
-> **Rev {NP-ENV-OPRANGE-001 to} ({date}) — no module or nasal-probe light above +30 °C (the principal, 2026-12-31: "no light above 30 deg C").**
+> **2026-12-31 — no module or nasal-probe light above +30 °C (the principal, 2026-12-31: "no light above 30 deg C").**
 > The +30 to +35 °C derate band ends. Every `‖` row below, and in §4 and §5, now reads: **full dose to +30 °C, blocked above
 > +30 °C.** A protocol that lights a [PBM](GLOSSARY.md#pbm) module or the intranasal probe is refused in a warmer room; it is not dimmed to
 > fit. The cells and the text under the table are kept as written, as the record of the band this replaces. The room is known
