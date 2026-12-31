@@ -1145,6 +1145,8 @@ by the validator and the compiler alike.
 
 T2 only. Laser diodes for subcortical depth (35–40 mm).
 
+> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.11: a separate applicator delivers 1170 nm, not a socket module.** Decided 2026-12-30 (decision log). The block keeps its name, its fields and its limits, and a T1 unit never enables it (`REQ-UPG-01`). No requirement, grammar rule or figure changed.
+
 | Field | Type | Values |
 |-------|------|--------|
 | `intensity_mw_cm2` | number | mW/cm², ≤1000 |

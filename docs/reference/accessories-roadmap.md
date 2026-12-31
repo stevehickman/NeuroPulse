@@ -9,6 +9,9 @@
 > It also covers items specified elsewhere (consumables, the shade and lens options, the 1064 nm
 > [smart module](../GLOSSARY.md#smart-module), cervical [tcVNS](../GLOSSARY.md#tcvns)), which is why it is a separate document rather than a section of
 > this one.
+>
+> **On hold since 2026-12-30 (decision log, 2026-12-30):** the 1064 nm smart module is out of the home range for now. Its module type
+> stays reserved and it may return.
 
 ## 40Hz Vibrotactile Pad (provisional; was "Mastoid LRA Pad", then "Mastoid Pad")
 

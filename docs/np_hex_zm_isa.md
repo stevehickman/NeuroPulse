@@ -117,6 +117,13 @@ bench.
 - [ ] ISC-8: Anti: no module width is specified small enough that bezel reduces skull element coverage below the single-zone baseline.
 
 ### Module-type taxonomy (see brief §4a)
+
+> **Since 2026-12-30 (decision log, 2026-12-30), read the criteria below with two changes.** Their text is kept as it was.
+> - **[T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (1064 nm) is on hold:** reserved, not offered in the home range for now, and it may return with its socket fit
+>   and limits kept. A design with no T1-C does not fail ISC-49, ISC-53, ISC-55, ISC-56 or ISC-62 for that reason.
+> - **[T2](GLOSSARY.md#t2) adds no tile type:** a separate applicator delivers 1170 nm, not a T2-D tile. A design with no T2-D does not
+>   fail ISC-54 for that reason, and the 1170 nm exception in ISC-55 is no longer used.
+
 - [ ] ISC-49: [T1](GLOSSARY.md#t1)'s cranial modalities are covered by exactly three tile types: [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base PBM (no EEG), T1-B EEG/electrode, T1-C 1064 smart PBM (no EEG).
 - [ ] ISC-50: T1-A (base, non-EEG) includes 660–670 + 808–830 nm PBM + PD1/PD2 + [NTC](GLOSSARY.md#ntc), no electrode.
 - [ ] ISC-51: T1-B carries a dual-rated Ag/AgCl electrode that both records EEG AND delivers [BES](GLOSSARY.md#bes)/tACS/tDCS — so no separate stim-electrode tile type exists.

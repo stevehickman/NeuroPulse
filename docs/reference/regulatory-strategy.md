@@ -121,6 +121,8 @@
 >    safety MCU withholds every T2 enable line unless its signed [OTP](../GLOSSARY.md#otp) identity is T2. The image carries
 >    a placeholder key, so every unit is T1 until `OI-UPG-08`. The software-feature gate does not
 >    exist (`OI-UPG-01`).
+>    **Since 2026-12-30 (decision log, 2026-12-30):** a separate applicator, not a T2-D tile, delivers 1170 nm. `REQ-UPG-01` is
+>    unchanged: a home unit never enables it. Where the applicator plugs in is not decided.
 > 3. **Promotion.** T1 is never presented as upgradeable to a medical device. *"Your modules carry
 >    over to Pro"* is not published until counsel has answered Q1 and Q2.
 >
@@ -149,7 +151,8 @@ T1 and a T2 market (above); T1's EU status turns on that question (`OI-REGSTRAT-
 
 **Needed under every model:** a tier identity the device can check. T2-D tiles, the cervical VNS
 accessory and possibly the qEEG cap fit interfaces every T1 unit has, so physical absence does not
-stop them. `OI-UPG-01` extends `NP-PWRSRC-001` D-9's device-bound entitlement to modality gating.
+stop them. *(Since 2026-12-30 the 1170 nm laser is a separate applicator, not a T2-D tile. Where it plugs in is not decided, so
+physical absence is not assumed to stop it either.)* `OI-UPG-01` extends `NP-PWRSRC-001` D-9's device-bound entitlement to modality gating.
 **Since the decision it is a requirement, `REQ-UPG-01`.** *(2026-09-24:* the firmware half is built
 (`NP-REG-UPG-001` §7.7). A signed, UID-bound record in the safety MCU's OTP decides the tier, the [MCU](../GLOSSARY.md#mcu)
 withholds every T2 enable line on a unit that is not T2, and `NP_PROTO_FLAG_T2_TIER` is read by
