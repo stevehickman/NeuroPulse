@@ -4,9 +4,9 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 28
+**Revision:** 29
 
-**Date:** 2026-12-26
+**Date:** 2026-12-31
 
 **Status:** ACTIVE
 
@@ -348,7 +348,7 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 
 ### 3.3g The prediction return (designed, not built; `OI-PRIV-120`, `REQ-SHDR-27`)
 
-> **Rev {NP-INFRA-001 to} ({date}) — new (the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A; `NP-FW-EMMC-002` §A.7 (4);
+> **Rev 29 (2026-12-31) — new (the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A; `NP-FW-EMMC-002` §A.7 (4);
 > `OI-PRIV-120`).** It replaces the warranty contact of §3.3d, withdrawn. This section is the fleet's side. How the app
 > keeps and shows a prediction is `NP-SW-001` §6.3.11 (`SWR-PF-01` to `SWR-PF-06`; the user's answers of 2026-12-29):
 > never safety-critical, kept on the helmet, shown to the wearer for a part fitted now and to the owner for every part.
@@ -761,3 +761,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 26 | 2026-12-21 | NeurOne Software Engineering | **§3.3e (1): the registry edge's routes write no access-log line (`log_skip`), every other request is still logged, and the retention is the operator's, set for each deployment with its reason (`REGISTRY_LOG_KEEP`, no default); the former 72 hours and one-week ceiling are retired (`UC-095`). Unlike the fleet edge, a failed request to those routes leaves no line either, and a client hammering them leaves nothing at this public edge; the service's counts are not read yet (`OI-FLEET-01` (f), the user 2026-12-21; `REQ-WARR-17` (c)).** |
 | 27 | 2026-12-26 | NeurOne Software Engineering | **§3.2, §3.3, §3.3a, §3.3e (notes), §3.3d WITHDRAWN: the token no longer keys the warranty registration and nothing can correlate a fleet record with a registered owner (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A; OI-PRIV-118). The upload's answer is to carry the helmet's predicted faults (OI-PRIV-120); with the live-token list withdrawn (REQ-WARR-16 retired) the ingest answers every upload 503 until OI-PRIV-118 (8) is settled; the required owner notice says NeurOne cannot match a report to the registration unless the owner claims, and that a predicted fault is shown in the app; the warranty-contact process is withdrawn.** |
 | 28 | 2026-12-26 | NeurOne Software Engineering | **§3.4 item 5: the ingest seals each upload as the record it received, with its token, not the rows it parses into, and the month's batch parses it again after opening it (OI-PRIV-123 (6), staging A, the user 2026-12-26): the hub's longest record, 208 bytes with the accessory slots' 19 rows, stages as one 1 KiB bucket, where those rows as JSON took three; an ingest that reads a new schema revision is deployed only after every month staged under the old one is written.** |
+| 29 | 2026-12-31 | NeurOne Software Engineering | **§3.3g new (`OI-PRIV-120`; the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A): the fleet's side of returning predicted faults to the helmet. Only a `200` to an admitted, committed upload carries a list; the list is the helmet's complete current `predictions` set, `REQ-SHDR-26` (a)'s columns only, no era; padded to 1 KiB (`UC-097`); authenticated as the Oblivious HTTP response; the gateway must pass the body on. An end-to-end signature is left to the cryptography reviewer (`OI-EMMC2-02`). Replaces §3.3d, withdrawn. Not built.** |

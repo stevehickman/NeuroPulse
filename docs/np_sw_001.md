@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 336
+**Revision:** 337
 
 **Date:** 2026-12-31
 
@@ -596,7 +596,7 @@ stays separate, and that the wording is drafted from the documents for Clinical 
 
 #### 6.3.11 Predicted faults from the fleet
 
-> **Rev {NP-SW-001 to} ({date}) — new (`OI-PRIV-120`; the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A, and the user's
+> **Rev 337 (2026-12-31) — new (`OI-PRIV-120`; the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A, and the user's
 > answers of 2026-12-29 to `OI-PRIV-120` Q1 to Q4, every recommendation accepted).** Specified, not built (`OI-PRIV-126`).
 
 A fault the fleet predicts for a helmet comes back with the answer to that helmet's upload (`NP-INFRA-001` §3.3g,
@@ -1163,3 +1163,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 334 | 2026-12-30 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-08`: a clear that has begun is finished, by the person's next try or by the next launch before anything else reads what the app keeps, every step again from the first and with no confirmation asked for again; that it has begun is in storage before its first step, and where that cannot be written nothing is destroyed; a clear that has not begun waits for its own confirmation. Until now the steps a stopped clear had recorded let the next one go ahead with no confirmation, let an erase skip the key's destruction, and a record that could not be written had every later try refused; on Android a clear finished later also lost the key made since, and all that was sealed under it. `SWR-MG-06`: the notice of a finished clear is said at every launch until it has been read. `SWR-MG-17`: (a) an erase takes every step from the first, and the next launch finishes one that was stopped; (b) a key in a credential store that cannot be reached is reported as kept, and a key that was kept is tried again before the next run starts, until something has been sealed again; (c), (d) that it finished is said again until it has been read. `SWR-MG-09`: a user's clear on Android leaves the file with the warranty owner's wrapped key. A computer's app starts again over a store file that an overwrite left unreadable (`SWR-MG-08`).** |
 | 335 | 2026-12-31 | NeurOne Software Engineering | **§6.3.12: new section on room temperature, `SWR-RT-01` to `SWR-RT-04`. Specified, not built; not a safety control.** |
 | 336 | 2026-12-31 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-10`: on either phone the screen is kept on at the steps of a direct move that need the link, and at no other, above all not on the page with the recovery code; the new phone asks for the recovery code or the passphrase no longer than the old one waits for it (30 minutes, `UC-467`), so a forgotten phone does not stay lit. The row says what is not covered: the side button, another app, and the clear and the erase, which do not ask for the screen yet. §5.3.1 `REQ-SW03-36`: the Android seam it names is called `FlaggedWindows` now. Seen in an Android emulator; the iOS switch is compiled only, and neither was run on a phone.** |
+| 337 | 2026-12-31 | NeurOne Software Engineering | **§6.3.11 new (`OI-PRIV-120`; the user's answers of 2026-12-29, Q1 to Q4 A): `SWR-PF-01` to `SWR-PF-06`. The app takes a list only from the authenticated answer to its own upload, writes it to the helmet whole, and shows each catalogued prediction as a performance or comfort reminder carrying the helmet's own condition values, never safety-critical; a part fitted now is shown to whoever starts a session, a module not fitted only to the warranty owner with its ID; while uploads are refused nothing changes. The strings' keys and English are listed and join the eleven locales with the code. Not built (`OI-PRIV-126`).** |
