@@ -346,13 +346,16 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
    day its backup was made, say): a notice it starts after can leave it current for a person who has moved
    (`SWR-MG-35`). The service cannot check that. The app's side of this call is not built.
 
-### 3.3g The prediction return (designed, not built; `OI-PRIV-120`, `REQ-SHDR-27`)
+### 3.3g The prediction return (`OI-PRIV-120`, `OI-PRIV-126`, `REQ-SHDR-27`; the fleet's side built)
 
 > **Rev 29 (2026-12-31) — new (the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A; `NP-FW-EMMC-002` §A.7 (4);
 > `OI-PRIV-120`).** It replaces the warranty contact of §3.3d, withdrawn. This section is the fleet's side. How the app
 > keeps and shows a prediction is `NP-SW-001` §6.3.11 (`SWR-PF-01` to `SWR-PF-06`; the user's answers of 2026-12-29):
 > never safety-critical, kept on the helmet, shown to the wearer for a part fitted now and to the owner for every part.
 > Building both is `OI-PRIV-126`.
+>
+> **Rev {NP-INFRA-001 to} ({date}) — items 1 to 5 and 7 are built** (`OI-PRIV-126`): the list's form and the padded answer
+> in the core, the ingest's answer, and the gateway that passes it on. Nothing reaches a helmet yet (item 8).
 
 A fault the fleet predicts for a helmet goes back to that helmet with the answer to its next upload, and the app shows it.
 The owner then decides whether to claim. **NeurOne contacts no owner about a predicted fault** (`REQ-WARR-01` (c)).
@@ -375,14 +378,20 @@ The owner then decides whether to claim. **NeurOne contacts no owner about a pre
    the helmet, not on an owner, so a new owner's answer carries whatever earlier eras' records fed the model and nothing
    of those records (`OI-PRIV-105` Q5, advice only). A module is named only by its `module_ref`, which the helmet resolves
    (`REQ-FWHUB-143`); the fleet holds no [UID](GLOSSARY.md#uid) (`MODREF-01`).
-4. **The wire form, `NP-PREDICTIONS-V1`** (to be defined beside the record's wire format in `common/npps-core`, `CLAUDE.md`
-   §22): a magic and a format byte, the entry count, and the entries, each with its fields in a fixed order, the text
-   fields as length-prefixed ASCII within `REQ-SHDR-26`'s column widths. The content type is `application/octet-stream`.
-   The app refuses a list it cannot read whole, keeps the set it held, and shows nothing from the refused list.
+4. **The wire form, `NP-PREDICTIONS-V1`** (`common/npps-core/src/predictions.rs`, whose header is its layout; `CLAUDE.md`
+   §22): the magic `NPPF` and a format byte, the entry count in one byte, and the entries, each with its fields in a fixed
+   order, the text fields as length-prefixed ASCII within `REQ-SHDR-26`'s column widths. The content type is
+   `application/octet-stream`. **The entries are in one order**, by the bytes of their part and fault, whatever order the
+   database gave the rows in, so the order says nothing and a repeated part and fault is seen. A list holds at most 255
+   entries (`UC-470`). A set the form cannot carry is not cut down to one it can: that upload's `200` has no list and the
+   ingest counts it (`no_list`). A reader refuses a list it cannot read whole, keeps the set it held, and shows nothing
+   from the refused list. The hub checks a list by the same rules, held to the core's by the lists in
+   `common/testdata/predictions-golden.json`.
 5. **Padding.** The answer is padded to a multiple of 1 KiB, as the request is (`UC-097`), so the relay, which sees the
-   sealed answer's length beside the phone's address, cannot count a helmet's predicted faults. The core pads requests
-   only (`common/npps-core/src/ohttp.rs` `encode_request`); padding the response the same way (RFC 9292 §3.8 allows
-   trailing zeros) is a change to the core, not built.
+   sealed answer's length beside the phone's address, cannot count a helmet's predicted faults. The core pads every
+   response as it pads every request (`common/npps-core/src/ohttp.rs`; RFC 9292 §3.8 allows trailing zeros), so an answer
+   with no list, one with an empty list and one with a few faults are one length. A list longer than about 1 KiB takes a
+   second bucket, and the relay then learns that the helmet has more than some twenty predicted faults.
 6. **Authentication.** The answer is the Oblivious HTTP response to the upload (RFC 9458 §4.4): sealed under a key derived
    from that one request's ephemeral secret, which only the phone that sealed the request and the holder of the gateway's
    key can derive. So a list the app opens comes from the gateway, answers this upload and was not changed by the relay or
@@ -391,9 +400,10 @@ The owner then decides whether to claim. **NeurOne contacts no owner about a pre
    can write any list. Whether the list also needs an end-to-end signature by a key the prediction service holds, which
    would also let the helmet check a list an app writes to it, is the cryptography reviewer's question (`OI-EMMC2-02`).
    No construction is chosen here, and no code for one is written before that review.
-7. **The gateway passes the answer's body on.** Today it seals the ingest's status back with an empty body
-   (`infra/fleet/gateway/src/lib.rs`, `ohttpGatewaySeal`), and the app ignores the body (§3.3). Both change: the
-   gateway seals the ingest's body and content type with the status, and still writes no log of either. Not built.
+7. **The gateway passes the answer's body on** (`infra/fleet/gateway/src/lib.rs`): it seals the ingest's body and content
+   type with the status, and writes no log of either. It passes on a body of the list's content type and no other, and
+   only one that arrived whole: an answer cut short is a sealed `502`, and the phone, which then keeps its record, sends
+   it again.
 8. **While the ingest answers every upload `503`** (`REQ-SHDR-16` (c), until `OI-PRIV-122`), no answer carries a list. The app
    keeps the staged record and the set it last held, and no prediction reaches any helmet. How the app presents that is
    `NP-SW-001`'s.

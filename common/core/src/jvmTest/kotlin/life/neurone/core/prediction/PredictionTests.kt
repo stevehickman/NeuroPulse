@@ -25,10 +25,10 @@ private const val OTHER = "AA:BB:CC:00:00:02"
 /** The words of three faults, for the tests: the shipped catalogue has none yet (`SWR-PF-03`). */
 private val CATALOGUE = listOf(
     CataloguedFault("SUPERCAP", "capacitance_low", PredictionClass.PERFORMANCE_CRITICAL, "P_CAP", "F_CAP", listOf("capacitance")),
-    CataloguedFault("SOCKET", "contact_wear", PredictionClass.COMFORT_LONGEVITY, "P_SOCKET", "F_WEAR", listOf("resistance", "mates")),
+    CataloguedFault("SOCKET", "contact_wear", PredictionClass.COMFORT_LONGEVITY, "P_SOCKET", "F_WEAR", listOf("resistance", "travel")),
     CataloguedFault("T1-A-PBM-BASE", "derate", PredictionClass.PERFORMANCE_CRITICAL, "P_TILE", "F_DERATE", listOf("output")),
 )
-private val MEASURED = HelmetConditions { mapOf("capacitance" to "17.2 F", "resistance" to "21 mΩ", "mates" to "40", "output" to "81%")[it] }
+private val MEASURED = HelmetConditions { mapOf("capacitance" to "17.2 F", "resistance" to "21 mΩ", "travel" to "0.4 mm", "output" to "81%")[it] }
 
 private val CAP = PredictedFault(PredictedPart.HELMET, "SUPERCAP", "capacitance_low")
 private val SOCKET_12 = PredictedFault(PredictedPart.SOCKET, "SOCKET", "contact_wear", socket = 12)
@@ -126,9 +126,9 @@ class PredictionTests {
     // @verifies SWR-PF-03#c,d
     @Test fun aReminderCarriesTheHelmetsOwnValuesAndAFaultWithNoWordsIsNotShown() {
         val r = reminders().also { it.connected(HUB, set(SOCKET_12, NO_WORDS)) }
-        assertEquals(listOf("21 mΩ", "40"), r.forWearer().single().measured)
+        assertEquals(listOf("21 mΩ", "0.4 mm"), r.forWearer().single().measured)
         // A value the helmet did not give leaves the reminder out; the owner's page is a list and not a reminder.
-        val half = reminders(HelmetConditions { if (it == "mates") "40" else null }).also { it.connected(HUB, set(SOCKET_12)) }
+        val half = reminders(HelmetConditions { if (it == "travel") "0.4 mm" else null }).also { it.connected(HUB, set(SOCKET_12)) }
         assertEquals(emptyList(), half.forWearer())
         assertEquals(1, assertIs<OwnerView.Faults>(half.forOwner()).shown.size)
         assertNull(store.getString(PersistedKeys.PREDICTION_SNOOZE_KEY), "nothing is recorded of what is shown or not shown")

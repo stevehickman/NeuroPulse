@@ -119,7 +119,7 @@ class PredictedFaultsTest {
 
     /** Names that already have words, standing for a catalogue's. */
     private val names = mapOf("PART" to Res.string.consumable_audio_name, "FAULT" to Res.string.consumable_low)
-    private val part = "Audio cup foam"
+    private val part = "Audio Cup Foam"
     private val fault = "Low"
     private val row = CataloguedFault("X", "y", PredictionClass.PERFORMANCE_CRITICAL, "PART", "FAULT", listOf("resistance"))
 
