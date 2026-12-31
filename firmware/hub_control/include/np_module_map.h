@@ -210,6 +210,12 @@
  * a hub-side UID-keyed cache is the only option that covers every tile type
  * (NP-FW-PBM1064-001 Rev 3 supersession banner).
  *
+ * DECIDED, NOT BUILT (2026-12-30): each module is to store its own calibration,
+ * and this record becomes a cache of it. The reason above is out of date: every
+ * tile type now has a processor (NP-HW-HEXTILE-001 D-3). As the code stands this
+ * record is the only store and nothing reads calibration from a module
+ * (NP-FW-PBM1064-001 §6.6).
+ *
  * ABSENCE IS ENCODED AS ALL-ZERO, no separate flag byte — the same idiom as
  * "zero UID means empty socket" already used throughout this module. A genuine
  * coefficient is irradiance per ADC count or a nominal PD1/PD2 ratio; zero is

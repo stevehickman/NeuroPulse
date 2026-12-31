@@ -1776,7 +1776,7 @@ custody constraint that makes this a storage question and not only an upload que
 | `module_uid` (8 B) | Map 3 store, hub RAM | **SHDR class, never uploaded raw** | A component identifier, *"analogous to accessory authentication"* (`np_module_map.h`). `NP-MOD-ID-001` MODID-1 requires the raw UID never leave the device; what leaves is `HMAC-SHA256(fleet_key, uid)` |
 | `major`, `minor` | Inventory blob | **SHDR** | Device configuration. It is what the device is, not who used it |
 | `health` (opaque byte) | Inventory blob | **SHDR** | Device condition, by definition |
-| `cal[9]` factory coefficients | Inventory blob | **SHDR** | Measured on the part at manufacture (`NP-FW-PBM1064-001` §6.6); a factory fact |
+| `cal[9]` factory coefficients | Inventory blob | **SHDR** | Measured on the part at manufacture (`NP-FW-PBM1064-001` §6.6); a factory fact. *(Rev {NP-FW-NVRAM-001 to}: the module is to hold them itself, and this copy becomes a cache; decided, not built. The class does not change)* |
 | Element type list | Inventory blob | **SHDR** | Configuration |
 | `session_count` per module | Map 3 / Map 4 | **SHDR — as a bare unsigned count only** | Directly on precedent: *"device session count (unsigned integer) → SHDR; session timestamps → UHDR."* The qualifier is the whole rule (§8.2). *(Rev 15:* in Map 3's per-session row it is not a bare count but one step per session beside `ordinal`, so it goes with the `ordinal` row below until `OI-PRIV-38` (NP-PRIV-ANALYSIS-004) part 1 is ruled.) *(Rev 16, ruled: the count of sessions the module was present for, kept as a running total per module, is SHDR. Presence is not use; exposure to a session is wear (§8.5).)* |
 | `mate_cycles_observed` | Map 4, mirrored in Map 3 *(Rev 18: Map 3's `mate_cycles` is this helmet's own count, §3.3.1.6)* | **SHDR as a total; per-event record is not written at all** | An aggregate insertion count is wear data on a contact rated ≥500 cycles. A per-event *record* is a log of when the wearer reconfigured their helmet — which areas they changed treating — and it is not needed for anything (§8.4) |
@@ -2358,6 +2358,12 @@ store. The three consequences below still hold on target until the call sites ex
 > capability runs at firmware defaults, and the product's primary technical differentiator over
 > Vielight is unavailable at every boot.** That is the number this study is worth, and it is
 > arithmetic on figures already in the record.
+
+> **Rev {NP-FW-NVRAM-001 to} ({date}) — where the calibration lives changes; decided, not built.** Each module is to store its own
+> light calibration (the principal, the helmet design-basis entry in the [decision log](status/completed-decisions.md)). The hub
+> will read it from the module at start-up, and the copy in the inventory blob becomes a cache. Consequence 2 above, and
+> consequence 3 with it, then no longer depend on the blob surviving a power cycle. Until that is built, the blob is the
+> only store and both consequences stand as written.
 
 ### 10.3 Engineering effort — and a correction about its unit
 
