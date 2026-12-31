@@ -58,6 +58,7 @@ interface HostPlatformServices : PlatformServices {
     override val restartAfterErase: ((Wiped) -> Unit)?
     override val removalRunsNoCode: Boolean
     override val screenCaptureBlocker: ScreenCaptureBlocker?
+    override val screenKeeper: ScreenKeeper?
     override val qrScanner: QrScanner?
     override val movesFocusedFieldAboveKeyboard: Boolean
 }

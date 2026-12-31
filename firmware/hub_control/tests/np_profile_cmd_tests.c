@@ -5,7 +5,7 @@
  * np_uhdr_key.c (the profile store, its unlock and its per-profile attempt limit, over their own NPTEST_HOST models of the
  * TRNG, KDF, fused-key bind, AEAD and Config record: models, not cryptography), np_protocol.c (the serial rule),
  * np_session_lease.c, np_upload_check.c, np_transport.c and np_upload_challenge.c (the mailbox, its source and link
- * records), and the other two command verifiers (np_reset_cmd.c, np_token_cmd.c, for the cross-kind refusals).  Doubles:
+ * records), and the reset command's verifier (np_reset_cmd.c, for the cross-kind refusals).  Doubles:
  * the serial and protocol-key HAL seams, the GATT notify (it records the UPLOAD_CHECK frame), and the seams only the
  * other verifiers reach.  The link's end closing the open profile is np_gatt_server_tests' (REQ-FWHUB-139 (e)).
  *
@@ -27,7 +27,6 @@
 #include "np_reset_cmd.h"
 #include "np_session_lease.h"
 #include "np_session_log.h"
-#include "np_token_cmd.h"
 #include "np_transport.h"
 #include "np_uhdr_export.h"
 #include "np_uhdr_profile.h"
@@ -265,10 +264,9 @@ static void test_dispatch_by_magic(void)
     fixture();
     build(g_id_a, CRED_A);
     check(np_profile_cmd_is_profile(g_blob, NP_PROFILE_BLOB_LEN), "an NPHU blob is the profile command's");
-    check(!np_reset_cmd_is_reset(g_blob, NP_PROFILE_BLOB_LEN) && !np_token_cmd_is_token(g_blob, NP_PROFILE_BLOB_LEN),
-          "an NPHU blob is neither a reset nor a token blob");
+    check(!np_reset_cmd_is_reset(g_blob, NP_PROFILE_BLOB_LEN), "an NPHU blob is not a reset blob");
     wr_u32(g_blob, (uint32_t)NP_HUB_TOKEN_MAGIC);
-    check(!np_profile_cmd_is_profile(g_blob, NP_PROFILE_BLOB_LEN), "a token blob is not the profile command's");
+    check(!np_profile_cmd_is_profile(g_blob, NP_PROFILE_BLOB_LEN), "the retired token blob's magic is not the profile command's");
     check(np_profile_cmd_verify(g_blob, NP_PROFILE_BLOB_LEN, &g_taken, NP_TRANSPORT_SRC_BLE_ENCRYPTED) ==
           NP_HUB_ERR_BAD_MAGIC, "the verifier refuses another kind's magic first");
     wr_u32(g_blob, (uint32_t)NP_HUB_PROTO_MAGIC);

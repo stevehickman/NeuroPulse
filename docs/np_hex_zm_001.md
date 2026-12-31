@@ -4,9 +4,9 @@
 
 **Document:** NP-HEX-ZM-001
 
-**Revision:** 13
+**Revision:** 15
 
-**Date:** 2026-12-15
+**Date:** 2026-12-31
 
 **Status:** DRAFT — design study; Option A committed as baseline, Option B documented as future path. NOT a locked tooling baseline; gated by the curvature-scan go/no-go (§7).
 
@@ -51,8 +51,22 @@
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-11 | NeurOne Systems Engineering | **§4a: P-1 and P-6 written in (OI-MMSOCK-12). T1-B carries two electrodes, one recording-only and one dual-rated. T1 tES through the lattice is tACS only, where a pod fits the per-phase ceiling, and T1 tDCS runs on pads, so the tES site list says so. §3.1 and §5.4a point at the 20-contact socket. Pad position and clamp force open.** |
 | 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 14 | 2026-12-31 | NeurOne Mechanical Engineering | **§2, §3, §3.1, §4a, §5.1, §5.4a: the module is a flat 45 mm hexagon, 14 mm deep, in 31 sockets, with a catch of its own; `CURV-1`, `CLUSTER-1`, `SYM-1`, `CONTIG-1`, `FLUSH-1` and `PLATE-1` are marked replaced; the two bowls are the fallback (decision log, 2026-12-30). The ≤ 1 N promise is recorded as not met on paper and is for HFE and Safety. Notes only: the older text stays readable, and no limit, requirement, gate or open item changes.** |
+| 15 | 2026-12-31 | NeurOne Systems Engineering | **§4a: T1-C (1064 nm) is reserved and on hold since 2026-12-30, and T2-D is retired in place as a tile type because a separate applicator delivers 1170 nm. The earlier text is kept. SMART-1, the socket fit, the limits and `REQ-UPG-01` are unchanged.** |
 
 ---
+
+> **⚠ Replaced 2026-12-30: the 40 mm domed module, the ~80-socket lattice, the two bowls and the cluster clamps
+> described below are no longer the design** ([decision log](status/completed-decisions.md), 2026-12-30; the principal). The
+> new design is one shell with a light socket frame screwed inside, and one rigid flat hexagon for every socket, 45 mm
+> across flats and 14 mm deep, with one cut corner as its key. Each module has its own catch: it is pressed in by hand
+> and released with a tool. There are 31 sockets, brought in as helmet version 2 after people have worn a trial shell;
+> version 1, its map and its 80 sockets are not edited. 1170 nm (T2-D) moves to a separate applicator, and 1064 nm (T1-C)
+> is on hold with its socket fit kept. Every new figure is calculated; nothing is built or measured.
+>
+> **What stays.** The two-bowl design is the fallback if the test piece fails, so its text is kept. The derivations below
+> were worked for 40 mm and a dome, and are not recomputed here. No safety limit, gate or open item changes. Moving
+> the [EEG](GLOSSARY.md#eeg) electrodes to a soft net waits for Clinical (`OI-EEGNET-01`), so §4a is not marked for it.
 
 ## 1. Purpose
 
@@ -66,7 +80,7 @@ brief specifies the Option-A (rigid) baseline end-to-end and records the Option-
 
 | Item | Decision |
 |------|----------|
-| **Mechanical option** | **Option A (rigid, median-curved 40 mm hexagon) NOW.** |
+| **Mechanical option** | **Option A (rigid, median-curved 40 mm hexagon) NOW.** **Replaced 2026-12-30 (decision log, same date):** one rigid flat hexagon, 45 mm across flats and 14 mm deep. |
 | **Future path** | **Option B (semi-flex tile + shell-socket-defined curvature) LATER**, as a module swap into the unchanged socket interface — no shell re-tool. |
 | **Rejected** | Pure Option C (fixed curvature + accepted gaps) for [PBM](GLOSSARY.md#pbm) tiles — gaps attack the J/cm² dose claim. |
 | **Gate** | Curvature-scan + PBM-coupling bench (§7) still governs whether A ships or B is forced earlier. Sequencing does not waive it. |
@@ -90,6 +104,9 @@ expensive shared architecture.
 > **80-socket v1** lattice (re-cut by REGEN-1, 2026-07-20, on explicit principal
 > direction) — still **[PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)** pending REG-1 / ACT-1; see §3.4.
 
+> **⚠ Replaced 2026-12-30 (decision log, same date): 31 sockets, not ~80,** as helmet version 2, after people
+> have worn a trial shell. The 80-socket v1 lattice and its generated files are not edited and stay in force until then.
+
 Governing relation — for a hexagon of flat-to-flat width **W**, circumradius
 a = W/√3, on a spherical module cap R_m against a skull region R_s:
 
@@ -98,6 +115,10 @@ a = W/√3, on a spherical module cap R_m against a skull region R_s:
 - Module curvature fixed at the **curvature-median R_m = 87 mm** (κ = 0.0115 mm⁻¹),
   which symmetrizes the worst-case mismatch across temples (tight, ~65 mm) and
   crown (flat, ~130 mm). Worst-case astigmatic **Δκ ≈ 0.0039 mm⁻¹**.
+
+> **⚠ `CURV-1` and this curvature replaced 2026-12-30 (decision log, same date):** the module face and its seat are
+> both flat. The reason that the two must match still holds. The mismatch of a flat face against the scalp is not
+> computed here.
 
 ### 3.1 Tile count — derived from the largest skull, two ways
 
@@ -125,6 +146,10 @@ skull in that range. Everything below follows from that skull and the 40 mm tile
 | 42 mm | 48 mm | 3.4 mm | 1.15 mm | 77% | 15.28 cm² | 36.4 mm | 28 |
 | 46 mm (ceiling) | 53 mm | 4.0 mm | 1.38 mm | 79% | 18.33 cm² | 39.8 mm | 23 |
 
+> **⚠ Design point replaced 2026-12-30 (decision log, same date): 45 mm across flats, flat, no dome.** The star
+> above marks the design it replaces. This table assumes a domed face, so its mismatch and dome columns do not give the
+> new module's edge and centre gaps, which have to be computed for a flat face.
+
 **The count is corroborated two independent ways at the 40 mm design point:**
 
 1. **Area quotient** — ⌊429 / 13.86⌋ = **30**. A pure upper bound; it assumes
@@ -137,6 +162,10 @@ skull in that range. Everything below follows from that skull and the 40 mm tile
 Both give 30, and the 429 cm² tileable area independently reproduces the
 ~420 cm² this brief carried before the skull model existed.
 
+> **⚠ Replaced 2026-12-30 (decision log, same date): `CURV-1` lapses, because the module and its seat are both
+> flat.** The sagitta argument below, and its contact-array span, apply to the domed module only. The text is kept as the
+> record of that design.
+>
 > **★ DECIDED 2026-09-21 (principal direction) — CURV-1: the module SOCKET seating surface, and
 > its contact-array datum, carry the SAME compromise curvature as the module — `R_m ≈ 87 mm`.**
 > This table's median-curved tile (Option A) fixed the *module* side; nothing fixed the socket side.
@@ -176,6 +205,8 @@ Both give 30, and the 429 cm² tileable area independently reproduces the
   **38–42 mm**; design point **40 mm**.
 - Worst-case 1.04 mm at 40 mm is absorbed by the [PDMS](GLOSSARY.md#pdms) window standoff + a
   ≤0.8 mm compliant gasket; most of the vault sees ~0.25 mm.
+- **Replaced 2026-12-30 (decision log, same date): the design point is 45 mm, with a flat face.** It is inside the
+  34–46 mm range and near its top, but the range was found for a domed face, so it is not evidence for a flat one.
 - **Geometry ceiling = 42 tiles**, at the smallest workable W (34 mm).
 - The densest tile (tri-wavelength PBM ~90 elements at ~3.5 mm pitch, or a
   single spring [EEG](GLOSSARY.md#eeg) pod) fits inside the 40 mm inner field.
@@ -720,13 +751,23 @@ are separate accessories (not tiles).
 > let a T1 unit be upgraded piecemeal. **The module UID stays out of [SHDR](GLOSSARY.md#shdr) uploads until `OI-UPG-07`
 > closes**, because a UID seen on two devices links them.
 
+> **1064 nm on hold, 1170 nm no longer a tile, since 2026-12-30 (decision log, 2026-12-30).** This note covers the whole of §4a;
+> the text it changes is kept as it was.
+> - **T1-C (1064 nm) is on hold.** It is out of the home range for now and is not offered. The type stays reserved, its
+>   socket fit and its limits are kept, and it may return. SMART-1 below stands. Builds, standard maps and depth zones
+>   described here that use T1-C are on hold with it.
+> - **T2-D is retired in place as a tile type.** A separate applicator delivers 1170 nm, not a socket module, and it
+>   needs a specification of its own, which does not exist yet.
+> - **`REQ-UPG-01` is unchanged and keeps its full force:** a home unit never enables 1170 nm, whatever carries the
+>   laser. A T2-D tile in a home unit's socket must still be refused.
+
 ### T1 — three tile types
 
 | ID | Type | Elements | EEG | Covers |
 |----|------|----------|-----|--------|
 | **T1-A** | Base PBM | 660–670 + 808–830 nm [LEDs](GLOSSARY.md#led) + PD1/PD2 + [NTC](GLOSSARY.md#ntc) | no | PBM transcranial (bulk scalp coverage) |
 | **T1-B** | EEG / electrode | **two Ag/AgCl electrodes: one recording-only, one dual-rated** (P-6) + 660/808 PBM (reduced count for pod clearance) + PD + NTC | yes | EEG on either electrode; **[tACS](GLOSSARY.md#tacs) on the dual-rated electrode only, and only where its pod fits the per-phase ceiling** (P-1); PBM at electrode sites. **T1 tDCS, and tES a pod cannot carry, run on pads outside the lattice** (P-1) |
-| **T1-C** | 1064 smart PBM | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + [FETs](GLOSSARY.md#fet)) + [InGaAs](GLOSSARY.md#ingaas) PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
+| **T1-C** | 1064 smart PBM **(reserved, not offered: on hold since 2026-12-30)** | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + [FETs](GLOSSARY.md#fet)) + [InGaAs](GLOSSARY.md#ingaas) PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
 
 **Decisions baked in (flag to change):**
 - **T1-B carries two electrodes, one recording-only and one dual-rated** (P-6, and
@@ -775,13 +816,16 @@ a configuration choice, no new type. Extra T1 tDCS sites are more pads, P-1.)
 
 | ID | Type | Elements | Reuses / notes |
 |----|------|----------|----------------|
-| **T2-D** | 1170 nm deep-PBM laser | 1170 nm laser diode + [TEC](GLOSSARY.md#tec) + laser driver | new type (laser ≠ LED) |
+| **T2-D** | 1170 nm deep-PBM laser **(retired in place as a tile type 2026-12-30: a separate applicator delivers it)** | 1170 nm laser diode + [TEC](GLOSSARY.md#tec) + laser driver | new type (laser ≠ LED) |
 | — | qEEG-21 / [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1 / 21-ch clinical tACS | dual-rated Ag/AgCl electrodes | **reuse T1-B** at higher density; wet-gel vs semi-dry is a consumable, not a type |
 | — | [TMS](GLOSSARY.md#tms) focal coil; cervical VNS | — | **non-tile** special applicators (too large / off-scalp) |
 
 **Net: T1 = 3 tile types (grow-to-4); T2 = +1 (T2-D).** Cost-optimal working set
 ≈ 3 (T1) and 4 (T2). Accessories (nose/ear/audio/goggles + TMS coil + neck VNS)
 are separate hardware in every case.
+
+> **Since 2026-12-30 (decision log, 2026-12-30):** T1-C is reserved and not offered, and T2 adds no tile type, so the types to build
+> for now are T1-A and T1-B. T1-B's own future is not settled here: it depends on the soft EEG net, if Clinical agrees.
 
 ### Mixed insertion + placement validation
 
@@ -793,6 +837,9 @@ helmet always knows what is where with no manual setup; `np_module_map` rebuilds
 the map on any change and the bone-conduction announce states position + type
 ("Frontal-left, EEG connected"). Seal, power, and clamp are identical across
 types, so mixing does not affect IP or power.
+
+> **2026-12-30 (decision log, same date):** the clamp named here is replaced by a catch on every module, the same on
+> every type, so the sentence holds for seal, power and catch.
 
 **Software placement check (DELIVERED).** Because sockets don't enforce type,
 safety-critical and montage requirements are checked in software against the live
@@ -933,6 +980,10 @@ Tiling the interior removes the interior real estate the module clamp mechanism
 used to occupy — a mechanism on the tiled face would leave coverage gaps. So the
 clamp moves OFF the interior. But a mechanism that pierces the [EMF](GLOSSARY.md#emf) stack (5-layer when written; 4-layer since 2026-09-23)
 punches an aperture in the shield. The resolution is a **two-nested-bowl shell**:
+
+> **⚠ Replaced 2026-12-30 (decision log, same date): one shell, with a light socket frame screwed inside it.** The two
+> nested bowls, the four latches and the labyrinth seam of §5 are the fallback if the test piece fails. The shielding
+> figures below are design targets, as before, and have not been measured for either design.
 
 - **Outer bowl = the complete EMF envelope.** The full passive stack lives on its
   INNER face, unbroken: [CFRP](GLOSSARY.md#cfrp) outer (30–50 [dB](GLOSSARY.md#db) RF) · 0.2 mm [mu-metal](GLOSSARY.md#mu-metal) L2 (15–25 dB
@@ -1126,6 +1177,14 @@ cancellation, not by relocating the Helmholtz pair.
 
 ### 5.4a Module cluster clamps (not per-module levers)
 
+> **⚠ This section is replaced 2026-12-30 (decision log, same date) and kept in place as the record.** Each
+> module now has its own catch: it is pressed in by hand, and a tool releases it. `CLUSTER-1`, `SYM-1`, `CONTIG-1`,
+> `FLUSH-1` and `PLATE-1` lapse as clamp rules. How the boards are grouped electrically, and how many there are, is not
+> decided by that entry.
+>
+> **Open, not loosened:** the promise of 1 N or less to take a module out (`DI-USE-02`, `DI-PERF-24`) is not met by the
+> catch on paper (33 N calculated). [HFE](GLOSSARY.md#hfe) and Safety decide it.
+
 A lever *per module* does not scale: at 30 tiles (up to 42 at the small-hex
 ceiling) you get 30–42 mechanisms in the inter-bowl gap — mutual interference,
 short lever arms, and
@@ -1157,6 +1216,7 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   > surviving "3–7 tile" phrasing means *partial flower (3–6) up to full flower
   > (7)*, not a triad.
 
+- **⚠ `CLUSTER-1` replaced 2026-12-30 (decision log, same date):** there are no clamps to group. The text below is the record.
 - **★ DECIDED 2026-07-30 (principal direction) — CLUSTER-1: the 7-hex flower is
   the cluster unit wherever the lattice allows one; where a full flower does not
   fit, use a PARTIAL flower.** Not a larger patch, and not a triad. The governing
@@ -1192,6 +1252,7 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
     suboptimal, and it is a direct hazard to the ≤1 N one-handed input-force intent
     (RISK-22) because plate stiffness must rise to compensate for the span.
 
+- **⚠ `SYM-1` replaced 2026-12-30 (decision log, same date):** it lapses as a clamp rule. Its electrical reasons below are not reopened here. The text below is the record.
 - **★ DECIDED 2026-08-04 (principal direction) — SYM-1: the cluster partition is
   MIRROR-SYMMETRIC about the sagittal midline.** Every cluster is either
   self-symmetric (centred on a midline socket) or one of a left/right mirror pair.
@@ -1223,6 +1284,7 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   which a midline module is exactly 50/50 by symmetry — assumes the L/R structure
   the hardware partition should therefore preserve.
 
+- **⚠ `CONTIG-1` replaced 2026-12-30 (decision log, same date):** there is no clamp arm to reach a petal. The text below is the record.
 - **★ DECIDED 2026-08-04 (principal direction) — CONTIG-1: a cluster's petals must
   form a CONTIGUOUS ARC around its centre.** No **pendant petal** (a petal whose
   only in-cluster contact is the centre, with foreign sockets on both flanks).
@@ -1357,6 +1419,7 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   forgiving target, clear open/closed state. **Validate by HFE formative** (5 subjects, Parkinson's
   H&Y II–III / post-stroke) — the NP-TOOL-ZM-001 OI-4 eject-lever study re-pointed
   at the cluster actuator.
+- **⚠ `FLUSH-1` replaced 2026-12-30 (decision log, same date):** there is no cluster lever. The text below is the record.
 - **★ DECIDED 2026-09-20 (principal direction) — FLUSH-1: the cluster lever is FLUSH when closed,
   and it throws ONLY with the bowls separated.** Two halves, and the second is a statement of fact
   this document already implies without drawing the consequence.
@@ -1396,6 +1459,7 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   must be traded, not stacked. **Dimensioning the assembled gap is `MECH-2`'s, and it is now the
   largest unclaimed thermal lever in the document set.**
 
+- **⚠ `PLATE-1` replaced 2026-12-30 (decision log, same date):** there is no clamp plate. The text below is the record.
 - **★ DECIDED 2026-09-21 (principal direction) — PLATE-1: the clamp plate POCKETS over the cluster
   controller components.** Its seated plane is set by its **land areas**, not by the tallest part, so
   the closed-state Gap stack is **max(component plane, plate plane)** rather than their **sum**.

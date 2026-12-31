@@ -55,6 +55,8 @@ class DesktopPlatformServices(
     override val removalRunsNoCode: Boolean = false
     /** A computer has no such switch that this host can reach, and no on-screen keyboard to clear. */
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null
+    /** A computer's display going dark does not take the app out of the foreground, as a phone's does. Nothing here keeps it from sleeping. */
+    override val screenKeeper: life.neurone.shared.ScreenKeeper? = null
     override val movesFocusedFieldAboveKeyboard: Boolean = false
 
     /** The JDK client with the relay's SPKI pins, `https` only (REQ-SHDR-04). */

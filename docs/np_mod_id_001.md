@@ -4,9 +4,9 @@
 
 **Document:** NP-MOD-ID-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-15
+**Date:** 2026-12-31
 
 **Status:** DRAFT
 
@@ -205,6 +205,15 @@ into the unused bytes only as far as the tile's register window reaches: 50 byte
 The CRC covers the module's own UID as well as the payload, so a record
 physically transplanted between modules fails validation rather than silently
 transferring one part's history to another.
+
+> **Rev 11 (2026-12-31) — the module's light calibration needs room too; decided, not built.** Each module is to store its own
+> light calibration, 36 bytes and a check code (the principal, the helmet design-basis entry in the
+> [decision log](status/completed-decisions.md); `NP-FW-PBM1064-001` §6.6). **It does not fit this layout.** Each slot has 28 bytes
+> after its record. Taking it as one block with a 4-byte check code like the odometer's, 40 of the 128 bytes would go to
+> it, which leaves 44 for each slot: enough for today's 36-byte record, and less than the 50 it may grow to. The choice between
+> that and the processor's flash, where the identity block is (`NP-FW-HEXTILE-001` §7), is not made here, and this
+> layout does not change. The values are a factory fact about the part and stay in the SHDR class
+> (`NP-FW-NVRAM-001` §8.1). Nothing about what leaves the device changes.
 
 ### 5.3 Write-endurance budget
 
@@ -989,3 +998,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-12-12 | NeurOne Systems Engineering | **§5.2 and §9: `mate_cycles_observed` is to be 32 bits (the principal, 2026-12-11), and the 32-byte slot has one spare byte; new `OI-MODID-10` holds the layout choice, with `throttle_events` the same case.** |
 | 9 | 2026-12-12 | NeurOne Systems Engineering | **§5.2, §5.3, §5.3.1, §8.3 and §9: two 64-byte slots in place of four of 32, each holding one 36-byte record, and `mate_cycles_observed` and `throttle_events` are uint32 (the principal, 2026-12-11). Two slots keep all of the power-loss protection; §5.3's endurance figures halve (46 years in the clinic case), and the mate writes add 250 per slot over the part's life. `OI-MODID-10` closed.** |
 | 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 11 | 2026-12-31 | NeurOne Systems Engineering | **§5.2: a note that the module's light calibration does not fit the odometer's memory layout as it stands, with the arithmetic. The layout does not change.** |

@@ -1258,7 +1258,7 @@ Forms: `helmet commitment`, `Helmet commitment` · Source: [NP-FW-EMMC-002 §A.7
 
 ### helmet ID
 
-**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). Its storage and its field in the SHDR record are not yet designed (`OI-PRIV-119`).
+**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). 128 random bits, read on the hub by the admin pairing alone; its storage and its field in the SHDR record are designed and not built (`OI-PRIV-119`, `NP-FW-HUB-001` §6.13).
 
 Forms: `helmet ID`, `unprinted helmet ID` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
 
@@ -2708,7 +2708,7 @@ Forms: `sLORETA`, `Standardized Low Resolution Brain Electromagnetic Tomography`
 
 ### smart module
 
-**Smart zone module (tile type T1-C).** The 1064 nm smart PBM tile, whose on-module driver runs three independent emitter channels (660, 808 and 1064 nm), with InGaAs photodiodes for dose metering. It is the T1 accessory upgrade for deeper PBM, and the `SMART-1` decision requires every socket to be I2C- and TIA-capable so that any socket can take one (the hub-side fan-out is not yet built).
+**Smart zone module (tile type T1-C).** The 1064 nm smart PBM tile, whose on-module driver runs three independent emitter channels (660, 808 and 1064 nm), with InGaAs photodiodes for dose metering. It is the T1 accessory upgrade for deeper PBM (on hold since 2026-12-30: reserved, not offered for now), and the `SMART-1` decision requires every socket to be I2C- and TIA-capable so that any socket can take one (the hub-side fan-out is not yet built).
 
 Forms: `smart module`, `smart zone module`, `smart-module` · Source: [modality-stack.md, T1 item 1](reference/modality-stack.md#t1--8-modalities)
 
@@ -2890,7 +2890,7 @@ Forms: `T1`, `NeurOne Home` · Source: [CLAUDE.md §1](../CLAUDE.md#1-product-ov
 
 ### T1-A, T1-B, T1-C, T2-D
 
-**Hex-tile types.** The four tile types, which share one size and one mould and differ only by element population: T1-A base PBM, T1-B the EEG and electrode tile (two Ag/AgCl electrodes with reduced PBM), T1-C the 1064 nm smart PBM tile, and T2-D the T2 tile for 1170 nm deep PBM. Every T1 type must run on a T2 socket, and a T2-D tile in a T1 unit's socket must be refused (`REQ-UPG-01`).
+**Hex-tile types.** The four tile types, which share one size and one mould and differ only by element population: T1-A base PBM, T1-B the EEG and electrode tile (two Ag/AgCl electrodes with reduced PBM), T1-C the 1064 nm smart PBM tile (reserved, on hold since 2026-12-30), and T2-D the T2 tile for 1170 nm deep PBM (retired in place on 2026-12-30: a separate applicator delivers it). Every T1 type must run on a T2 socket, and a T2-D tile in a T1 unit's socket must be refused (`REQ-UPG-01`).
 
 Forms: `T1-A`, `T1-B`, `T1-C`, `T2-D` · Source: [NP-HEX-ZM-001 §4a](np_hex_zm_001.md#4a-module-type-taxonomy)
 

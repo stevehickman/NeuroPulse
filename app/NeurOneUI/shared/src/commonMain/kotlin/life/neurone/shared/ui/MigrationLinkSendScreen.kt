@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import life.neurone.core.migration.LinkSendSession
 import life.neurone.core.migration.LinkSendState
 import life.neurone.shared.KeepOffScreenCapture
+import life.neurone.shared.KeepScreenOn
 import life.neurone.shared.AppServices
 import life.neurone.shared.migration.MessageGroup
 import life.neurone.shared.migration.SendPhase
@@ -47,6 +48,7 @@ fun MigrationLinkSendScreen(app: AppServices, phase: SendPhase, onDone: () -> Un
 @Composable
 private fun CodePhase(app: AppServices, session: LinkSendSession, onDone: () -> Unit, modifier: Modifier) {
     val step by session.step.collectAsState()
+    if (step.waitsForTheOtherPhone) KeepScreenOn()
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.migration_link_send_title), style = MaterialTheme.typography.headlineMedium)
@@ -106,3 +108,13 @@ private fun CodePhase(app: AppServices, session: LinkSendSession, onDone: () -> 
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
     }
 }
+
+/**
+ * Whether the other phone may come, or is there, so that a screen that goes dark would cost the move (SWR-MG-10). Each of these ends by
+ * itself: the code when its time is up, and each wait for the new phone, once it has paired, after [life.neurone.core.migration.LinkLimits.person].
+ */
+private val LinkSendState.waitsForTheOtherPhone: Boolean
+    get() = when (this) {
+        LinkSendState.Idle, is LinkSendState.Waiting, LinkSendState.Paired -> true
+        LinkSendState.Sent, LinkSendState.Unconfirmed, LinkSendState.Failed, is LinkSendState.Spent -> false
+    }

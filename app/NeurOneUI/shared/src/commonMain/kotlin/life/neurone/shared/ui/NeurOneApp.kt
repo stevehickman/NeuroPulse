@@ -59,6 +59,7 @@ import life.neurone.core.setup.SetupFlow
 import life.neurone.core.common.StorageProtection
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
+import life.neurone.shared.LocalScreenAwakeGuard
 import life.neurone.shared.LocalScreenCaptureGuard
 import life.neurone.shared.PlatformServices
 import life.neurone.shared.migration.ClearStep
@@ -103,7 +104,10 @@ fun NeurOneApp(services: AppServices) {
     // The validator's messages are locale keys until their text is read (asynchronously, once).
     InstallValidationText()
     MaterialTheme {
-        CompositionLocalProvider(LocalScreenCaptureGuard provides services.screenCaptureGuard) {
+        CompositionLocalProvider(
+            LocalScreenCaptureGuard provides services.screenCaptureGuard,
+            LocalScreenAwakeGuard provides services.screenAwakeGuard,
+        ) {
             // The hosts draw this edge to edge (the iOS host ignores the safe area, an Android window is edge to edge from targetSdk 35),
             // so the background reaches every edge and the content is kept out of the safe area here, once: the top (status bar,
             // camera) and both sides, where a landscape camera or a vertical system bar can sit and can move when the window changes

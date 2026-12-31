@@ -275,6 +275,8 @@ env:
   # 90 → 90: np_emmc_sdmmc_tests replaces np_bootloader_usdhc_clock_tests (OI-FWHUB-55, REQ-SW02-29).
   # 90 → 89: np_bootloader_dcp_tests removed with the i.MX RT1062's key driver (OI-PRIV-117).
   # 89 → 88: np_bootloader_flexram_tests removed with the i.MX RT1062's memory partition (OI-FWHUB-55).
+  # 88 → 89: np_transfer_secret_tests (OI-PRIV-119, REQ-FWHUB-145, REQ-FWHUB-146).
+  # 89 → 88: np_token_cmd_tests removed with the new-token command (OI-PRIV-119 Q3 T1; REQ-FWHUB-110, -111 retired).
   NP_CLASS_B_TEST_COUNT: '88'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request

@@ -75,6 +75,7 @@ internal open class TestHost(
     override val bleCentral: BleCentral = UnavailableBleCentral(),
     override val httpTransport: HttpTransport? = null,
     override val analyticsConfig: AnalyticsConfig? = null,
+    override val screenKeeper: ScreenKeeper? = null,
     override val endRunAfterErase: (() -> Unit)? = null,
     override val restartAfterErase: ((Wiped) -> Unit)? = null,
     override val migrationFiles: FileStore? = null,

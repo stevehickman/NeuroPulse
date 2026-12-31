@@ -249,6 +249,12 @@ interface PlatformServices {
     val screenCaptureBlocker: ScreenCaptureBlocker? get() = null
 
     /**
+     * The host's switch for keeping the screen from going dark by itself, on while a direct move between two phones needs the link
+     * (SWR-MG-10). The phones supply one. Null for a computer and a browser.
+     */
+    val screenKeeper: ScreenKeeper? get() = null
+
+    /**
      * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Every host has one. With null the key is typed or
      * pasted.
      */

@@ -19,15 +19,23 @@ shell), `CLAUDE.md` §4.2 (interlocks/thermal), §4.3 (EMF stack), §4.5 (power/
 
 ---
 
+> **⚠ Replaced 2026-12-30: this document describes the design before that date: two bowls, 40 mm domed modules and
+> cluster clamps.** [The principal](GLOSSARY.md#the-principal)'s decision ([decision log](status/completed-decisions.md), 2026-12-30) is one shell with a light
+> socket frame screwed inside, and one module shape for every socket: a flat hexagon, 45 mm across flats and 14 mm deep.
+> A tool releases each module's own catch, so the cluster clamps, their bosses and their levers go. There are 31 sockets
+> in place of 80, brought in as helmet version 2 after people have worn a trial shell; version 1 is not edited. Every
+> new figure is calculated, and nothing is built or measured. The old text stays readable below, and the two bowls
+> are the fallback if the test piece fails. No radial total is given here for the new design, and no limit or gate changes.
+
 ## 0. Decision record (2026-07-21)
 
 | Item | Decision | Source |
 |------|----------|--------|
 | **Single inner transparent shield** | **ABANDONED.** Any socket can hold an electrode module, and electrodes must galvanically contact skin, which a continuous dielectric barrier physically blocks. The skull-facing "surface" is the aggregate of per-module sealed faces + inter-socket gap sealing + plugs/caps. | Principal, Q2 |
-| **Layer topology** | Skull→out: **L0** per-module sealed faces (user-swapped) → **L1** socket layer / inner bowl (user-separable, cluster levers on outer face) → **L2+L3** [EMF](GLOSSARY.md#emf) stack + structural shell, bonded into one service-only outer bowl. | Principal, Q1 |
+| **Layer topology** | Skull→out: **L0** per-module sealed faces (user-swapped) → **L1** socket layer / inner bowl (user-separable, cluster levers on outer face) → **L2+L3** [EMF](GLOSSARY.md#emf) stack + structural shell, bonded into one service-only outer bowl. **Replaced 2026-12-30 by one shell (decision log, same date):** L1 becomes a light socket frame screwed inside the shell, with no clamp levers. This row is the two-bowl fallback. | Principal, Q1 |
 | **Geometry basis** | **Offset outward** from the scan-grounded inner datum (np_hex_zm_001 §3.4). No re-derivation of the inner surface. | Principal, Q4 |
 | **Ear cups** | **Separate rim-mounted subassembly.** Vault stack terminates at the ear boundary already excluded from the lattice. | Principal, Q3 |
-| **Reconciliation** | This stack **is** the committed two-nested-bowl shell (np_hex_zm_001 §5). Inner bowl = L1; outer bowl = L2+L3. No architectural conflict; this brief adds the L0 sealing detail and the full radial/material/MTBF treatment. | This doc |
+| **Reconciliation** | This stack **is** the committed two-nested-bowl shell (np_hex_zm_001 §5). Inner bowl = L1; outer bowl = L2+L3. No architectural conflict; this brief adds the L0 sealing detail and the full radial/material/MTBF treatment. **Replaced 2026-12-30 (decision log, same date):** the committed structure is one shell with a screwed-in socket frame, and the two nested bowls are the fallback. | This doc |
 | **Layer 4 station (2026-09-23)** | **DELETED, with the 3 mm outer-bowl re-loft BINDING** (`REQ-CAV-04`). The L2 absorber station (3.0 mm ±0.5) is removed and the outer bowl moves 3 mm inward; radial total **~30–35 → ~27–32 mm**, outward thermal path 0.410 → 0.335 m²K/W. The Gap and L1 do not move. §2 carries the struck row | Principal, GitHub #391; `NP-EMC-CAV-001` §8.2 |
 
 **Governing environmental envelope (all layers):** split into two distinct envelopes in **NP-ENV-001**
@@ -51,6 +59,11 @@ LiDAR interior scan (np_hex_zm_001 §3.4): median curvature **R_m ≈ 87 mm**
 **52–62 cm**, ~80-socket parity-alternating lattice. Every outward layer is a radial
 offset from this datum.
 
+> **⚠ Replaced in part 2026-12-30 (decision log, same date).** 87 mm is the curvature of the scanned surface and
+> stays as a fact of the scan, as does the 157 mm rim to crown; 87 mm is no longer the radius of a module, whose face is
+> now flat. The new design has 31 sockets, not ~80 (helmet version 2, after the trial shell). That one size fits
+> 52–62 cm is unproven until a trial shell has been worn; the aim is at least 75 % of adults.
+
 **Concavity works in our favor.** Offsetting a concave bowl *outward* **increases**
 surface area (~+2 %/mm; verified in np_hex_zm_001 §3.4). So each outward layer is
 strictly roomier than the one inside it — the socket layer is necessarily larger than
@@ -69,9 +82,9 @@ tooling [DFM](GLOSSARY.md#dfm).
 | **L0** | Scalp-contact datum (emitting/electrode face plane) | 0.0 | ref | The scan surface itself |
 | | Optical window ([PDMS](GLOSSARY.md#pdms) + [SiO₂](GLOSSARY.md#sio₂) interlayer) or electrode pad | 0.5–1.0 | — | Electrode pods travel ±12 mm on springs; nominal flush |
 | | **Sacrificial bezel land** (optical modules; proud of face, §5) | +1.0 | ±0.2 | Impact **and** thermal-decoupling function (NP-THERM-BEZEL-001); electrode-pod aperture is bezel-free |
-| **L1** | Module seated body depth ([LED](GLOSSARY.md#led)/PCB/driver + 20-pin [FPC](GLOSSARY.md#fpc)) | 12–16 | ±0.3 | Deepest for [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (on-module driver) / T2-D (laser + [TEC](GLOSSARY.md#tec)) |
-| | Inner-bowl socket wall + FPC channel | 2.0–2.5 | ±0.2 | Non-magnetic polymer. **The [fluxgate magnetometer](GLOSSARY.md#fluxgate-magnetometer) bodies sit in this station, per `NP-HEX-ZM-001` §5.3(c)'s fluxgate-siting paragraph, which owns their siting.** That paragraph also records that **no magnetic keep-out envelope is specified**, and that the fit of a 3-axis part in 2.0–2.5 mm is **unverified** because no part is selected (`OI-EMCCAV-11`). **★ `CURV-1` (2026-09-21): the socket SEATING SURFACE and its contact-array datum carry the module's own compromise curvature, `R_m ≈ 87 mm`** — forced by interchangeability (one module curvature ⇒ one socket curvature), and load-bearing: across `REQ-SKT-01`'s ~18 mm array span the sagitta is **0.467 mm against `SH2-DRC-08`'s ≥0.30 mm wipe**. `NP-HEX-ZM-001` §3.1 |
-| | Cluster-clamp + lever features (outer face) | 3.0–4.0 | ±0.3 | One actuator per 7-hex cluster, gap-facing |
+| **L1** | Module seated body depth ([LED](GLOSSARY.md#led)/PCB/driver + 20-pin [FPC](GLOSSARY.md#fpc)) | 12–16 | ±0.3 | Deepest for [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (on-module driver) / T2-D (laser + [TEC](GLOSSARY.md#tec)) **Replaced 2026-12-30 (decision log, same date):** the new module is 14 mm deep in every socket (calculated), and 1170 nm comes from a separate applicator, not a T2-D module. |
+| | Inner-bowl socket wall + FPC channel | 2.0–2.5 | ±0.2 | Non-magnetic polymer. **The [fluxgate magnetometer](GLOSSARY.md#fluxgate-magnetometer) bodies sit in this station, per `NP-HEX-ZM-001` §5.3(c)'s fluxgate-siting paragraph, which owns their siting.** That paragraph also records that **no magnetic keep-out envelope is specified**, and that the fit of a 3-axis part in 2.0–2.5 mm is **unverified** because no part is selected (`OI-EMCCAV-11`). **★ `CURV-1` (2026-09-21): the socket SEATING SURFACE and its contact-array datum carry the module's own compromise curvature, `R_m ≈ 87 mm`** — forced by interchangeability (one module curvature ⇒ one socket curvature), and load-bearing: across `REQ-SKT-01`'s ~18 mm array span the sagitta is **0.467 mm against `SH2-DRC-08`'s ≥0.30 mm wipe**. `NP-HEX-ZM-001` §3.1 **`CURV-1` replaced 2026-12-30 (decision log, same date):** the new module and its seat are both flat. |
+| | Cluster-clamp + lever features (outer face) | 3.0–4.0 | ±0.3 | One actuator per 7-hex cluster, gap-facing **Replaced 2026-12-30 (decision log, same date):** each module has its own catch, so the new design has no such station. |
 | | **L1 subtotal** | **~18–22** | | Module body dominates |
 | **Gap** | ~~Inter-bowl clamp travel~~ ~~+ blind-mate boss~~ ~~+ fluxgates~~ — **closed-state lever footprint + labyrinth lip ONLY** | 5–7 **— UNDER REVIEW, and the floor is now much lower** | ±0.5 | Where cluster clamps and the sensor/coil connector live. **⚠ CORRECTED 2026-09-20 by FLUSH-1 (`NP-HEX-ZM-001` §5.4a):** *travel* is **not** an assembled-state requirement — §5.2 reaches the levers *"by unclamping the bowls"*, so the throw is a bowls-OPEN volume. The 5–7 mm was never derived; what sets it is the **closed** lever footprint, the labyrinth lip, the fluxgates, and the boss — and the boss is a **standalone posterior-center feature** (§5.3c), so it constrains the gap **locally**, not across the vault. **Two further contributors have since left this list.** **`BOSS-1`** (principal, 2026-09-20, `NP-HEX-ZM-001` §5.3(c)) projects the blind-mate boss **OUTWARD** as a local emboss, so it no longer sets the Gap; and the **fluxgates were never in it** — they sit in the inner-bowl socket-wall station above, per **`NP-HEX-ZM-001` §5.3(c)**, the owning statement. **Resolved 2026-09-23 (`OI-EMCCAV-11`, GitHub #404):** `completed-decisions.md` §221's *"fluxgates sit there"* was wrong about the body, and the dated correction entry says so. A fluxgate **keep-out**, if EE ever sets one, is a **planform** exclusion. It can cap gap-pad coverage, but it cannot put the fluxgates back on this list, because only a radial obstruction sets the Gap. **The one way they could return:** a selected part that does not fit the 2.0–2.5 mm station and protrudes gap-ward would become a **local** contributor at its sites. **⚠ But a contributor was MISSING from this row all along:** `NP-DRV-SHELL-002` §4.1 puts the **18 cluster controller boards** on L1's **gap-facing** face, and they — not the lever — set the floor. From the package types that document names, the closed-state stack is **2.75–3.45 mm** (`NP-EMC-CAV-001` §8.7), so **what remains is the controller boards, the closed lever footprint and the labyrinth lip.** **At 0.0385 m²K/W per mm this is the largest unclaimed thermal lever in the set** (`NP-EMC-CAV-001` §8.5). Re-derive under `MECH-2` |
 | **L2** | ~~Carbon-loaded absorber foam (EMF L4)~~ **— STATION DELETED 2026-09-23** | ~~3.0~~ **0** | ~~±0.5~~ | **`REQ-CAV-04` taken (principal, GitHub #391).** Its justification (*cavity-resonance suppression*) was refuted by `NP-EMC-CAV-001` §6: `REQ-CAV-02` needs 26.2 [dB](GLOSSARY.md#db) over 420 MHz – 3 GHz, this station supplied 0.26 dB, and the wearer's head supplies 49.8 dB. **The 3 mm re-loft of the outer bowl is BINDING with the deletion** — the Pd liner and everything outboard move 3 mm inward together, so this station is **closed, not vacated** (vacated, it would fill with stagnant air, 54 % worse per mm: outward path 0.410 → 0.450; re-lofted, **0.335**). The Gap is unchanged and L1 does not move; the cluster clamp now reacts against rigid Pd/mu-metal/CFRP, and the clamp's tolerance stack drops **±1.30 → ±0.80** (`NP-EMC-CAV-001` §8.3). **Layer number L4 is retired and held — do not renumber the port filters.** Only documented return: `OI-EMCCAV-08` (`MECH-2`) — if the spring plungers cannot cover ±0.80, a thin electrically insulating, non-magnetic ceramic-filled pad (`REQ-CAV-03`) sized by that stack |
@@ -90,6 +103,10 @@ tooling [DFM](GLOSSARY.md#dfm).
   attachment) *and* at the **cluster-clamp bosses**, which sit in the inter-tile gaps —
   so they add mid-span stiffness to the scalp-facing plane **without costing any module
   coverage**. That is the inner attachment you asked about, made free by the lattice gaps.
+  > **⚠ Replaced 2026-12-30 (decision log, same date): `PACK-1` lapses with the clamp bosses.** The new design has
+  > no cluster clamps, so there is no boss to place. Its module is a flat 45 mm hexagon, not the median-curved 40 mm
+  > one described below. The text below is kept as the record.
+  >
   > **★ `PACK-1` (principal direction, 2026-09-21) — the boss takes the PAN-facing INTERNAL
   > vertex of its cluster, on the cluster's mirror axis.** `BOARD-1` (`NP-DRV-SHELL-002` §3.2)
   > puts the cluster controller board at the **perimeter** end of the same seam, so the two want

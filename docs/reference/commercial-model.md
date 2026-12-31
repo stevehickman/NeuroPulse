@@ -136,6 +136,10 @@ Charger scaled to peak draw of configuration. Auto-included at every upgrade by 
 > owner's cost of the move by exactly what they already paid. (3) **No price is set before
 > `OI-HEXTILE-06`** (`OI-COST-10`), and that includes any trade-in value or T2-without-modules offering.
 > The T1 and T2 ladder collision (`OI-COST-08`) is unchanged by this decision.
+>
+> **Since 2026-12-30 (decision log, 2026-12-30), two examples above are out of date; the charger rule and table are not.** The T1-C
+> (1064 nm) module is on hold and not offered for now. Read the example as any module added within a tier. The 1170 nm
+> laser is a separate applicator, not a T2-D tile. A home unit refuses it all the same (`REQ-UPG-01`).
 
 **Charger upgrade intent signals:**
 - Core buyer selects 30W upfront → PBM intent → 14-day follow-up

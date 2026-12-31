@@ -85,7 +85,6 @@
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
-#include "np_token_cmd.h"       /* REQ-FWHUB-110: the new-token command (OI-PRIV-108) */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
 #include "np_port_auth.h"      /* REQ-FWHUB-142: the slots' verdicts, read at bring-up */
 #include "FreeRTOS.h"
@@ -435,17 +434,13 @@ static void task_protocol_rx(void *arg)
              * reaches the runner.  It publishes its own verdict and, on acceptance, wipes and reboots (R-3 to R-12);
              * if it returns, the lease it holds keeps every session out until the reboot. */
             (void)np_reset_cmd_handle(blob, blob_len, &taken, src);
-        } else if (np_token_cmd_is_token(blob, blob_len)) {
-            /* REQ-FWHUB-110 (a), NP-FW-HUB-001 4.8: the new-token blob ("NPHT") has a verifier of its own and never
-             * reaches the runner.  It replaces the warranty token only on acceptance, and publishes its verdict after
-             * the write. */
-            (void)np_token_cmd_handle(blob, blob_len, &taken, src);
         } else if (np_profile_cmd_is_profile(blob, blob_len)) {
             /* REQ-FWHUB-139 (a), NP-FW-HUB-001 4.9: the profile-unlock blob ("NPHU") has a verifier of its own and never
              * reaches the runner.  It opens or closes the profile held for this link, and publishes its verdict after. */
             (void)np_profile_cmd_handle(blob, blob_len, &taken, src);
         } else {
-            /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1). */
+            /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1).  That
+             * includes the retired new-token blob's "NPHT" (NP-FW-HUB-001 4.8; OI-PRIV-119 Q3 T1). */
             np_upload_check_result(np_runner_load(blob, blob_len, &taken));
         }
         np_upload_challenge_wipe(&taken);

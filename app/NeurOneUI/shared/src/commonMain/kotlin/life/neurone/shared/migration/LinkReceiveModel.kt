@@ -5,6 +5,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
@@ -15,6 +16,7 @@ import life.neurone.core.data.BundleSecret
 import life.neurone.core.data.BundleSecretResult
 import life.neurone.core.data.RandomSource
 import life.neurone.core.data.SystemRandomSource
+import life.neurone.core.migration.LinkLimits
 import life.neurone.core.migration.LinkReceiveSession
 import life.neurone.core.migration.LinkTransport
 import life.neurone.core.migration.MigrationItemStore
@@ -53,6 +55,7 @@ class LinkReceiveModel(
      * save loses it. The old phone may have been told that everything is here (SWR-MG-08), and one that failed may have written a part.
      */
     private val onRestored: () -> Unit = {},
+    private val limits: LinkLimits = LinkLimits(),
 ) {
     private val state = MutableStateFlow<LinkReceiveStep>(LinkReceiveStep.EnterCode())
     val step: StateFlow<LinkReceiveStep> = state.asStateFlow()
@@ -68,10 +71,12 @@ class LinkReceiveModel(
         val transport = transport ?: return
         state.value = LinkReceiveStep.Working
         state.value = try {
-            val done = LinkReceiveSession(transport, keys, items, random).run(text) { kdf -> askSecret(kdf) }
+            val done = LinkReceiveSession(transport, keys, items, random, limits = limits).run(text) { kdf -> askSecret(kdf) }
             if (done["ok"]!!.jsonPrimitive.boolean) LinkReceiveStep.Done(restoreReportOf(done)) else LinkReceiveStep.Failed(done["reason"]!!.jsonPrimitive.content)
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (nobodyTyped: SecretNotTyped) {
+            LinkReceiveStep.Failed("link_failed")
         } catch (ignored: Exception) {
             LinkReceiveStep.Failed("step_failed") // The key-value store itself failed (a full disk), as for a clear.
         } finally {
@@ -90,14 +95,24 @@ class LinkReceiveModel(
         state.value = LinkReceiveStep.EnterCode()
     }
 
+    /** Nobody typed the secret for as long as the other phone waits for it, so that one has hung up by now. */
+    private class SecretNotTyped : Exception()
+
     private suspend fun askSecret(kdf: JsonObject): BundleSecret? {
         val method = BundleKeyMethod.fromWire(kdf["method"]!!.jsonPrimitive.content) ?: return null
+        return withTimeoutOrNull(limits.person) { askSecret(method) } ?: throw SecretNotTyped()
+    }
+
+    private suspend fun askSecret(method: BundleKeyMethod): BundleSecret {
         var problem: SecretProblem? = null
         while (true) {
             val answer = CompletableDeferred<String>().also { typed = it }
             state.value = LinkReceiveStep.EnterSecret(method, problem)
-            val text = answer.await()
-            typed = null // The run holds this model for longer than the text is needed.
+            val text = try {
+                answer.await()
+            } finally {
+                typed = null // The run holds this model for longer than the text is needed, also a text typed just too late.
+            }
             val parsed = when (method) {
                 BundleKeyMethod.RECOVERY_CODE -> BundleKeyDerivation.recoveryCodeSecret(text)
                 BundleKeyMethod.PASSPHRASE -> BundleKeyDerivation.passphraseSecret(text)

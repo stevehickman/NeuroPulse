@@ -48,6 +48,7 @@ Everything not in this table works the same everywhere.
 | Send helmet reports and analytics, with consent | yes | yes | yes | no | a page cannot pin a certificate (`REQ-SHDR-04`) |
 | Go back to the last helmet when several are near, and forget it | no: the first one found | no: the first one found | yes | the person picks it in the browser's chooser | only `DesktopBleCentral` keeps the last helmet's ID (`OI-UI-KMP-03`) |
 | Start the app at sign-in | no | no | yes | no | a computer's convention |
+| Keep the screen on while a direct move runs | yes | yes | no | no | a phone that goes dark drops the link and a computer's display does not, though a computer that sleeps still does; the browser has no direct move (`SWR-MG-10`) |
 | Keep private screens out of screenshots | yes | the app switcher only | no | no | only Android gives an app the switch (`REQ-SW03-36`) |
 
 ## Run it

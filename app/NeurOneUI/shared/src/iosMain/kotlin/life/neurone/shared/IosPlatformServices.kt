@@ -101,6 +101,9 @@ class IosPlatformServices(
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
 
+    /** The idle timer, off while a direct move needs the link (SWR-MG-10). */
+    override val screenKeeper: ScreenKeeper = IosScreenKeeper
+
     /** Removing an iOS app deletes its container and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
     override val removalRunsNoCode: Boolean = true
 

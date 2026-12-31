@@ -148,6 +148,8 @@ env:
   # 102 → 102: np_emmc_sdmmc_tests replaces np_bootloader_usdhc_clock_tests (OI-FWHUB-55, REQ-SW02-29).
   # 102 → 101: np_bootloader_dcp_tests removed with the i.MX RT1062's key driver (OI-PRIV-117).
   # 101 → 100: np_bootloader_flexram_tests removed with the i.MX RT1062's memory partition (OI-FWHUB-55).
+  # 100 → 101: np_transfer_secret_tests (OI-PRIV-119, REQ-FWHUB-145, REQ-FWHUB-146).
+  # 101 → 100: np_token_cmd_tests removed with the new-token command (OI-PRIV-119 Q3 T1; REQ-FWHUB-110, -111 retired).
   NP_TOTAL_TEST_COUNT: '100'
   NP_SAFETY_TEST_COUNT: '12'
   NP_CLASS_B_TEST_COUNT: '88'

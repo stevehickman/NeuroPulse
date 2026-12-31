@@ -1,6 +1,6 @@
 /*
  * NeurOne Hub Control Program — Warranty Token (OI-WA-03)
- * Document: NP-FW-EMMC-002 §A.2, §A.3, §A.4a (3); NP-FW-HUB-001 4.8.5 (the replacement, REQ-FWHUB-110)
+ * Document: NP-FW-EMMC-002 §A.2, §A.3; NP-FW-HUB-001 6.13 (d) (the renewal at a change of hands, REQ-FWHUB-146)
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_warranty_token.h.
@@ -136,7 +136,8 @@ np_hub_status_t np_warranty_token_get(uint8_t out[NP_WARRANTY_TOKEN_LEN])
     return st;
 }
 
-/* Equal, with no early exit (a token is a pseudonym, not a key, but the comparison costs nothing to make flat). */
+/* Equal, with no early exit (a token is a pseudonym, not a key, but the comparison costs nothing to make flat).  The
+ * replacement below was the retired new-token command's (REQ-FWHUB-110); the renewal is now its only caller. */
 static bool token_equal(const uint8_t *a, const uint8_t *b)
 {
     uint8_t diff = 0U;
@@ -197,15 +198,18 @@ static np_hub_status_t replace_locked(const uint8_t *old_token, uint8_t *new_out
     return st;
 }
 
-np_hub_status_t np_warranty_token_replace(const uint8_t old_token[NP_WARRANTY_TOKEN_LEN],
-                                          uint8_t new_out[NP_WARRANTY_TOKEN_LEN])
+np_hub_status_t np_warranty_token_renew(void)
 {
-    if (old_token == NULL) {
-        return NP_HUB_ERR_INVALID_ARG;
-    }
+    uint8_t rec[NP_WARRANTY_RECORD_LEN];
     wt_lock();
-    np_hub_status_t st = replace_locked(old_token, new_out);
+    np_hub_status_t st = np_cfg_store_replicated_read(NP_CFG_FILE_WARRANTY_TOKEN, rec, sizeof rec);
+    if (st == NP_HUB_ERR_NOT_PRESENT) {
+        st = NP_HUB_OK;                     /* no token was ever handed out: the first read starts the era */
+    } else if (st == NP_HUB_OK) {
+        st = record_valid(rec) ? replace_locked(rec, NULL) : NP_HUB_ERR_STORE_INTEGRITY;
+    }
     wt_unlock();
+    memset(rec, 0, sizeof rec);
     return st;
 }
 

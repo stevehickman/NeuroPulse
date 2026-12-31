@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 66
+**Revision:** 67
 
-**Date:** 2026-12-26
+**Date:** 2026-12-31
 
 **Status:** ACTIVE
 
@@ -420,6 +420,26 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    read of the digest, the look-up and re-bind calls and their signed form (the reviewer's, `OI-EMMC2-02`), the new
    unit's commit of its secret, and whether a NeurOne-authorized override covers an owner with neither the app nor the
    registered email.
+9. **The helmet ID and the transfer secret on the hub** (`OI-PRIV-119`; designed 2026-12-31, the record of `e` built; `NP-FW-HUB-001`
+   §6.13, `REQ-FWHUB-144` to `REQ-FWHUB-146`). This replaces the *Not designed* sentences of (2) and (5), which are
+   retained as written. **(a)** The helmet ID is 128 bits from the helmet's own TRNG, drawn at the step that writes the
+   tier record (`REQ-UPG-04`), written once where no reset step and no field path reaches (the main processor's fuses
+   recommended, the factory region of `OI-RESET-07` the fallback; the part's fuse map is not yet read), recorded by no
+   factory record beside the serial, and read only by the admin pairing. **(b)** The fleet record's format 2 carries it
+   once in its header, with a signature block over the record by the fleet key of Q2 below. **(c)** The hub
+   keeps `e` and at most one pending `e′` in one record; a registration is an admin-signed *prepare* (which reuses a
+   pending `e′`, so a lost answer is retried with the same value) and, once the registry answers `registered`, an
+   admin-signed *commit* naming `SHA-256(e′)`; the app reads only the digest of `e′`, and `e` only to transfer. A
+   commit that replaces an earlier `e` is the hub's sign of a change of hands. **Ruled 2026-12-29 by the user, each as
+   recommended** (`docs/human-input/oi-priv-119-helmet-id-and-transfer-secret.md` §4): **Q1 K**, a factory reset keeps
+   `e`, so it lives in a store outside Config the reset does not touch (`OI-PRIV-127`), and a buyer of a reset helmet
+   who registers removes the earlier owner from the registry; **Q2 D2**, two helmet keys, a recall key certified naming
+   the serial and a fleet key certified naming the helmet ID, with no per-serial list in the fleet and no factory log
+   pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 [T1](GLOSSARY.md#t1)**, the warranty token stays,
+   fleet-only, as the fleet's era key, the commit that replaces an earlier `e` empties the module book and draws a new
+   token (`REQ-FWHUB-146`), and the new-token command of §A.4a (3) is retired. An era key derived from `e` is ruled out:
+   the registry holds `SHA-256(e)`. **Built 2026-12-29:** the hub's record of `e` and `e′` and the hand-over
+   (`np_transfer_secret.c`), over a seam for the store that does not exist yet.
 ---
 
 ## §B — Device Factory Reset Procedure
@@ -2465,6 +2485,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 64 | 2026-12-24 | **§A.4a: the registry service now matches (1) as Rev 47 rewrote it: it takes the purchase transaction ID and no purchase date, claims the ID at a `SaleRecord` seam only after every other check, stores the date and never the ID, refuses `transaction_not_matched` and `transaction_spent`, gives back an ID claimed for a registration it did not store, and `purchase_date` is `NOT NULL`. Not built: the sale record (not designed) and the manual override (`OI-PRIV-111`).** |
 | 65 | 2026-12-26 | **§A.4, §A.4a, §A.5, §A.6 (notes), §A.7 (new): the registry holds no token and no serial (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118). §A.4a (1) carries the helmet commitment, the transfer digest and the previous transfer secret in place of the token, (2) signs an end over the commitment, (3) needs no new token to register again, (5) the live-token list is withdrawn; the Rev 24 link is withdrawn; transfer is by the helmet's transfer secret and the fleet keys on an unprinted helmet ID. §A.7 writes down the design: the commitment, the transfer secret, the claim, the prediction return, the helmet ID and (7) the blind-signed credential that admits reports only from registered helmets and (8) the service depot's look-up by transfer digest and owner-signed re-bind (the user's rulings of 2026-12-25 on OI-PRIV-118 (8) and (7); OI-PRIV-122, OI-PRIV-124), with what is built (the registry, REQ-WARR-07, REQ-WARR-12, REQ-WARR-18) and what is open (OI-PRIV-119 to OI-PRIV-121; the constructions, OI-EMMC2-02).** |
 | 66 | 2026-12-26 | **§B.2 (the principal, 2026-12-26, `OI-PRIV-20`): in a reset before the helmet goes to a new owner every user is selected for export and none can be deselected; the choice stays for a reset where the owner keeps the helmet.** |
+| 67 | 2026-12-31 | **§A.7 (9) new (OI-PRIV-119): the design of the helmet ID, the fleet record field and the transfer secret on the hub, in NP-FW-HUB-001 §6.13; the user's rulings of 2026-12-29 (K, D2, T1) recorded.** |
 
 Open items created by this document:
 

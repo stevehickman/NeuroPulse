@@ -74,6 +74,8 @@ class WebPlatformServices(
     override val removalRunsNoCode: Boolean = false
     /** A page has no such switch, and reports no on-screen keyboard. */
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null
+    /** There is no direct move here ([linkTransport]), the one thing that needs the screen on. */
+    override val screenKeeper: life.neurone.shared.ScreenKeeper? = null
     override val movesFocusedFieldAboveKeyboard: Boolean = false
 
     /** The browser's camera, for reading a colleague's key code (`REQ-NPPS-44` (j)); opened only while the scan view is on screen. */
