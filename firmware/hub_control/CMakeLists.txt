@@ -960,6 +960,25 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_transfer_secret_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
+    # REQ-FWHUB-148 (NP-FW-NVRAM-001 §3.6; OI-PRIV-127): the store a factory reset leaves alone, and the transfer secret
+    # over it.  Real: the store and np_transfer_secret.c, with the host build of common/npps-boot (np_transfer_digest).
+    # Doubles: the medium, the seal, the TRNG, the module book and the warranty token.
+    add_executable(np_retained_store_tests
+        tests/np_retained_store_tests.c
+        src/np_retained_store.c
+        src/np_transfer_secret.c
+    )
+    add_dependencies(np_retained_store_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_retained_store_tests PRIVATE
+        ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_retained_store_tests PRIVATE pthread m)
+    endif()
+    target_include_directories(np_retained_store_tests PRIVATE include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
+    target_compile_options(np_retained_store_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
     # Links the real np_cervical_vns library sources directly (host build).
     set(NP_CVNS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns)

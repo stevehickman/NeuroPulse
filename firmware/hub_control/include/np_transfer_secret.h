@@ -23,9 +23,8 @@
  * leaves the step owed, and the next settle (at bring-up, after Config is mounted) does it.
  *
  * WHERE (the user's ruling of 2026-12-29 on OI-PRIV-119 Q1, K).  A factory reset keeps e, so the record lives outside
- * Config, in a store the reset does not touch and the hub can write: np_xfer_hal_store_read() / _write().  That store
- * does not exist yet (OI-PRIV-127; the recall certification needs the same one, OI-PRIV-106), so no hub image links
- * this module and the seams are defined only by the host tests.
+ * Config, in the retained store (np_retained_store.c, NP-FW-NVRAM-001 §3.6), which defines np_xfer_hal_store_read() and
+ * _write().  Where that store lives and its key are not decided (OI-PRIV-127), so no hub image links either module.
  *
  * FAILING CLOSED.  One record, written whole: magic "NPXS", version 1, flags, two zero bytes, e (32), e' (32).  A record
  * the store cannot read, or that fails a content check (magic, version, a flag bit not defined, a reserved byte, a

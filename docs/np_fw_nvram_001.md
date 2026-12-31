@@ -978,6 +978,59 @@ difference between a comfortable margin and a warranty problem is entirely the d
 14 KB to record a 16-byte fact. Map 3's write granularity is therefore a first-class design
 parameter, not an implementation detail. §4.2.
 
+### 3.6 The retained store: what a factory reset leaves alone — added at Rev {NP-FW-NVRAM-001 to} (`OI-PRIV-127`)
+
+> **Rev {NP-FW-NVRAM-001 to} ({date}) — the store's rules are specified and built; where it lives and the key it is sealed under are not
+> decided** (`docs/human-input/oi-priv-127-reset-surviving-store.md`, four questions for the principal). No hub image
+> links it, and no helmet has it.
+
+Config is wiped by R-7 (`NP-FW-EMMC-002` §B.3) and the factory region of `OI-RESET-07` is written once. A value that must
+outlive a reset and still change in the field fits neither. The **[retained store](GLOSSARY.md#retained-store)** is for
+those, and there are two:
+
+| Record | Why a reset keeps it | State |
+|---|---|---|
+| The [transfer secret](GLOSSARY.md#transfer-secret) `e` and its pending successor, 72 bytes (`NP-FW-HUB-001` §6.13 (c), `REQ-FWHUB-145`) | The user's ruling of 2026-12-29, `OI-PRIV-119` Q1 K: without it a buyer of a reset helmet cannot end the seller's registration | In the store's list |
+| The recall certification (`OI-PRIV-106`) | The user's ruling of 2026-12-09: another device must not ask again | **Not in the list.** Its contents are not decided (`OI-PRIV-106` (7)). Whatever they are, they may say which recall and what was done, never who certified it: the next holder of the helmet would hold that too |
+
+**What may be in it.** Only the records named in one list in `np_retained_store.c`, each with one length and one owning
+file. There is no write by address and no spare record. A reset that left anything else would be no reset, so adding a
+record is a decision recorded in this table first. **Nothing about a person is ever in it** (`CLAUDE.md` §5.1): by §3.2's
+test it is a store the helmet's next owner receives. No program can judge what a byte means, so
+`scripts/check-retained-store.ts` does the part that can be checked: it fails when a record, a caller of the store, or a
+header an owner includes is not admitted there by name, with the reason written beside it.
+
+**Whole records, through a power cut.** Each record has two copies, each with a generation and an authentication tag. A
+write replaces the copy that is not the current record first, reads it back, then replaces the other, and succeeds only
+when both read back. A cut at any point leaves the old record or the new one. A read takes the valid copy of the later
+generation and repairs the other. This is `REPLICATED`'s rule (§4.2) without a filesystem under it: two records of under
+256 bytes that change a few times in a helmet's life do not need [littlefs](GLOSSARY.md#littlefs), and a raw slot can be
+torn, which is why the copy being replaced is never the only good one.
+
+**Unknown is not absent** (§3.4.1). A record is absent only when one of its slots was never written and neither was
+unreadable: a finished write leaves no slot blank, so a damaged slot beside a blank one is a first write that was cut
+short. Two damaged copies, a slot the medium cannot read and a key that is not available are all *unknown*. The store
+answers with why, and refuses to write over them.
+
+**What waits for the principal's answers.**
+
+| Question | What it decides here |
+|---|---|
+| Q1, where the slots are | The driver behind `np_retained_hal_slot_read()` and `_write()`, and the proof that no reset step's range reaches it |
+| Q2, the key | `np_retained_hal_seal()` and `_open()`, in `no_std` [Rust](GLOSSARY.md#rust) (`CLAUDE.md` §22). The construction is the cryptography reviewer's (`OI-EMMC2-02`) |
+| Q3, one record or two | Whether the recall certification gets its own row |
+| Q4, an unreadable record | Whether an owner may clear it. Until then every registration step on that helmet is refused |
+
+The store's code does not depend on Q1 or Q2: a slot fits both an [eMMC](GLOSSARY.md#emmc) sector and an
+[RPMB](GLOSSARY.md#rpmb) half-sector, and the seal is behind a seam. **The RPMB is not available to the hub firmware as
+things stand:** the bootloader alone reads and raises the rollback floor (the principal, 2026-12-20,
+`docs/human-input/oi-priv-32-rpmb-key-source.md` §8), and it seals the RPMB's one key before the hand-over
+(`np_rpmb_key_n6.h`).
+
+**Verified:** `np_retained_store_tests` cuts power after every byte of each of the two slot writes, for a first record, over two good
+copies and over one already damaged, and does the same to a commit of the transfer secret through the real
+`np_transfer_secret.c`.
+
 ---
 
 ## 4. Power-loss atomicity
