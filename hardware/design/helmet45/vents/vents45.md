@@ -52,7 +52,7 @@ The front pair looks forward and out, toward a fan in front. The rear pair is hi
 
 - Foam gives way to a ring of solid carbon, 4 mm wide, round each hole. Three notches let the lugs through. The heat film and palladium cloth are cut and sealed at the hole.
 - **Strength, by hand only:** a 45 N push moves the shell 0.01 mm and gives about 41 MPa at the edge of a hole, against about 300. The factor of four at the edge is my judgement. The shell maker or a proper model has to confirm it, drop included.
-- **Build order:** the first shell gets solid carbon patches in the four places and **no holes**. They are cut after test B40 shows a gain. Cutting later is easy; closing a hole is not.
+- **Build order:** the first shell gets solid carbon patches in the four places and **no holes**. They are cut only if test B40 shows a real gain (the principal, 2026-12-31, "Test before cutting"). Cutting later is easy; closing a hole is not.
 
 ## 6. For review
 
