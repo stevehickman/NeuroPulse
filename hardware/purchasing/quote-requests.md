@@ -180,6 +180,8 @@ Two messages, because few labs do both.
 
 ### 7. Mu-metal bowl
 
+**Do not send for now.** The home helmet is planned without this layer (2026-12-31). It returns only if bench test B38 says so.
+
 **Attach:** a hand sketch of the bowl and its two notches.
 
 > Hello. I would like a budget price for one formed and annealed high-permeability shield.

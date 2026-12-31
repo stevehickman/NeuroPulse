@@ -10,7 +10,7 @@
 
 ## 1. How to read it
 
-- **152 rows:** 138 for T1, 1 for a T1 option, 11 for T2, and 2 kept for the two-bowl fallback. 38 rows reuse an existing check or requirement test by its ID. 37 rows inject a fault.
+- **153 rows:** 139 for T1, 1 for a T1 option, 11 for T2, and 2 kept for the two-bowl fallback. 38 rows reuse an existing check or requirement test by its ID. 37 rows inject a fault.
 - **Basis:** one shell, 34 sockets with 20 tiles as standard, and electronics split by a cable ([split-architecture.md](../interfaces/split-architecture.md)). "Hub" in an old row means the head board unless the row says off-head.
 - **"None stated"** means that no source gives a limit. None is invented here. Each needs a measurement or a decision before the row can pass anything.
 - **G2-1 to G2-5** are the principal's early Gate 2 decisions of 2026-12-26 (PROGRAM_PLAN.md §8). The safety ones still wait for Safety's review, so those rows may change.
@@ -86,6 +86,7 @@
 | B35 | T1 | Fit parts: bridge, wings, wing boss, side pads, strap | Hold, release and wear of each joint; helmet does not slip or press on the ear | Force rig, then dummy heads and people. Force gauge | Wing boss: release 3 to 6 N, holds 15 N and 10 N. None stated for the rest; three parts are not designed | mechanical.md §2 | None | Factory qualification |
 | B36 | T1 | Hang point in the shell | Proof load in any direction up to 45° off vertical | Loading rig on the threaded insert. Force gauge, dye check | 168 N, no damage or movement | support-arm.md §6; structure.md §6 | None | Factory type test; proof load sample in production |
 | B37 | T1 | Screws and magnets near the fluxgates | Magnetic signature of each screw, goggle and shade set, fitted and moved | Assembled shell in a quiet field. Fluxgate readings, reference magnetometer | None stated. No distance is set for the shade magnets | OI-UPG-05; OI-SHELL2-07 | None | Factory type test |
+| B38 | T1 | EEG board, net leads and contacts on a phantom head | Mains hum with and without mu-metal, in a 50 and 60 Hz magnetic field of 0.1, 1, 7 and 37.7 µT; then on a power bank and on a wall charger | Demonstrator board; field coil. Field coil, reference magnetometer, EEG amplifier | Under 5 µVpp after the mains filter, without mu-metal, up to 37.7 µT. The field and limit are for EMC and Regulatory to confirm | SH2-DRC-16; IEC 61000-4-8, 30 A/m | None | Factory type test |
 
 ### 2.3 EEG net
 

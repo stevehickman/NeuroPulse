@@ -15,6 +15,8 @@
 - Balance is good. It sits 4 mm behind the ear canals and 60 mm above them, 7 mm further forward and 5 mm lower than before.
 - **The head board's own heat matters more than its cover.** See §6.
 
+**Planned from 2026-12-31 without mu-metal and coils: about 276 g less.** Everything on, likely 1,650 to 1,900 g; without goggles and cups, 1,450 to 1,690 g ([weight-without.json](../../checks/shield-value/weight-without.json)). The figures below still include them, until bench test B38.
+
 ## 2. Totals
 
 | Fit | Sum, g | Likely range, g | Chance under 2.0 kg (J) | Every part low or high, g |

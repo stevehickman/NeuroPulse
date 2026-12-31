@@ -2,7 +2,7 @@
 
 **Status:** Working draft, 2026-12-30. Not a controlled document. All purchases stay on hold; nothing has been ordered.
 
-**In short:** the likely total rises by about $8,000, to $540,000. **That is far less than the budget's own doubt**, which runs from $560,000 to $945,000 between the 10 % and 90 % points. The round amounts can stay.
+**In short:** the likely total rises by about $2,000, to $534,000. **That is far less than the budget's own doubt**, which runs from $552,000 to $935,000 between the 10 % and 90 % points. The round amounts can stay.
 
 **What changed:** one flat 45 mm module, 31 sockets, 16 modules and 15 blanks a helmet, 1064 nm out of the home range; and the EEG demonstrator's own parts list. **Prototype money only.** It is not a product cost, and no retail price is set.
 
@@ -14,9 +14,9 @@
 | Two helmets | Low | Likely | High | 80 % planning figure |
 | --- | --- | --- | --- | --- |
 | Old | $156,000 | $532,000 | $2,066,000 | $859,000 |
-| **New** | **$160,000** | **$540,000** | **$2,088,000** | **$870,000** |
-| Change | +$3,600 | +$8,000 | +$21,500 | +$11,000; +$10,000 on average over 6 simulations |
-| Purchases only, change | +$3,600 | +$8,000 | +$21,500 |  |
+| **New** | **$158,000** | **$534,000** | **$2,067,000** | **$860,000** |
+| Change | +$2,000 | +$2,300 | +$400 | +$1,000; 0 on average over 6 simulations |
+| Purchases only, change | +$2,000 | +$2,300 | +$400 |  |
 <!-- /change -->
 
 - **Old and new are worked out in the same way:** same stages, rounds, tax, duty, contingency and simulation. The 80 % figure has noise of its own, a thousand or more, so the table also gives the average change.
@@ -30,11 +30,11 @@
 | Stage | Old: low / likely / high | New: low / likely / high | Change, likely | 80 % figure, old and new |
 | --- | --- | --- | --- | --- |
 | 1. Early tests | $15,000 / $47,000 / $165,000 | $15,000 / $47,000 / $165,000 | +$200 | $78,000, $78,000 |
-| 2. Demonstrator, EEG only | $17,000 / $56,000 / $200,000 | $18,000 / $57,000 / $202,000 | +$1,200 | $87,000, $89,000 |
+| 2. Demonstrator, EEG only | $17,000 / $56,000 / $200,000 | $19,000 / $58,000 / $205,000 | +$1,800 | $87,000, $90,000 |
 | 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $48,000 / $167,000 / $678,000 | +$2,700 | $273,000, $277,000 |
-| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $36,000 / $126,000 / $492,000 | +$3,400 | $200,000, $206,000 |
-| 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $13,000 / $38,000 / $135,000 | +$400 | $62,000, $62,000 |
-| 5. Testing | $29,000 / $103,000 / $415,000 | $29,000 / $103,000 / $415,000 | 0 | $172,000, $172,000 |
+| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $35,000 / $123,000 / $478,000 | −$200 | $200,000, $199,000 |
+| 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $12,000 / $36,000 / $127,000 | −$1,800 | $62,000, $58,000 |
+| 5. Testing | $29,000 / $103,000 / $415,000 | $29,000 / $103,000 / $413,000 | −$400 | $172,000, $172,000 |
 <!-- /change -->
 
 ## 3. By funding round
@@ -42,10 +42,10 @@
 <!-- change:rounds -->
 | Round | Likely, old and new | Amount to raise, old | 80 % figure, new | Change | The same, averaged |
 | --- | --- | --- | --- | --- | --- |
-| Round 1 | $103,000, $104,000 | $162,000 | **$163,000** | +$1,000 | +$1,400 |
-| Round 2 | $165,000, $167,000 | $273,000 | **$277,000** | +$4,000 | +$2,800 |
-| Round 3 | $264,000, $268,000 | $430,000 | **$435,000** | +$5,000 | +$5,400 |
-| Total | $532,000, $540,000 | $859,000 | **$870,000** | +$11,000 | +$10,100 |
+| Round 1 | $103,000, $105,000 | $162,000 | **$165,000** | +$3,000 | +$2,900 |
+| Round 2 | $165,000, $167,000 | $273,000 | **$277,000** | +$4,000 | +$3,200 |
+| Round 3 | $264,000, $262,000 | $430,000 | **$425,000** | −$5,000 | −$6,000 |
+| Total | $532,000, $534,000 | $859,000 | **$860,000** | +$1,000 | +$400 |
 <!-- /change -->
 
 **Recommendation: keep $162,000, $273,000 and $430,000.**
@@ -70,8 +70,8 @@
 | Module housings and blanks | B568, B625, B825, B626, B826 | −$60 / −$100 / −$270 | 18 housings for a helmet, was 22, each 11 % dearer; one more blank |
 | Module and blank moulds | B627 | +$30 / +$70 / +$150 | 45 mm, and a forming block for blanks |
 | Small electronic parts for modules | B504, B604, B804 | +$30 / +$20 / +$30 | Eight strings and transistor pairs on each, but fewer modules |
-| Smaller changes | B507, B562, B607 | +$30 / +$50 / +$100 | Controller parts, printed frame sample |
-| **All** |  | **+$3,010** / **+$5,380** / **+$11,370** | Before duty, tax and contingency |
+| Smaller changes | B507, B562, B607, B619, B622, B819, B822, B262 | −$1,410 / −$4,400 / −$14,300 | Controller parts, printed frame sample |
+| **All** |  | **+$1,570** / **+$930** / **−$3,030** | Before duty, tax and contingency |
 <!-- /change -->
 
 - **The two largest are not firm.** No quote exists for any controller board, and $1.50 to $3.60 for the red LED is judged for more than 50 pieces.

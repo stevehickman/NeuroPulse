@@ -37,16 +37,11 @@ PR-0040,electronic,Cluster controller,Over-temperature trip divider,7,7,7,same,,
 PR-0041,electronic,Cluster controller,Over-temperature output driver,7,7,7,same,,,candidate,parts-register.csv
 PR-0042,electronic,Cluster controller,"Controller resistors, capacitors and diodes",7,7,7,same,,,undesigned,parts-register.csv
 PR-0044,shell,Shell,"Shell, EMF layer 1",1,1,1,changed,"New lower edge, temples lowered to 18 mm, 31 holes",,undesigned,"helmet45/module, helmet45/structure"
-PR-0045,shell,Shell,"Mu-metal layer, EMF layer 2, in PETG film",1,1,1,changed,New shape; stops 9 mm short of the edge,,candidate,"helmet45/module, helmet45/structure"
 PR-0046,shell,Shell,"Palladium-coated polyester, EMF layer 3",1,1,1,changed,New shape,,candidate,"helmet45/module, helmet45/structure"
 PR-0047,shell,Shell,Heat spreader film,1,1,1,changed,New shape,,candidate,"helmet45/module, helmet45/structure"
 PR-0048,shell,Shell,"Heat spreader overwrap, insulating",1,1,1,changed,New shape,,no candidate,"helmet45/module, helmet45/structure"
 PR-0049,shell,Shell,Heat post insert in the shell,34,31,31,changed,"23 mm across, was 20, one a socket",2,undesigned,"helmet45/module, helmet45/structure"
 PR-0050,shell,Shell,Heat post pad,20,16,31,changed,"18 mm disc, was 15",,candidate,"helmet45/module, helmet45/structure"
-PR-0057,shell,Shell,Fluxgate sensor,not set,not set,not set,same,,,candidate,parts-register.csv
-PR-0058,shell,Shell,Fluxgate mount,1,1,1,same,,,undesigned,parts-register.csv
-PR-0059,shell,Shell,Cancellation coil and former,6,6,6,changed,Six coils on the new shape; paths not redrawn,,undesigned,"helmet45/module, helmet45/structure"
-PR-0060,shell,Shell,Coil and fluxgate wiring,1,1,1,changed,Follows the coils,,undesigned,"helmet45/module, helmet45/structure"
 PR-0061,shell,Shell,"Status light (green, red, amber)",3,3,3,same,,,no candidate,parts-register.csv
 PR-0062,shell,Shell,Temple light wiring and light pipes,2,2,2,same,,,undesigned,parts-register.csv
 PR-0063,shell,Shell,Non-magnetic screws,not set,not set,not set,same,,,candidate,parts-register.csv
@@ -54,7 +49,6 @@ PR-0064,electronic,Wiring node,Wiring node board (PAN),1,1,1,changed,"60 x 18 mm
 PR-0065,electronic,Wiring node,Tail connector,8,8,8,changed,"Eight places, seven used; same count",,candidate,"helmet45/module, helmet45/structure"
 PR-0068,electronic,Wiring node,I2C switch at the node,2,2,2,same,,,candidate,parts-register.csv
 PR-0069,electronic,Wiring node,"Differential I2C transceiver, node end",2,2,2,same,,,candidate,parts-register.csv
-PR-0070,electronic,Wiring node,Fluxgate converter,1,1,1,same,,,no candidate,parts-register.csv
 PR-0071,electronic,Wiring node,Node to EEG board connector,1,1,1,same,,,no candidate,parts-register.csv
 PR-0072,electronic,Wiring node,Node capacitors,1,1,1,same,,,undesigned,parts-register.csv
 PR-0073,electronic,Wiring node,EEG amplifier board,1,1,1,changed,"60 x 18 mm, was 60 x 20; not laid out at that size",,undesigned,"helmet45/module, helmet45/structure"
@@ -109,7 +103,6 @@ PR-0121,electronic,Head board,Contact check amplifier,3,3,3,same,,,candidate,par
 PR-0122,electronic,Head board,Audio codec,1,1,1,same,,,candidate,parts-register.csv
 PR-0123,electronic,Head board,Planar driver amplifier,2,2,2,same,,,candidate,parts-register.csv
 PR-0124,electronic,Head board,Bone-conduction driver,1,1,1,same,,,candidate,parts-register.csv
-PR-0125,electronic,Head board,Coil driver,3,3,3,same,,,candidate,parts-register.csv
 PR-0126,electronic,Head board,Vibration amplifier,1,1,1,same,,,no candidate,parts-register.csv
 PR-0127,electronic,Head board,Nasal light driver,1,1,1,same,,,no candidate,parts-register.csv
 PR-0128,electronic,Head board,Heart-sensor and nasal light-sensor amplifiers,1,1,1,same,,,no candidate,parts-register.csv

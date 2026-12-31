@@ -380,7 +380,7 @@ The main rim at the back stays as it is. Both are trials, not yet the design. **
 
 1. **The 1.7 kg target applies to what a session needs.** The 2.0 kg ceiling stays for everything on, goggles and ear cups included.
 2. **Set (a) is adopted:** a 125 g fit system, a frame in glass-filled PA12, 11 mm heat posts with plated foil, formed blanks, 0.5 mm driver boards in the modules, and the cable's break-away plug at the clothing clip. **Two are conditional:** Safety must review the plug, EMC the foil. The safety processor, cut-off and every enable stay on the head.
-3. **Thinner mu-metal waits** for the home weight test and a field test. **No coil is designed until then.** Thinner carbon skins wait for a specified and tested drop.
+3. **Thinner mu-metal waits** for the home weight test and a field test. **No coil is designed until then.** (Overtaken 2026-12-31: the home helmet is planned without either, below.) Thinner carbon skins wait for a specified and tested drop.
 4. **No in-ear phones, and contacts stay in all 34 sockets.**
 
 Set (a) alone reaches about 1.97 kg with everything on, and 1.78 kg without goggles and cups. It does not meet the target by itself.
@@ -436,6 +436,17 @@ Found while recording this:
 5. **Above 30 °C no protocol that lights the modules or the nasal probe runs.** This replaces the 30 to 35 °C band of `NP-ENV-OPRANGE-001`. Safety still reviews it. The goggles were never in that band and keep their own limits.
 6. This check is not the safety cut-off. The safety processor's own room input stays with `OI-ENV-05`, and a skin-side sensor with D21, both for Safety.
 7. The room temperature stays on the wearer's device, as user health data, until the test already required by `OI-NVRAM-24` shows that it reveals nothing about the wearer.
+
+**The home helmet is planned without the mu-metal and the cancellation coils (the principal, 2026-12-31, "Plan without them"), if a bench test agrees.** The study is [shield-value.md](checks/shield-value/shield-value.md).
+
+1. **Left out:** the mu-metal, its plastic films, the coils, field sensors, converter and coil drivers. **Kept:** the carbon shell, the palladium cloth, the port filters and the guard on every EEG lead.
+2. **Bench test B38 decides.** The EEG board, on a phantom head, must stay under 5 µV peak to peak after filtering, without mu-metal, in the field of the medical immunity test. If it fails, the layer returns. The test runs with the demonstrator, before any shell is ordered.
+3. **Nothing is redrawn until then.** The shell keeps the layer's 0.5 mm.
+4. **Weight falls by about 276 g.** The standard helmet with everything on is likely 1,650 to 1,900 g, under the 2.0 kg ceiling. Without goggles and ear cups it is 1,450 to 1,690 g, and the 1.7 kg target is met (about 97 in 100, judged).
+5. **It adds no light protocol by itself:** five still fit at 76 °F and three at 30 °C.
+6. **The locked documents are not changed yet.** `CLAUDE.md` §1 and §4.3 still list both parts, `OI-BIBEMF-04` still gates the removal, and `OI-BIBEMF-05` is the question answered here. They change when B38 passes and EMC and Regulatory have reviewed it.
+7. **The mains filter becomes necessary.** No driver filters on the helmet's setting yet (`OI-FWHUB-52`). A hum meter in the app is recommended with it, not decided.
+8. **The Pro model is not covered.** Its magnetic stimulator needs its own study.
 
 **Not decided yet:** D7 to D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 

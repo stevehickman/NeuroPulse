@@ -186,6 +186,302 @@
    "wholeHelmetHeatW24": 17.78
   }
  ],
+ "protocols": [
+  {
+   "name": "Today, shield and coils in",
+   "room24": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Parkinson's",
+      "face": 37.7
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "face": 38.2
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 38.7
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 40.3
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 40.6
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 49.2
+    }
+   },
+   "room30": {
+    "fits": 3,
+    "which": [
+     {
+      "name": "Parkinson's",
+      "face": 41.1
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "face": 41.3
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 42
+     }
+    ],
+    "nextHottest": {
+     "name": "Alzheimer's, Woźniak-Mitał",
+     "face": 43.7
+    }
+   },
+   "wholeHelmetHeatW24": 17
+  },
+  {
+   "name": "Planned: without them",
+   "room24": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Parkinson's",
+      "face": 37.3
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "face": 38
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 38.4
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 40.1
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 40.4
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 48.9
+    }
+   },
+   "room30": {
+    "fits": 3,
+    "which": [
+     {
+      "name": "Parkinson's",
+      "face": 40.6
+     },
+     {
+      "name": "Brain injury, Naeser",
+      "face": 41.1
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 41.8
+     }
+    ],
+    "nextHottest": {
+     "name": "Depression, Cassano",
+     "face": 43.4
+    }
+   },
+   "wholeHelmetHeatW24": 17.2
+  },
+  {
+   "name": "Planned, desk fan beside the user",
+   "room24": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Brain injury, Naeser",
+      "face": 34.1
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 34.6
+     },
+     {
+      "name": "Parkinson's",
+      "face": 34.6
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 35.9
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 35.9
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 42.9
+    }
+   },
+   "room30": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Brain injury, Naeser",
+      "face": 37.9
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 38.6
+     },
+     {
+      "name": "Parkinson's",
+      "face": 38.6
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 39.8
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 39.9
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 46.9
+    }
+   },
+   "wholeHelmetHeatW24": 27.4
+  },
+  {
+   "name": "Planned, front cover and fan on the head, about 75 g",
+   "room24": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Brain injury, Naeser",
+      "face": 35.2
+     },
+     {
+      "name": "Parkinson's",
+      "face": 35.2
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 35.4
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 36.8
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 37.2
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 44.3
+    }
+   },
+   "room30": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Brain injury, Naeser",
+      "face": 38.8
+     },
+     {
+      "name": "Parkinson's",
+      "face": 39.1
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 39.3
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 40.7
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 40.8
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 48.2
+    }
+   },
+   "wholeHelmetHeatW24": 20.1
+  },
+  {
+   "name": "Planned, full cover and fan on the head, about 110 g",
+   "room24": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Brain injury, Naeser",
+      "face": 34.8
+     },
+     {
+      "name": "Parkinson's",
+      "face": 35
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 35.3
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 36.7
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 36.7
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 44.1
+    }
+   },
+   "room30": {
+    "fits": 5,
+    "which": [
+     {
+      "name": "Brain injury, Naeser",
+      "face": 38.5
+     },
+     {
+      "name": "Parkinson's",
+      "face": 38.9
+     },
+     {
+      "name": "Anxiety, Maiello",
+      "face": 39.2
+     },
+     {
+      "name": "Alzheimer's, Woźniak-Mitał",
+      "face": 40.5
+     },
+     {
+      "name": "Depression, Cassano",
+      "face": 40.6
+     }
+    ],
+    "nextHottest": {
+     "name": "Mild impairment, Papi",
+     "face": 48
+    }
+   },
+   "wholeHelmetHeatW24": 24.8
+  }
+ ],
  "eeg": {
   "limitUVpp": 5,
   "chipNoiseUVpp": 1,

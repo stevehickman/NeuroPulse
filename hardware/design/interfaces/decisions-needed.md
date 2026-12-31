@@ -77,7 +77,7 @@ Safety must review [safety-circuits.md](safety-circuits.md) with the independent
 | # | Question | Recommendation | Who |
 |---|---|---|---|
 | D6 | Do on-ear cups or bone conduction meet `REQ-AUDIO-02`? | Confirm. The principal has decided the type | Audio |
-| D43 | Is the ear notch part of the open mouth for shielding? Do 34 heat inserts and 34 cap springs near the coils matter? | Review before `EMF-1` (`OI-EMCCAV-18`) | EMC |
+| D43 | **Waits on bench test B38:** the home helmet is planned without mu-metal and coils (2026-12-31). Is the ear notch part of the open mouth for shielding? Do 34 heat inserts and 34 cap springs near the coils matter? | Review before `EMF-1` (`OI-EMCCAV-18`) | EMC |
 | D44 | The 50 mm rule for light-sensor traces: measured from the tile's contacts, with two amplifier areas on five boards? | Yes. The longest is 48 mm. Write a separate rule for the 27 mm inside the tile | EMC |
 | D22 | Nasal temperature and light limits (`OI-NASAL-02`) | None made. It blocks the probe | Regulatory, Clinical |
 | D11 | Light sensor for the standard tile | Vishay VEMD4080X02, in place of a part that cannot see 660 or 808 nm (`OI-HEXTILE-26`). Check its gain among the taller LEDs | Tile owner |

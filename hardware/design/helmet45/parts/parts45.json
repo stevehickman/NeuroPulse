@@ -7,16 +7,15 @@
   "sockets": 31
  },
  "lines": {
-  "total": 255,
-  "same": 190,
-  "changed": 55,
+  "total": 248,
+  "same": 186,
+  "changed": 52,
   "new": 9,
   "removed": 1,
-  "registerLinesNotInOneHelmet": 58
+  "registerLinesNotInOneHelmet": 65
  },
  "quantityNotSet": [
   "PR-0017 Scalp-facing temperature sensor",
-  "PR-0057 Fluxgate sensor",
   "PR-0063 Non-magnetic screws",
   "PR-0088 Electrode gel tips",
   "PR-0096 Antenna",

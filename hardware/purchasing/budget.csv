@@ -37,6 +37,7 @@ B258,2,shared,Components and LEDs,"Lid board and socket, cell holder, ribbon, le
 B259,2,shared,Helmet parts,"Moulds for beads and block, hose, sleeves, break-away buckles, clip",fixed,us,,1,50,100,250,Judgement,demonstrator/cost.md. No quote,,,
 B260,2,shared,Lab gear,Ready-made gel-free cap kit,fixed,us,,1,999.99,1000,1300,Search extract,demonstrator/cost.md. One kit seen at $999.99. Accepted 2026-12-27. Bought only when our board is ready: it shows whether a bad signal comes from the board or the net. High is judged,,,
 B261,2,shared,Helmet parts,Lead from the ready-made cap to our plug,fixed,us,,1,25,50,120,Judgement,demonstrator/cost.md. No quote,,,
+B262,2,shared,Lab gear,"Mu-metal sheet and phantom head for test B38",fixed,us,,1,60,150,400,Judgement,"Lets one bench test compare the EEG with and without the magnetic layer, before any formed bowl is priced for real",,,B38
 B525,2,shared,Lab gear,Signal generator and leads,fixed,incl,,1,344,419,510,Shopping list,Makes the small EEG test signals through a divider,E1;E2,,B10;B15;C6;E16
 B527,2,shared,Lab gear,"Logic analyser, eight channels",fixed,us,,1,150,499,549,Search extract,Saleae Logic 8 at $499; low is judged for another make,,,B4;B11;B12;D8;E1
 B533,2,shared,Lab gear,Hot-air and hot-plate rework,fixed,us,,1,150,300,700,Judgement,,,,
@@ -115,10 +116,10 @@ B614,3C,shared,Circuit boards,"Accessory boards, third spin, bare and two fitted
 B615,3C,shared,Components and LEDs,"Parts for the accessory boards, second set",fixed,dist,Accessories,2,150,400,1400,Judgement,,,,
 B616,3C,shared,Helmet parts,"Printed stand-in shell, with holes, for first assembly",fixed,cnplastic,,1,150,300,800,Comparable,New shape with lowered temples. A smaller nylon box was listed at 96.60 euros. This shell later takes the splash and drop tests,,,B26
 B617,3C,shared,Helmet parts,"Carbon and foam shell, with its mould",fixed,us,Carbon shell,1,1600,4500,12000,Comparable,"One maker's guide gives $1,600 to $5,000 for a single prototype part with its mould. Ours is larger, with foam, a lowered temple edge and 31 inserts of 23 mm. The mould serves both helmets",,PR-0044;PR-0272,B19;B20;B36
-B619,3C,first,Helmet parts,"Mu-metal layer, formed and annealed",fixed,us,Mu-metal layer,1,800,2500,8000,Judgement,"New shape, about 1,010 cm2. Makers price by quote only. A buying guide gives $300 to $1,200 for a welded box, which is far easier to make",,PR-0045,B20;B21
+B619,3C,first,Helmet parts,"Mu-metal layer, formed and annealed",fixed,us,Mu-metal layer,0,800,2500,8000,Judgement,"Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. New shape, about 1,010 cm2. Makers price by quote only. A buying guide gives $300 to $1,200 for a welded box, which is far easier to make",,PR-0045,B20;B21
 B620,3C,first,Helmet parts,Palladium-coated layer,fixed,us,,1,200,800,3000,Judgement,"New shape, about 1,080 cm2. Custom coating. Sample first, row P6",,PR-0046,
 B621,3C,first,Helmet parts,"Graphite heat spreader, cover film and insulating film",fixed,us,,1,75,180,470,Judgement,"New shape, about 1,140 cm2. The insulating film inside the shell had no line before",,PR-0047;PR-0048;PR-0302,B34
-B622,3C,first,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,1,100,300,900,Judgement,The field to cancel is not set. Coils are not redrawn on the new shape,,PR-0057..PR-0060,B21;B37;C3
+B622,3C,first,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,0,100,300,900,Judgement,"Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. The field to cancel is not set. Coils are not redrawn on the new shape",,PR-0057..PR-0060,B21;B37;C3
 B623,3C,first,Helmet parts,"Heat insert, turned aluminium",fixed,cnmetal,,33,5,10,20,Comparable,"31 and two spare, 23 mm. Price as line B566",,PR-0049,
 B624,3C,first,Helmet parts,"Heat post, cap, spring and pad for one module",fixed,cnmetal,,18,12,25,60,Comparable,16 and two spare. Price as line B567,,PR-0004;PR-0050;PR-0300,B31..B33
 B625,3C,first,Helmet parts,"Housing for one module: body, plate, two leaves, lip, window",fixed,cnplastic,Tile housings,18,22,50,110,Comparable,16 and two spare. Price as line B568,,PR-0001..PR-0003;PR-0005;PR-0271,A15;B24;B29
@@ -154,10 +155,10 @@ B812,4,second,Circuit boards,"One more off-head, node, EEG and accessory set fit
 B813,4,second,Components and LEDs,"Parts for one set of off-head, node and EEG boards",fixed,dist,,1,310,460,710,Comparable,,,,
 B815,4,second,Components and LEDs,"Parts for the accessory boards, second set",fixed,dist,Accessories,1,150,400,1400,Judgement,,,,
 B618,4,second,Helmet parts,Second shell from the same mould,fixed,us,Carbon shell,1,500,1200,3500,Judgement,"New shape, as line B617",,PR-0044,
-B819,4,second,Helmet parts,"Second mu-metal layer, same tooling",fixed,us,Mu-metal layer,1,500,1500,5000,Judgement,"New shape, as line B619",,,
+B819,4,second,Helmet parts,"Second mu-metal layer, same tooling",fixed,us,Mu-metal layer,0,500,1500,5000,Judgement,"Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. New shape, as line B619",,,
 B820,4,second,Helmet parts,Palladium-coated layer,fixed,us,,1,150,500,2000,Judgement,"New shape, as line B620",,,
 B821,4,second,Helmet parts,"Graphite heat spreader, cover film and insulating film",fixed,us,,1,75,180,470,Judgement,"New shape, about 1,140 cm2. The insulating film inside the shell had no line before",,,
-B822,4,second,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,1,100,300,900,Judgement,,,,
+B822,4,second,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,0,100,300,900,Judgement,"Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns.",,,
 B823,4,second,Helmet parts,"Heat insert, turned aluminium",fixed,cnmetal,,33,5,10,20,Comparable,"31 and two spare, 23 mm. Price as line B566",,,
 B824,4,second,Helmet parts,"Heat post, cap, spring and pad for one module",fixed,cnmetal,,18,12,25,60,Comparable,16 and two spare. Price as line B567,,,
 B825,4,second,Helmet parts,"Housing for one module: body, plate, two leaves, lip, window",fixed,cnplastic,Tile housings,18,22,50,110,Comparable,16 and two spare. Price as line B568,,,
@@ -191,7 +192,7 @@ B712,5,shared,Outside labs,"Leakage-current and insulation check by a lab, both 
 B705,5,shared,Fixtures and tester,"Drop and splash set: frame, 16 dummy modules, blanks",fixed,cnplastic,,1,250,600,1500,Judgement,"Goes in the stand-in shell, so the good helmet is not wrecked",,,B24;B28;H11
 B706,5,shared,Lab gear,Rent an insulation tester and a micro-ohmmeter,fixed,us,,1,90,200,450,Search extract,One insulation tester at $28 a day,,,B1;B19;B34;C2;H1;H12
 B707,5,shared,Lab gear,Temperature logger for 16 to 20 module faces,fixed,us,,1,150,350,700,Judgement,,,,B32;B33;H10
-B708,5,shared,Lab gear,Reference magnetic sensor and field coil,fixed,us,,1,100,300,1500,Judgement,No price found,,,B14;B21;B37;C3
+B708,2,shared,Lab gear,Reference magnetic sensor and field coil,fixed,us,,1,100,300,1500,Judgement,No price found. Moved from stage 5 so that bench test B38 can run on the demonstrator board,,,B14;B21;B37;C3;B38
 B709,5,shared,Lab gear,Measuring microphone and ear coupler,fixed,us,,1,100,250,900,Judgement,,,,F6;F7
 B710,5,shared,Fixtures and tester,Boards and parts broken by fault tests,fixed,dist,,1,200,500,1500,Judgement,37 bench rows inject faults on purpose,,,
 B711,5,shared,Fixtures and tester,"Electrodes, gel, sleeves and pads for test sessions",fixed,us,,2,60,150,400,Judgement,,,,

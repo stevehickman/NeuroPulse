@@ -15,10 +15,10 @@
 <!-- total:rounds -->
 | Round | Stages | Likely cost | **Amount to raise** (80 % figure) | Months: low / likely / high | What it proves | Plausible sources |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Round 1** | Early tests; Demonstrator, EEG only | $104,000 | **$163,000** | 6 / 9 / 15 | A working EEG kit, on show. The weight, LED and test-piece results. A written legal position | Your own money, family and friends, one or two angels. Not Kickstarter: it needs the working hardware first |
+| **Round 1** | Early tests; Demonstrator, EEG only | $105,000 | **$165,000** | 6 / 9 / 15 | A working EEG kit, on show. The weight, LED and test-piece results. A written legal position | Your own money, family and friends, one or two angels. Not Kickstarter: it needs the working hardware first |
 | **Round 2** | Helmet 1, on the bench | $167,000 | **$277,000** | 6 / 9 / 16 | Every board and safety cut-off of helmet 1, working on a bench, with six lit tiles | One federal research grant, up to $305,000 for a first award; or angels |
-| **Round 3** | Helmet 1, built; Helmet 2; Testing | $268,000 | **$435,000** | 8 / 12 / 20 | Two complete, tested helmets and a safety file | A second-phase grant, a research partner, or investors |
-| **All three** | Two tested helmets | $540,000 | **$870,000** together | 20 / 30 / 51 |  |  |
+| **Round 3** | Helmet 1, built; Helmet 2; Testing | $262,000 | **$425,000** | 8 / 12 / 20 | Two complete, tested helmets and a safety file | A second-phase grant, a research partner, or investors |
+| **All three** | Two tested helmets | $534,000 | **$860,000** together | 20 / 30 / 51 |  |  |
 | Round 4 | Delivery to backers | Not priced | Not priced | - | That it can be made, approved and sent | Investors; a campaign only once counsel clears it |
 <!-- /total -->
 
@@ -35,12 +35,12 @@
 | Stage | Low | Likely | 80 % figure | Months alone: low / likely / high | What must be proven to go on | What exists at the end | Lost if stopped then, likely |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **1. Early tests** | $15,000 | $47,000 | **$78,000** | 4 / 5 / 10 | Counsel says what may be shown. The weight limit, LED and test piece give no reason to stop | Written advice, a patent application, a weight result, a lab LED result, a three-socket test piece | $47,000 |
-| **2. Demonstrator, EEG only** | $18,000 | $57,000 | **$89,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $104,000 |
+| **2. Demonstrator, EEG only** | $19,000 | $58,000 | **$90,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $105,000 |
 | **3A-3B. Helmet 1, on the bench** | $48,000 | $167,000 | **$277,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $272,000 |
-| **3C. Helmet 1, built** | $36,000 | $126,000 | **$206,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $398,000 |
-| **4. Helmet 2** | $13,000 | $38,000 | **$62,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $436,000 |
-| **5. Testing** | $29,000 | $103,000 | **$172,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $540,000 |
-| **Total** | **$160,000** | **$540,000** | **$870,000** | 20 / 30 / 51, with overlap |  |  |  |
+| **3C. Helmet 1, built** | $35,000 | $123,000 | **$199,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $395,000 |
+| **4. Helmet 2** | $12,000 | $36,000 | **$58,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $431,000 |
+| **5. Testing** | $29,000 | $103,000 | **$172,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $534,000 |
+| **Total** | **$158,000** | **$534,000** | **$860,000** | 20 / 30 / 51, with overlap |  |  |  |
 | 6. Delivery to backers | Not priced | Not priced | Not priced | - | [BUDGET.md](BUDGET.md) section 9 | A first batch | - |
 <!-- /total -->
 
@@ -49,9 +49,9 @@
 <!-- total:crowd -->
 | If this round were raised by a crowd campaign | Needed for the work | Platform and card fees | Set aside for tax | Pledges needed |
 | --- | --- | --- | --- | --- |
-| Round 1 | $163,000 | $16,000 | $22,000 | **$212,000** |
+| Round 1 | $165,000 | $17,000 | $22,000 | **$215,000** |
 | Round 2 | $277,000 | $28,000 | $38,000 | **$360,000** |
-| Round 3 | $435,000 | $44,000 | $59,000 | **$566,000** |
+| Round 3 | $425,000 | $43,000 | $58,000 | **$553,000** |
 <!-- /total -->
 
 - **Fees:** 5 % platform, 3 % and $0.30 a pledge for payment, and 5 % of pledges that fail.
@@ -63,9 +63,9 @@
 <!-- total:splits -->
 | Way to group the stages | Rounds before delivery | 80 % figure of each | When it fits |
 | --- | --- | --- | --- |
-| Early tests with the demonstrator, then everything else | 2 | $163,000 + $709,000 | **The fewest that ends in something to show.** Needs one funder to risk the whole of the second round on an EEG kit |
-| **Recommended** | 3 | $163,000 + $277,000 + $435,000 | The second round fits inside one first-phase grant, and proves the safety cut-offs before a mould is paid for |
-| Early tests alone, then the demonstrator | 4 | $78,000 + $89,000 + $277,000 + $435,000 | You can pay only for the first tests now. Adds a round and about 5 months |
+| Early tests with the demonstrator, then everything else | 2 | $165,000 + $698,000 | **The fewest that ends in something to show.** Needs one funder to risk the whole of the second round on an EEG kit |
+| **Recommended** | 3 | $165,000 + $277,000 + $425,000 | The second round fits inside one first-phase grant, and proves the safety cut-offs before a mould is paid for |
+| Early tests alone, then the demonstrator | 4 | $78,000 + $90,000 + $277,000 + $425,000 | You can pay only for the first tests now. Adds a round and about 5 months |
 <!-- /total -->
 
 **The price of the risk: two ways to staff the work**
@@ -73,8 +73,8 @@
 <!-- total:options -->
 | Way to staff it | Low | Likely | High | 80 % figure | Paid hours, likely |
 | --- | --- | --- | --- | --- | --- |
-| **Claude does the most, minimum safe outside help** (recommended) | $160,000 | $540,000 | $2,088,000 | **$870,000** | 1,936 |
-| Professional engineers check everything | $215,000 | $775,000 | $2,966,000 | **$1,230,000** | 3,608 |
+| **Claude does the most, minimum safe outside help** (recommended) | $158,000 | $534,000 | $2,067,000 | **$860,000** | 1,936 |
+| Professional engineers check everything | $213,000 | $769,000 | $2,945,000 | **$1,223,000** | 3,608 |
 <!-- /total -->
 
 - **I recommend the first column, at its 80 % figure, for a public budget.** It keeps every safety review, cut-off test, legal and study hour that the second has. The script fails if one of them is made smaller.
@@ -87,8 +87,8 @@ Kickstarter, a grant reviewer and an investor all ask to see something that work
 <!-- total:demos -->
 | Demonstrator | Low | Likely | High | 80 % figure |
 | --- | --- | --- | --- | --- |
-| **(a) EEG net, our board and the app.** No stimulation, no light | $18,000 | $57,000 | $202,000 | **$89,000** |
-| (b) The same, with three to six lit tiles in a closed box on a bench | $41,000 | $127,000 | $471,000 | **$201,000** |
+| **(a) EEG net, our board and the app.** No stimulation, no light | $19,000 | $58,000 | $205,000 | **$90,000** |
+| (b) The same, with three to six lit tiles in a closed box on a bench | $41,000 | $128,000 | $474,000 | **$203,000** |
 | Either one also needs step 1A first: legal, patent and tax advice, insurance | $9,000 | $30,000 | $97,000 | **$46,000** |
 <!-- /total -->
 
@@ -113,9 +113,9 @@ Each helmet has 16 light modules, 15 blanks, goggles, on-ear cups, an ear clip, 
 <!-- auto:second -->
 | Kind of cost, stages 3C and 4, before duty and tax | Low | Likely | High |
 |---|---|---|---|
-| Only for helmet 1 | $7,550 | $17,190 | $44,290 |
+| Only for helmet 1 | $6,650 | $14,390 | $35,390 |
 | Once for both: moulds, set-up, bare boards in fives, second tries | $10,050 | $23,130 | $59,260 |
-| Only for helmet 2 | $8,860 | $18,970 | $47,120 |
+| Only for helmet 2 | $8,260 | $17,170 | $41,220 |
 <!-- /auto -->
 
 | Doubles | Bought once for both | Dropped from the old "full" path |
@@ -143,14 +143,14 @@ Each helmet has 16 light modules, 15 blanks, goggles, on-ear cups, an ear clip, 
 ## 4. What moves the total, and how sure it is
 
 <!-- total:sim -->
-**The likely figures added up, $540,000, are not a safe budget.** Only about 7 runs in 100 came in at or below that sum, because work runs over far more often than under. The middle result is $734,000.
+**The likely figures added up, $534,000, are not a safe budget.** Only about 8 runs in 100 came in at or below that sum, because work runs over far more often than under. The middle result is $727,000.
 
 | Chance that the real cost is no higher | Claude does the most, minimum safe outside help | Professional engineers check everything |
 | --- | --- | --- |
-| 10 % | $560,000 | $766,000 |
-| 50 % | $734,000 | $1,024,000 |
-| **80 %, the planning figure** | $870,000 | $1,230,000 |
-| 90 % | $945,000 | $1,347,000 |
+| 10 % | $552,000 | $759,000 |
+| 50 % | $727,000 | $1,018,000 |
+| **80 %, the planning figure** | $860,000 | $1,223,000 |
+| 90 % | $935,000 | $1,335,000 |
 <!-- /total -->
 
 - **How it is worked out:** 20,000 runs, always with the same starting number, so anyone gets the same answer. Each line is drawn between its low and high figure, most often near the likely one. Hours tend to run over together, and prices to rise together.
@@ -167,8 +167,8 @@ Each helmet has 16 light modules, 15 blanks, goggles, on-ear cups, an ear clip, 
 | 4 | **Head board** | $3,770 | $7,800 | $17,400 | $13,630 | Ask for an assembly price for one board with a 264-ball processor, two sides, five pieces |
 | 5 | **Carbon shell** | $2,100 | $5,700 | $15,500 | $13,400 | Send a sketch to two or three composite shops in western Washington and ask for one shell, mould included |
 | 6 | Heat fallback | $0 | $2,900 | $12,300 | $12,300 | None yet. The LED lab result (step 1C) decides whether any of it is needed |
-| 7 | Mu-metal layer | $1,300 | $4,000 | $13,000 | $11,700 | Ask Magnetic Shield and MuShield for one formed, annealed bowl |
-| 8 | Tile LEDs | $5,660 | $8,460 | $15,280 | $9,620 | The Luminus question in the shopping list, with prices at 20, 700, 1,000 and 1,600. Ask Digi-Key for the red LED at 1,700 |
+| 7 | Tile LEDs | $5,660 | $8,460 | $15,280 | $9,620 | The Luminus question in the shopping list, with prices at 20, 700, 1,000 and 1,600. Ask Digi-Key for the red LED at 1,700 |
+| 8 | EEG net | $1,500 | $4,000 | $9,000 | $7,500 | Ask EasyCap or g.tec for 25 rings and lead wire |
 <!-- /auto -->
 
 Every enquiry is free, needs no order, and can be made with a sketch and no project details. **I have sent none.** The letters are in [quote-requests.md](quote-requests.md). **Two engineers' estimates of the hours would help more than all of these together.**
@@ -198,7 +198,7 @@ Every enquiry is free, needs no order, and can be made with a sketch and no proj
 ## 5. Lab gear: buy, rent or send out
 
 <!-- auto:uses -->
-Counted from the 139 T1 rows of [bench-matrix.csv](../design/test/bench-matrix.csv).
+Counted from the 140 T1 rows of [bench-matrix.csv](../design/test/bench-matrix.csv).
 
 | Gear | Rows that need it | Choice | Why |
 |---|---|---|---|
@@ -211,7 +211,7 @@ Counted from the 139 T1 rows of [bench-matrix.csv](../design/test/bench-matrix.c
 | Break-out boards | 5 | Make | Own design |
 | Precision or current source | 4 | Buy a signal generator and make a divider | - |
 | Electronic load | 4 | Buy | Four uses, and the 24 V converter needs many trials |
-| Reference magnetometer, field coil | 4 | Buy a small sensor; lab for shielding | - |
+| Reference magnetometer, field coil | 5 | Buy a small sensor; lab for shielding | - |
 | Micro-ohmmeter | 3 | Rent | Do all uses in one week |
 | Insulation or high-ohm meter | 3 | Rent | $28 a day seen; buying a 5 kV one is $1,400 or more |
 | Current probe | 2 | Rent if quoted under about $200, else buy | Also used in the converter noise test |
@@ -250,16 +250,16 @@ All from search results. None was contacted, and each needs a quote or a check.
 | Category | Low | Likely | High | Share of likely |
 |---|---|---|---|---|
 | Components and LEDs | $13,120 | $20,720 | $39,880 | 12 % |
-| Circuit boards | $10,410 | $24,140 | $61,620 | 14 % |
-| Helmet parts | $13,030 | $34,170 | $89,470 | 20 % |
+| Circuit boards | $10,410 | $24,140 | $61,620 | 15 % |
+| Helmet parts | $11,530 | $29,570 | $74,670 | 18 % |
 | Accessories | $1,830 | $4,590 | $12,300 | 3 % |
-| Lab gear | $7,880 | $11,430 | $17,790 | 7 % |
+| Lab gear | $7,940 | $11,580 | $18,190 | 7 % |
 | Development tools | $1,510 | $2,040 | $3,060 | 1 % |
 | Fixtures and tester | $1,140 | $2,740 | $6,880 | 2 % |
 | Outside labs | $7,540 | $18,600 | $41,800 | 11 % |
-| Shipping, duty and tax | $8,290 | $29,280 | $87,590 | 17 % |
-| Contingency | $5,410 | $23,740 | $120,270 | 14 % |
-| **Total** | $70,180 | $171,460 | $480,660 | 100 % |
+| Shipping, duty and tax | $8,160 | $28,860 | $86,240 | 17 % |
+| Contingency | $5,290 | $22,960 | $114,890 | 14 % |
+| **Total** | $68,480 | $165,800 | $459,530 | 100 % |
 <!-- /auto -->
 
 ### Step 1A: advice
@@ -351,7 +351,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ### Step 2: EEG demonstrator
 
 <!-- auto:stage2 -->
-**Purchases: $7,920 / $14,380 / $29,100 (low / likely / high).** People are not in this table.
+**Purchases: $8,120 / $14,940 / $31,800 (low / likely / high).** People are not in this table.
 
 | Line | Item | Number | Each, low / likely / high | Likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
@@ -373,6 +373,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | B259 | Moulds for beads and block, hose, sleeves, break-away buckles, clip | 1 | $50 / $100 / $250 | $100 | Judgement. demonstrator/cost.md. No quote | - |
 | B260 | Ready-made gel-free cap kit | 1 | $1,000 / $1,000 / $1,300 | $1,000 | Search extract. demonstrator/cost.md. One kit seen at $999.99. Accepted 2026-12-27. Bought only when our board is ready: it shows whether a bad signal comes from the board or the net. High is judged | - |
 | B261 | Lead from the ready-made cap to our plug | 1 | $25 / $50 / $120 | $50 | Judgement. demonstrator/cost.md. No quote | - |
+| B262 | Mu-metal sheet and phantom head for test B38 | 1 | $60 / $150 / $400 | $150 | Judgement. Lets one bench test compare the EEG with and without the magnetic layer, before any formed bowl is priced for real | - |
 | B525 | Signal generator and leads | 1 | $344 / $419 / $510 | $420 | Shopping list. Makes the small EEG test signals through a divider | E1, E2 |
 | B527 | Logic analyser, eight channels | 1 | $150 / $499 / $549 | $500 | Search extract. Saleae Logic 8 at $499; low is judged for another make | - |
 | B533 | Hot-air and hot-plate rework | 1 | $150 / $300 / $700 | $300 | Judgement | - |
@@ -380,10 +381,11 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | B543 | Resistor phantoms, dummy net, dummy head | 1 | $80 / $200 / $500 | $200 | Judgement | - |
 | B255 | Board parcels | 5 | $35 / $60 / $110 | $300 | Comparable. As rows S4 and S7 | - |
 | B256 | Distributor parcels | 5 | $0.00 / $10 / $25 | $50 | Comparable. Digi-Key ground $6.99 | - |
+| B708 | Reference magnetic sensor and field coil | 1 | $100 / $300 / $1,500 | $300 | Judgement. No price found. Moved from stage 5 so that bench test B38 can run on the demonstrator board | - |
 | BD01 | Duty on boards made in China | - | 12.5 / 37.5 / 50 % | $350 | Search extract. 12.5 % for some plain boards, 37.5 % for most, both from trade articles. High is judged | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $190 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $1,070 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
-| BC02 | Contingency, steps 2 and 3A | - | 10 / 15 / 30 % | $1,880 | Judgement. Small boards with a clear job, not yet drawn. Second and third tries are lines of their own | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $1,120 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
+| BC02 | Contingency, steps 2 and 3A | - | 10 / 15 / 30 % | $1,950 | Judgement. Small boards with a clear job, not yet drawn. Second and third tries are lines of their own | - |
 <!-- /auto -->
 
 **Before anyone wears it:** the safety reviewer accepts the battery supply and single faults. **Stop or redo if** the specialist finds that the trace is noise.
@@ -477,7 +479,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ### Step 3C: helmet 1 built
 
 <!-- auto:stage3C -->
-**Purchases: $22,600 / $63,230 / $201,660 (low / likely / high).** People are not in this table.
+**Purchases: $21,520 / $59,550 / $188,030 (low / likely / high).** People are not in this table.
 
 | Line | Item | Number | Each, low / likely / high | Likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
@@ -498,10 +500,10 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | B615 | Parts for the accessory boards, second set | 2 | $150 / $400 / $1,400 | $800 | Judgement | - |
 | B616 | Printed stand-in shell, with holes, for first assembly | 1 | $150 / $300 / $800 | $300 | Comparable. New shape with lowered temples. A smaller nylon box was listed at 96.60 euros. This shell later takes the splash and drop tests | - |
 | B617 | Carbon and foam shell, with its mould | 1 | $1,600 / $4,500 / $12,000 | $4,500 | Comparable. One maker's guide gives $1,600 to $5,000 for a single prototype part with its mould. Ours is larger, with foam, a lowered temple edge and 31 inserts of 23 mm. The mould serves both helmets | - |
-| B619 | Mu-metal layer, formed and annealed | 1 | $800 / $2,500 / $8,000 | $2,500 | Judgement. New shape, about 1,010 cm2. Makers price by quote only. A buying guide gives $300 to $1,200 for a welded box, which is far easier to make | - |
+| B619 | Mu-metal layer, formed and annealed | 0 | $800 / $2,500 / $8,000 | $0 | Judgement. Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. New shape, about 1,010 cm2. Makers price by quote only. A buying guide gives $300 to $1,200 for a welded box, which is far easier to make | - |
 | B620 | Palladium-coated layer | 1 | $200 / $800 / $3,000 | $800 | Judgement. New shape, about 1,080 cm2. Custom coating. Sample first, row P6 | - |
 | B621 | Graphite heat spreader, cover film and insulating film | 1 | $75 / $180 / $470 | $180 | Judgement. New shape, about 1,140 cm2. The insulating film inside the shell had no line before | - |
-| B622 | Coils, field sensors and their wiring | 1 | $100 / $300 / $900 | $300 | Judgement. The field to cancel is not set. Coils are not redrawn on the new shape | - |
+| B622 | Coils, field sensors and their wiring | 0 | $100 / $300 / $900 | $0 | Judgement. Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. The field to cancel is not set. Coils are not redrawn on the new shape | - |
 | B623 | Heat insert, turned aluminium | 33 | $5.00 / $10 / $20 | $330 | Comparable. 31 and two spare, 23 mm. Price as line B566 | - |
 | B624 | Heat post, cap, spring and pad for one module | 18 | $12 / $25 / $60 | $450 | Comparable. 16 and two spare. Price as line B567 | - |
 | B625 | Housing for one module: body, plate, two leaves, lip, window | 18 | $22 / $50 / $110 | $900 | Comparable. 16 and two spare. Price as line B568 | - |
@@ -531,8 +533,8 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | BD02 | Duty on metal parts made in China | - | 35 / 60 / 92.5 % | $470 | Shopping list. JLCPCB's page: 35 to 92.5 % overall | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $1,730 | Judgement | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $670 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $4,530 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
-| BC03 | Contingency, steps 3B and 3C | - | 10 / 20 / 40 % | $10,540 | Judgement. No schematic, and half of the parts have no choice made. Undrawn designs turn out to need parts that nobody listed | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $4,260 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
+| BC03 | Contingency, steps 3B and 3C | - | 10 / 20 / 40 % | $9,930 | Judgement. No schematic, and half of the parts have no choice made. Undrawn designs turn out to need parts that nobody listed | - |
 <!-- /auto -->
 
 **Before release:** price this step again from the real parts lists. Buy the carbon shell and mu-metal layer only after the parts fit in the printed shell.
@@ -540,7 +542,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ### Step 4: helmet 2 built
 
 <!-- auto:stage4 -->
-**Purchases: $10,660 / $25,980 / $76,890 (low / likely / high).** People are not in this table.
+**Purchases: $9,970 / $23,810 / $68,820 (low / likely / high).** People are not in this table.
 
 | Line | Item | Number | Each, low / likely / high | Likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
@@ -554,10 +556,10 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | B813 | Parts for one set of off-head, node and EEG boards | 1 | $310 / $460 / $710 | $460 | Comparable | - |
 | B815 | Parts for the accessory boards, second set | 1 | $150 / $400 / $1,400 | $400 | Judgement | - |
 | B618 | Second shell from the same mould | 1 | $500 / $1,200 / $3,500 | $1,200 | Judgement. New shape, as line B617 | - |
-| B819 | Second mu-metal layer, same tooling | 1 | $500 / $1,500 / $5,000 | $1,500 | Judgement. New shape, as line B619 | - |
+| B819 | Second mu-metal layer, same tooling | 0 | $500 / $1,500 / $5,000 | $0 | Judgement. Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. New shape, as line B619 | - |
 | B820 | Palladium-coated layer | 1 | $150 / $500 / $2,000 | $500 | Judgement. New shape, as line B620 | - |
 | B821 | Graphite heat spreader, cover film and insulating film | 1 | $75 / $180 / $470 | $180 | Judgement. New shape, about 1,140 cm2. The insulating film inside the shell had no line before | - |
-| B822 | Coils, field sensors and their wiring | 1 | $100 / $300 / $900 | $300 | Judgement | - |
+| B822 | Coils, field sensors and their wiring | 0 | $100 / $300 / $900 | $0 | Judgement. Left out of the home helmet from 2026-12-31, unless bench test B38 says it is needed (PROGRAM_PLAN.md §8). Price kept in case it returns. | - |
 | B823 | Heat insert, turned aluminium | 33 | $5.00 / $10 / $20 | $330 | Comparable. 31 and two spare, 23 mm. Price as line B566 | - |
 | B824 | Heat post, cap, spring and pad for one module | 18 | $12 / $25 / $60 | $450 | Comparable. 16 and two spare. Price as line B567 | - |
 | B825 | Housing for one module: body, plate, two leaves, lip, window | 18 | $22 / $50 / $110 | $900 | Comparable. 16 and two spare. Price as line B568 | - |
@@ -587,8 +589,8 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | BD02 | Duty on metal parts made in China | - | 35 / 60 / 92.5 % | $470 | Shopping list. JLCPCB's page: 35 to 92.5 % overall | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $980 | Judgement | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $480 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $2,030 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
-| BC04 | Contingency, step 4 | - | 5 / 10 / 25 % | $2,360 | Judgement. A repeat of something that has been built once | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $1,860 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
+| BC04 | Contingency, step 4 | - | 5 / 10 / 25 % | $2,160 | Judgement. A repeat of something that has been built once | - |
 <!-- /auto -->
 
 **Release it when** helmet 1 works as a whole. You can stop with one helmet and still do most of stage 5, but you would not know how one unit differs from the next.
@@ -596,7 +598,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ### Step 5: both helmets tested
 
 <!-- auto:stage5 -->
-**Purchases: $6,680 / $17,570 / $42,650 (low / likely / high).** People are not in this table.
+**Purchases: $6,560 / $17,190 / $40,520 (low / likely / high).** People are not in this table.
 
 | Line | Item | Number | Each, low / likely / high | Likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
@@ -608,14 +610,13 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | B705 | Drop and splash set: frame, 16 dummy modules, blanks | 1 | $250 / $600 / $1,500 | $600 | Judgement. Goes in the stand-in shell, so the good helmet is not wrecked | - |
 | B706 | Rent an insulation tester and a micro-ohmmeter | 1 | $90 / $200 / $450 | $200 | Search extract. One insulation tester at $28 a day | - |
 | B707 | Temperature logger for 16 to 20 module faces | 1 | $150 / $350 / $700 | $350 | Judgement | - |
-| B708 | Reference magnetic sensor and field coil | 1 | $100 / $300 / $1,500 | $300 | Judgement. No price found | - |
 | B709 | Measuring microphone and ear coupler | 1 | $100 / $250 / $900 | $250 | Judgement | - |
 | B710 | Boards and parts broken by fault tests | 1 | $200 / $500 / $1,500 | $500 | Judgement. 37 bench rows inject faults on purpose | - |
 | B711 | Electrodes, gel, sleeves and pads for test sessions | 2 | $60 / $150 / $400 | $300 | Judgement | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $230 | Judgement | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $40 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $260 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
-| BC05 | Contingency, steps 1A and 5 | - | 5 / 15 / 30 % | $2,290 | Judgement. The kind of work is known. What the answers will lead to is not | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $230 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
+| BC05 | Contingency, steps 1A and 5 | - | 5 / 15 / 30 % | $2,240 | Judgement. The kind of work is known. What the answers will lead to is not | - |
 <!-- /auto -->
 
 **Nobody wears lit goggles or a powered helmet before** the eye-safety measurement, the leakage check, the cut-off tests and Safety's agreement.
@@ -651,17 +652,17 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ## 8. What is still missing
 
 <!-- auto:gaps -->
-Of the 246 kinds of part fitted to a T1 helmet, **82 have no design and 45 have no part chosen or suggested**: 52 % in all.
+Of the 239 kinds of part fitted to a T1 helmet, **79 have no design and 44 have no part chosen or suggested**: 51 % in all.
 
 | Assembly | Kinds of part | No design | No candidate | Those with no candidate |
 |---|---|---|---|---|
 | Tile | 23 | 9 | 3 | 1064 nm LED (CH_C); Scalp-facing temperature sensor; Cap spring of the heat post |
 | Socket frame | 6 | 4 | 0 | - |
 | Cluster controller | 17 | 3 | 1 | Over-temperature test pulls and tap buffer |
-| Shell | 18 | 10 | 2 | Heat spreader overwrap; Status light (green |
-| Wiring node | 14 | 4 | 6 | Fluxgate converter; Node to EEG board connector; Return-electrode and guard amplifier; Low-noise EEG regulator; EEG clock; Flex and connector |
+| Shell | 13 | 7 | 2 | Heat spreader overwrap; Status light (green |
+| Wiring node | 13 | 4 | 5 | Node to EEG board connector; Return-electrode and guard amplifier; Low-noise EEG regulator; EEG clock; Flex and connector |
 | EEG net | 11 | 3 | 1 | Electrode gel tips |
-| Head board | 53 | 7 | 9 | Main crystal; Motion sensor; Radio switch and run control; Vibration amplifier; Nasal light driver; Heart-sensor and nasal light-sensor amplifiers; Status light driver; AUX converter; Safety rail regulator |
+| Head board | 52 | 7 | 9 | Main crystal; Motion sensor; Radio switch and run control; Vibration amplifier; Nasal light driver; Heart-sensor and nasal light-sensor amplifiers; Status light driver; AUX converter; Safety rail regulator |
 | Off-head unit | 27 | 8 | 5 | Antenna; Off-head temperature sensor and comparator; Fan connector; Air filter; Room temperature and humidity sensor |
 | Fit system | 8 | 5 | 0 | - |
 | Goggles | 20 | 8 | 3 | Guard lanyard; Goggle red micro-LED; Goggle near-infrared micro-LED |
@@ -741,7 +742,7 @@ This table is from the old parts register. The parts of the 45 mm helmet are in 
 <!-- total:sourced -->
 | Share of the likely cost with a source | Before | Now |
 | --- | --- | --- |
-| Counting people as sourced when their hourly rate has a source | 46 % | **85 %** |
+| Counting people as sourced when their hourly rate has a source | 46 % | **86 %** |
 | The strict count: people never count, because every number of hours is judged | 12 % | **23 %** |
 <!-- /total -->
 
@@ -754,9 +755,9 @@ Purchases only, before duty, tax and contingency.
 | Basis | Meaning | Lines | Likely | Share | Share before the rebuild |
 |---|---|---|---|---|---|
 | Shopping list | Copied from the shopping list, where most are search extracts or estimates | 21 | $9,770 | 8 % | 17 % |
-| Search extract | A price or range for the same thing, seen in a search result | 19 | $14,770 | 12 % | 15 % |
-| Comparable | Worked out from a similar thing with a price | 59 | $51,210 | 42 % | 26 % |
-| Judgement | No price found. A guess with a wide range | 97 | $44,950 | 37 % | 41 % |
+| Search extract | A price or range for the same thing, seen in a search result | 19 | $14,770 | 13 % | 15 % |
+| Comparable | Worked out from a similar thing with a price | 59 | $51,210 | 44 % | 26 % |
+| Judgement | No price found. A guess with a wide range | 94 | $40,500 | 35 % | 41 % |
 <!-- /auto -->
 
 - **Steps 1B and 1D are the firmest.** Step 1C rests on one unknown lab price. Step 3C is the softest.

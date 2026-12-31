@@ -1,6 +1,6 @@
 # Is the EMF shield worth having? Cost and benefit, layer by layer
 
-**Working draft, 2026-12-31. Calculated, nothing measured. It changes no layer, limit or decision.**
+**Working draft, 2026-12-31. Calculated, nothing measured. It changes no limit.** The principal has since decided to plan the home helmet without the magnetic part, if bench test B38 agrees (PROGRAM_PLAN.md §8).
 Numbers come from [shield-value.ts](shield-value.ts) and [shield-value.json](shield-value.json). A p50 and p95 are my own estimates, not measurements.
 The evidence review is [NP-BIB-EMF-001](../../../../docs/np_bib_emf_001.md).
 
@@ -75,6 +75,20 @@ Hottest module face, °C. Limit 42.
 - Vents become possible without mu-metal. They would gain about another 0.4 °C, but let in water, dust and light. This is a rough chimney estimate.
 - **No protocol changes from "too hot" to "allowed".** Cassano is still over 42 °C in a 30 °C room.
 
+**Could the freed weight buy cooling, and so more protocols?** Of the 19 light protocols, with typical LEDs and no 2.5 °C margin:
+
+| Build | Heat the whole helmet can shed, 24.4 °C | Protocols that fit, 24.4 / 30 °C | Next one, at 24.4 °C |
+|---|---|---|---|
+| Today | 17.0 W | 5 / 3 | Papi, 49.2 |
+| **Planned, without mu-metal and coils** | **17.2 W** | **5 / 3** | Papi, 48.9 |
+| Planned, front cover and fan on the head, about 75 g | 20.1 W | 5 / 5 | Papi, 44.3 |
+| Planned, full cover and fan on the head, about 110 g | 24.8 W | 5 / 5 | Papi, 44.1 |
+| Planned, desk fan beside the user, 1.5 m/s | 27.4 W | 5 / 5 | Papi, 42.9 |
+
+- Moving air brings back Cassano and Woźniak-Mitał in a warm room. It adds no sixth protocol, though Papi comes within 1 °C.
+- The other 13 need light sources that waste less, or less light. They are far too hot for air alone.
+- A desk fan costs no weight, but the helmet cannot tell that it is running. A head fan's cover makes the helmet hotter if the fan stops.
+
 ## 5. Alternatives, from a free habit to a Faraday cage
 
 Estimates from [alternatives.ts](alternatives.ts) and [alternatives.json](alternatives.json). Start point: the helmet **without** mu-metal and coils, with its carbon shell, cloth and guarded leads. Figures are the hum left, µV peak to peak; the limit is 5 and the EEG chip's own noise is about 1.
@@ -121,7 +135,7 @@ Estimates from [alternatives.ts](alternatives.ts) and [alternatives.json](altern
 ## 6. What dropping the magnetic part would involve
 
 - **One test could reverse this.** The medical electrical safety standard lists a 30 A/m magnetic field test. Whether the EEG passes without mu-metal is open (`OI-BIBEMF-04`, which gates removal). At that field I expect about 40 µV of hum. It is a steady tone that a filter should remove, but nobody has shown it. I found no exemption for this test.
-- **Test it cheaply first:** EEG board, leads on a dummy head, a field coil, with and without a sheet of mu-metal. The lab coil and sensor are already in the budget.
+- **Test it cheaply first (bench test B38):** EEG board, leads on a dummy head, a field coil, with and without a sheet of mu-metal. The coil, sensor and sheet are in the budget, about $450.
 - **Take both or neither.** The coils are designed with the mu-metal as one magnetic circuit, and the mu-metal is the fallback when the coils fail. Together they can go; the coils alone would need a new design.
 - **It reopens locked decisions:** `CLAUDE.md` §1 lists shielding with active cancellation as a founding principle, and §4.3 fixes the layers. The low-frequency magnetic target (35 to 45 dB) would go. The radio target would stay.
 - **Pro is separate.** Its strong magnetic coil is a different case, not studied here. If both models must share one shell, keep the 0.5 mm of space.
@@ -136,6 +150,8 @@ Estimates from [alternatives.ts](alternatives.ts) and [alternatives.json](altern
 | The weight saved | Medium to high; nothing has been weighed |
 | The electric shield is worth having | Medium. The physics is firm, the size is not |
 | How well the open bowl shields | Low. A sketch for EMC to check |
+
+**My lead loop is cautious.** The project already asks for at most 2 cm² (`REQ-NET-13`); I used 10. If the net meets that, magnetic hum is five times lower still.
 
 Ranges assumed, p50 and p95: home field 0.1 and 0.5 µT; lead loop 10 and 25 cm²; electric field 5 and 50 V/m [2], raised 3 and 8 times at the head; contact 20 and 60 kΩ; coil power 0.3 and 1 W. Reductions, middle and spread: lead guard 25 ± 6 dB, shell and cloth 20 ± 6 dB, mu-metal and coils 9 ± 4 dB.
 
