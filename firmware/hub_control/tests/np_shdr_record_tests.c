@@ -195,7 +195,7 @@ static np_hub_status_t g_book_read_rc;
 static np_hub_status_t g_book_write_rc;
 static unsigned        g_book_writes;
 
-/* The fault table (REQ-FWHUB-149). */
+/* The fault table (REQ-FWHUB-151). */
 static uint8_t         g_fault_rec[NP_FAULT_STATE_BYTES];
 static bool            g_fault_present;
 static np_hub_status_t g_fault_read_rc;
@@ -1812,7 +1812,7 @@ static void test_every_record_is_the_devices_row_and_at_most_the_port_verdicts(v
     }
 }
 
-/* ── REQ-FWHUB-149: the faults as latest state ─────────────────────────── */
+/* ── REQ-FWHUB-151: the faults as latest state ─────────────────────────── */
 
 static void fault_store_reset(void)
 {
@@ -1838,7 +1838,7 @@ static bool fault_is(size_t i, uint32_t seq, uint8_t type, uint8_t code, bool cl
     return e->fault_seq == seq && e->mod_type == type && e->code == code && e->cleared == cleared;
 }
 
-/* @verifies REQ-FWHUB-149#a */
+/* @verifies REQ-FWHUB-151#a */
 static void test_a_kind_of_fault_is_one_entry_however_often_it_happens(void)
 {
     fault_store_reset();
@@ -1858,7 +1858,7 @@ static void test_a_kind_of_fault_is_one_entry_however_often_it_happens(void)
           "faults: NULL refused");
 }
 
-/* @verifies REQ-FWHUB-149#c */
+/* @verifies REQ-FWHUB-151#c */
 static void test_faults_survive_a_reboot_and_are_written_only_when_they_change(void)
 {
     fault_store_reset();
@@ -1880,7 +1880,7 @@ static void test_faults_survive_a_reboot_and_are_written_only_when_they_change(v
     check(faults() == 2u && fault_is(1u, 1u, NP_MOD_AUDIO, 0x01u, false), "faults: the sequence goes on after a reboot");
 }
 
-/* @verifies REQ-FWHUB-149#c */
+/* @verifies REQ-FWHUB-151#c */
 static void test_an_unreadable_fault_table_is_unknown_and_never_written_over(void)
 {
     static const np_hub_status_t UNREAD[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
@@ -1910,7 +1910,7 @@ static void test_an_unreadable_fault_table_is_unknown_and_never_written_over(voi
     }
 }
 
-/* @verifies REQ-FWHUB-149#d */
+/* @verifies REQ-FWHUB-151#d */
 static void test_a_fault_stands_until_service_clears_it(void)
 {
     fault_store_reset();
@@ -1930,7 +1930,7 @@ static void test_a_fault_stands_until_service_clears_it(void)
           "faults: which are cleared survives a reboot");
 }
 
-/* @verifies REQ-FWHUB-149#e */
+/* @verifies REQ-FWHUB-151#e */
 static void test_a_full_fault_table_gives_up_a_cleared_entry_first_and_never_wraps(void)
 {
     fault_store_reset();

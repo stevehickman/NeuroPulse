@@ -34,7 +34,7 @@
 #include "np_log_hrv.h"        /* HRV session record (OI-HRV-03) */
 #include "np_session_fitting.h"   /* the fitting frame layout (SWR-HV-02, SWR-HV-03) */
 #include "np_module_usage.h"
-#include "np_fault_state.h"    /* the faults as latest state (REQ-FWHUB-149) */
+#include "np_fault_state.h"    /* the faults as latest state (REQ-FWHUB-151) */
 #include "np_port_auth.h"      /* each slot's latest verdict for the fleet (REQ-FWHUB-142) */
 #include "np_warranty_token.h"  /* np_warranty_hal_trng_generate(): the hub's one TRNG seam (REQ-FWHUB-121) */
 #include <string.h>
@@ -802,7 +802,7 @@ static void fault_queue_drain(void)
         s_fq_len--;
         crit_exit(saved);
 
-        np_fault_state_note(e.type, e.code);   /* REQ-FWHUB-149 (a): the table and this log agree */
+        np_fault_state_note(e.type, e.code);   /* REQ-FWHUB-151 (a): the table and this log agree */
         shdr_u8(NP_LOG_TAG_SHDR_FAULT);
         shdr_write(&e.count, sizeof(e.count));
         shdr_write(&e.slot, 1U);
@@ -840,7 +840,7 @@ void np_log_flush(void)
     if (s_shdr_pos > 0U) {
         shdr_drain();
     }
-    /* REQ-FWHUB-149 (c): a Config write only when a new kind of fault was noted.  A failed one is tried again at the
+    /* REQ-FWHUB-151 (c): a Config write only when a new kind of fault was noted.  A failed one is tried again at the
      * next flush. */
     (void)np_fault_state_sync();
     give();

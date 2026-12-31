@@ -94,7 +94,7 @@ typedef enum {
     NP_CFG_FILE_MODULE_REF_KEY, /* the per-helmet module_ref key — NP-MOD-ID-001 §4.3, REQ-FWHUB-141 */
     NP_CFG_FILE_PORT_AUTH,     /* each accessory slot's latest authentication verdict — REQ-FWHUB-142 */
     NP_CFG_FILE_MODREF_BOOK,   /* module_ref to module UID, for modules no longer fitted — REQ-FWHUB-143 */
-    NP_CFG_FILE_FAULT_STATE,   /* the helmet's faults, latest state, one entry per kind — REQ-FWHUB-149 */
+    NP_CFG_FILE_FAULT_STATE,   /* the helmet's faults, latest state, one entry per kind — REQ-FWHUB-151 */
     NP_CFG_FILE_COUNT
 } np_cfg_file_t;
 
