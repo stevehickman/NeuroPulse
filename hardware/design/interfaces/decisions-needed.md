@@ -31,15 +31,15 @@ The first four hold up other work.
 | D29 | Does the encryption rule, CLAUDE.md §23, cover the cable between the helmet and the off-head unit? | **Decided 2026-12-30: yes.** **Yes, treat it as covered:** encrypt all data on it. Confirm that power and the "USB is present" tone carry no data, so they need none | [split-architecture.md](split-architecture.md) §5 |
 | D31 | The helmet is about 2.15 kg with everything on (likely 2.03 to 2.36), against the 2.0 kg ceiling. That is 2,100 g of listed parts, plus 59 g of small parts the list left out, less 6 g listed twice. It was put at 2.04 kg before the 16 mm sockets and before those parts were found. Go on? | **Yes, to the test piece.** It is about 1.96 kg without goggles and ear cups. Keep the ceiling, and do not thin the shield to meet it | [structure.md](../structure/structure.md) §8 |
 | D37 | Release the money for the test piece? Its sizes are settled | **Yes, after the order is checked line by line against the drawing.** It decides between one shell and two bowls | [test-piece.md](../cad/test-piece/test-piece.md) §3 |
-| D27 | Goggles and ear cups that detach, worn only when a protocol uses them | Yes | [mechanical.md](mechanical.md) §5 |
+| D27 | Goggles and ear cups that detach, worn only when a protocol uses them | **Decided 2026-12-31: yes.** | [mechanical.md](mechanical.md) §5 |
 | D8 | Sockets 16 mm deep, so that T2 tiles fit later | **Accepted, 2026-12-29.** It adds 2 mm to the outside all round and about 60 g. Whether 16 mm is enough for the laser tile is not shown, because that tile has no design | [structure.md](../structure/structure.md) §7, §8 |
 | D9 | Move the tiles out 1 mm for the 4 mm net electrodes | Yes. In the fit study, electrodes then suit 90 % of adults, not 77 %. It adds 1 mm to the outside. Check the light lost first | [radial-stack.md](radial-stack.md) §6 |
 | D7 | Outer shell 3 mm smaller (`OI-SINK-10`) | Accept in principle. The figure was worked out for two bowls, so recompute it for one shell. It uses up room at the board corners | [radial-stack.md](radial-stack.md) §8 |
 | D10 | Near-infrared light source | Bench-test the Luminus SST-10-IRD-B130H-V810 (one lab visit). The Lumixtar and Ushio parts named before are dropped: too weak. It is the only maker found; look for a second before tooling | [tile.md](../tile/tile.md) §2 |
 | D12 | How many standard and how many 1064 nm tiles? | All 20 standard, none 1064 nm. No protocol can use the 1064 nm tile as designed | [layout34.md](../layout34/layout34.md) §5 |
 | D36 | Sell an eight-tile add-on as well as the full 14? | Yes. Eight tiles, in sockets 16, 17 and 20 to 25, give five more protocols their tiles with nothing moved. **Two of the five also pass on heat, Naeser at 25 and 30 °C, Woźniak-Mitał at 25 °C only.** Gamma Focus and Chun do not, and the fifth needs 1064 nm tiles. Say so to buyers | [layout34.md](../layout34/layout34.md) §4 |
-| D24 | Keep the 30 °C room as the limit for full output? | Yes. D30 says what happens there | [heat-options.md](../checks/heat-options/heat-options.md) |
-| D38 | Fit the 3 g hang point in every shell? | Yes. It cannot be added later | [structure.md](../structure/structure.md) §6 |
+| D24 | Keep the 30 °C room as the limit for full output? | **Decided 2026-12-31: 30 °C is the hottest room designed for.** The usual room is 72 to 76 °F (22.2 to 24.4 °C). D30 says what happens at the limit; a room above 30 °C is not covered yet and goes to Safety with it | [heat-options.md](../checks/heat-options/heat-options.md) |
+| D38 | Fit the 3 g hang point in every shell? | **Decided 2026-12-31: yes.** It cannot be added later | [structure.md](../structure/structure.md) §6 |
 
 ## 3. For Safety
 

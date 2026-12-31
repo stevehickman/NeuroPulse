@@ -399,7 +399,28 @@ Set (a) alone reaches about 1.97 kg with everything on, and 1.78 kg without gogg
 
 Nothing here releases a purchase. All purchases are still on hold.
 
-**Not decided yet:** D7 to D22 and D24 to D44 in the same list, which is grouped by who decides. D15 is superseded by D1.
+**Three open decisions answered (the principal, 2026-12-31):**
+
+- **D27, yes:** the goggles and ear cups come off, and are worn only when a session uses them.
+- **D24: 30 °C (86 °F) is the hottest room the helmet is designed for.** The usual room is taken as 72 to 76 °F (22.2 to 24.4 °C), so everyday results are quoted at 76 °F and the design is still checked at 30 °C. The 42 °C limit is unchanged.
+- **D38, yes:** every shell has the 3 g fixing point for the fallback support arm. The arm itself is still not built.
+
+What the usual room means for light, all calculated with typical LEDs (`helmet45/module/heat.ts`, with its two rooms set to 22.22 and 24.44 °C). The face limit is 42 °C; the 2.5 °C design margin puts the target at 39.5 °C:
+
+| Protocol | 72 °F | 76 °F | 30 °C (86 °F) |
+|---|---|---|---|
+| Naeser | 36.8 | 38.0 | 41.1 |
+| Parkinson's | 36.2 | 37.5 | 40.9 |
+| Maiello | 37.2 | 38.5 | 41.8 |
+| Cassano | 38.9 | 40.2 | 43.5, refused |
+| Woźniak-Mitał | 39.2 | 40.5 | 43.6, refused |
+
+- The same five protocols run in the usual room as at 25 °C. All five keep the margin at 72 °F, three at 76 °F, none at 30 °C.
+- The other 14 are too hot at any of these temperatures, by 7 °C or more at 76 °F.
+- **With the worst LEDs the maker may ship, only Naeser and Parkinson's run at 76 °F, both at 41.8 °C.** The LED bench test still decides more than the room does.
+- **What the helmet does in a room above 30 °C is not designed yet.** It belongs with D30, for Safety.
+
+**Not decided yet:** D7 to D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 
 ## 9. Where the files go
 

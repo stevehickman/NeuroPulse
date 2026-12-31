@@ -162,7 +162,7 @@ The 1.8 V converter, the controller's AND gate, the goggle seat sensor, and seve
 
 - **The mix of tile types.** It changes the LED and regulator counts. The register counts 20 T1-A tiles: 560 near-infrared and 480 red LEDs, spares not counted.
 - **Which board carries the storage,** head or off-head. The register follows the recommendation: head.
-- **Whether the goggles and ear cups detach** (D27). The register assumes that they do.
+- **Whether the goggles and ear cups detach** (D27): decided 2026-12-31, they do, as the register assumed.
 - **How many head cables are in the box.**
 - **The energy store's cell count,** until its voltage is stated (`OI-PWRSRC-11`).
 - **Fluxgate stations and wires** (`OI-EMCCAV-11`).
