@@ -206,9 +206,10 @@
  * DECIDED, NOT BUILT (2026-12-30): each module is to store its own calibration,
  * read by the hub at start-up. Today the values come only from the hub's
  * UID-keyed record, through the provider the hub installs
- * (np_pbm_dose_set_cal_provider()), or are the firmware defaults. A missing or
- * bad module record is to end in those defaults and NP_CAL_DEFAULT, as a missing
- * hub record does today (NP-FW-PBM1064-001 §6.2, §6.6).
+ * (np_pbm_dose_set_cal_provider()), or are the firmware defaults. A module
+ * whose own record is missing or bad is to be refused and not lit; today a
+ * missing hub record runs on those defaults with NP_CAL_DEFAULT
+ * (NP-FW-HUB-001 REQ-FWHUB-147; NP-FW-PBM1064-001 §6.2, §6.6).
  *
  * Kept equal in VALUE to hub_control's NP_HEXMAP_UID_LEN for exactly the same
  * reason NP_PBM_SOCKET_MASK_BYTES is: hub_control links this library, not

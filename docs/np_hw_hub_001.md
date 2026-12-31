@@ -1833,7 +1833,7 @@ Config partition. T1-A dumb tiles cannot hold their own coefficients, so a hub-s
 is the only option that works for every tile type.
 
 > **Rev {NP-HW-HUB-001 to} ({date}) — the module store is chosen; decided, not built.** Each module is to store its own light calibration,
-> and a missing or bad record fails closed (the principal, the helmet design-basis entry in the
+> and a module whose record is missing or bad does not light (`REQ-FWHUB-147`; the principal, the helmet design-basis entry in the
 > [decision log](status/completed-decisions.md)). This changes three statements above, which stay as history:
 >
 > - **"T1-A dumb tiles cannot hold their own coefficients"** no longer holds: `NP-HW-HEXTILE-001` D-3 fits a processor
