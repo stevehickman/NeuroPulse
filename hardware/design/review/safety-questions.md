@@ -37,9 +37,9 @@
 ### A2. How much margin below 42 °C must a protocol show before it may run?
 
 - **Calculated hottest face at 24.4 °C (76 °F), typical LEDs:** 37.3 to 40.4 °C for the five protocols that fit.
-- **With the worst LEDs the maker may ship:** two protocols fit in still air, both close to 42 °C.
-- **The design aims for 2.5 °C of margin,** a target of 39.5 °C. It has no outside source, but the cut-off of A1 now gives it a reason: a face calculated at 39.5 °C stays clear of the cut-off at every error.
-- [ ] **2.5 °C on calculated figures; less only once measured on real hardware** (recommended). At 76 °F, three protocols would remain at first
+- **With the worst LEDs the maker may ship:** two protocols stay under 42 °C in still air, both only just. None stays under 39.5 °C.
+- **Decided by the principal, for your review:** nothing starts above a calculated 39.5 °C, which is 2.5 °C of margin, until real modules are tested. The figure has no outside source, but the cut-off of A1 now gives it a reason: a face calculated at 39.5 °C stays clear of the cut-off at every error.
+- [ ] **2.5 °C on calculated figures; less only once measured on real hardware** (recommended, and in the plan now). At 76 °F three protocols may start in still air, five in a light breeze
 - [ ] 42.0 °C as calculated is enough
 - [ ] Another margin: ____ °C, from: ______
 
@@ -54,8 +54,8 @@
 ### A4. May an airflow sensor allow a protocol that is too hot in still air? (D45)
 
 - **The idea:** a room fan cools the helmet. Two heated sensors, front and rear, must both read moving air. Any fault or disagreement counts as still air. The user's word never counts.
-- **What it allows:** two more protocols in a 30 °C room, 39.7 and 39.9 °C with a breeze of 1.5 m/s.
-- **If the air stops:** those two pass 42 °C after about 3 minutes, and settle near 43.5 °C. **The face sensor of A1 would stop the light after about 1 minute,** 3 at worst.
+- **What it allows:** under the 39.5 °C limit of A2, three protocols in a 30 °C room with a breeze of 1.5 m/s, five at 2.5 m/s, and none in still air. At 24.4 °C, five instead of three.
+- **If the air stops:** the two hottest would pass 42 °C about 3 minutes later in a 30 °C room, and settle near 43.5 °C. **The face sensor of A1 would stop the light after about 1 minute,** 3 at worst.
 - [ ] **Yes, with two sensors that agree, and the light off within 30 s of the air stopping** (recommended). By the same sums the face rises about 0.5 °C in 30 s. The 30 s is my judgement
 - [ ] Yes, but the safety processor must read the sensors itself
 - [ ] No. A protocol must fit still air

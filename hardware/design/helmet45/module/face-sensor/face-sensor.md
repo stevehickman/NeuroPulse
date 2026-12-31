@@ -49,15 +49,28 @@ It reads the module's face, not the skin itself. The 42 °C limit is written for
 
 | Protocol | 24.4 °C (76 °F), still air | 30 °C (86 °F), still air | 30 °C, breeze of 1.5 m/s |
 |---|---|---|---|
-| Parkinson's | 37.3, runs | 40.9, may be stopped | not calculated; cooler |
-| Naeser | 38.0, runs | 41.1, may be stopped | not calculated; cooler |
-| Maiello | 38.4, runs | 41.8, **stopped** | not calculated; cooler |
+| Parkinson's | 37.3, runs | 40.9, may be stopped | 38.6, runs |
+| Naeser | 38.0, runs | 41.1, may be stopped | 37.9, runs |
+| Maiello | 38.4, runs | 41.8, **stopped** | 38.6, runs |
 | Cassano | 40.1, may be stopped | 43.5, refused | 39.9, runs |
 | Woźniak-Mitał | 40.4, may be stopped | 43.6, refused | 39.7, runs |
 
 - **At 76 °F three run for certain and two may be cut short** in some helmets.
 - **At 86 °F none is sure to finish in still air.** Before, three counted as fitting. The fan now matters more.
-- **A protocol should not start unless it is calculated to finish.** The design's 2.5 °C margin (39.5 °C) does that with 0.8 °C to spare. The app must refuse beforehand, not stop someone halfway.
+- **No protocol starts above a calculated 39.5 °C** (the principal, 2026-12-31), until real modules are tested. That leaves 0.8 °C to the lowest reading at which the cut-off could act, so nobody is stopped halfway. In the table above it also refuses Cassano (39.9) and Woźniak-Mitał (39.7) in the last column.
+
+**How many of the five to six protocols may start under that limit,** typical LEDs:
+
+| Air at the helmet | 72 °F (22.2 °C) | 76 °F (24.4 °C) | 81 °F (27 °C) | 86 °F (30 °C) |
+|---|---|---|---|---|
+| Still | 5 | **3** | 2 | **0** |
+| 0.3 m/s, near a central-air vent | 5 | 5 | 3 | 0 |
+| 0.8 m/s, ceiling fan or a fan across the room | 5 | 5 | 5 | 2 |
+| 1.5 m/s, room fan 1 to 2 m away | 5 | 5 | 5 | 3 |
+| 2.5 m/s, room fan close, on high | 6 | 5 | 5 | 5 |
+
+From `startLimit` in [shield-value.json](../../../checks/shield-value/shield-value.json).
+
 - **Bench results can win some of this back.** The largest error, 0.5 °C, is my judgement.
 
 **Speed is no problem.** The sensor follows in about 2 seconds. If the fan stops in a 30 °C room, the light goes off after about 1 minute, 3 at worst, by which time the face is at 42.0 °C.

@@ -470,6 +470,22 @@ The app and firmware rules, and the text in eleven languages, are owed to the co
 4. **Fewer protocols are sure to finish:** three at 76 °F, with two more that may be cut short, and none for certain at 86 °F in still air. Earlier counts in this section, five and three, left this cut-off out.
 5. A protocol that is not calculated to finish does not start. Safety reviews the cut-off point and the choice to stop rather than dim.
 
+**No protocol starts if its face is calculated above 39.5 °C (the principal, 2026-12-31, "Use the 39.5 limit"),** until real modules are tested. The limit for skin stays 42 °C; Safety reviews this one too. Protocols that may start, typical LEDs, no air openings:
+
+| Air at the helmet | 72 °F (22.2 °C) | 76 °F (24.4 °C) | 81 °F (27 °C) | 86 °F (30 °C) |
+|---|---|---|---|---|
+| Still | 5 | **3** | 2 | **0** |
+| 0.3 m/s, near a central-air vent | 5 | 5 | 3 | 0 |
+| 0.8 m/s, ceiling fan or a fan across the room | 5 | 5 | 5 | 2 |
+| 1.5 m/s, room fan 1 to 2 m away | 5 | 5 | 5 | 3 |
+| 2.5 m/s, room fan close, on high | 6 | 5 | 5 | 5 |
+
+1. **This replaces the counts given earlier in this section,** which were made against 42 °C.
+2. **With the worst LEDs the maker may ship, nothing starts in still air at any of these temperatures.** In a breeze of 0.8 m/s three start at 76 °F. The LED bench test decides more than ever.
+3. **The app has to know how good each module's LEDs are.** The module already stores its own calibration; how that enters the sum is not designed.
+4. **A breeze counts only from the airflow sensors.** If the air stops and the still-air figure is above 39.5 °C, the light stops, as already decided.
+5. Protocols are refused before they start, with the reason. None is dimmed to fit.
+
 **Not decided yet:** D7 to D20, D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 
 ## 9. Where the files go

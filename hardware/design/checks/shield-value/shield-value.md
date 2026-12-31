@@ -113,6 +113,8 @@ Hottest module face, °C. Limit 42.
 
 ## 4b. Air from the room: a room fan or central air
 
+**Counts changed, 2026-12-31:** protocols are now refused above a calculated 39.5 °C, not 42. The tables below count against 42. The new counts, in still air and with a breeze, are in [PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8.
+
 No weight on the head, and no motor near the EEG. Planned helmet, 24.4 °C (76 °F) unless marked. Air speeds are my typical values at the head (J), not measured.
 
 | Air at the head | Heat it can shed | Fit, typical LEDs, 24.4 / 30 °C | Fit, worst LEDs, 24.4 / 30 °C | With openings in the shell: heat, and fit |
