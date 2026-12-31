@@ -346,6 +346,59 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
    day its backup was made, say): a notice it starts after can leave it current for a person who has moved
    (`SWR-MG-35`). The service cannot check that. The app's side of this call is not built.
 
+### 3.3g The prediction return (designed, not built; `OI-PRIV-120`, `REQ-SHDR-27`)
+
+> **Rev {NP-INFRA-001 to} ({date}) — new (the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A; `NP-FW-EMMC-002` §A.7 (4);
+> `OI-PRIV-120`).** It replaces the warranty contact of §3.3d, withdrawn. This section is the fleet's side. How the app
+> keeps and shows a prediction is `NP-SW-001` §6.3.11 (`SWR-PF-01` to `SWR-PF-06`; the user's answers of 2026-12-29):
+> never safety-critical, kept on the helmet, shown to the wearer for a part fitted now and to the owner for every part.
+> Building both is `OI-PRIV-126`.
+
+A fault the fleet predicts for a helmet goes back to that helmet with the answer to its next upload, and the app shows it.
+The owner then decides whether to claim. **NeurOne contacts no owner about a predicted fault** (`REQ-WARR-01` (c)).
+
+1. **Only an upload the ingest has taken gets predictions.** The answer carries a list only with `200`, sent once the
+   upload is sealed and committed (§3.3, `REQ-SHDR-15`), which is after the ingest has checked whatever admits an upload:
+   today the token, and once they are built the blind-signed credential (`OI-PRIV-122`) and the helmet's signature over
+   its record (`NP-FW-EMMC-002` §A.7 (5)). A `400`, `410`, `415` or `503` carries no list, so a request the ingest did
+   not admit learns nothing of any helmet. An unchanged helmet's upload, which writes nothing but marks the helmet seen in
+   the month (`REQ-SHDR-14` (d)), is still answered `200` with its list.
+2. **The list is the helmet's complete current set,** read from `predictions` (`REQ-SHDR-26`) for the helmet the upload
+   names: today the token in its header, and the helmet's fleet ID once the fleet keys on it (`OI-PRIV-119`). It is
+   not a delta: the app's set for the helmet is replaced by it, so a prediction the model withdraws is gone at the next
+   answer. An empty list is a valid answer and means that the fleet predicts nothing for the helmet.
+3. **Each entry is one `predictions` row and nothing else:** the part's kind, its type, its socket, slot or `module_ref`
+   where the kind has one, the fault and the model version (`REQ-SHDR-26` (a)). It carries no date, horizon, count or
+   anything else about the helmet's use (`OI-PRIV-82` Q8 A; the user's answer P2 A), and no era. Predictions are keyed on
+   the helmet, not on an owner, so a new owner's answer carries whatever earlier eras' records fed the model and nothing
+   of those records (`OI-PRIV-105` Q5, advice only). A module is named only by its `module_ref`, which the helmet resolves
+   (`REQ-FWHUB-143`); the fleet holds no [UID](GLOSSARY.md#uid) (`MODREF-01`).
+4. **The wire form, `NP-PREDICTIONS-V1`** (to be defined beside the record's wire format in `common/npps-core`, `CLAUDE.md`
+   §22): a magic and a format byte, the entry count, and the entries, each with its fields in a fixed order, the text
+   fields as length-prefixed ASCII within `REQ-SHDR-26`'s column widths. The content type is `application/octet-stream`.
+   The app refuses a list it cannot read whole, keeps the set it held, and shows nothing from the refused list.
+5. **Padding.** The answer is padded to a multiple of 1 KiB, as the request is (`UC-097`), so the relay, which sees the
+   sealed answer's length beside the phone's address, cannot count a helmet's predicted faults. The core pads requests
+   only (`common/npps-core/src/ohttp.rs` `encode_request`); padding the response the same way (RFC 9292 §3.8 allows
+   trailing zeros) is a change to the core, not built.
+6. **Authentication.** The answer is the Oblivious HTTP response to the upload (RFC 9458 §4.4): sealed under a key derived
+   from that one request's ephemeral secret, which only the phone that sealed the request and the holder of the gateway's
+   key can derive. So a list the app opens comes from the gateway, answers this upload and was not changed by the relay or
+   the network (`CLAUDE.md` §23). This is built and tested for the status (`FleetOhttp.open`); the body is the same
+   message. **What it does not cover:** the gateway reads everything by design, so the gateway, or anyone holding its key,
+   can write any list. Whether the list also needs an end-to-end signature by a key the prediction service holds, which
+   would also let the helmet check a list an app writes to it, is the cryptography reviewer's question (`OI-EMMC2-02`).
+   No construction is chosen here, and no code for one is written before that review.
+7. **The gateway passes the answer's body on.** Today it seals the ingest's status back with an empty body
+   (`infra/fleet/gateway/src/lib.rs`, `ohttpGatewaySeal`), and the app ignores the body (§3.3). Both change: the
+   gateway seals the ingest's body and content type with the status, and still writes no log of either. Not built.
+8. **While the ingest answers every upload `503`** (`REQ-SHDR-16` (c), until `OI-PRIV-122`), no answer carries a list. The app
+   keeps the staged record and the set it last held, and no prediction reaches any helmet. How the app presents that is
+   `NP-SW-001`'s.
+9. **What the fleet learns.** Nothing new: the answer goes back on the exchange the upload already made, and the ingest
+   records nothing of what it returned. A helmet whose app never uploads gets no predictions, and nothing about it is
+   predicted anyway, because the fleet has no record of it.
+
 ### 3.4 Infrastructure setup
 
 1. **Private DNS:** add an A/CNAME record for `fleet.neurone.internal` in your private DNS zone pointing to the fleet service host. The `.internal` TLD is not publicly routable — this is intentional.
