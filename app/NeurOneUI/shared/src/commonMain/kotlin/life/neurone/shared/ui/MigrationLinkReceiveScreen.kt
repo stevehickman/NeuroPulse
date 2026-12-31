@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import life.neurone.core.data.BundleKeyMethod
 import life.neurone.shared.KeepOffScreenCapture
+import life.neurone.shared.KeepScreenOn
 import life.neurone.shared.AppServices
 import life.neurone.shared.migration.LinkReceiveModel
 import life.neurone.shared.migration.LinkReceiveStep
@@ -42,6 +43,7 @@ fun MigrationLinkReceiveScreen(app: AppServices, model: LinkReceiveModel, onDone
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
     val step by model.step.collectAsState()
+    if (step.needsTheOtherPhone) KeepScreenOn()
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.migration_link_receive_title), style = MaterialTheme.typography.headlineMedium)
@@ -99,3 +101,10 @@ fun MigrationLinkReceiveScreen(app: AppServices, model: LinkReceiveModel, onDone
         }
     }
 }
+
+/** Whether the link to the other phone is in use, so that a screen that goes dark would cost the move (SWR-MG-10). Each of these ends by itself. */
+private val LinkReceiveStep.needsTheOtherPhone: Boolean
+    get() = when (this) {
+        LinkReceiveStep.Working, is LinkReceiveStep.EnterSecret, LinkReceiveStep.Restoring -> true
+        is LinkReceiveStep.EnterCode, is LinkReceiveStep.Done, is LinkReceiveStep.Failed -> false
+    }

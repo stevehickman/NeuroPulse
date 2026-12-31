@@ -100,7 +100,7 @@ class MoveOutlivesScreenTest {
         Res.string.migration_reason_link_failed, Res.string.migration_reason_no_confirmation, Res.string.migration_reason_step_failed,
         Res.string.migration_backup_continue, Res.string.migration_backup_failed_title,
         Res.string.migration_backup_method_code, Res.string.migration_backup_method_passphrase, Res.string.migration_link_show_code,
-        Res.string.migration_link_waiting, Res.string.migration_link_spent_title, Res.string.migration_link_new_code,
+        Res.string.migration_link_waiting, Res.string.migration_link_unavailable, Res.string.migration_link_spent_title, Res.string.migration_link_new_code,
         Res.string.migration_link_sent_title, Res.string.migration_link_clear_button, Res.string.migration_clear_confirm,
         Res.string.migration_clear_button, Res.string.migration_clear_done_title, Res.string.migration_clear_failed_title,
         Res.string.warranty_owner_first_intro,
@@ -110,6 +110,10 @@ class MoveOutlivesScreenTest {
 
     /** Counted up to build every screen again over the same services, as Android does when the phone is turned. */
     private var built by mutableStateOf(0)
+
+    /** The host's switch on the phone that is on show, as the app left it. */
+    private var keptOn = false
+    private val keeper = ScreenKeeper { keptOn = it }
 
     private fun ComposeUiTest.show(app: AppServices) {
         // What an earlier test read is forgotten, so the words on the screen are the ones the app reads for itself.
@@ -212,7 +216,7 @@ class MoveOutlivesScreenTest {
     /** A new phone past its own setup and onboarding, with nothing on it. */
     private fun ComposeUiTest.newPhone(link: LinkTransport, store: KeyValueStore = InMemoryKeyValueStore()): AppServices {
         store.putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
-        return AppServices(TestHost(store, linkTransport = link), run()).also { it.beenThroughOnboarding(); show(it) }
+        return AppServices(TestHost(store, linkTransport = link, screenKeeper = keeper), run()).also { it.beenThroughOnboarding(); show(it) }
     }
 
     private fun ComposeUiTest.find(code: String) {
@@ -509,7 +513,7 @@ class MoveOutlivesScreenTest {
 
     /** Ann's old phone. A computer, where the person closes the app after the clear. */
     private fun ComposeUiTest.annsPhone(link: LinkTransport, folder: MigrationPlace? = null, store: KeyValueStore = InMemoryKeyValueStore()): AppServices =
-        AppServices(TestHost(store, InMemorySecretKeyStore(), link, folder, endRunAfterErase = {}), run())
+        AppServices(TestHost(store, InMemorySecretKeyStore(), link, folder, endRunAfterErase = {}, screenKeeper = keeper), run())
             .also { it.belongsToAnn(); show(it) }
 
     private fun ComposeUiTest.askForTheBackup() {
@@ -793,5 +797,155 @@ class MoveOutlivesScreenTest {
         val done = newPhoneReceives(link, codeOnShow())
         waitFor(words[Res.string.migration_link_sent_title])
         assertFalse(done.isActive)
+    }
+
+    // ── The screen, which nobody touches for minutes ──
+
+    // @verifies SWR-MG-10
+    @Test fun the_new_phones_screen_is_kept_on_from_the_code_to_the_end_of_the_move() = runComposeUiTest {
+        val link = LoopbackTransport()
+        val store = SlowToClaim(backupOfAnns())
+        val old = oldPhone(link, store)
+        newPhone(link)
+        inSettings(Res.string.settings_link_receive_button)
+        assertFalse(keptOn, "nothing is lost yet while the person types the code")
+
+        find(old.code)
+        waitFor(words[Res.string.migration_backup_passphrase_label])
+        assertTrue(keptOn, "the person looks the passphrase up")
+        turnThePhone()
+        assertTrue(keptOn, "and turns the phone")
+
+        unlock()
+        assertTrue(keptOn, "it restores")
+        turnThePhone()
+        assertTrue(keptOn, "and is turned")
+
+        store.goOn.complete(Unit)
+        waitFor(words[Res.string.migration_restore_done_title])
+        assertFalse(keptOn, "everything is here")
+        turnThePhone()
+        assertFalse(keptOn)
+    }
+
+    // @verifies SWR-MG-10
+    @Test fun the_new_phones_screen_is_kept_on_while_it_looks_for_the_other_one_and_not_once_it_has_given_up() = runComposeUiTest {
+        newPhone(LoopbackTransport())
+        receive("1234 5678")
+        assertTrue(keptOn)
+        pass(1.minutes)
+        shown(Res.string.migration_link_failed_title)
+        assertFalse(keptOn)
+    }
+
+    // The old phone hangs up after half an hour. A new one that went on asking would stay lit until its battery is empty.
+    // @verifies SWR-MG-10
+    @Test fun a_new_phone_on_which_nobody_types_the_passphrase_says_that_the_link_was_lost_and_goes_dark() = runComposeUiTest {
+        val link = LoopbackTransport()
+        val old = oldPhone(link)
+        val new = newPhone(link)
+        val before = new.held()
+        receive(old.code)
+        waitFor(words[Res.string.migration_backup_passphrase_label])
+        pass(29.minutes)
+        shown(Res.string.migration_backup_passphrase_label)
+        assertTrue(keptOn)
+
+        pass(2.minutes)
+        assertIs<LinkSendState.Spent>(old.step.value)
+        assertFalse(keptOn)
+        saysTheLinkWasLost(new, before)
+    }
+
+    // @verifies SWR-MG-10
+    @Test fun leaving_a_move_on_the_new_phone_lets_its_screen_go_dark() = runComposeUiTest {
+        val link = LoopbackTransport()
+        newPhone(link)
+        receive(oldPhone(link).code)
+        waitFor(words[Res.string.migration_backup_passphrase_label])
+        assertTrue(keptOn)
+        press(words[Res.string.common_back])
+        assertFalse(keptOn)
+    }
+
+    // @verifies SWR-MG-10
+    @Test fun the_old_phones_screen_is_kept_on_from_the_code_until_the_new_one_has_everything() = runComposeUiTest {
+        val link = LoopbackTransport()
+        annsPhone(link)
+        val code = showTheCode()
+        assertTrue(keptOn, "the new phone's person types the code")
+        turnThePhone()
+        assertTrue(keptOn, "and this phone is turned")
+
+        val typed = CompletableDeferred<Unit>()
+        newPhoneReceives(link, code) { typed.await() }
+        noCodeOnShow()
+        pass(20.minutes)
+        assertTrue(keptOn, "and looks the passphrase up")
+        turnThePhone()
+        assertTrue(keptOn)
+
+        typed.complete(Unit)
+        waitFor(words[Res.string.migration_link_sent_title])
+        assertFalse(keptOn)
+        turnThePhone()
+        assertFalse(keptOn)
+    }
+
+    // The words open all of the person's data together with the backup, so a phone left lying with them on show goes dark.
+    // @verifies SWR-MG-10
+    @Test fun the_page_with_the_recovery_code_does_not_keep_the_screen_on() = runComposeUiTest {
+        annsPhone(LoopbackTransport())
+        inSettings(Res.string.settings_link_send_button)
+        press(words[Res.string.migration_backup_continue])
+        press(words[Res.string.migration_backup_method_code])
+        codeOnShow()
+        assertFalse(keptOn)
+
+        onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)).performScrollTo().performClick()
+        press(words[Res.string.migration_backup_continue])
+        waitFor(words[Res.string.migration_link_show_code])
+        assertFalse(keptOn)
+        press(words[Res.string.migration_link_show_code])
+        assertTrue(keptOn, "and the next page does")
+    }
+
+    // @verifies SWR-MG-10
+    @Test fun the_old_phones_screen_goes_dark_once_its_code_has_run_out_or_is_left() = runComposeUiTest {
+        annsPhone(LoopbackTransport())
+        showTheCode()
+        assertTrue(keptOn)
+        pass(3.minutes)
+        shown(Res.string.migration_link_spent_title)
+        assertFalse(keptOn)
+
+        press(words[Res.string.migration_link_new_code])
+        assertTrue(keptOn)
+        press(words[Res.string.common_back])
+        assertFalse(keptOn)
+    }
+
+    // @verifies SWR-MG-10
+    @Test fun the_old_phones_screen_goes_dark_once_a_move_was_never_confirmed() = runComposeUiTest {
+        val link = LoopbackTransport()
+        annsPhone(link)
+        newPhoneReceives(Vanishing(link, messages = 6), showTheCode())
+        assertTrue(keptOn)
+        pass(1.hours)
+        shown(Res.string.migration_reason_no_confirmation)
+        assertFalse(keptOn)
+    }
+
+    // @verifies SWR-MG-10
+    @Test fun an_old_phone_that_cannot_wait_for_another_one_goes_dark() = runComposeUiTest {
+        val there = CompletableDeferred<Unit>()
+        annsPhone(object : LinkTransport by LoopbackTransport() {
+            override suspend fun accept(): Link? { there.await(); error("the port is in use") }
+        })
+        showTheCode()
+        assertTrue(keptOn)
+        there.complete(Unit)
+        waitFor(words[Res.string.migration_link_unavailable])
+        assertFalse(keptOn)
     }
 }
