@@ -45,7 +45,7 @@
    },
    "powerBank": {
     "p50": 0.24,
-    "p95": 2,
+    "p95": 1.98,
     "over1uV": 0.12,
     "over5uV": 0.01
    }
@@ -55,13 +55,13 @@
    "cost": "Free if owned; $40 to $90, 65 W",
    "wallCharger": {
     "p50": 0.24,
-    "p95": 1.99,
+    "p95": 2,
     "over1uV": 0.12,
     "over5uV": 0.01
    },
    "powerBank": {
     "p50": 0.24,
-    "p95": 2.01,
+    "p95": 2,
     "over1uV": 0.12,
     "over5uV": 0.01
    }
@@ -87,14 +87,14 @@
    "cost": "Free",
    "wallCharger": {
     "p50": 1.53,
-    "p95": 28.33,
+    "p95": 28.34,
     "over1uV": 0.6,
     "over5uV": 0.25
    },
    "powerBank": {
     "p50": 0.17,
-    "p95": 1.35,
-    "over1uV": 0.08,
+    "p95": 1.34,
+    "over1uV": 0.07,
     "over5uV": 0.01
    }
   },
@@ -109,7 +109,7 @@
    },
    "powerBank": {
     "p50": 0.18,
-    "p95": 1.86,
+    "p95": 1.88,
     "over1uV": 0.1,
     "over5uV": 0.01
    }
@@ -118,8 +118,8 @@
    "name": "Damp the contacts well, part the hair",
    "cost": "Free",
    "wallCharger": {
-    "p50": 0.74,
-    "p95": 12.4,
+    "p50": 0.75,
+    "p95": 12.54,
     "over1uV": 0.42,
     "over5uV": 0.13
    },
@@ -141,7 +141,7 @@
    },
    "powerBank": {
     "p50": 0.08,
-    "p95": 0.57,
+    "p95": 0.56,
     "over1uV": 0.02,
     "over5uV": 0
    }
@@ -151,7 +151,7 @@
    "cost": "Free",
    "wallCharger": {
     "p50": 0.04,
-    "p95": 0.54,
+    "p95": 0.53,
     "over1uV": 0.02,
     "over5uV": 0
    },
@@ -167,7 +167,7 @@
    "cost": "Free",
    "wallCharger": {
     "p50": 0.07,
-    "p95": 0.65,
+    "p95": 0.66,
     "over1uV": 0.03,
     "over5uV": 0
    },
@@ -183,7 +183,7 @@
    "cost": "$60 to $200",
    "wallCharger": {
     "p50": 1.55,
-    "p95": 28.35,
+    "p95": 28.34,
     "over1uV": 0.61,
     "over5uV": 0.25
    },
@@ -199,13 +199,13 @@
    "cost": "$275 to $930",
    "wallCharger": {
     "p50": 1.47,
-    "p95": 28.23,
+    "p95": 28.24,
     "over1uV": 0.59,
     "over5uV": 0.25
    },
    "powerBank": {
     "p50": 0.15,
-    "p95": 0.98,
+    "p95": 0.99,
     "over1uV": 0.05,
     "over5uV": 0
    }
@@ -215,7 +215,7 @@
    "cost": "$8,000 to $40,000",
    "wallCharger": {
     "p50": 0.22,
-    "p95": 2.48,
+    "p95": 2.46,
     "over1uV": 0.13,
     "over5uV": 0.02
    },
@@ -247,7 +247,7 @@
    "cost": "Software",
    "wallCharger": {
     "p50": 0.04,
-    "p95": 0.9,
+    "p95": 0.86,
     "over1uV": 0.04,
     "over5uV": 0.01
    },
@@ -300,7 +300,7 @@
     "over5uV": 0.26
    },
    "powerBank": {
-    "p50": 0.15,
+    "p50": 0.16,
     "p95": 1.84,
     "over1uV": 0.1,
     "over5uV": 0.01
@@ -468,5 +468,47 @@
     0.1
    ]
   }
+ },
+ "roomFanHum": {
+  "inputs": {
+   "motorUTat30cm": [
+    0.5,
+    5
+   ],
+   "electricVperMat1m": [
+    3,
+    15
+   ]
+  },
+  "byDistance": [
+   {
+    "metres": 0.5,
+    "p50": 0.34,
+    "p95": 3.01,
+    "over1uV": 0.2,
+    "over5uV": 0.02
+   },
+   {
+    "metres": 1,
+    "p50": 0.06,
+    "p95": 0.65,
+    "over1uV": 0.03,
+    "over5uV": 0
+   },
+   {
+    "metres": 1.5,
+    "p50": 0.02,
+    "p95": 0.27,
+    "over1uV": 0.01,
+    "over5uV": 0
+   },
+   {
+    "metres": 2.5,
+    "p50": 0.01,
+    "p95": 0.09,
+    "over1uV": 0,
+    "over5uV": 0
+   }
+  ]
  }
 }

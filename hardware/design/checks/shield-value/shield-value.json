@@ -895,6 +895,174 @@
    "wholeHelmetHeatW24": 36.3
   }
  ],
+ "roomAir": [
+  {
+   "what": "Central air, seat away from a vent",
+   "speedMs": 0.15,
+   "openings": false,
+   "throughLps": 0,
+   "h": 8.5,
+   "wholeHelmetHeatW24": 17.5,
+   "fits24": 5,
+   "fits30": 3,
+   "worstLed24": 2,
+   "worstLed30": 0
+  },
+  {
+   "what": "Central air, near a vent",
+   "speedMs": 0.3,
+   "openings": false,
+   "throughLps": 0,
+   "h": 9.6,
+   "wholeHelmetHeatW24": 19,
+   "fits24": 5,
+   "fits30": 3,
+   "worstLed24": 3,
+   "worstLed30": 0
+  },
+  {
+   "what": "Ceiling fan, or a room fan across the room",
+   "speedMs": 0.8,
+   "openings": false,
+   "throughLps": 0,
+   "h": 12.4,
+   "wholeHelmetHeatW24": 23.2,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 0
+  },
+  {
+   "what": "Room fan about 1 to 2 m away",
+   "speedMs": 1.5,
+   "openings": false,
+   "throughLps": 0,
+   "h": 15.5,
+   "wholeHelmetHeatW24": 27.5,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 2
+  },
+  {
+   "what": "Room fan close, on high",
+   "speedMs": 2.5,
+   "openings": false,
+   "throughLps": 0,
+   "h": 19,
+   "wholeHelmetHeatW24": 32.1,
+   "fits24": 6,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 3
+  },
+  {
+   "what": "Central air, seat away from a vent",
+   "speedMs": 0.15,
+   "openings": true,
+   "throughLps": 0,
+   "h": 8.6,
+   "wholeHelmetHeatW24": 17.6,
+   "fits24": 5,
+   "fits30": 3,
+   "worstLed24": 2,
+   "worstLed30": 0
+  },
+  {
+   "what": "Central air, near a vent",
+   "speedMs": 0.3,
+   "openings": true,
+   "throughLps": 0,
+   "h": 9.7,
+   "wholeHelmetHeatW24": 19.2,
+   "fits24": 5,
+   "fits30": 3,
+   "worstLed24": 3,
+   "worstLed30": 0
+  },
+  {
+   "what": "Ceiling fan, or a room fan across the room",
+   "speedMs": 0.8,
+   "openings": true,
+   "throughLps": 0.1,
+   "h": 13.3,
+   "wholeHelmetHeatW24": 24.5,
+   "fits24": 5,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 1
+  },
+  {
+   "what": "Room fan about 1 to 2 m away",
+   "speedMs": 1.5,
+   "openings": true,
+   "throughLps": 0.3,
+   "h": 18.5,
+   "wholeHelmetHeatW24": 31.4,
+   "fits24": 6,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 3
+  },
+  {
+   "what": "Room fan close, on high",
+   "speedMs": 2.5,
+   "openings": true,
+   "throughLps": 0.8,
+   "h": 24.3,
+   "wholeHelmetHeatW24": 38.4,
+   "fits24": 8,
+   "fits30": 5,
+   "worstLed24": 5,
+   "worstLed30": 5
+  }
+ ],
+ "coolRoom": [
+  {
+   "roomC": 18.3,
+   "wholeHelmetHeatW": 22.4,
+   "fits": 5,
+   "worstLed": 4
+  },
+  {
+   "roomC": 20,
+   "wholeHelmetHeatW": 20.9,
+   "fits": 5,
+   "worstLed": 3
+  },
+  {
+   "roomC": 21.1,
+   "wholeHelmetHeatW": 20,
+   "fits": 5,
+   "worstLed": 3
+  },
+  {
+   "roomC": 22.2,
+   "wholeHelmetHeatW": 19.1,
+   "fits": 5,
+   "worstLed": 3
+  },
+  {
+   "roomC": 24.4,
+   "wholeHelmetHeatW": 17.2,
+   "fits": 5,
+   "worstLed": 2
+  }
+ ],
+ "breezeStopsAt30C": [
+  {
+   "name": "Depression, Cassano",
+   "faceWithBreeze": 39.9,
+   "faceSettledWithout": 43.4,
+   "minutesTo42": 3
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "faceWithBreeze": 39.7,
+   "faceSettledWithout": 43.5,
+   "minutesTo42": 3
+  }
+ ],
  "eeg": {
   "limitUVpp": 5,
   "chipNoiseUVpp": 1,

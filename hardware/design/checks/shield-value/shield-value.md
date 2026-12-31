@@ -111,6 +111,42 @@ Hottest module face, °C. Limit 42.
 - **Assumed:** 3 mm of the 5.25 mm space is clear, the air spreads at 60 %, and heat crosses the shell's foam to reach it (J). Boards, contacts and posts crowd that space, so this is the figure to test.
 - LEDs first and a fan only as fallback is still the decision (D23).
 
+## 4b. Air from the room: a room fan or central air
+
+No weight on the head, and no motor near the EEG. Planned helmet, 24.4 °C (76 °F) unless marked. Air speeds are my typical values at the head (J), not measured.
+
+| Air at the head | Heat it can shed | Fit, typical LEDs, 24.4 / 30 °C | Fit, worst LEDs, 24.4 / 30 °C | With openings in the shell: heat, and fit |
+|---|---|---|---|---|
+| Still | 17.2 W | 5 / 3 | 2 / 0 | 17.8 W, 5 / 3 |
+| Central air, away from a vent, 0.15 m/s | 17.5 W | 5 / 3 | 2 / 0 | 17.6 W, 5 / 3 |
+| Central air, near a vent, 0.3 m/s | 19.0 W | 5 / 3 | 3 / 0 | 19.2 W, 5 / 3 |
+| **Ceiling fan, or a room fan across the room, 0.8 m/s** | **23.2 W** | **5 / 5** | **5 / 0** | 24.5 W, 5 / 5 |
+| Room fan 1 to 2 m away, 1.5 m/s | 27.5 W | 5 / 5 | 5 / 2 | 31.4 W, 6 / 5 |
+| Room fan close, on high, 2.5 m/s | 32.1 W | 6 / 5 | 5 / 3 | 38.4 W, 8 / 5 |
+
+- **A gentle room fan gives most of the gain.** Even 0.8 m/s brings all five protocols back in a 30 °C room.
+- **Openings and a room fan together work like a bicycle helmet.** The breeze pushes air through, with no blower. Closed shell and fan are enough for the five protocols; openings matter for more.
+- **Central air helps mainly by cooling the room.** Each degree cooler adds about 0.8 W: 19.1 W at 22.2 °C (72 °F), 20.9 W at 20 °C (68 °F). With the worst LEDs, three protocols fit at 20 to 22 °C, not two.
+
+**The helmet must know that the air is moving**
+
+- The project's rule is that a person's entry may never raise a limit; only a measurement may (`NP-THERM-COOL-001` §6.8). So "my fan is on" cannot count.
+- **Proposed:** a small heated temperature sensor on the outside of the shell. Moving air cools it, so it reads the airflow. It is a small, cheap part (J). The software limit then rests on it, so Safety must review it.
+- **If the fan stops in a 30 °C room,** Cassano and Woźniak-Mitał would pass 42 °C about 3 minutes later. The light must stop well before that. The three protocols that fit in still air can carry on.
+
+**Hum from the fan itself,** ordinary mains fan, µV peak to peak, before the filter. My estimates.
+
+| Distance | p50 | p95 |
+|---|---|---|
+| 0.5 m | 0.3 | 3 |
+| 1 m | 0.06 | 0.7 |
+| **1.5 m (5 ft)** | **0.02** | **0.3** |
+| 2.5 m | 0.01 | 0.1 |
+
+- **Put the fan and its cord at least 5 ft away.** It is then well under the chip's own noise of 1 µV, and still gives a useful breeze.
+- **A battery fan is not free of hum.** Its motor turns at rates that can fall inside the EEG's bands, where a mains filter does not help. Distance is the cure for both.
+- **Shaking is the other risk.** A breeze that moves the leads or hair adds slow signals that no filter removes cleanly. The shell shelters the net, but openings would let some air in. Aim the fan at the outside of the helmet, steady and not swinging. Test it with B38.
+
 ## 5. Alternatives, from a free habit to a Faraday cage
 
 Estimates from [alternatives.ts](alternatives.ts) and [alternatives.json](alternatives.json). Start point: the helmet **without** mu-metal and coils, with its carbon shell, cloth and guarded leads. Figures are the hum left, µV peak to peak; the limit is 5 and the EEG chip's own noise is about 1.
