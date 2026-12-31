@@ -30,8 +30,9 @@ data class CataloguedFault(
  * the app can read from the helmet, and a name and a fault with a key in `locales/`.
  *
  * **It has no rows.** A row needs a value the helmet measures and the app can read, and the hub publishes none of the values the
- * fleet's predictions rest on (`OI-PRIV-126`, part (4)); which faults come first, and the class of each, is the principal's
- * (`docs/human-input/oi-priv-126-prediction-catalogue.md`). Until there is a row the app shows no prediction to anyone.
+ * fleet's predictions rest on (`OI-PRIV-126`, part (4)). A row is added when the hub starts sending its value, not before (the
+ * principal, 2026-12-31). The candidates, with the class each takes, and the two faults that get no row (an electrode, the storage)
+ * are in `NP-SW-001` §6.3.11. Until there is a row the app shows no prediction to anyone.
  */
 object PredictionCatalogue {
     val rows: List<CataloguedFault> = listOf()

@@ -1,10 +1,10 @@
 # Questions for the principal: OI-PRIV-126, which predicted faults the app shows first
 
-**Status:** DRAFT 2026-12-31, not answered. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-31 by [the principal](../GLOSSARY.md#the-principal), in chat: Q1 **A**, Q2 **A**, Q3 **A**, each as recommended (§5). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-126` in `docs/status/pending-decisions.md`).
 
-**To:** [the principal](../GLOSSARY.md#the-principal).
+**To:** the principal.
 
 **Response needed:** an option for each of Q1 to Q3, a short rationale, anything that would reopen it, and the date. The
 answers are recorded in `NP-SW-001` §6.3.11, and the rows go into the catalogue.
@@ -77,3 +77,15 @@ reminder at session start is seen by whoever starts the session, who may be one 
 
 A prediction model that predicts a fault not in the table; a hub value that turns out to say more about the person or their
 use than §2 assumes; or the cryptography reviewer's answer on a signature (`OI-EMMC2-02`), if it changes who writes the list.
+
+## 5. The answers (2026-12-31)
+
+"Accept A on all three" (the principal, in chat). No rationale was given beyond accepting the recommendations.
+
+- **Q1 A.** A row is added when the hub starts sending the app the value it needs, and not before. Rows 1, 2, 3 and 5 are
+  the candidates.
+- **Q2 A.** Performance for rows 1, 2 and 3 (put off at most 3 times); comfort for row 5 (at most 5).
+- **Q3 A.** The electrode (row 4) and the storage (row 6) are left out.
+
+Recorded in `NP-SW-001` §6.3.11. The catalogue stays empty until the first value arrives. §4 still says what would reopen
+an answer.
