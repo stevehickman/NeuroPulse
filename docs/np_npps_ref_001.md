@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 89
+**Revision:** 90
 
-**Date:** 2026-12-26
+**Date:** 2026-12-31
 
 **Status:** ACTIVE
 
@@ -1145,7 +1145,7 @@ by the validator and the compiler alike.
 
 T2 only. Laser diodes for subcortical depth (35–40 mm).
 
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.11: a separate applicator delivers 1170 nm, not a socket module.** Decided 2026-12-30 (decision log). The block keeps its name, its fields and its limits, and a T1 unit never enables it (`REQ-UPG-01`). No requirement, grammar rule or figure changed.
+> **Rev 90 (2026-12-31) — §4.11: a separate applicator delivers 1170 nm, not a socket module.** Decided 2026-12-30 (decision log). The block keeps its name, its fields and its limits, and a T1 unit never enables it (`REQ-UPG-01`). No requirement, grammar rule or figure changed.
 
 | Field | Type | Values |
 |-------|------|--------|
@@ -2429,3 +2429,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 87 | 2026-12-26 | NeurOne Software Engineering | **§6, §14 REQ-NPPS-71 (e): once the app has sent a protocol, the Session screen shows the compiler's warnings for it, until they are dismissed or another protocol is sent, and nothing waits for them; JNI, the C ABI and WebAssembly return the warnings from the call that returns the descriptor (the principal, 2026-12-14, closing OI-NPPS-COMP-03). No descriptor changes.** |
 | 88 | 2026-12-26 | NeurOne Software Engineering | **§14, `REQ-NPPS-19`: a protocol whose sockets are only partly covered is not offered, and the refusal lists each socket that falls short and the modules that would fix it (the principal, 2026-12-21, on `OI-HWFIT-01` question (c)).** It read "partial coverage is eligible but degraded", which the hub's all-or-nothing socket command (`REQ-FWHUB-32`) and the menu (`SWR-TC-05`) contradicted. `REQ-FWHUB-32` is added to the row's sources. |
 | 89 | 2026-12-26 | NeurOne Software Engineering | **§14, `REQ-NPPS-70`: clinical-15's session is 20 minutes, so none of the nine shipped TMS protocols is refused (the principal, 2026-12-26; `OI-NPPS-TMS-01`, closed).** The row said the protocol was refused and waived by name until Clinical decided between a longer session and fewer pulses. Clinical has not answered, and `UC-383` stays open for the pulse count. The rule is unchanged. |
+| 90 | 2026-12-31 | NeurOne Software Engineering | **§4.11: a separate applicator delivers 1170 nm, not a socket module. The block keeps its name, fields and limits, and a T1 unit never enables it (`REQ-UPG-01`). No requirement, grammar rule or figure changed.** |

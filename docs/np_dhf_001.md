@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 792
+**Revision:** 793
 
 **Date:** 2026-12-31
 
@@ -92,15 +92,15 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 792 | 2026-12-31 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 793 | 2026-12-31 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 334 | 2026-12-30 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | [Corrective and Preventive Action](GLOSSARY.md#capa) Procedure | 3 | 2026-12-15 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 3 | 2026-12-15 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
-| NP-DT-001 | Design Input/Output Traceability Matrix | 19 | 2026-12-23 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
+| NP-DT-001 | Design Input/Output Traceability Matrix | 20 | 2026-12-31 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
 | NP-HFE-001 | [Human Factors Engineering](GLOSSARY.md#hfe) Plan | 4 | 2026-12-15 | [np_hfe_001.md](./np_hfe_001.md) | ACTIVE | QMS |
-| NP-HFE-002 | Accessible Zone-Module Position Identification and Guided Placement | 5 | 2026-12-15 | [np_hfe_002.md](./np_hfe_002.md) | DRAFT | QMS |
+| NP-HFE-002 | Accessible Zone-Module Position Identification and Guided Placement | 6 | 2026-12-31 | [np_hfe_002.md](./np_hfe_002.md) | DRAFT | QMS |
 | NP-PMS-001 | Post-Market Surveillance Plan | 10 | 2026-12-15 | [np_pms_001.md](./np_pms_001.md) | ACTIVE | QMS |
 | NP-IRB-001 | [IRB](GLOSSARY.md#irb) Protocol for Research Consent Architecture Validation | 7 | 2026-12-15 | [np_irb_001.md](./np_irb_001.md) | DRAFT | QMS |
 
@@ -113,7 +113,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-DB-003 | Design Brief | 3 | 2026-05-04 | [np_db_003.docx](./superseded/np_db_003.docx) | SUPERSEDED by NP-DB-005 | REQ |
 | NP-DB-004 | Design Brief | 4 | 2026-05-07 | [np_db_004.docx](./superseded/np_db_004.docx) | SUPERSEDED by NP-DB-005 | REQ |
 | NP-DB-005 | Master Design Brief | 6 | 2026-08-11 | [np_db_005.docx](./np_db_005.docx) | DRAFT — PENDING APPROVAL | REQ |
-| NP-HEX-ZM-001 | Hexagonal Standardized Zone-Module Design Brief | 14 | 2026-12-31 | [np_hex_zm_001.md](./np_hex_zm_001.md) | DRAFT | REQ |
+| NP-HEX-ZM-001 | Hexagonal Standardized Zone-Module Design Brief | 15 | 2026-12-31 | [np_hex_zm_001.md](./np_hex_zm_001.md) | DRAFT | REQ |
 | — | CLAUDE.md — Project Design Memory | 113 | 2026-12-30 | [CLAUDE.md](../CLAUDE.md) | ACTIVE | REQ |
 
 **Note on CLAUDE.md:** CLAUDE.md serves as the living design authority document capturing all locked design decisions and pending items. It is under git version control and constitutes a design record for DHF purposes. Each revision (tracked by git commit) is a controlled design change. Rev 24 (2026-06-09) adds: [OTA](GLOSSARY.md#ota) firmware update locked decision entry to §13.5 (opcode wire values, [SPKI](GLOSSARY.md#spki) pinning, fingerprint-first ordering, 27 iOS + 21 firmware tests); OTA document entry in §14 document register; ISA progress updated to 36/164.
@@ -125,7 +125,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-HW-FPC-001 | [FPC](GLOSSARY.md#fpc) Zone Module Specification (base module, ZM-01–ZM-05) | 4 (written as Rev D) | 2026-05-09 | [np_hw_fpc_001.docx](./superseded/np_hw_fpc_001.docx) | SUPERSEDED 2026-07-28 by NP-HEX-ZM-001 | SPEC-HW |
 | NP-HW-FPC-001 (variant) | 1064nm Smart Zone Module FPC Layout Variant | 5 | 2026-05-13 | [np_hw_fpc_001.md](./superseded/np_hw_fpc_001.md) | SUPERSEDED 2026-07-28 — see in-doc note | SPEC-HW |
 | NP-HW-HUB-001 | Hub [PCB](GLOSSARY.md#pcb) — Cranial Socket Interface, [I2C](GLOSSARY.md#i2c) Fan-Out and PD [Analog Front End](GLOSSARY.md#afe) | 15 | 2026-12-26 | [np_hw_hub_001.md](./np_hw_hub_001.md) | DRAFT | SPEC-HW |
-| NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d), T1-C) | 38 | 2026-12-26 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
+| NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d), T1-C) | 39 | 2026-12-31 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TCAP-001 | T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment | 4 | 2026-12-15 | [np_hw_tcap_001.md](./np_hw_tcap_001.md) | DRAFT | SPEC-HW |
 | NP-HW-AUDIO-001 | Audio Cup Assembly — Hardware Specification | 32 | 2026-12-15 | [np_hw_audio_001.md](./np_hw_audio_001.md) | DRAFT | SPEC-HW |
 | NP-HW-NASAL-001 | Intranasal Bilateral Y-Probe and Hygiene Sleeve — Hardware Specification | 7 | 2026-12-15 | [np_hw_nasal_001.md](./np_hw_nasal_001.md) | DRAFT | SPEC-HW |
@@ -160,7 +160,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-FW-ZA-001 | Zone Module Bone Conduction Announcement Firmware | 1 | 2026-05-11 | [np_fw_za_001.md](./superseded/np_fw_za_001.md) | SUPERSEDED | SPEC-FW |
 | NP-FW-HD-001 | sLORETA-Guided [HD-tDCS](GLOSSARY.md#hd-tdcs) Firmware Specification | 16 | 2026-12-15 | [np_fw_hd_001.md](./np_fw_hd_001.md) | BASELINED | SPEC-FW |
 | NP-FW-CVNS-001 | Cervical VNS Safety Interlock Firmware Specification | 31 | 2026-12-22 | [np_fw_cvns_001.md](./np_fw_cvns_001.md) | BASELINED | SPEC-FW |
-| NP-FW-PBM1064-001 | 1064nm Smart Zone Module Firmware Specification | 12 | 2026-12-15 | [np_fw_pbm1064_001.md](./np_fw_pbm1064_001.md) | BASELINED | SPEC-FW |
+| NP-FW-PBM1064-001 | 1064nm Smart Zone Module Firmware Specification | 13 | 2026-12-31 | [np_fw_pbm1064_001.md](./np_fw_pbm1064_001.md) | BASELINED | SPEC-FW |
 | NP-FW-NVRAM-001 | Hub [NVRAM](GLOSSARY.md#nvram) [Hardware Abstraction Layer](GLOSSARY.md#hal) and the On-Helmet Module Record | 49 | 2026-12-26 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
 | NP-FW-BENCH-001 | Head-Presence Gate and Bench / Service Mode | 8 | 2026-12-15 | [np_fw_bench_001.md](./np_fw_bench_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HEXTILE-001 | Hex-Tile On-Module Driver Firmware Specification | 9 | 2026-12-15 | [np_fw_hextile_001.md](./np_fw_hextile_001.md) | DRAFT | SPEC-FW |
@@ -172,13 +172,13 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-SES-1064-001 | 1064nm Smart Zone Module — Session Protocol Specification | 9 | 2026-12-15 | [np_ses_1064_001.md](./np_ses_1064_001.md) | BASELINED | SES |
+| NP-SES-1064-001 | 1064nm Smart Zone Module — Session Protocol Specification | 10 | 2026-12-31 | [np_ses_1064_001.md](./np_ses_1064_001.md) | BASELINED | SES |
 | NP-APP-ISA-001 | Core iOS App ISA — Ideal State Artifact for Issue #51 | E4 | 2026-06-04 | [np_app_isa_001.md](./superseded/np_app_isa_001.md) | SUPERSEDED 2026-11-21 by the shared Compose app | APP |
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 16 | 2026-12-27 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 14 | 2026-12-15 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | [UHDR](GLOSSARY.md#uhdr) Presence Gate — Decision and Plan | 34 | 2026-12-15 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-FW-ANON-001 | Research Anonymisation Engine Specification | 9 | 2026-12-15 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
-| NP-NPPS-REF-001 | [NPPS](GLOSSARY.md#npps) Language Reference | 89 | 2026-12-26 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-NPPS-REF-001 | [NPPS](GLOSSARY.md#npps) Language Reference | 90 | 2026-12-31 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting [API](GLOSSARY.md#api) Specification | 9 | 2026-12-15 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 93 | 2026-12-23 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
@@ -222,7 +222,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | **NP-FAI-HUB-001** | Hub Enclosure — First Article Inspection Checklist | 5 | 2026-12-15 | [np_fai_hub_001.md](./np_fai_hub_001.md) | DRAFT | FAI |
 | **NP-EMC-EMIRR-001** | ADS1299 [EMI](GLOSSARY.md#emi) Rejection Ratio, 420 MHz – 3 GHz — Bench Test Procedure | 4 | 2026-12-15 | [np_emc_emirr_001.md](./np_emc_emirr_001.md) | DRAFT | FAI |
 | **NP-EMC-SMPS-001** | [STM32N657](GLOSSARY.md#stm32n657) Core Converter — External Parts, Noise Analysis and Bench Test Procedure | 4 | 2026-12-23 | [np_emc_smps_001.md](./np_emc_smps_001.md) | DRAFT | FAI |
-| **NP-ART-001** | Manufactured Artifact Register and Documentation Readiness | 19 | 2026-12-09 | [np_art_001.md](./np_art_001.md) | ACTIVE | REQ |
+| **NP-ART-001** | Manufactured Artifact Register and Documentation Readiness | 20 | 2026-12-31 | [np_art_001.md](./np_art_001.md) | ACTIVE | REQ |
 
 | **NP-COST-001** | Configuration Cost Model — Hex-Tile Re-derivation | 5 | 2026-12-15 | [np_cost_001.md](./np_cost_001.md) | ACTIVE | REQ |
 
@@ -252,7 +252,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-SW-FAULTMSG-001 | Offline Fault Explanation | 9 | 2026-12-15 | [np_sw_faultmsg_001.md](./np_sw_faultmsg_001.md) | DRAFT | SPEC-FW |
 | NP-REG-PBM1064-001 | RISK-03 Regulatory Opinion — Scope Expansion Brief | 4 | 2026-12-15 | [np_reg_pbm1064_001.md](./np_reg_pbm1064_001.md) | DRAFT | REG |
 | NP-IFU-001 | [Instructions for Use](GLOSSARY.md#ifu) — Working Text | 21 | 2026-12-20 | [np_ifu_001.md](./np_ifu_001.md) | DRAFT | REG |
-| NP-REG-UPG-001 | T1 → T2 Upgrade Path — Analysis and Decision | 28 | 2026-12-26 | [np_reg_upg_001.md](./np_reg_upg_001.md) | DRAFT | REG |
+| NP-REG-UPG-001 | T1 → T2 Upgrade Path — Analysis and Decision | 29 | 2026-12-31 | [np_reg_upg_001.md](./np_reg_upg_001.md) | DRAFT | REG |
 
 **Note on NP-REG-PBM1064-001:** Rev 2 (2026-09-28) added scope item 5 (Q14–Q18) and left Q-13 reserved. A further revision is still required to add Q-13 covering [Invisible Retinal Light Therapy](GLOSSARY.md#irlt) (IRLT) (808-830nm bilateral retinal PBM during normal-looking wear) per NP-FW-EMMC-002 Rev 1 §F and NP-PRIV-REM-001 STEP-18. The IRLT firmware gate flag `NP_IRLT_REGULATORY_CLEARED` remains 0 until the Rev 2 opinion letter is received.
 

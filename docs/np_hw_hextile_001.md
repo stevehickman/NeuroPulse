@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 38
+**Revision:** 39
 
-**Date:** 2026-12-26
+**Date:** 2026-12-31
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
 
@@ -1645,3 +1645,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 36 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 37 | 2026-12-09 | NeurOne Systems Engineering | **§7.3 corrected (the principal, OI-HEXTILE-28): the mating order is set by three spring-pin free heights on the socket, not by pad length; group 2 retired into group 3 (VLED is unpowered until SEAT# reads seated), numbers kept; the gap stated as a derived bound, g > Δz_max and g₁ + g₃ + c_min ≤ d_usable, value waiting on OI-SHELL2-12. §11: OI-HEXTILE-28 narrowed; it now blocks socket pin selection, not pad artwork.** |
 | 38 | 2026-12-26 | NeurOne Systems Engineering + principal | **§8.2.2: option 4's conductor reduction is closed, not taken (the principal, OI-HUB-C25); the cluster tail is 13 conductors. No tile or socket change.** |
+| 39 | 2026-12-31 | NeurOne Hardware Engineering | **Front note, §4.2, §11 and §12: T1-C is on hold since 2026-12-30, and work on `OI-HEXTILE-03`, `OI-HEXTILE-21` and HT-DRC-05 waits with it; both items stay open. No figure or limit changed.** |
