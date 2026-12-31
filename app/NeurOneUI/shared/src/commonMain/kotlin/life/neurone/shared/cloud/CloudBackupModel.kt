@@ -163,6 +163,7 @@ class CloudBackupModel(
             store = CloudStores.storeFor(auth, transport, account, _target.value),
             route = CloudStores.routeFor(account.service),
             carriesRecordings = false,
+            id = "cloud:${account.id}", // two accounts of one service are two places: the owner's schedule does not follow one to the other
         )
     } catch (e: CloudAuthException) {
         null // iCloud in a build with no container, or a bucket service with no usable target: nothing to keep a backup in

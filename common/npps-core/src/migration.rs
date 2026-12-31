@@ -1665,10 +1665,11 @@ mod tests {
                 "np.warranty-owner.known-bundles",
                 "np.warranty-owner.records",
                 "np.warranty-owner.role",
+                "np.warranty-owner.schedule",
                 "np.warranty-owner.seen-epoch"
             ],
             "the owner's consent and other decisions, the name, the newest and the known ones of the owner's bundles (REQ-SHDR-10 (s)), the token kept under the owner's consent, the key made from the owner's recovery code \
-             (REQ-SHDR-10 (q)), and the install's role record (OI-PRIV-89)"
+             (REQ-SHDR-10 (q)), the owner's automatic backup (REQ-SHDR-10 (u)), and the install's role record (OI-PRIV-89)"
         );
         for k in &owner {
             assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");

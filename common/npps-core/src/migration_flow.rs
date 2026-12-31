@@ -2096,6 +2096,7 @@ mod tests {
         old.kv.insert("np.warranty-owner.seen-epoch".into(), "epoch-sealed".into());
         old.kv.insert("np.warranty-owner.bundle-id".into(), "id-sealed".into());
         old.kv.insert("np.warranty-owner.known-bundles".into(), "known-sealed".into());
+        old.kv.insert("np.warranty-owner.schedule".into(), "schedule-sealed".into());
         old.files.insert(format!("files/{}{}.bin", super::OWNER_FILE_PREFIX, "ab".repeat(32)), vec![0x5A; 64]);
         old.files.insert(format!("files\\{}{}.bin.part", super::OWNER_FILE_PREFIX, "cd".repeat(32)), vec![0x5B; 8]);
         old.files.insert("shared_prefs/np-owner-key.xml".into(), vec![0x5C; 40]);
@@ -2112,7 +2113,7 @@ mod tests {
         assert!(user_kv.is_empty() && user_files.is_empty(), "{case}: left {user_kv:?} {user_files:?}");
         assert!(p.kv.contains_key(MARKER), "{case}: the proof that it ran");
         let owners = p.kv.keys().filter(|k| is_owners(k)).count() + p.files.keys().filter(|f| is_owners(f)).count();
-        assert_eq!(owners, if erase { 0 } else { 11 }, "{case}: what is the owner's");
+        assert_eq!(owners, if erase { 0 } else { 12 }, "{case}: what is the owner's");
     }
 
     fn clear_of(hash: &str) -> Value {
@@ -2166,6 +2167,7 @@ mod tests {
                 "np.warranty-owner.known-bundles",
                 "np.warranty-owner.records",
                 "np.warranty-owner.role",
+                "np.warranty-owner.schedule",
                 "np.warranty-owner.seen-epoch"
             ],
             "every user and install key is forgotten and the owner's are left (OI-PRIV-63), the role record included (OI-PRIV-89)"

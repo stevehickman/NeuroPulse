@@ -54,7 +54,8 @@ sealed interface OwnerBundleResult {
  * for this owner's random id, and the core counts it apart from a user's, refuses each kind where the other is asked for, and never
  * restores over an owner's record that is already here. The id is in the bundle, so a device that restored it goes on under the same name.
  *
- * What is written is sealed under the key kept for the owner's recovery code, so a backup asks the owner for nothing; a restore asks for
+ * What is written is sealed under the key kept for the owner's recovery code, so a backup asks the owner for nothing, which is what lets
+ * [OwnerBackupSchedule] make one; a restore asks for
  * the code itself, since the device it runs on may hold no key.
  */
 class OwnerBackup(

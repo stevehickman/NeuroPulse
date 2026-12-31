@@ -316,7 +316,7 @@ private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, 
             Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            BackupSection(app.ownerRecoveryCode, codeSettled, restoreFirst, restorable, onOpen)
+            BackupSection(app, codeSettled, restoreFirst, restorable, onOpen)
         }
 
         Spacer(Modifier.height(24.dp))
@@ -341,20 +341,28 @@ private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, 
  * offered; where the run cannot keep the owner's values sealed, neither is.
  */
 @Composable
-private fun BackupSection(code: OwnerRecoveryCode, settled: Boolean, offeredAbove: Boolean, restorable: Boolean, onOpen: (OwnerSubpage) -> Unit) {
+private fun BackupSection(app: AppServices, settled: Boolean, offeredAbove: Boolean, restorable: Boolean, onOpen: (OwnerSubpage) -> Unit) {
+    val code = app.ownerRecoveryCode
     val step by code.step.collectAsState()
     val made = remember(step) { code.isMade }
     if (!code.isAvailable) {
         Text(stringResource(Res.string.warranty_owner_backup_unavailable), style = MaterialTheme.typography.bodyMedium)
         return
     }
-    Text(
-        stringResource(if (made) Res.string.warranty_owner_backup_manual else Res.string.warranty_owner_backup_needs_code),
-        style = MaterialTheme.typography.bodyMedium,
-    )
+    val changed by app.ownerBackupSchedule.revision.collectAsState()
+    val automatic = remember(changed) { app.ownerBackupSchedule.status != null }
+    // With the automatic backup on, its own text says what the owner need not do.
+    if (!made || !automatic) {
+        Text(
+            stringResource(if (made) Res.string.warranty_owner_backup_manual else Res.string.warranty_owner_backup_needs_code),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
     if (made) {
         Spacer(Modifier.height(8.dp))
         Button(enabled = settled, onClick = { onOpen(OwnerSubpage.BACKUP) }) { Text(stringResource(Res.string.warranty_owner_backup_button)) }
+        Spacer(Modifier.height(16.dp))
+        OwnerScheduleSection(app)
     }
     if (offeredAbove) return
     Spacer(Modifier.height(16.dp))
