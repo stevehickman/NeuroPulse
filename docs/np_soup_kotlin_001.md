@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-KOTLIN-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-28
+**Date:** 2026-12-30
 
 **Status:** DRAFT
 
@@ -424,3 +424,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 14 | 2026-12-08 | NeurOne Software Engineering | **§6.2: the iOS scanner uses the system's AVFoundation, CoreMedia and CoreVideo through Kotlin/Native's bindings; no library is added.** |
 | 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 16 | 2026-12-28 | NeurOne Software Engineering | **§2: junit-jupiter 5.10.2 becomes 5.14.5 (junit-platform 1.14.5), test only and not shipped, set once for every module in `app/android/build.gradle.kts`. From 5.13 JUnit reports a test function it will not run (one that returns a value, is private or is a suspend function), and the build now fails on that report. Two tests had never run: one of `REQ-PRES-01` and one of `SWR-MG-11`; both pass. Not JUnit 6, which needs Kotlin 2.2.** |
+| 17 | 2026-12-30 | NeurOne Software Engineering | **The webcam library's row names the class that now calls it, `DesktopCamera`. No library, version or use changed.** |

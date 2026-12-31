@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 90
+**Revision:** 91
 
-**Date:** 2026-12-31
+**Date:** 2026-12-30
 
 **Status:** ACTIVE
 
@@ -218,7 +218,7 @@
 
 > **Rev 89 (2026-12-26) — §14, `REQ-NPPS-70`: clinical-15's session is 20 minutes, so none of the nine shipped TMS protocols is refused.** Rev 82 left the protocol refused and waived by name until Clinical decided between a longer session and fewer pulses. The principal kept the 20-minute session on 2026-12-26 (`OI-NPPS-TMS-01`, closed); Clinical has not answered, and the pulse count stays in the register (`UC-383`). The rule is unchanged.
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §14, `REQ-NPPS-44` (j): the browser reads a creator's key code from its camera, as the other hosts do.** The browser lost it when the React app was deleted (2026-12-06). The desktop and the browser now share one scanner over the camera each has. What is read and trusted is unchanged.
+> **Rev 91 (2026-12-30) — §14, `REQ-NPPS-44` (j): the browser reads a creator's key code from its camera, as the other hosts do.** The browser lost it when the React app was deleted (2026-12-06). The desktop and the browser now share one scanner over the camera each has. What is read and trusted is unchanged.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store [NeurOne](GLOSSARY.md#neurone) [session protocols](GLOSSARY.md#session-protocol). Files use the `.npps` extension.
 
@@ -2432,3 +2432,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 88 | 2026-12-26 | NeurOne Software Engineering | **§14, `REQ-NPPS-19`: a protocol whose sockets are only partly covered is not offered, and the refusal lists each socket that falls short and the modules that would fix it (the principal, 2026-12-21, on `OI-HWFIT-01` question (c)).** It read "partial coverage is eligible but degraded", which the hub's all-or-nothing socket command (`REQ-FWHUB-32`) and the menu (`SWR-TC-05`) contradicted. `REQ-FWHUB-32` is added to the row's sources. |
 | 89 | 2026-12-26 | NeurOne Software Engineering | **§14, `REQ-NPPS-70`: clinical-15's session is 20 minutes, so none of the nine shipped TMS protocols is refused (the principal, 2026-12-26; `OI-NPPS-TMS-01`, closed).** The row said the protocol was refused and waived by name until Clinical decided between a longer session and fewer pulses. Clinical has not answered, and `UC-383` stays open for the pulse count. The rule is unchanged. |
 | 90 | 2026-12-31 | NeurOne Software Engineering | **§4.11: a separate applicator delivers 1170 nm, not a socket module. The block keeps its name, fields and limits, and a T1 unit never enables it (`REQ-UPG-01`). No requirement, grammar rule or figure changed.** |
+| 91 | 2026-12-30 | NeurOne Software Engineering | **§14, `REQ-NPPS-44`: new part (j), the browser's camera; (h) and (j) are one scanner in shared code, and the brightness, size and pace rules every host reads by are in the core.** |
