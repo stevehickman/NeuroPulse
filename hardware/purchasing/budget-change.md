@@ -15,8 +15,8 @@
 | --- | --- | --- | --- | --- |
 | Old | $156,000 | $532,000 | $2,066,000 | $859,000 |
 | **New** | **$158,000** | **$535,000** | **$2,068,000** | **$861,000** |
-| Change | +$2,100 | +$2,700 | +$1,600 | +$2,000; +$2,000 on average over 6 simulations |
-| Purchases only, change | +$2,100 | +$2,700 | +$1,600 |  |
+| Change | +$2,200 | +$3,000 | +$2,200 | +$2,000; +$2,000 on average over 6 simulations |
+| Purchases only, change | +$2,200 | +$3,000 | +$2,200 |  |
 <!-- /change -->
 
 - **Old and new are worked out in the same way:** same stages, rounds, tax, duty, contingency and simulation. The 80 % figure has noise of its own, a thousand or more, so the table also gives the average change.
@@ -31,8 +31,8 @@
 | --- | --- | --- | --- | --- |
 | 1. Early tests | $15,000 / $47,000 / $165,000 | $15,000 / $47,000 / $165,000 | +$200 | $78,000, $78,000 |
 | 2. Demonstrator, EEG only | $17,000 / $56,000 / $200,000 | $19,000 / $58,000 / $205,000 | +$1,900 | $87,000, $90,000 |
-| 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $48,000 / $167,000 / $678,000 | +$2,700 | $273,000, $277,000 |
-| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $35,000 / $123,000 / $479,000 | −$100 | $200,000, $199,000 |
+| 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $48,000 / $167,000 / $678,000 | +$2,800 | $273,000, $277,000 |
+| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $35,000 / $123,000 / $479,000 | +$100 | $200,000, $199,000 |
 | 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $13,000 / $36,000 / $128,000 | −$1,700 | $62,000, $58,000 |
 | 5. Testing | $29,000 / $103,000 / $415,000 | $29,000 / $103,000 / $413,000 | −$400 | $172,000, $171,000 |
 <!-- /change -->
@@ -44,8 +44,8 @@
 | --- | --- | --- | --- | --- | --- |
 | Round 1 | $103,000, $105,000 | $162,000 | **$165,000** | +$3,000 | +$3,100 |
 | Round 2 | $165,000, $167,000 | $273,000 | **$277,000** | +$4,000 | +$3,500 |
-| Round 3 | $264,000, $262,000 | $430,000 | **$424,000** | −$6,000 | −$5,400 |
-| Total | $532,000, $535,000 | $859,000 | **$861,000** | +$2,000 | +$1,700 |
+| Round 3 | $264,000, $262,000 | $430,000 | **$424,000** | −$6,000 | −$5,100 |
+| Total | $532,000, $535,000 | $859,000 | **$861,000** | +$2,000 | +$2,000 |
 <!-- /change -->
 
 **Recommendation: keep $162,000, $273,000 and $430,000.**
@@ -68,10 +68,10 @@
 | Finish, labels, insulating film | B621, B821, B642, B842 | +$90 / +$160 / +$340 | Two parts of the old design that had no line. Not a result of the redesign |
 | Module boards and fitting, bench lots | B501, B502 | +$60 / +$120 / +$300 | Larger boards, 71 LEDs, and the contact board now counted |
 | Module housings and blanks | B568, B625, B825, B626, B826 | −$60 / −$100 / −$270 | 18 housings for a helmet, was 22, each 11 % dearer; one more blank |
+| Small electronic parts for modules | B504, B604, B804 | +$50 / +$80 / +$130 | Eight strings and transistor pairs on each, but fewer modules |
 | Module and blank moulds | B627 | +$30 / +$70 / +$150 | 45 mm, and a forming block for blanks |
-| Small electronic parts for modules | B504, B604, B804 | +$30 / +$20 / +$30 | Eight strings and transistor pairs on each, but fewer modules |
-| Smaller changes | B507, B562, B607, B619, B622, B819, B822, B262, B263, B646, B846 | −$1,280 / −$4,070 / −$13,450 | Controller parts, printed frame sample |
-| **All** |  | **+$1,690** / **+$1,260** / **−$2,180** | Before duty, tax and contingency |
+| Smaller changes | B507, B562, B607, B619, B622, B819, B822, B262, B263, B646, B846 | −$1,220 / −$3,950 / −$13,240 | Controller parts, printed frame sample |
+| **All** |  | **+$1,780** / **+$1,440** / **−$1,860** | Before duty, tax and contingency |
 <!-- /change -->
 
 - **The two largest are not firm.** No quote exists for any controller board, and $1.50 to $3.60 for the red LED is judged for more than 50 pieces.

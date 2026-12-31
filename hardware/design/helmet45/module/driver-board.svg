@@ -122,7 +122,7 @@
 <text x="690" y="600" >Screw boss, one of three</text>
 <path d="M134.9 518.2 L62 681 L66 681" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="134.9" cy="518.2" r="2.2" fill="#222" />
-<text x="70" y="685" >Flexible link to the light board, 18 ways</text>
+<text x="70" y="685" >Flexible link to the light board, 19 ways</text>
 <path d="M690 509 L703 509 L703 522 L690 522 Z" fill="#f1c98d" stroke="#333" stroke-width="0.8"/>
 <text x="708" y="520" >Power</text>
 <path d="M788 509 L801 509 L801 522 L788 522 Z" fill="#bcd3ee" stroke="#333" stroke-width="0.8"/>

@@ -6,7 +6,7 @@
 
 ## 1. Result
 
-- **251 lines make one helmet with its accessories and box:** 189 the same as in the old register, 52 changed, 9 new, 1 removed.
+- **253 lines make one helmet with its accessories and box:** 190 the same as in the old register, 53 changed, 9 new, 1 removed.
 - 65 more lines of the old register are not in one helmet: tester, T2, options and parts no longer fitted. They are not repeated. The mu-metal and coil lines left on 2026-12-31, until bench test B38.
 - **"Same" means that this redesign does not touch the line.** Many of those have no chosen part yet. Twelve have no quantity (§4).
 - **78 purchase lines need attention:** 67 are out of date and 11 want a check.
@@ -68,7 +68,7 @@ For the budget session. The budget session has since updated `hardware/purchasin
 | Pad, epoxy, fine thermocouples (P2 to P4) | **Yes** | For the heat test, once it is redrawn |
 | Instruments | **Yes** | Except the 40.0 mm gauge |
 
-**No quantity in the old register or here:** scalp-facing sensor, field sensors, non-magnetic screws, gel tips, antenna, motion sensor, stimulation output disconnect, side pads, strap, hygiene sleeves, lead strain relief, electrode caps.
+**No quantity in the old register or here:** field sensors, non-magnetic screws, gel tips, antenna, motion sensor, stimulation output disconnect, side pads, strap, hygiene sleeves, lead strain relief, electrode caps.
 
 ## 5. For the unjustified-choices register, and weak points
 

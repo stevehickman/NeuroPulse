@@ -15,8 +15,8 @@
 <text x="36" y="536" fill="#555">temperature sensor</text>
 <rect x="24" y="620" width="180" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
 <text x="36" y="641" font-weight="bold" font-size="14">Contacts 17 to 20</text>
-<text x="36" y="659" fill="#555">17, 18, 20 not used</text>
-<text x="36" y="676" fill="#555">19 SEAT#, 1 kΩ to ground</text>
+<text x="36" y="659" fill="#555">17, 18 not used; 20 face</text>
+<text x="36" y="676" fill="#555">sensor; 19 SEAT#, 1 kΩ</text>
 <rect x="290" y="90" width="260" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
 <text x="302" y="111" font-weight="bold" font-size="14">Fixed reference</text>
 <text x="302" y="129" fill="#555">Sets the current cap by resistors</text>
@@ -47,7 +47,7 @@
 <text x="662" y="516" fill="#555">Pulls down the reference and the switch gates</text>
 <text x="662" y="533" fill="#555">Works if the temperature sensor or U1 fails</text>
 <rect x="650" y="610" width="400" height="49" rx="5" fill="#eef6f2" stroke="#2a7f62" stroke-width="1.4"/>
-<text x="662" y="631" font-weight="bold" font-size="14">Light sensors and temperature sensor</text>
+<text x="662" y="631" font-weight="bold" font-size="14">Light sensors, two temperature sensors</text>
 <text x="662" y="649" fill="#555">Straight to the controller board, not through U1</text>
 <path d="M204 112 L240 112 L240 78 L850 78 L850 90" fill="none" stroke="#222" stroke-width="1.6" />
 <path d="M850 90 L845 80 L855 80 Z" fill="#222" />

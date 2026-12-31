@@ -37,7 +37,7 @@
 | **1. Early tests** | $15,000 | $47,000 | **$78,000** | 4 / 5 / 10 | Counsel says what may be shown. The weight limit, LED and test piece give no reason to stop | Written advice, a patent application, a weight result, a lab LED result, a three-socket test piece | $47,000 |
 | **2. Demonstrator, EEG only** | $19,000 | $58,000 | **$90,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $105,000 |
 | **3A-3B. Helmet 1, on the bench** | $48,000 | $167,000 | **$277,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $272,000 |
-| **3C. Helmet 1, built** | $35,000 | $123,000 | **$199,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $395,000 |
+| **3C. Helmet 1, built** | $35,000 | $123,000 | **$199,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $396,000 |
 | **4. Helmet 2** | $13,000 | $36,000 | **$58,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $432,000 |
 | **5. Testing** | $29,000 | $103,000 | **$171,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $535,000 |
 | **Total** | **$158,000** | **$535,000** | **$861,000** | 20 / 30 / 51, with overlap |  |  |  |
@@ -113,8 +113,8 @@ Each helmet has 16 light modules, 15 blanks, goggles, on-ear cups, an ear clip, 
 <!-- auto:second -->
 | Kind of cost, stages 3C and 4, before duty and tax | Low | Likely | High |
 |---|---|---|---|
-| Only for helmet 1 | $6,700 | $14,510 | $35,690 |
-| Once for both: moulds, set-up, bare boards in fives, second tries | $10,050 | $23,130 | $59,260 |
+| Only for helmet 1 | $6,710 | $14,540 | $35,760 |
+| Once for both: moulds, set-up, bare boards in fives, second tries | $10,100 | $23,230 | $59,430 |
 | Only for helmet 2 | $8,310 | $17,290 | $41,520 |
 <!-- /auto -->
 
@@ -150,7 +150,7 @@ Each helmet has 16 light modules, 15 blanks, goggles, on-ear cups, an ear clip, 
 | 10 % | $553,000 | $763,000 |
 | 50 % | $728,000 | $1,019,000 |
 | **80 %, the planning figure** | $861,000 | $1,223,000 |
-| 90 % | $933,000 | $1,333,000 |
+| 90 % | $933,000 | $1,334,000 |
 <!-- /total -->
 
 - **How it is worked out:** 20,000 runs, always with the same starting number, so anyone gets the same answer. Each line is drawn between its low and high figure, most often near the likely one. Hours tend to run over together, and prices to rise together.
@@ -249,7 +249,7 @@ All from search results. None was contacted, and each needs a quote or a check.
 <!-- auto:categories -->
 | Category | Low | Likely | High | Share of likely |
 |---|---|---|---|---|
-| Components and LEDs | $13,120 | $20,720 | $39,880 | 12 % |
+| Components and LEDs | $13,210 | $20,900 | $40,200 | 13 % |
 | Circuit boards | $10,410 | $24,140 | $61,620 | 15 % |
 | Helmet parts | $11,630 | $29,810 | $75,270 | 18 % |
 | Accessories | $1,830 | $4,590 | $12,300 | 3 % |
@@ -257,9 +257,9 @@ All from search results. None was contacted, and each needs a quote or a check.
 | Development tools | $1,510 | $2,040 | $3,060 | 1 % |
 | Fixtures and tester | $1,140 | $2,740 | $6,880 | 2 % |
 | Outside labs | $7,540 | $18,600 | $41,800 | 11 % |
-| Shipping, duty and tax | $8,170 | $28,890 | $86,320 | 17 % |
-| Contingency | $5,310 | $23,010 | $115,190 | 14 % |
-| **Total** | $68,630 | $166,220 | $460,750 | 100 % |
+| Shipping, duty and tax | $8,180 | $28,920 | $86,400 | 17 % |
+| Contingency | $5,320 | $23,050 | $115,340 | 14 % |
+| **Total** | $68,740 | $166,470 | $461,300 | 100 % |
 <!-- /auto -->
 
 ### Step 1A: advice
@@ -394,7 +394,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ### Step 3A: lit tiles on the bench
 
 <!-- auto:stage3A -->
-**Purchases: $10,890 / $23,290 / $58,100 (low / likely / high).** People are not in this table.
+**Purchases: $10,920 / $23,340 / $58,230 (low / likely / high).** People are not in this table.
 
 | Line | Item | Number | Each, low / likely / high | Likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
@@ -408,10 +408,10 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | B501 | Module light, driver and contact boards, small lot, bare, one spin | 2 | $120 / $290 / $800 | $580 | Comparable. Two spins here and a third in stage 3C. Boards are 27 % larger than at 40 mm, and the contact board is now counted. Basic flexible boards from $25 for 5 on the maker's page; ours need thick copper | - |
 | B502 | Fitting parts to three or six modules, one spin | 2 | $130 / $270 / $650 | $540 | Comparable. 71 LEDs a module, not 52. Set-up $51 for two sides on JLCPCB's page, plus stencil, feeders and hand work | - |
 | B503 | LEDs for one module, 35 near-infrared and 36 red | 9 | $126 / $188 / $340 | $1,690 | Comparable. Three modules in the first spin, six in the second. Same price each as before, checked again 2026-12-30: near-infrared $2.05 to $6.00, likely $2.70, S810 version $2.30 at 1,000; red $1.50 to $3.60, likely $2.60, seen at $3.16 for 50, no price found above 50 | - |
-| B504 | Other electronic parts for one module | 9 | $10 / $17 / $30 | $150 | Judgement. From the part list in helmet45/module: eight strings, not six. CSD87502Q2 seen at $0.27 for 100; TLV9064 forms at $0.88 to $1.65. The rest is judged. Includes the 70 °C cutoff switch | - |
+| B504 | Other electronic parts for one module | 9 | $11 / $19 / $34 | $170 | Judgement. From the part list in helmet45/module: eight strings, not six. $2 added 2026-12-31 for the face sensor and its strip, judged. CSD87502Q2 seen at $0.27 for 100; TLV9064 forms at $0.88 to $1.65. The rest is judged. Includes the 70 °C cutoff switch | - |
 | B505 | Controller board, first design only, bare rigid-flex, lot of five, one spin | 2 | $280 / $750 / $2,000 | $1,500 | Comparable. Two spins of one design before seven are paid for. Guides: $180 to $350 a panel, $3 to $5 a square inch for four layers. A five-socket outline is 191 x 148 mm, 44 square inches, against 24 before. Starting with a three-socket board, 55 x 148 mm, would cost much less | - |
 | B506 | Fitting parts to two controller boards | 2 | $100 / $220 / $450 | $440 | Comparable. As the modules. Two analogue areas on every board; five of the old boards had that too | - |
-| B507 | Parts for one controller board | 4 | $26 / $46 / $82 | $180 | Judgement. Two analogue areas on every board, 14 a helmet, not 12 | - |
+| B507 | Parts for one controller board | 4 | $29 / $52 / $92 | $210 | Judgement. $6 added 2026-12-31 for the face-sensor channels, judged. Two analogue areas on every board, 14 a helmet, not 12 | - |
 | B560 | Socket spring contact | 200 | $0.42 / $0.65 / $1.60 | $130 | Search extract. Sister part $0.418 at 500. Exact part not found in stock | - |
 | B566 | Heat insert, turned aluminium | 8 | $5.00 / $10 / $20 | $80 | Comparable. From the old test-piece estimate, for 23 mm in place of 20 | - |
 | B567 | Heat post, cap, spring and pad for one module | 6 | $12 / $25 / $60 | $150 | Comparable. From the old test-piece estimate; post 12 and cap 18, was 13 and 15, about the same work. The spring has no maker or quote | - |
@@ -436,7 +436,7 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | BD02 | Duty on metal parts made in China | - | 35 / 60 / 92.5 % | $140 | Shopping list. JLCPCB's page: 35 to 92.5 % overall | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $520 | Judgement | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $250 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $1,540 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $1,550 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
 | BC02 | Contingency, steps 2 and 3A | - | 10 / 15 / 30 % | $3,040 | Judgement. Small boards with a clear job, not yet drawn. Second and third tries are lines of their own | - |
 <!-- /auto -->
 
@@ -480,17 +480,17 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ### Step 3C: helmet 1 built
 
 <!-- auto:stage3C -->
-**Purchases: $21,570 / $59,710 / $188,490 (low / likely / high).** People are not in this table.
+**Purchases: $21,660 / $59,910 / $188,910 (low / likely / high).** People are not in this table.
 
 | Line | Item | Number | Each, low / likely / high | Likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
 | B601 | Module boards, final lot of about 40 sets, bare | 1 | $300 / $650 / $1,600 | $650 | Comparable. One lot serves both helmets: 36 sets and a few spare. Third spin. Fewer than the old 50 but 27 % larger, so the same price | - |
 | B602 | Fitting parts to 18 modules | 1 | $250 / $500 / $1,200 | $500 | Comparable. Fewer modules, 18 not 22, but 71 LEDs and more driver parts on each: about as many placements in all | - |
 | B603 | LEDs for one module, 35 near-infrared and 36 red | 18 | $126 / $188 / $340 | $3,390 | Comparable. 16 fitted and 2 spare. 45 sets in the whole plan: 1,575 near-infrared and 1,620 red LEDs, before spares for soldering. Price as line B503 | - |
-| B604 | Other electronic parts for one module | 18 | $10 / $17 / $30 | $310 | Judgement. From the part list in helmet45/module: eight strings, not six. CSD87502Q2 seen at $0.27 for 100; TLV9064 forms at $0.88 to $1.65. The rest is judged. Includes the 70 °C cutoff switch | - |
+| B604 | Other electronic parts for one module | 18 | $11 / $19 / $34 | $340 | Judgement. From the part list in helmet45/module: eight strings, not six. $2 added 2026-12-31 for the face sensor and its strip, judged. CSD87502Q2 seen at $0.27 for 100; TLV9064 forms at $0.88 to $1.65. The rest is judged. Includes the 70 °C cutoff switch | - |
 | B605 | Controller boards, one design, bare rigid-flex, lot of five | 10 | $230 / $560 / $1,700 | $5,600 | Comparable. Seven new outlines, then three corrected. Guides: $180 to $350 a panel, $3 to $5 a square inch for four layers. The seven boxes add up to 56 % more area than the old ones. Five of each, so bare boards for helmet 2 come free | - |
 | B606 | Fitting parts to controller boards, one design | 10 | $100 / $220 / $450 | $2,200 | Comparable. Two of each are fitted at once, one for each helmet, because set-up is most of the price | - |
-| B607 | Parts for one controller board | 17 | $26 / $46 / $82 | $780 | Judgement. Seven for each helmet and three spare. 14 analogue areas a helmet, not 12 | - |
+| B607 | Parts for one controller board | 17 | $29 / $52 / $92 | $880 | Judgement. $6 added 2026-12-31 for the face-sensor channels, judged. Seven for each helmet and three spare. 14 analogue areas a helmet, not 12 | - |
 | B608 | Socket spring contact | 800 | $0.42 / $0.65 / $1.60 | $520 | Search extract. Sister part $0.418 at 500. Exact part not found in stock. 620 a helmet, 40 spare, and losses | - |
 | B609 | Head board in its final form, one spin, bare | 2 | $300 / $700 / $1,800 | $1,400 | Judgement. Two halves with a flex joint. Two spins | - |
 | B610 | Fitting parts to final head boards, one spin | 2 | $250 / $600 / $1,500 | $1,200 | Comparable | - |
@@ -534,9 +534,9 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 | BD01 | Duty on boards made in China | - | 12.5 / 37.5 / 50 % | $4,980 | Search extract. 12.5 % for some plain boards, 37.5 % for most, both from trade articles. High is judged | - |
 | BD02 | Duty on metal parts made in China | - | 35 / 60 / 92.5 % | $470 | Shopping list. JLCPCB's page: 35 to 92.5 % overall | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $1,730 | Judgement | - |
-| BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $670 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $4,280 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
-| BC03 | Contingency, steps 3B and 3C | - | 10 / 20 / 40 % | $9,950 | Judgement. No schematic, and half of the parts have no choice made. Undrawn designs turn out to need parts that nobody listed | - |
+| BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $680 | Judgement. Shopping list section 5 allows up to 15 % | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $4,290 | Search extract. From 1 January 2027 it is 9.4 % in the county's towns and 9.3 % elsewhere. The higher is used, as the conservative choice | - |
+| BC03 | Contingency, steps 3B and 3C | - | 10 / 20 / 40 % | $9,980 | Judgement. No schematic, and half of the parts have no choice made. Undrawn designs turn out to need parts that nobody listed | - |
 <!-- /auto -->
 
 **Before release:** price this step again from the real parts lists. Buy the carbon shell and mu-metal layer only after the parts fit in the printed shell.
@@ -655,13 +655,13 @@ The coupon board is drawn and ready to quote. **Hold the lab order** until the l
 ## 8. What is still missing
 
 <!-- auto:gaps -->
-Of the 242 kinds of part fitted to a T1 helmet, **81 have no design and 45 have no part chosen or suggested**: 52 % in all.
+Of the 244 kinds of part fitted to a T1 helmet, **81 have no design and 47 have no part chosen or suggested**: 52 % in all.
 
 | Assembly | Kinds of part | No design | No candidate | Those with no candidate |
 |---|---|---|---|---|
-| Tile | 23 | 9 | 3 | 1064 nm LED (CH_C); Scalp-facing temperature sensor; Cap spring of the heat post |
+| Tile | 23 | 9 | 3 | 1064 nm LED (CH_C); Face temperature sensor; Cap spring of the heat post |
 | Socket frame | 6 | 4 | 0 | - |
-| Cluster controller | 17 | 3 | 1 | Over-temperature test pulls and tap buffer |
+| Cluster controller | 19 | 3 | 3 | Over-temperature test pulls and tap buffer; Buffer amplifier for the face sensors; Multiplexer for the face sensors |
 | Shell | 16 | 9 | 3 | Heat spreader overwrap; Status light (green; Airflow sensor |
 | Wiring node | 13 | 4 | 5 | Node to EEG board connector; Return-electrode and guard amplifier; Low-noise EEG regulator; EEG clock; Flex and connector |
 | EEG net | 11 | 3 | 1 | Electrode gel tips |
@@ -701,7 +701,7 @@ This table is from the old parts register. The parts of the 45 mm helmet are in 
 | M3 | Trial shell from JLC3DP | A local print replaces it, B101. The old 40 mm file is out of the cart |
 | S4, S5 | Shipping and tariff for the shell and coupon parcel | Replaced by the coupon parcel line and this budget's duty lines |
 | L3, L4, L5, N2, N3, N4, N5 | Other near-infrared and red LEDs | Dropped: they miss the limit on paper, or do not change the decision |
-| - | 1064 nm LED and scalp-facing temperature sensor | 1064 nm was left out of the home range on 2026-12-29. For the sensor, no part or decision exists |
+| - | 1064 nm LED | 1064 nm was left out of the home range on 2026-12-29 |
 | N7, N8 | Precision source meter and spectrometer | Extras of the old full path. A lab does this work, and a second helmet does not need them |
 | - | Adapter board between the EEG board and the maker's kits, bare and fitted | Not needed: a ribbon joins our board to the maker's kit (demonstrator/cost.md) |
 <!-- /auto -->
@@ -760,7 +760,7 @@ Purchases only, before duty, tax and contingency.
 | Shopping list | Copied from the shopping list, where most are search extracts or estimates | 21 | $9,770 | 8 % | 17 % |
 | Search extract | A price or range for the same thing, seen in a search result | 19 | $14,770 | 13 % | 15 % |
 | Comparable | Worked out from a similar thing with a price | 59 | $51,210 | 44 % | 26 % |
-| Judgement | No price found. A guess with a wide range | 97 | $40,830 | 35 % | 41 % |
+| Judgement | No price found. A guess with a wide range | 97 | $41,010 | 35 % | 41 % |
 <!-- /auto -->
 
 - **Steps 1B and 1D are the firmest.** Step 1C rests on one unknown lab price. Step 3C is the softest.

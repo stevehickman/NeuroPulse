@@ -15,7 +15,7 @@ PR-0013,module,Module,LED string regulator,120,32,62,changed,"Four-in-one amplif
 PR-0014,module,Module,Time-average limiter,40,32,62,changed,"TLV7012, one a colour",,candidate,"helmet45/module, helmet45/structure"
 PR-0015,module,Module,Low-side switch,40,32,62,changed,One a colour,,candidate,"helmet45/module, helmet45/structure"
 PR-0016,module,Module,Module temperature sensor,20,16,31,changed,One a module,,candidate,"helmet45/module, helmet45/structure"
-PR-0017,module,Module,Scalp-facing temperature sensor,not set,not set,not set,same,,,no candidate,parts-register.csv
+PR-0017,module,Module,"Face temperature sensor, behind the window",20,16,31,changed,"One a module, glued behind the window; there was no count before",,no candidate,"helmet45/module, helmet45/structure"
 PR-0018,module,Module,Module capacitors and sense resistors,20,16,31,changed,One set a module: about 32 small parts; the 24 V capacitors have a line of their own,,undesigned,"helmet45/module, helmet45/structure"
 PR-0019,blank,Blank,Blank body,14,15,0,changed,"Formed from 0.4 mm sheet, 45 mm; was moulded",2 blanks,undesigned,"helmet45/module, helmet45/structure"
 PR-0020,blank,Blank,Blank insert board with 1 kΩ link,14,15,0,changed,One a blank,,undesigned,"helmet45/module, helmet45/structure"
@@ -32,7 +32,7 @@ PR-0035,electronic,Cluster controller,Amplifier gain switch,12,14,14,changed,Sam
 PR-0036,electronic,Cluster controller,24 V load switch,7,7,7,same,,,candidate,parts-register.csv
 PR-0037,electronic,Cluster controller,"Seat gate, NOR",21,21,21,same,,,candidate,parts-register.csv
 PR-0038,electronic,Cluster controller,"Supply gate, 3-input AND",7,7,7,same,,,candidate,parts-register.csv
-PR-0039,electronic,Cluster controller,Over-temperature comparator,28,28,28,same,,,candidate,parts-register.csv
+PR-0039,electronic,Cluster controller,Over-temperature comparator,56,56,56,same,,,candidate,parts-register.csv
 PR-0040,electronic,Cluster controller,Over-temperature trip divider,7,7,7,same,,,candidate,parts-register.csv
 PR-0041,electronic,Cluster controller,Over-temperature output driver,7,7,7,same,,,candidate,parts-register.csv
 PR-0042,electronic,Cluster controller,"Controller resistors, capacitors and diodes",7,7,7,same,,,undesigned,parts-register.csv
@@ -241,10 +241,12 @@ PR-0304,electronic,Off-head unit,Room temperature and humidity sensor,1,1,1,same
 PR-0305,shell,Shell,"Airflow sensor, heated, outside of the shell",2,2,2,same,,,no candidate,parts-register.csv
 PR-0306,shell,Shell,"Air opening insert, one shape",4,4,4,same,,,undesigned,parts-register.csv
 PR-0307,shell,Shell,Air opening gasket,4,4,4,same,,,undesigned,parts-register.csv
+PR-0308,electronic,Cluster controller,"Buffer amplifier for the face sensors, four in one",14,14,14,same,,,no candidate,parts-register.csv
+PR-0309,electronic,Cluster controller,"Multiplexer for the face sensors, 8:1",7,7,7,same,,,no candidate,parts-register.csv
 new 1,electronic,Module,"Regulator transistors, two in one, CSD87502Q2",0,64,124,new,No line in the old register,,,module-parts.csv T1 to T4
 new 2,electronic,Module,"Sense resistor, one a string",0,128,248,new,No line in the old register,,,module-parts.csv RS
 new 3,electronic,Module,"Fixed reference LM4040, one a module",0,16,31,new,No line in the old register,,,module-parts.csv U5; it was named inside PR-0013 before
-new 4,electronic,Module,"Flat flex link, 18 ways, light board to driver board",0,16,31,new,No line in the old register,,,module-parts.csv J1
+new 4,electronic,Module,"Flat flex link, 19 ways, light board to driver board",0,16,31,new,No line in the old register,,,module-parts.csv J1
 new 5,electronic,Module,Contact board with 20 gold pads,0,16,31,new,No line in the old register,,,module-parts.csv J2; it had no line in the register
 new 6,electronic,Module,24 V capacitor,0,32,62,new,No line in the old register,,,"module-parts.csv C1, C2; inside PR-0018 before"
 new 7,shell,Shell,Plated copper foil under each heat insert,0,31,31,new,No line in the old register,,,structure45.md; EMC must review it

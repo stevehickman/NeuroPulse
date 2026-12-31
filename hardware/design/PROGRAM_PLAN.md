@@ -462,7 +462,15 @@ Found while recording this:
 
 The app and firmware rules, and the text in eleven languages, are owed to the controlled documents after Safety's review.
 
-**Not decided yet:** D7 to D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
+**Every module gets a sensor that reads the face that skin touches (the principal, 2026-12-31, "Plan the skin sensor").** Study: [face-sensor.md](helmet45/module/face-sensor/face-sensor.md). All figures are calculated.
+
+1. **The controlled documents already required it** (`SR-FAN-02`, "Path B1"); the 45 mm module had left it out. The 62 °C cut-off on the light board would let the face reach about 59 °C.
+2. **It fits as drawn:** in the free LED place, on contact 20, with no new contact and no new safety-processor pin.
+3. **It cuts the light at 40.9 °C,** so that the face stays at 42.0 °C or below with every error at its worst.
+4. **Fewer protocols are sure to finish:** three at 76 °F, with two more that may be cut short, and none for certain at 86 °F in still air. Earlier counts in this section, five and three, left this cut-off out.
+5. A protocol that is not calculated to finish does not start. Safety reviews the cut-off point and the choice to stop rather than dim.
+
+**Not decided yet:** D7 to D20, D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 
 ## 9. Where the files go
 

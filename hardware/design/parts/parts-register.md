@@ -16,15 +16,15 @@ A row is one kind of part, not one piece. A few rows are sets, for example a boa
 
 | Group | Decided | Candidate | No candidate | Undesigned | Rows |
 |---|---|---|---|---|---|
-| T1 helmet and box | 3 | 113 | 45 | 81 | 242 |
+| T1 helmet and box | 3 | 113 | 47 | 81 | 244 |
 | T1 accessories and options | 0 | 1 | 3 | 7 | 11 |
 | Not fitted on T1 | 0 | 12 | 1 | 10 | 23 |
 | Module testers | 0 | 4 | 7 | 5 | 16 |
 | T2 reserved | 0 | 3 | 6 | 6 | 15 |
-| **All** | 3 | 133 | 62 | 109 | 307 |
+| **All** | 3 | 133 | 64 | 109 | 309 |
 
 Of the 133 rows with a candidate, the leading one is rated GOOD on 81, POSSIBLE on 42 and LEAD on 10.
-30 of them have no alternative. 12 rows have no quantity, because no source sets one.
+30 of them have no alternative. 11 rows have no quantity, because no source sets one.
 
 Ratings come from the two candidate files. Only 26 mechanical rows were read on a maker's page; the other mechanical ratings rest on search results.
 
@@ -50,7 +50,7 @@ Ratings come from the two candidate files. Only 26 mechanical rows were read on 
 
 | Where | Parts |
 |---|---|
-| Tile | 1064 nm LED; scalp-facing temperature sensor; cap spring of the heat post (specified, none in stock) |
+| Tile | 1064 nm LED; face temperature sensor (planned, part not chosen); cap spring of the heat post (specified, none in stock) |
 | Controller board | Over-temperature test pulls and tap buffer |
 | Shell | Insulating overwrap for the heat spreader; status lights |
 | Node and EEG board | Fluxgate converter; node-to-EEG connector; return-electrode and guard amplifier; low-noise regulator; clock |
@@ -136,7 +136,7 @@ Only the two goggle micro-LEDs and the cap spring were searched for and not foun
 
 **Every T1 row but three now has a bench row.** Two are the insulating film inside the shell (PR-0302) and the outside finish and labels (PR-0303), added on 2026-12-29 because no list held them. The third is the room sensor (PR-0304), approved on 2026-11-29 and left out until 2026-12-31. The first version had 32 without one, among them the eye-open sensor. Rows were added to the [bench matrix](../test/bench-matrix.md) for them, and for the head cable, the off-head unit, the frame, the catch, the detachable goggles and ear cups, and the optional support arm.
 
-- **A bench row is not a test that can pass.** The scalp-facing sensor (A19), the motion sensor (D17) and three of the fit parts (B35) are still not designed, and many rows have no limit.
+- **A bench row is not a test that can pass.** The motion sensor (D17) and three of the fit parts (B35) are still not designed, and many rows have no limit.
 - **Rows still without a test** are not T1 parts: spares of the two-bowl design, footprints not fitted, five accessories and three T2 parts.
 
 ## 6. Single-source and long-lead risks

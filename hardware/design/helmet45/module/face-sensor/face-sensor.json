@@ -1,0 +1,254 @@
+{
+ "_generator": "hardware/design/helmet45/module/face-sensor/face-sensor.ts",
+ "_status": "Calculated, not built or measured. Working draft. It changes no limit.",
+ "limitC": 42,
+ "site": {
+  "x": 4.39,
+  "y": 5.07
+ },
+ "assumed": {
+  "window": {
+   "t": 0.0005,
+   "k": 0.2,
+   "absorbed": 0.1,
+   "airK": 0.027,
+   "overLed": 0.00025,
+   "overGap": 0.00273,
+   "ledShare": 0.6097240259740261
+  },
+  "lead": {
+   "wide": 0.000075,
+   "thick": 0.000012,
+   "long": 0.012,
+   "count": 2,
+   "k": 390
+  },
+  "sensor": {
+   "side": 0.0015,
+   "glue": 0.0001,
+   "glueK": 0.2,
+   "takesLight": 0.3
+  }
+ },
+ "contact": 20,
+ "voltsAt42": 1.05,
+ "mvPerC": 30.6,
+ "errors": [
+  {
+   "what": "Sensor resistance, 0.5 %",
+   "c": 0.12
+  },
+  {
+   "what": "Sensor curve, 0.5 %",
+   "c": 0.09
+  },
+  {
+   "what": "Pull-up and trip divider, 0.1 % each",
+   "c": 0.07
+  },
+  {
+   "what": "Comparator offset, 8 mV",
+   "c": 0.26
+  },
+  {
+   "what": "Leakage at the contact (J)",
+   "c": 0.05
+  },
+  {
+   "what": "The hottest point of the face is elsewhere (J)",
+   "c": 0.5
+  }
+ ],
+ "worstC": 1.09,
+ "likelyC": 0.59,
+ "tripC": 40.9,
+ "runsForCertainToReadingC": 40.3,
+ "faceAllowedByTodays62C": 59,
+ "sensorSettlesInSeconds": 2,
+ "readingAt30C": [
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "lightWm2": 234,
+   "face30": 43.6,
+   "lightBoard": 44.3,
+   "sensorReads": 43.5,
+   "sensorMinusHottestFace": -0.2,
+   "looseMinusHottestFace": 0.8
+  },
+  {
+   "name": "Depression, Cassano",
+   "lightWm2": 281,
+   "face30": 43.5,
+   "lightBoard": 44.1,
+   "sensorReads": 43.5,
+   "sensorMinusHottestFace": -0.1,
+   "looseMinusHottestFace": 1
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "lightWm2": 237,
+   "face30": 41.8,
+   "lightBoard": 42.2,
+   "sensorReads": 41.8,
+   "sensorMinusHottestFace": 0,
+   "looseMinusHottestFace": 0.9
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "lightWm2": 177,
+   "face30": 41.1,
+   "lightBoard": 41.5,
+   "sensorReads": 41.1,
+   "sensorMinusHottestFace": -0.1,
+   "looseMinusHottestFace": 0.6
+  },
+  {
+   "name": "Parkinson's",
+   "lightWm2": 434,
+   "face30": 40.9,
+   "lightBoard": 40.8,
+   "sensorReads": 41.4,
+   "sensorMinusHottestFace": 0.5,
+   "looseMinusHottestFace": 1.6
+  }
+ ],
+ "protocols": [
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "still24": {
+    "face": 40.4,
+    "reads": 40.5,
+    "what": "may be stopped"
+   },
+   "still30": {
+    "face": 43.6,
+    "reads": 43.5,
+    "what": "refused before it starts"
+   },
+   "breeze30": {
+    "face": 39.7,
+    "reads": 39.9,
+    "what": "runs"
+   }
+  },
+  {
+   "name": "Depression, Cassano",
+   "still24": {
+    "face": 40.1,
+    "reads": 40.4,
+    "what": "may be stopped"
+   },
+   "still30": {
+    "face": 43.5,
+    "reads": 43.5,
+    "what": "refused before it starts"
+   },
+   "breeze30": {
+    "face": 39.9,
+    "reads": 40.2,
+    "what": "runs"
+   }
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "still24": {
+    "face": 38.4,
+    "reads": 38.7,
+    "what": "runs"
+   },
+   "still30": {
+    "face": 41.8,
+    "reads": 41.8,
+    "what": "stopped by the cut-off"
+   },
+   "breeze30": null
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "still24": {
+    "face": 38,
+    "reads": 38.2,
+    "what": "runs"
+   },
+   "still30": {
+    "face": 41.1,
+    "reads": 41.1,
+    "what": "may be stopped"
+   },
+   "breeze30": null
+  },
+  {
+   "name": "Parkinson's",
+   "still24": {
+    "face": 37.3,
+    "reads": 38.1,
+    "what": "runs"
+   },
+   "still30": {
+    "face": 40.9,
+    "reads": 41.4,
+    "what": "may be stopped"
+   },
+   "breeze30": null
+  }
+ ],
+ "airStopsAt30C": [
+  {
+   "name": "Depression, Cassano",
+   "minutesToTrip": 1.1,
+   "minutesToTripAtWorst": 3,
+   "risesCperMinuteAtFirst": 1.1
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "minutesToTrip": 1.2,
+   "minutesToTripAtWorst": 3,
+   "risesCperMinuteAtFirst": 1.2
+  }
+ ],
+ "addedPerBoardMm2": 132,
+ "boards": [
+  {
+   "board": "A",
+   "sockets": 5,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  },
+  {
+   "board": "B",
+   "sockets": 5,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  },
+  {
+   "board": "C",
+   "sockets": 3,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  },
+  {
+   "board": "D",
+   "sockets": 5,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  },
+  {
+   "board": "E",
+   "sockets": 5,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  },
+  {
+   "board": "F",
+   "sockets": 5,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  },
+  {
+   "board": "G",
+   "sockets": 3,
+   "fillPct": 33,
+   "withFaceSensorsPct": 42
+  }
+ ]
+}

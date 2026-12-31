@@ -43,7 +43,7 @@
 | A16 | T1 | Tile, all types | Eye-safety class of a lit tile | Open optical bench, laboratory. Spectroradiometer | IEC 62471 group; none assigned | IEC 62471 | None | Outside laboratory |
 | A17 | T1 | Blanking plug | SEAT# link resistance | Module tester socket. Module tester (C1) | 1 kΩ; tolerance none stated | NP-ART-001 A26 | SH2-DRC-29 | Factory; Depot; Partner; Owner |
 | A18 | T2 | Tile T2-D, 1170 nm laser | Output, cooler stability, laser safety class | Laser enclosure. Power meter, spectrometer | At most 1,000 mW/cm²; laser class none stated | CLAUDE.md §3 | None | Factory; Depot |
-| A19 | T1 | Scalp-facing temperature sensor, if one is added | Reading against the tile's outer face, and fault injection: sensor open and shorted | Heated plate at the face. Thermocouple, resistor box | Must not read cold and safe. No part, contact or accuracy is stated | PROGRAM_PLAN.md §3 item 11; decisions-needed.md D21 | None | Factory; Depot |
+| A19 | T1 | Face temperature sensor, behind the window | Reading against the hottest point of the module's face at 37 to 43 °C, light off and on; sensor open, shorted, and its glue cut | Heated plate at the face. Thermocouples, resistor box | Never more than 0.5 °C below the hottest point; never low with a fault; light off before 42 °C | helmet45/module/face-sensor/face-sensor.md; decisions-needed.md D21 | None | Factory; Depot |
 
 ### 2.2 Shell, sockets and cluster boards
 
@@ -340,7 +340,7 @@ The board is screwed behind the socket frame. **Test it before the frame goes in
 - **No bench rig is specified.** `OI-SIMFW-10` is the nearest item. This matrix needs an owner and a rig design: dummy tile, dummy net, resistor phantom, dark box, warm dummy head, loading rig and break-out boards.
 - **Limits missing where they matter most:** time to stop after USB-C removal, over-temperature trip point and time, time from a lifted tile to dark, nasal exposure, vibration, lifted-pad cutoff, the cable's break-away force, and the drop height.
 - **Nine of ten enables** have no rule for the faults in E6 (S-2). The test can be run, but nothing says what passes beyond "off".
-- **Not testable because not built or designed:** Oz halt (E16), delivered-current check (F17), scalp-facing sensor (A19), motion sensor (D17), three of the fit parts (B35), all accessory plugs, and the T2 rows for TMS and the tACS driver.
+- **Not testable because not built or designed:** Oz halt (E16), delivered-current check (F17), motion sensor (D17), three of the fit parts (B35), all accessory plugs, and the T2 rows for TMS and the tACS driver.
 - **Findings with no open item:** S-8, S-9 and S-14. The bench cannot close S-9, because two limits conflict.
 - **New open items needed for:** test access as a schematic requirement, the bench rig, the time limit for G2-2, and the trip point and self-test for G2-3.
 - **Expected to fail as designed today:** B32 at 30 °C, by 0.3 °C (calculated). B26 passes at worst case by only 0.01 mm, on assumed tolerances.

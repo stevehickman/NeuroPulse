@@ -12,7 +12,7 @@
 
 - **A separate safety processor** holds every "allow" line for stimulation. The main processor and the app cannot override it.
 - **The scalp limit is 42 °C.** A protocol outside a limit is refused, never dimmed to fit.
-- **Each module's temperature sensor** sits on its hot side. Power is cut back at 62 °C there.
+- **Each module's first temperature sensor** sits on its light board. Power is cut back at 62 °C there. That alone does not keep the face under 42 °C; see A1.
 - **If the main processor goes silent,** stimulation stops: the limit is 1.5 s to notice and 50 ms to stop.
 
 **How to answer.** Tick one box, or write your own. Please add a line on why, and what would make you change your mind. "Not enough information" is a good answer; say what is missing.
@@ -21,22 +21,24 @@
 
 ## Part A. Heat at the skin
 
-**The main worry: nothing in the helmet measures the temperature at the skin.** The module's sensor is on its hot side. The checks in A2 to A4 are software sums made from the room temperature, the airflow and the known heat path. If an input is wrong, nothing at the skin catches it.
+**The main worry was that nothing measured the face that skin touches.** The project's own rules ask for that (`SR-FAN-01`, `SR-FAN-02`), and the module had left it out. A sensor is now planned. Please check it first, because A2 to A5 lean on it.
 
-### A1. Must there be a temperature sensor on the scalp side?
+### A1. Is the planned face sensor good enough? (D21)
 
-- **Now:** one sensor in each module does both the cut-back and the cut-off. If it reads falsely cool, both are blind (`OI-FMEA-06`).
-- **Example:** two protocols would reach 43.5 °C in a 30 °C room if the room were read too low.
-- **Cost:** one more contact for each module, a part not yet chosen, and a redrawn contact board.
-- [ ] **Yes, required** (recommended)
-- [ ] No, the checks below are enough, because: ______
-- [ ] Only for protocols above ____ °C
+- **Plan:** a sensor in every module, glued behind the window. A hot face turns the light off through the safety processor's existing over-temperature line, with no software from the main processor. Details: [face-sensor.md](../helmet45/module/face-sensor/face-sensor.md).
+- **Cut-off at 40.9 °C.** With every error at its worst, the face stops at 42.0 °C. Errors add up to 1.09 °C, of which 0.5 is a judgement.
+- **It stops the light and does not dim it.** `SR-FAN-03` asks for less light instead.
+- **The safety processor learns "hot or not",** not the temperature.
+- **Still not caught:** a sensor that has drifted but looks normal. The older sensor on the light board, within about 1 °C, can check it.
+- [ ] **Accept, once measured on a real module** (recommended)
+- [ ] Accept with changes: ______
+- [ ] The safety processor must read the temperature itself
 
 ### A2. How much margin below 42 °C must a protocol show before it may run?
 
 - **Calculated hottest face at 24.4 °C (76 °F), typical LEDs:** 37.3 to 40.4 °C for the five protocols that fit.
 - **With the worst LEDs the maker may ship:** two protocols fit in still air, both close to 42 °C.
-- **The design aims for 2.5 °C of margin,** a target of 39.5 °C. That is a design aim, not a rule. It has no outside source.
+- **The design aims for 2.5 °C of margin,** a target of 39.5 °C. It has no outside source, but the cut-off of A1 now gives it a reason: a face calculated at 39.5 °C stays clear of the cut-off at every error.
 - [ ] **2.5 °C on calculated figures; less only once measured on real hardware** (recommended). At 76 °F, three protocols would remain at first
 - [ ] 42.0 °C as calculated is enough
 - [ ] Another margin: ____ °C, from: ______
@@ -44,8 +46,8 @@
 ### A3. Is the room-temperature rule good enough?
 
 - **Decided by the principal, for your review:** a sensor at the off-head box's air inlet, plus a value the user confirms at start. The warmer counts. No reading means 30 °C is assumed. Above 30 °C (86 °F) no scalp or nasal light runs.
-- **Weak point:** the box may sit in a cooler place than the head, for example on the floor.
-- [ ] **Yes, with the scalp sensor of A1** (recommended)
+- **Weak point:** the box may sit in a cooler place than the head, for example on the floor. The face sensor would then stop the light.
+- [ ] **Yes, with the face sensor of A1** (recommended)
 - [ ] Yes, as it stands
 - [ ] No. Also needed: ______
 
@@ -53,7 +55,7 @@
 
 - **The idea:** a room fan cools the helmet. Two heated sensors, front and rear, must both read moving air. Any fault or disagreement counts as still air. The user's word never counts.
 - **What it allows:** two more protocols in a 30 °C room, 39.7 and 39.9 °C with a breeze of 1.5 m/s.
-- **If the air stops:** those two pass 42 °C after about 3 minutes, and settle near 43.5 °C.
+- **If the air stops:** those two pass 42 °C after about 3 minutes, and settle near 43.5 °C. **The face sensor of A1 would stop the light after about 1 minute,** 3 at worst.
 - [ ] **Yes, with two sensors that agree, and the light off within 30 s of the air stopping** (recommended). By the same sums the face rises about 0.5 °C in 30 s. The 30 s is my judgement
 - [ ] Yes, but the safety processor must read the sensors itself
 - [ ] No. A protocol must fit still air
@@ -62,15 +64,15 @@ Lowest air speed that may count: ____ m/s. Longest time to light off: ____ s.
 
 ### A5. Who enforces A2 to A4?
 
-- **Now:** the app and the main processor, which are the less strict class of software (IEC 62304 Class B). The safety processor (Class C) sees only the module's hot side.
-- [ ] **The main processor checks, and the safety processor holds a backstop from the scalp sensor of A1** (recommended)
+- **Now:** the app and the main processor, which are the less strict class of software (IEC 62304 Class B). With A1, the safety processor (Class C) also acts on the face, whatever the software says.
+- [ ] **The main processor checks, and the face sensor of A1 is the backstop on the safety side** (recommended)
 - [ ] The safety processor must do all of it
 - [ ] The main processor alone is enough
 
-### A6. Module cut-off: 62 or 65 °C, and what re-arms it? (D18)
+### A6. Light-board cut-off: 62 or 65 °C, and what re-arms each cut-off? (D18)
 
 - **The documents disagree.** Both figures are used for the cut-off, and 62 °C is also the cut-back point. No recommendation.
-- Cut-off: ____ °C. Re-arm at: ____ °C, or [ ] only after a check.
+- Light board: cut-off ____ °C, re-arm at ____ °C. Face (A1): re-arm at ____ °C, or [ ] only after a check.
 
 ### A7. May the 70 °C backup in each module be a switch that resets itself? (D32)
 

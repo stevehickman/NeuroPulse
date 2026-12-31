@@ -30,7 +30,7 @@
 <path d="M256.6 344.9 L298 344.9 L298 303.5 L256.6 303.5 Z" fill="#f3d35c" stroke="#555" stroke-width="0.8"/>
 <text x="277.3" y="328.7" text-anchor="middle" font-size="14" font-weight="bold">1</text>
 <path d="M362 344.9 L403.4 344.9 L403.4 303.5 L362 303.5 Z" fill="#fff" stroke="#555" stroke-width="0.8"/>
-<text x="382.7" y="328.7" text-anchor="middle" font-size="12">free</text>
+<text x="382.7" y="328.7" text-anchor="middle" font-size="12">face</text>
 <path d="M230.3 481.7 L271.7 481.7 L271.7 440.3 L230.3 440.3 Z" fill="#e58a80" stroke="#555" stroke-width="0.8"/>
 <text x="251" y="465.5" text-anchor="middle" font-size="14" font-weight="bold">1</text>
 <path d="M388.3 481.7 L429.7 481.7 L429.7 440.3 L388.3 440.3 Z" fill="#e58a80" stroke="#555" stroke-width="0.8"/>
@@ -178,7 +178,7 @@
 <path d="M690 482 L704 482 L704 496 L690 496 Z" fill="#e58a80" stroke="#333" stroke-width="0.8"/>
 <text x="712" y="494" >Red, 660 nm, 3 strings of 12</text>
 <path d="M690 506 L704 506 L704 520 L690 520 Z" fill="#fff" stroke="#333" stroke-width="0.8"/>
-<text x="712" y="518" >Light sensors, temperature parts, one free</text>
+<text x="712" y="518" >Light sensors, temperature parts, face sensor</text>
 <path d="M690 537 L704 537" fill="none" stroke="#666" stroke-dasharray="5 4"/>
 <text x="712" y="542" >Heat post behind the plate, 12 across</text>
 <text x="690" y="572" >Middle to middle 4.39 along a row,</text>

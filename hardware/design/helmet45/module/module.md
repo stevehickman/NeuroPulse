@@ -70,7 +70,7 @@
 ![Light board](light-board.svg)
 
 - **35 near-infrared LEDs in 5 strings of 7, and 36 red in 3 strings of 12.** The parts are those of [tile.md](../../tile/tile.md).
-- **75 places, not 80.** The rows are 3.80 mm apart and the largest LED body is 3.58. Closer rows would touch. 91 places do not fit. The other four places hold the two light sensors, the temperature sensor, the 70 °C cutoff and one spare.
+- **75 places, not 80.** The rows are 3.80 mm apart and the largest LED body is 3.58. Closer rows would touch. 91 places do not fit. The other four places hold the two light sensors, the temperature sensor, the 70 °C cutoff and, since 2026-12-31, **the sensor on the window that reads the face** ([face-sensor.md](face-sensor/face-sensor.md)). It uses contact 20.
 - **Room left:** 0.22 mm between the largest bodies, 0.38 mm of board at the catches, 1.1 mm at the cut corner.
 
 Evenness is the least light over the most, 3.5 mm or more inside the edge of the field, one module alone.

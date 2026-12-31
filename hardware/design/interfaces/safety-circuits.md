@@ -576,7 +576,7 @@ Checked against ST's pin data for the 64-pin STM32G071 and its datasheet DS12232
 
 | # | Fault | Circuit | What would close it |
 |---|---|---|---|
-| 1 | Tile sensor reads falsely cool | 1 | A second sensor facing the scalp. It has no part and no socket contact |
+| 1 | Tile sensor reads falsely cool | 1 | A second sensor facing the scalp. **Planned 2026-12-31** on contact 20, joined into `OT_OK[n]` ([face-sensor.md](../helmet45/module/face-sensor/face-sensor.md)) |
 | 2 | An output is wrong while it is allowed on | 3 | Check of current and voltage during sessions, and a fixed limit in each source |
 | 3 | A pad or the ear clip lifts in use | 4 | The same check (`OI-FMEA-05`) |
 | 4 | A few ohms between the pads passes as contact | 4 | A real minimum for the pads (`OI-FMEA-14`) |

@@ -97,7 +97,7 @@ Checked on paper with 21 N on each claw. That is the load for the 5:1 lever (11 
 
 | Change | Effect | Cost |
 |---|---|---|
-| No pads for the 3 electrode pins (17, 18, 20), in a light module only | Press home 17 → 16 N | An electrode module still needs all 20 |
+| No pads for the 3 electrode pins (17, 18, 20), in a light module only | Press home 17 → 16 N | An electrode module still needs all 20. **Since 2026-12-31 contact 20 carries the face sensor; only 17 and 18 may go** |
 | Weaker pin spring, number 62, and 17 pins | 12 N | A pin presses with 0.30 N, 0.17 at worst. The documents expect 0.3 to 0.5 |
 | Also a 15° hook slope and slippery plastic | 10 N | Longer hooks; the plastic must be proven |
 | Slippery blades | Let go 43 → 31 N | Coating wears |

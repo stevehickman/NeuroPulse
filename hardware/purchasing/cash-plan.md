@@ -41,7 +41,7 @@
 | **1. Early tests** | $15,000 | $47,000 | **$78,000** | 4 / 5 / 10 | Counsel says what may be shown. The weight limit, LED and test piece give no reason to stop | Written advice, a patent application, a weight result, a lab LED result, a three-socket test piece | $47,000 |
 | **2. Demonstrator, EEG only** | $19,000 | $58,000 | **$90,000** | 5 / 7 / 12 | A live, clean EEG signal from our own board and net on the app, checked by a specialist | A kit that works and can be shown | $105,000 |
 | **3A-3B. Helmet 1, on the bench** | $48,000 | $167,000 | **$277,000** | 6 / 9 / 16 | Six tiles light, cool and cut off. The boards run. Safety accepts every cut-off | A working bench system: lit tiles in a closed box, all main boards | $272,000 |
-| **3C. Helmet 1, built** | $35,000 | $123,000 | **$199,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $395,000 |
+| **3C. Helmet 1, built** | $35,000 | $123,000 | **$199,000** | 4 / 6 / 10 | It goes together, and all parts work at once | One complete helmet, not yet cleared for wear | $396,000 |
 | **4. Helmet 2** | $13,000 | $36,000 | **$58,000** | 2 / 3 / 5 | The second one behaves like the first | Two complete helmets | $432,000 |
 | **5. Testing** | $29,000 | $103,000 | **$171,000** | 3 / 5 / 9 | Lab results pass, and Safety and the ethics board agree to wear | Two tested helmets, a safety file, measured results | $535,000 |
 | **Total** | **$158,000** | **$535,000** | **$861,000** | 20 / 30 / 51, with overlap |  |  |  |
