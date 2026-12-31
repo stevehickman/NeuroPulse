@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The SHDR fleet database's deployment audits its readers, never an arriving upload, and keeps the month keys out of
-every backup (NP-INFRA-001 §3.4 item 6; REQ-SHDR-23; OI-PRIV-76 (b)).
+every backup, and only the return to the helmet and a claim's handling read the predicted faults (NP-INFRA-001 §3.4
+items 5 and 6; REQ-SHDR-23, REQ-SHDR-26 (d); OI-PRIV-76 (b), OI-PRIV-123 (8)).
 
 The ingest checks the server settings it can read for itself (settings.rs, REQ-SHDR-15). What it cannot see is in the
 reference files under infra/fleet/ingest/deploy/, and this gate holds them to the rules:
@@ -15,7 +16,11 @@ reference files under infra/fleet/ingest/deploy/, and this gate holds them to th
       the np_stage schema (the ingest refuses a server where another role reaches it);
   D3  the reference key directory (ingest.env, NP_INGEST_KEY_DIR) is outside PostgreSQL's data directory and is
       listed in backup-exclude.txt;
-  D4  month-keys.rules logs reads, writes and attribute changes in that directory by every account but the ingest's.
+  D4  month-keys.rules logs reads, writes and attribute changes in that directory by every account but the ingest's;
+  D5  roles.sql, in one transaction, takes predictions and predictions_for_claims back from the ingest and the readers
+      after the grants on every table, gives np_prediction_return SELECT on predictions and nothing else and
+      np_claims_reader (never a login) SELECT on predictions_for_claims and nothing else, and gives the return's login,
+      and no other, no audit role.
 
 On a live server with pgaudit (`--live`, or whenever pgaudit is installed; CI installs it), it loads the schema, the
 batch writer, roles.sql and audit.sql under postgresql.conf and pgaudit.conf, and asks the server's own log:
@@ -25,8 +30,13 @@ batch writer, roles.sql and audit.sql under postgresql.conf and pgaudit.conf, an
   L2  staging an upload, as the ingest does it, writes no audit line and no line naming the device;
   L3  a superuser's SELECT on np_stage.sealed is logged;
   L4  the month's batch is logged, and no line names the device;
-  L5  every SHDR table is audited for SELECT, INSERT, UPDATE and DELETE, np_auditor cannot log in and has no
-      members, and no role but the ingest and the superusers reaches np_stage.
+  L5  every SHDR table and view is audited for SELECT, INSERT, UPDATE and DELETE, np_auditor cannot log in and has no
+      members, and no role but the ingest and the superusers reaches np_stage;
+  L6  no role but np_prediction_return holds any right on predictions, which is SELECT, none but np_claims_reader and
+      its members on predictions_for_claims, likewise, and neither of the two holds a right on any other table;
+  L7  the return's read of predictions writes no audit line (it happens at every admitted upload), a claims handler's
+      read of the view is logged under their name without the device token, a superuser's read of predictions is logged,
+      and the return, a reader and a claims handler are each refused what L6 says they do not hold.
 
 `--self-test` breaks each rule on a copy of the files, one way at a time, and shows the check goes red, statically and
 (with pgaudit) on the live server.
@@ -37,10 +47,10 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_db_deploy.py --self-test --live
 CI-Self-Test-Reads-Tree: each case copies the real deploy files and breaks the copy in one way, so the real files are the base the mutants are made from
 CI-Scan-Probe: external — the live checks need a PostgreSQL server with pgaudit
-CI-Scans: the fleet database's reference deployment files, for audit settings, audit grants, the key directory's backup exclusion and read audit (D1-D4), and the same files on a live PostgreSQL with pgaudit (L1-L5)
+CI-Scans: the fleet database's reference deployment files, for audit settings, audit grants, the key directory's backup exclusion and read audit, and who reads the predictions (D1-D5), and the same files on a live PostgreSQL with pgaudit (L1-L7)
 CI-Scan-Paths: infra/fleet/ingest/deploy/** infra/fleet/ingest/shdr_batch_writer.sql ci/shdr/shdr_fleet_schema.sql
 """
-# @verifies-file REQ-SHDR-23#a,c
+# @verifies-file REQ-SHDR-23#a,c REQ-SHDR-26#d
 from __future__ import annotations
 
 import glob
@@ -151,7 +161,25 @@ def d4(files: dict[str, str]) -> list[str]:
     return [f"D4 month-keys.rules has no rule logging access to {k} by every account but np-ingest"]
 
 
-STATIC = (d1, d2, d3, d4)
+def d5(files: dict[str, str]) -> list[str]:
+    s, bad = sql_code(files["roles.sql"]), []
+    if not re.match(r" ?BEGIN;", s) or not re.search(r"COMMIT; ?$", s) or s.count("COMMIT;") != 1:
+        bad.append("D5 roles.sql is not one transaction: a grant on every table would reach predictions until its revoke")
+    revoke = s.find("REVOKE ALL ON PREDICTIONS, PREDICTIONS_FOR_CLAIMS FROM NP_INGEST, NP_SHDR_READER;")
+    if revoke < 0 or s.rfind("ON ALL TABLES IN SCHEMA PUBLIC") > revoke:
+        bad.append("D5 predictions are not taken back from np_ingest and np_shdr_reader after the grants on every table")
+    for role, rel in (("NP_PREDICTION_RETURN", "PREDICTIONS"), ("NP_CLAIMS_READER", "PREDICTIONS_FOR_CLAIMS")):
+        grants = re.findall(rf"GRANT ([^;]*?) TO [^;]*\b{role}\b[^;]*;", s)
+        if grants != [f"SELECT ON {rel}"]:
+            bad.append(f"D5 {role.lower()} is granted {grants or 'nothing'}, not SELECT on {rel.lower()} alone")
+    if "CREATE ROLE NP_CLAIMS_READER NOLOGIN" not in s:
+        bad.append("D5 np_claims_reader is not made NOLOGIN: a shared login names nobody in the audit log")
+    if re.findall(r"ALTER ROLE (\w+) SET PGAUDIT\.\w+[^;]*;", s) != ["NP_PREDICTION_RETURN"]:
+        bad.append("D5 np_prediction_return, and no other role, must be set to have no audit role")
+    return bad
+
+
+STATIC = (d1, d2, d3, d4, d5)
 
 
 def static_findings(files: dict[str, str]) -> list[str]:
@@ -198,7 +226,8 @@ class Live:
             raise RuntimeError(f"the server did not start: {r.stderr}\n{self.read_log(0)}")
         subprocess.run([pg_bin("createdb"), "-h", self.dir, "-U", "np", "shdr"], check=True, capture_output=True)
         for text in (open(SCHEMA).read(), open(WRITER).read(), files["roles.sql"], files["audit.sql"],
-                     "CREATE ROLE alice LOGIN; GRANT np_shdr_reader TO alice;"):
+                     "CREATE ROLE alice LOGIN; GRANT np_shdr_reader TO alice;"
+                     "CREATE ROLE carol LOGIN; GRANT np_claims_reader TO carol;"):
             self.sql("np", text)
 
     def sql(self, user: str, text: str) -> str:
@@ -207,6 +236,14 @@ class Live:
         if r.returncode != 0:
             raise RuntimeError(f"psql as {user} failed: {r.stderr.strip()}")
         return r.stdout.strip()
+
+    def refused(self, user: str, text: str) -> bool:
+        """Whether the server refuses `text` to `user` for want of a right."""
+        try:
+            self.sql(user, text)
+        except RuntimeError as e:
+            return "permission denied" in str(e)
+        return False
 
     def mark(self) -> int:
         return os.path.getsize(self.log)
@@ -283,7 +320,7 @@ def live_findings(files: dict[str, str]) -> list[str]:
         missing = srv.sql("np", "SELECT string_agg(c.relname || ':' || p, ' ') FROM pg_class c"
                                 " JOIN pg_namespace n ON n.oid = c.relnamespace"
                                 " CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) p"
-                                " WHERE n.nspname = 'public' AND c.relkind = 'r'"
+                                " WHERE n.nspname = 'public' AND c.relkind IN ('r', 'v')"
                                 " AND NOT has_table_privilege('np_auditor', c.oid, p);")
         if missing:
             bad.append(f"L5 np_auditor does not audit: {missing}")
@@ -296,6 +333,58 @@ def live_findings(files: dict[str, str]) -> list[str]:
                               " AND has_schema_privilege(r.oid, 'np_stage', 'USAGE');")
         if reach:
             bad.append(f"L5 roles other than the ingest reach np_stage: {reach}")
+
+        # L6: who holds what on the predictions, and what else the two roles hold. np_auditor holds every right and is
+        # nobody (L5); a superuser is not listed, and is audited (L7).
+        rights = ("SELECT r.rolname || ' ' || c.relname || ' ' || p FROM pg_roles r CROSS JOIN pg_class c"
+                  " JOIN pg_namespace n ON n.oid = c.relnamespace"
+                  " CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p"
+                  " WHERE NOT r.rolsuper AND r.rolname <> 'np_auditor' AND r.rolname !~ '^pg_'"
+                  " AND n.nspname IN ('public', 'np_stage') AND c.relkind IN ('r', 'v')"
+                  " AND (has_table_privilege(r.oid, c.oid, p) OR (p IN ('SELECT','INSERT','UPDATE','REFERENCES')"
+                  " AND has_any_column_privilege(r.oid, c.oid, p)))"
+                  " AND (c.relname LIKE 'predictions%' OR r.rolname IN ('np_prediction_return', 'np_claims_reader', 'carol'))"
+                  " ORDER BY 1;")
+        held = set(srv.sql("np", rights).splitlines())
+        want = {"np_prediction_return predictions SELECT", "np_claims_reader predictions_for_claims SELECT",
+                "carol predictions_for_claims SELECT"}
+        if held != want:
+            bad.append(f"L6 rights on or beside the predictions: unexpected {sorted(held - want) or 'none'},"
+                       f" missing {sorted(want - held) or 'none'}")
+
+        # L7: the two reads as they are made, and what each role is refused. The batch above wrote the device.
+        srv.sql("np", "INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version)"
+                      f" VALUES ('\\x{TOKEN}', 'HELMET', 'SUPERCAP', 'capacitance_low', 'p1-0');")
+        at = srv.mark()
+        got = srv.sql("np_prediction_return", "SELECT part_kind, part_type, socket_number, accessory_slot, module_ref,"
+                                              f" fault_type, model_version FROM predictions WHERE warranty_token = '\\x{TOKEN}';")
+        lines = srv.read_log(at)
+        if got != "HELMET|SUPERCAP||||capacitance_low|p1-0":
+            bad.append(f"L7 the return did not read the helmet's prediction: {got!r}")
+        if audit(lines) or any(TOKEN in l for l in lines):
+            bad.append("L7 the return's read of predictions was logged: a line per upload dates every arrival")
+        at = srv.mark()
+        srv.sql("carol", f"SELECT part_type, fault_type FROM predictions_for_claims WHERE warranty_token = '\\x{TOKEN}';")
+        lines = srv.read_log(at)
+        if not any("public.predictions_for_claims" in l and "carol@" in l for l in audit(lines)):
+            bad.append("L7 a claims handler's read of the view was not audited under their name")
+        if any(TOKEN in l for l in lines):
+            bad.append("L7 a claims handler's read wrote the device token to the server log")
+        at = srv.mark()
+        srv.sql("np", "SELECT count(*) FROM predictions;")
+        if not any("public.predictions" in l for l in audit(srv.read_log(at))):
+            bad.append("L7 a superuser's read of predictions was not audited")
+        for user, text in (("np_prediction_return", "SELECT count(*) FROM devices;"),
+                           ("np_prediction_return", "SELECT count(*) FROM predictions_for_claims;"),
+                           ("np_prediction_return", "DELETE FROM predictions;"),
+                           ("carol", "SELECT count(*) FROM predictions;"), ("carol", "SELECT count(*) FROM devices;"),
+                           ("carol", "UPDATE predictions_for_claims SET fault_type = 'x';"),
+                           ("alice", "SELECT count(*) FROM predictions;"),
+                           ("alice", "SELECT count(*) FROM predictions_for_claims;"),
+                           ("np_ingest", "SELECT count(*) FROM predictions;"),
+                           ("np_ingest", "UPDATE predictions_for_claims SET fault_type = 'x';")):
+            if not srv.refused(user, text):
+                bad.append(f"L7 {user} was not refused: {text}")
     finally:
         srv.stop()
     return bad
@@ -327,6 +416,13 @@ STATIC_MUTANTS = [
     ("D3", "key directory not excluded", sub("backup-exclude.txt", "\n/var/lib/neurone-fleet-ingest/keys", "\n")),
     ("D3", "key directory in the data root", sub("ingest.env", "NP_INGEST_KEY_DIR=/var/lib/neurone-fleet-ingest/keys", "NP_INGEST_KEY_DIR=/var/lib/postgresql/keys")),
     ("D4", "the ingest's reads not excluded", sub("month-keys.rules", " -F uid!=np-ingest", "")),
+    ("D5", "not one transaction", sub("roles.sql", "\nBEGIN;\n", "\n")),
+    ("D5", "the ingest keeps predictions", sub("roles.sql", "FROM np_ingest, np_shdr_reader", "FROM np_shdr_reader")),
+    ("D5", "a grant on every table after the revoke", sub("roles.sql", "COMMIT;", "GRANT SELECT ON ALL TABLES IN SCHEMA public TO np_shdr_reader;\nCOMMIT;")),
+    ("D5", "the return reads a fleet table", sub("roles.sql", "GRANT SELECT ON predictions TO", "GRANT SELECT ON devices TO np_prediction_return;\nGRANT SELECT ON predictions TO")),
+    ("D5", "claims read the whole prediction", sub("roles.sql", "GRANT SELECT ON predictions_for_claims TO", "GRANT SELECT ON predictions TO")),
+    ("D5", "claims share a login", sub("roles.sql", "CREATE ROLE np_claims_reader NOLOGIN", "CREATE ROLE np_claims_reader LOGIN")),
+    ("D5", "readers go unaudited too", sub("roles.sql", "COMMIT;", "ALTER ROLE np_shdr_reader SET pgaudit.role = '';\nCOMMIT;")),
     ("D4", "reads not logged", sub("month-keys.rules", "perm=rwa", "perm=wa")),
 ]
 
@@ -337,6 +433,11 @@ LIVE_MUTANTS = [
     ("L1", "no user in the prefix", sub("pgaudit.conf", "%q%u@%d ", "%q%d ")),
     ("L3", "staging reads not audited", sub("audit.sql", "GRANT SELECT, DELETE ON np_stage.sealed", "GRANT DELETE ON np_stage.sealed")),
     ("L4", "SHDR writes not audited", sub("audit.sql", "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL", "GRANT SELECT ON ALL")),
+    ("L6", "the ingest keeps predictions", sub("roles.sql", "FROM np_ingest, np_shdr_reader", "FROM np_shdr_reader")),
+    ("L6", "the claims view stays writable by the ingest", sub("roles.sql", "REVOKE ALL ON predictions, predictions_for_claims", "REVOKE ALL ON predictions")),
+    ("L6", "claims read the fleet tables", sub("roles.sql", "GRANT SELECT ON predictions_for_claims TO np_claims_reader", "GRANT SELECT ON predictions_for_claims, devices TO np_claims_reader")),
+    ("L7", "the return's reads audited", sub("roles.sql", "ALTER ROLE np_prediction_return SET pgaudit.role = ''", "ALTER ROLE np_prediction_return SET pgaudit.role = 'np_auditor'")),
+    ("L7", "nobody's reads of predictions audited", sub("audit.sql", "GRANT SELECT, DELETE ON np_stage.sealed", "REVOKE ALL ON predictions, predictions_for_claims FROM np_auditor;\nGRANT SELECT, DELETE ON np_stage.sealed")),
     ("L5", "auditor reaches np_stage", sub("audit.sql", "REVOKE ALL ON SCHEMA np_stage FROM np_auditor", "GRANT USAGE ON SCHEMA np_stage TO np_auditor")),
 ]
 
@@ -373,7 +474,7 @@ def main() -> int:
     found = static_findings(files) + (live_findings(files) if live else [])
     for f in found:
         print(f"FAIL  {f}")
-    checks = "D1-D4" + (", L1-L5" if live else " (live checks skipped: no pgaudit)")
+    checks = "D1-D5" + (", L1-L7" if live else " (live checks skipped: no pgaudit)")
     print(f"\nFleet database deployment ({checks}): {'PASS' if not found else f'{len(found)} FAIL'}")
     return 0 if not found else 1
 
