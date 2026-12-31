@@ -12,9 +12,9 @@
     1.005
    ],
    "at": [
-    3,
+    7,
     9,
-    4,
+    8,
     10
    ]
   },
@@ -36,20 +36,33 @@
   },
   {
    "name": "Naeser, set A",
-   "what": "10 minutes: a line down the middle and two on the forehead",
+   "what": "10 minutes: hairline, forehead left and right, back, crown",
    "heat": [
     0.415,
     0.62
    ],
    "at": [
+    11,
     1,
     2,
-    11,
-    14,
-    3,
-    4,
+    29,
+    14
+   ]
+  },
+  {
+   "name": "Naeser, set B",
+   "what": "the next 10 minutes: behind the hairline, temples, above and behind the ears",
+   "heat": [
+    0.415,
+    0.62
+   ],
+   "at": [
     7,
-    8
+    8,
+    5,
+    6,
+    27,
+    28
    ]
   },
   {
@@ -60,7 +73,7 @@
     6.716
    ],
    "at": [
-    3
+    7
    ]
   },
   {
@@ -71,8 +84,8 @@
     2.008
    ],
    "at": [
-    3,
-    4
+    7,
+    8
    ]
   },
   {
@@ -83,16 +96,27 @@
     8.032
    ],
    "at": [
-    3,
-    4
+    7,
+    8
    ]
   },
   {
    "name": "Papi, whole module",
-   "what": "one module, 285 mW/cm2 at 25 % duty, as our file has it",
+   "what": "one module, 285 mW/cm2 at 25 % duty, as our file has it; not what the paper describes",
    "heat": [
     1.26,
     1.909
+   ],
+   "at": [
+    2
+   ]
+  },
+  {
+   "name": "Papi, whole module, continuous",
+   "what": "one module, 285 mW/cm2 continuous, which the paper's dose needs; settled",
+   "heat": [
+    5.04,
+    7.636
    ],
    "at": [
     2
@@ -127,32 +151,40 @@
    "roomC": 22.2,
    "faceC": {
     "Cassano": [
-     33,
-     35.4
+     32.9,
+     35.2
     ],
     "Maiello": [
      34,
      36.8
     ],
     "Naeser, set A": [
-     33.1,
-     35.5
+     32.1,
+     33.7
+    ],
+    "Naeser, set B": [
+     32.1,
+     33.7
     ],
     "Schiffer": [
-     49.4,
-     60.2
+     48.1,
+     58.2
     ],
     "Chun, pulsed": [
-     35.4,
-     39.1
+     35.3,
+     38.9
     ],
     "Chun, continuous": [
-     56.5,
-     70.8
+     56.1,
+     70.2
     ],
     "Papi, whole module": [
      34.4,
      37.5
+    ],
+    "Papi, whole module, continuous": [
+     52.4,
+     64.7
     ],
     "Papi, trial's light": [
      30.5,
@@ -169,32 +201,40 @@
    "roomC": 24.4,
    "faceC": {
     "Cassano": [
-     34.3,
-     36.7
+     34.2,
+     36.5
     ],
     "Maiello": [
      35.3,
      38.1
     ],
     "Naeser, set A": [
-     34.4,
-     36.8
+     33.3,
+     34.9
+    ],
+    "Naeser, set B": [
+     33.3,
+     34.9
     ],
     "Schiffer": [
-     50.7,
-     61.5
+     49.4,
+     59.5
     ],
     "Chun, pulsed": [
-     36.7,
-     40.4
+     36.6,
+     40.2
     ],
     "Chun, continuous": [
-     57.8,
-     72.1
+     57.4,
+     71.5
     ],
     "Papi, whole module": [
      35.6,
      38.7
+    ],
+    "Papi, whole module, continuous": [
+     53.7,
+     66
     ],
     "Papi, trial's light": [
      31.8,
@@ -211,32 +251,40 @@
    "roomC": 27,
    "faceC": {
     "Cassano": [
-     35.9,
-     38.2
+     35.8,
+     38.1
     ],
     "Maiello": [
      36.9,
      39.7
     ],
     "Naeser, set A": [
-     36,
-     38.3
+     34.8,
+     36.3
+    ],
+    "Naeser, set B": [
+     34.8,
+     36.3
     ],
     "Schiffer": [
-     52.2,
-     63
+     50.9,
+     61
     ],
     "Chun, pulsed": [
-     38.3,
-     41.9
+     38.2,
+     41.8
     ],
     "Chun, continuous": [
-     59.3,
-     73.6
+     58.9,
+     73
     ],
     "Papi, whole module": [
      37.2,
      40.3
+    ],
+    "Papi, whole module, continuous": [
+     55.2,
+     67.5
     ],
     "Papi, trial's light": [
      33.4,
@@ -253,32 +301,40 @@
    "roomC": 30,
    "faceC": {
     "Cassano": [
-     37.7,
-     40
+     37.6,
+     39.9
     ],
     "Maiello": [
      38.6,
      41.4
     ],
     "Naeser, set A": [
-     37.8,
-     40.1
+     36.4,
+     38
+    ],
+    "Naeser, set B": [
+     36.4,
+     38
     ],
     "Schiffer": [
-     54,
-     64.8
+     52.7,
+     62.8
     ],
     "Chun, pulsed": [
      40,
-     43.7
+     43.6
     ],
     "Chun, continuous": [
-     61.1,
-     75.4
+     60.7,
+     74.8
     ],
     "Papi, whole module": [
      39,
      42.1
+    ],
+    "Papi, whole module, continuous": [
+     57,
+     69.3
     ],
     "Papi, trial's light": [
      35.1,
@@ -295,32 +351,40 @@
    "roomC": 22.2,
    "faceC": {
     "Cassano": [
-     32,
-     34.3
+     31.9,
+     34.1
     ],
     "Maiello": [
      32.9,
      35.6
     ],
     "Naeser, set A": [
-     32,
-     34.3
+     31.1,
+     32.6
+    ],
+    "Naeser, set B": [
+     31.1,
+     32.6
     ],
     "Schiffer": [
-     48.2,
-     58.8
+     46.9,
+     56.8
     ],
     "Chun, pulsed": [
-     34.4,
-     37.9
+     34.3,
+     37.8
     ],
     "Chun, continuous": [
-     55,
-     69.2
+     54.6,
+     68.7
     ],
     "Papi, whole module": [
      33.4,
      36.4
+    ],
+    "Papi, whole module, continuous": [
+     51.1,
+     63.2
     ],
     "Papi, trial's light": [
      29.7,
@@ -337,32 +401,40 @@
    "roomC": 24.4,
    "faceC": {
     "Cassano": [
-     33.4,
-     35.7
+     33.3,
+     35.5
     ],
     "Maiello": [
      34.3,
      37
     ],
     "Naeser, set A": [
-     33.4,
-     35.7
+     32.4,
+     33.9
+    ],
+    "Naeser, set B": [
+     32.5,
+     34
     ],
     "Schiffer": [
-     49.6,
-     60.2
+     48.3,
+     58.3
     ],
     "Chun, pulsed": [
-     35.8,
-     39.3
+     35.7,
+     39.2
     ],
     "Chun, continuous": [
-     56.4,
-     70.6
+     56.1,
+     70.1
     ],
     "Papi, whole module": [
      34.8,
      37.9
+    ],
+    "Papi, whole module, continuous": [
+     52.5,
+     64.6
     ],
     "Papi, trial's light": [
      31.1,
@@ -379,32 +451,40 @@
    "roomC": 27,
    "faceC": {
     "Cassano": [
-     35.1,
-     37.3
+     35,
+     37.2
     ],
     "Maiello": [
      36,
      38.7
     ],
     "Naeser, set A": [
-     35.1,
-     37.3
+     34,
+     35.5
+    ],
+    "Naeser, set B": [
+     34,
+     35.5
     ],
     "Schiffer": [
-     51.2,
-     61.9
+     50,
+     59.9
     ],
     "Chun, pulsed": [
-     37.5,
-     41
+     37.4,
+     40.9
     ],
     "Chun, continuous": [
-     58.1,
-     72.3
+     57.7,
+     71.7
     ],
     "Papi, whole module": [
      36.5,
      39.5
+    ],
+    "Papi, whole module, continuous": [
+     54.2,
+     66.3
     ],
     "Papi, trial's light": [
      32.8,
@@ -421,32 +501,40 @@
    "roomC": 30,
    "faceC": {
     "Cassano": [
-     37,
-     39.3
+     36.9,
+     39.1
     ],
     "Maiello": [
      37.9,
      40.6
     ],
     "Naeser, set A": [
-     37,
-     39.3
+     35.8,
+     37.3
+    ],
+    "Naeser, set B": [
+     35.8,
+     37.3
     ],
     "Schiffer": [
-     53.2,
-     63.8
+     51.9,
+     61.9
     ],
     "Chun, pulsed": [
-     39.4,
-     42.9
+     39.3,
+     42.8
     ],
     "Chun, continuous": [
-     60,
-     74.2
+     59.7,
+     73.7
     ],
     "Papi, whole module": [
      38.4,
      41.4
+    ],
+    "Papi, whole module, continuous": [
+     56.1,
+     68.2
     ],
     "Papi, trial's light": [
      34.7,
@@ -463,32 +551,40 @@
    "roomC": 22.2,
    "faceC": {
     "Cassano": [
-     31,
-     33.1
+     30.9,
+     33
     ],
     "Maiello": [
      31.8,
      34.3
     ],
     "Naeser, set A": [
-     31,
-     33
+     30.2,
+     31.5
+    ],
+    "Naeser, set B": [
+     30.1,
+     31.5
     ],
     "Schiffer": [
-     46.9,
-     57.2
+     45.7,
+     55.3
     ],
     "Chun, pulsed": [
-     33.4,
-     36.8
+     33.3,
+     36.6
     ],
     "Chun, continuous": [
-     53.1,
-     66.6
+     52.7,
+     66.1
     ],
     "Papi, whole module": [
      32.6,
      35.5
+    ],
+    "Papi, whole module, continuous": [
+     49.7,
+     61.5
     ],
     "Papi, trial's light": [
      29,
@@ -505,32 +601,40 @@
    "roomC": 24.4,
    "faceC": {
     "Cassano": [
-     32.6,
-     34.6
+     32.4,
+     34.5
     ],
     "Maiello": [
      33.3,
      35.8
     ],
     "Naeser, set A": [
-     32.5,
-     34.5
+     31.6,
+     33
+    ],
+    "Naeser, set B": [
+     31.6,
+     33
     ],
     "Schiffer": [
-     48.4,
-     58.7
+     47.2,
+     56.9
     ],
     "Chun, pulsed": [
-     34.9,
-     38.3
+     34.8,
+     38.2
     ],
     "Chun, continuous": [
-     54.6,
-     68.1
+     54.2,
+     67.6
     ],
     "Papi, whole module": [
      34.1,
      37
+    ],
+    "Papi, whole module, continuous": [
+     51.2,
+     63
     ],
     "Papi, trial's light": [
      30.5,
@@ -547,32 +651,40 @@
    "roomC": 27,
    "faceC": {
     "Cassano": [
-     34.3,
-     36.4
+     34.2,
+     36.3
     ],
     "Maiello": [
      35.1,
      37.6
     ],
     "Naeser, set A": [
-     34.3,
-     36.3
+     33.3,
+     34.7
+    ],
+    "Naeser, set B": [
+     33.3,
+     34.6
     ],
     "Schiffer": [
-     50.2,
-     60.5
+     49,
+     58.6
     ],
     "Chun, pulsed": [
-     36.7,
-     40.1
+     36.6,
+     39.9
     ],
     "Chun, continuous": [
-     56.4,
-     69.9
+     56,
+     69.4
     ],
     "Papi, whole module": [
      35.9,
      38.8
+    ],
+    "Papi, whole module, continuous": [
+     53,
+     64.8
     ],
     "Papi, trial's light": [
      32.3,
@@ -589,32 +701,40 @@
    "roomC": 30,
    "faceC": {
     "Cassano": [
-     36.4,
-     38.5
+     36.3,
+     38.3
     ],
     "Maiello": [
      37.2,
      39.6
     ],
     "Naeser, set A": [
-     36.3,
-     38.3
+     35.2,
+     36.6
+    ],
+    "Naeser, set B": [
+     35.2,
+     36.6
     ],
     "Schiffer": [
-     52.2,
-     62.6
+     51,
+     60.7
     ],
     "Chun, pulsed": [
-     38.8,
-     42.1
+     38.7,
+     42
     ],
     "Chun, continuous": [
-     58.4,
-     71.9
+     58.1,
+     71.4
     ],
     "Papi, whole module": [
      37.9,
      40.9
+    ],
+    "Papi, whole module, continuous": [
+     55.1,
+     66.8
     ],
     "Papi, trial's light": [
      34.3,
@@ -631,32 +751,40 @@
    "roomC": 22.2,
    "faceC": {
     "Cassano": [
-     30.3,
-     32.3
+     30.2,
+     32.1
     ],
     "Maiello": [
      31,
      33.3
     ],
     "Naeser, set A": [
-     30.2,
-     32
+     29.4,
+     30.7
+    ],
+    "Naeser, set B": [
+     29.4,
+     30.7
     ],
     "Schiffer": [
-     45.9,
-     56
+     44.7,
+     54.2
     ],
     "Chun, pulsed": [
-     32.7,
-     35.9
+     32.6,
+     35.8
     ],
     "Chun, continuous": [
-     51.6,
-     64.5
+     51.2,
+     64.1
     ],
     "Papi, whole module": [
      32,
      34.8
+    ],
+    "Papi, whole module, continuous": [
+     48.7,
+     60.1
     ],
     "Papi, trial's light": [
      28.4,
@@ -673,32 +801,40 @@
    "roomC": 24.4,
    "faceC": {
     "Cassano": [
-     31.9,
-     33.9
+     31.8,
+     33.7
     ],
     "Maiello": [
      32.6,
      34.9
     ],
     "Naeser, set A": [
-     31.8,
-     33.6
+     30.9,
+     32.2
+    ],
+    "Naeser, set B": [
+     30.9,
+     32.2
     ],
     "Schiffer": [
-     47.5,
-     57.5
+     46.3,
+     55.8
     ],
     "Chun, pulsed": [
      34.2,
-     37.5
+     37.4
     ],
     "Chun, continuous": [
-     53.1,
-     66.1
+     52.8,
+     65.6
     ],
     "Papi, whole module": [
      33.5,
      36.4
+    ],
+    "Papi, whole module, continuous": [
+     50.2,
+     61.7
     ],
     "Papi, trial's light": [
      30,
@@ -715,32 +851,40 @@
    "roomC": 27,
    "faceC": {
     "Cassano": [
-     33.8,
-     35.7
+     33.7,
+     35.6
     ],
     "Maiello": [
      34.4,
      36.7
     ],
     "Naeser, set A": [
-     33.6,
-     35.5
+     32.7,
+     34
+    ],
+    "Naeser, set B": [
+     32.7,
+     34
     ],
     "Schiffer": [
-     49.4,
-     59.4
+     48.2,
+     57.6
     ],
     "Chun, pulsed": [
-     36.1,
-     39.4
+     36,
+     39.2
     ],
     "Chun, continuous": [
-     55,
-     68
+     54.7,
+     67.5
     ],
     "Papi, whole module": [
      35.4,
      38.3
+    ],
+    "Papi, whole module, continuous": [
+     52.1,
+     63.6
     ],
     "Papi, trial's light": [
      31.9,
@@ -757,32 +901,40 @@
    "roomC": 30,
    "faceC": {
     "Cassano": [
-     35.9,
-     37.9
+     35.8,
+     37.7
     ],
     "Maiello": [
      36.6,
      38.9
     ],
     "Naeser, set A": [
-     35.8,
-     37.6
+     34.8,
+     36.1
+    ],
+    "Naeser, set B": [
+     34.8,
+     36.1
     ],
     "Schiffer": [
-     51.5,
-     61.6
+     50.3,
+     59.8
     ],
     "Chun, pulsed": [
-     38.3,
-     41.5
+     38.2,
+     41.4
     ],
     "Chun, continuous": [
-     57.2,
-     70.1
+     56.8,
+     69.7
     ],
     "Papi, whole module": [
      37.6,
      40.4
+    ],
+    "Papi, whole module, continuous": [
+     54.3,
+     65.7
     ],
     "Papi, trial's light": [
      34,
@@ -799,32 +951,40 @@
    "roomC": 22.2,
    "faceC": {
     "Cassano": [
-     29.7,
-     31.6
+     29.6,
+     31.4
     ],
     "Maiello": [
      30.3,
      32.4
     ],
     "Naeser, set A": [
-     29.5,
-     31.2
+     28.8,
+     30
+    ],
+    "Naeser, set B": [
+     28.7,
+     29.9
     ],
     "Schiffer": [
-     45.1,
-     54.9
+     44,
+     53.2
     ],
     "Chun, pulsed": [
      32,
-     35.2
+     35.1
     ],
     "Chun, continuous": [
-     50.3,
-     62.8
+     50,
+     62.4
     ],
     "Papi, whole module": [
      31.4,
      34.2
+    ],
+    "Papi, whole module, continuous": [
+     47.8,
+     59
     ],
     "Papi, trial's light": [
      28,
@@ -841,32 +1001,40 @@
    "roomC": 24.4,
    "faceC": {
     "Cassano": [
-     31.3,
-     33.2
+     31.2,
+     33.1
     ],
     "Maiello": [
      31.9,
      34.1
     ],
     "Naeser, set A": [
-     31.1,
-     32.9
+     30.4,
+     31.6
+    ],
+    "Naeser, set B": [
+     30.3,
+     31.5
     ],
     "Schiffer": [
-     46.7,
-     56.5
+     45.6,
+     54.8
     ],
     "Chun, pulsed": [
-     33.7,
-     36.8
+     33.6,
+     36.7
     ],
     "Chun, continuous": [
-     51.9,
-     64.4
+     51.6,
+     64
     ],
     "Papi, whole module": [
      33.1,
      35.9
+    ],
+    "Papi, whole module, continuous": [
+     49.4,
+     60.6
     ],
     "Papi, trial's light": [
      29.6,
@@ -883,32 +1051,40 @@
    "roomC": 27,
    "faceC": {
     "Cassano": [
-     33.3,
-     35.2
+     33.2,
+     35
     ],
     "Maiello": [
      33.9,
      36
     ],
     "Naeser, set A": [
-     33.1,
-     34.8
+     32.3,
+     33.5
+    ],
+    "Naeser, set B": [
+     32.2,
+     33.4
     ],
     "Schiffer": [
-     48.6,
-     58.4
+     47.5,
+     56.8
     ],
     "Chun, pulsed": [
-     35.6,
-     38.8
+     35.5,
+     38.6
     ],
     "Chun, continuous": [
-     53.9,
-     66.4
+     53.6,
+     65.9
     ],
     "Papi, whole module": [
      35,
      37.8
+    ],
+    "Papi, whole module, continuous": [
+     51.3,
+     62.5
     ],
     "Papi, trial's light": [
      31.6,
@@ -925,32 +1101,40 @@
    "roomC": 30,
    "faceC": {
     "Cassano": [
-     35.5,
-     37.4
+     35.4,
+     37.2
     ],
     "Maiello": [
      36.1,
      38.2
     ],
     "Naeser, set A": [
-     35.3,
-     37
+     34.4,
+     35.7
+    ],
+    "Naeser, set B": [
+     34.4,
+     35.6
     ],
     "Schiffer": [
-     50.9,
-     60.7
+     49.8,
+     59
     ],
     "Chun, pulsed": [
-     37.9,
-     41
+     37.8,
+     40.9
     ],
     "Chun, continuous": [
-     56.1,
-     68.6
+     55.8,
+     68.2
     ],
     "Papi, whole module": [
      37.2,
      40
+    ],
+    "Papi, whole module, continuous": [
+     53.6,
+     64.8
     ],
     "Papi, trial's light": [
      33.8,

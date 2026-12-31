@@ -1,0 +1,22 @@
+# DRAFT for Clinical review, 2026-12-31. NOT part of the shipped library and not loaded by any app.
+# Would replace protocols/predefined/clinical-05-pbm-anxiety-maiello.npps. See README.md here.
+protocol "PBM — Anxiety (Maiello 2019, low-irradiance CW)" {
+    id: "30000005-0000-0000-0000-000000000000"
+    family_id: "a68ec185-8480-4d41-a142-607abe3b0709"
+    description: "Maiello 2019 (open-label, n=15): 830 nm continuous light, 30 mW/cm² over 80 cm² of forehead, 20 min daily for 8 weeks (36 J/cm², 2.9 kJ)."
+    author: "NeurOne"
+    version: "1.0"
+    readonly: true
+    tags: ["pbm", "clinical", "anxiety", "cw", "maiello2019"]
+    conditions: ["Generalized Anxiety Disorder"]
+    references: [["Maiello 2019, abstract read; full text not read", "https://pubmed.ncbi.nlm.nih.gov/31647775/"]]
+    duration: 20m
+
+    pbm_transcranial {
+        # Six modules light 91.7 cm², 15 % more than the trial. Four would light 61, 24 % less.
+        wavelength: "830nm"
+        irradiance: 30mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: Forehead"]
+    }
+}

@@ -1,0 +1,26 @@
+# DRAFT for Clinical review, 2026-12-31. NOT part of the shipped library and not loaded by any app.
+# Would replace protocols/predefined/clinical-05-pbm-anxiety-wang.npps. See README.md here.
+protocol "PBM — Anxiety (Wang 2023, high-irradiance)" {
+    id: "30000051-0000-0000-0000-000000000000"
+    family_id: "d6956a78-fca2-4aac-84eb-4192fefeed31"
+    description: "Wang 2023 (double-blind, sham-controlled, n=36): 820 nm continuous laser, 310 mW/cm² on a 1 cm spot at F5, four 4-min exposures 5 min apart, 14 consecutive days."
+    author: "NeurOne"
+    version: "1.0"
+    readonly: true
+    tags: ["pbm", "clinical", "anxiety", "dlpfc", "cw", "wang2023"]
+    conditions: ["Generalized Anxiety Disorder"]
+    references: [["Wang 2023; figures from the shipped file, whose author read the paper. Abstract read", "https://doi.org/10.1016/j.brainresbull.2023.110682"]]
+    duration: 31m
+
+    pbm_transcranial {
+        # HOLD. The trial lit 0.79 cm². A whole module lights 15.3 and would run far too hot.
+        # Needs a module that can light one small spot.
+        wavelength: "820nm"
+        irradiance: 310mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: F5, one module"]
+        interval_on: 4m
+        interval_off: 5m
+        repeat: 4
+    }
+}

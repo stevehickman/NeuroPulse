@@ -1,0 +1,56 @@
+# DRAFT for Clinical review, 2026-12-31. NOT part of the shipped library and not loaded by any app.
+# Would replace protocols/predefined/clinical-06-pbm-tbi.npps. See README.md here.
+protocol "PBM — TBI (chronic) (Naeser 2014)" {
+    id: "30000006-0000-0000-0000-000000000000"
+    family_id: "2ad87fa5-0581-41e7-9ae5-f34052ed8ccc"
+    description: "Naeser 2014 (open pilot, n=11): 633 and 870 nm continuous light, 22.2 mW/cm², 22.48 cm² heads, eleven scalp places in two sets of 10 min (13 J/cm² each), 18 sessions in 6 weeks."
+    author: "NeurOne"
+    version: "1.0"
+    readonly: true
+    tags: ["pbm", "clinical", "tbi"]
+    conditions: ["Traumatic Brain Injury", "Post-Concussion Syndrome"]
+    references: [["Naeser 2014, read in full", "https://pmc.ncbi.nlm.nih.gov/articles/PMC4043367"]]
+    duration: 20m
+
+    pbm_transcranial {
+        # Each head had 9 red and 52 near-infrared diodes. The split of the 22.2 mW/cm² is not stated;
+        # 3.3 and 18.9 are shares by diode count (DERIVED).
+        # One module lights 15.3 cm² of a 22.48 cm² place. The sixth head in set A was on a foot.
+        wavelength: "633nm"
+        irradiance: 3.3mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: Naeser set A"]
+        interval_on: 10m
+        interval_off: 0s
+        repeat: 1
+    }
+    pbm_transcranial {
+        wavelength: "870nm"
+        irradiance: 18.9mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: Naeser set A"]
+        interval_on: 10m
+        interval_off: 0s
+        repeat: 1
+    }
+    pbm_transcranial {
+        wavelength: "633nm"
+        irradiance: 3.3mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: Naeser set B"]
+        start: 10m
+        interval_on: 10m
+        interval_off: 0s
+        repeat: 1
+    }
+    pbm_transcranial {
+        wavelength: "870nm"
+        irradiance: 18.9mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: Naeser set B"]
+        start: 10m
+        interval_on: 10m
+        interval_off: 0s
+        repeat: 1
+    }
+}
