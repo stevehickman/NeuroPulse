@@ -418,7 +418,24 @@ What the usual room means for light, all calculated with typical LEDs (`helmet45
 - The same five protocols run in the usual room as at 25 °C. All five keep the margin at 72 °F, three at 76 °F, none at 30 °C.
 - The other 14 are too hot at any of these temperatures, by 7 °C or more at 76 °F.
 - **With the worst LEDs the maker may ship, only Naeser and Parkinson's run at 76 °F, both at 41.8 °C.** The LED bench test still decides more than the room does.
-- **What the helmet does in a room above 30 °C is not designed yet.** It belongs with D30, for Safety.
+- **Corrected later the same day:** a rule for rooms above 30 °C does exist. `NP-ENV-OPRANGE-001` §2 has full light up to 30 °C, light reduced from 30 to 35 °C, and none above 35 °C (the principal). It was worked out for the older design, and the 45 mm design has no heat to spare at 30 °C. Whether the 30 to 35 °C band goes is open; see below.
+
+**The app must know the room temperature (the principal, 2026-12-31).** Room temperature decides which protocols fit, so there must be a way to detect it or to enter it in the app. Detecting is safer, because people forget; entering it when the app starts "should be enough", because a helmet mostly stays in one place.
+
+Found while recording this:
+
+- **A room sensor is already approved** (the principal, 2026-11-29, `OI-NVRAM-24`): temperature and humidity, at the hub's air inlet, read by the main processor. **This design left it out of its parts list.** The inlet is now on the off-head unit.
+- **Nothing in the helmet reads the temperature at the skin.** The module's own cut-off acts on its hot side (62 °C). So a room entered too low is not caught: Cassano and Woźniak-Mitał in an 86 °F room reach 43.5 and 43.6 °C, over the 42 °C limit.
+
+Proposed, not decided:
+
+1. Fit the approved sensor, on the off-head unit's air inlet.
+2. The app keeps the entered value, fills it in next time and asks only for a confirmation. **The warmer of the two counts,** so an entry can only make the check stricter.
+3. With no reading from the sensor, assume 30 °C.
+4. A protocol too hot for the room is refused before it starts, with the reason shown. It is never dimmed to fit.
+5. Above 30 °C no light protocol runs. This replaces the 30 to 35 °C band of `NP-ENV-OPRANGE-001`, once Safety agrees.
+6. This check is not the safety cut-off. The safety processor's own room input stays with `OI-ENV-05`, and a skin-side sensor with D21, both for Safety.
+7. The room temperature stays on the wearer's device, as user health data, until the test already required by `OI-NVRAM-24` shows that it reveals nothing about the wearer.
 
 **Not decided yet:** D7 to D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 
