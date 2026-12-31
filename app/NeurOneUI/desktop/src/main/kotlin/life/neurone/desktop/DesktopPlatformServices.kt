@@ -10,7 +10,8 @@ import life.neurone.core.migration.FileStore
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.core.session.ProtocolSigner
 import life.neurone.shared.NoOpAnalyticsBackend
-import life.neurone.shared.PlatformServices
+import life.neurone.shared.HostPlatformServices
+import life.neurone.shared.PictureQrScanner
 import life.neurone.shared.ble.BleCentral
 import java.io.File
 import java.util.Properties
@@ -34,7 +35,29 @@ class DesktopPlatformServices(
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = desktopAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = DesktopBrowser.launcher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.DESKTOP,
-) : PlatformServices {
+) : HostPlatformServices {
+
+    // What this host has not, and why (HostPlatformServices).
+    /** The hub is a real one. */
+    override val simulatedHub: Boolean = false
+    /** How firmware reaches a computer is not settled (`OI-OTA-01`); the update screen says that updates are unavailable. */
+    override val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? = null
+    /** The person chooses the folder ([folderPlaces]). */
+    override val migrationPlace: life.neurone.shared.MigrationPlace? = null
+    /** The app makes the backup itself, from the tray, and [loginItem] starts it. */
+    override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler? = null
+    /** State is kept on disk; the erase is [endRunAfterErase]'s. */
+    override val holdsStateInMemoryOnly: Boolean = false
+    override val eraseLocalData: (() -> Unit)? = null
+    /** The app ends instead ([endRunAfterErase]). */
+    override val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? = null
+    /** Removing the app leaves its data folder. */
+    override val removalRunsNoCode: Boolean = false
+    /** A computer has no such switch that this host can reach, and no on-screen keyboard to clear. */
+    override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null
+    /** A computer's display going dark does not take the app out of the foreground, as a phone's does. Nothing here keeps it from sleeping. */
+    override val screenKeeper: life.neurone.shared.ScreenKeeper? = null
+    override val movesFocusedFieldAboveKeyboard: Boolean = false
 
     /** The JDK client with the relay's SPKI pins, `https` only (REQ-SHDR-04). */
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
@@ -61,7 +84,7 @@ class DesktopPlatformServices(
         if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore, { secretKeyStore }) else null
 
     /** The computer's camera, for reading a colleague's key code (`REQ-NPPS-44`); opened only while the scan view is on screen. */
-    override val qrScanner: life.neurone.shared.QrScanner? = DesktopQrScanner()
+    override val qrScanner: life.neurone.shared.QrScanner? = PictureQrScanner { DesktopCamera() }
 
     private val foreground = kotlinx.coroutines.flow.MutableStateFlow(true)
 

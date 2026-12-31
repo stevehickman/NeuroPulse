@@ -44,7 +44,24 @@ class IosPlatformServices(
      * behind (`OI-PRIV-78`).
      */
     override val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? = null,
-) : PlatformServices {
+) : HostPlatformServices {
+
+    // What this host has not, and why (HostPlatformServices).
+    /** The hub is a real one. */
+    override val simulatedHub: Boolean = false
+    /** A backup goes to one fixed folder, which the Files app shows ([migrationPlace]), so there is no folder to choose. */
+    override val folderPlaces: life.neurone.shared.migration.FolderPlaces? = null
+    /** An app that starts itself at sign-in is a computer's; [backgroundBackup] wakes this one. */
+    override val loginItem: LoginItem? = null
+    /** State is kept on disk and sealed; the erase is [restartAfterErase]'s. */
+    override val holdsStateInMemoryOnly: Boolean = false
+    override val eraseLocalData: (() -> Unit)? = null
+    /** An iOS app is not to quit itself ([restartAfterErase]). */
+    override val endRunAfterErase: (() -> Unit)? = null
+    /** iOS gives an app no such switch; the host covers its app-switcher snapshot itself (REQ-SW03-36 (d)). */
+    override val screenCaptureBlocker: ScreenCaptureBlocker? = null
+    /** [migrationFiles] leaves the one backup folder out already. */
+    override fun migrationFilesExcluding(backupFolder: String?): FileStore? = migrationFiles
 
     /** The phone's camera, for reading a colleague's key code (`REQ-NPPS-44` (i)); opened only while the scan view is on screen. */
     override val qrScanner: QrScanner? = IosQrScanner()

@@ -53,7 +53,7 @@ import platform.darwin.dispatch_queue_create
 
 /**
  * Reads the QR code of a colleague's creator key with the phone's camera (`REQ-NPPS-44` (i)). The camera is AVFoundation's; the reading is the
- * Rust core's, through [NPQrCode.decode], so this file holds no reader of its own (`CLAUDE.md` §22).
+ * Rust core's, through [NPQrCode.readPlane], so this file holds no reader of its own (`CLAUDE.md` §22).
  *
  * - The camera permission is asked for when the view appears, never at launch. A refusal, or a camera the person has switched off in
  *   Settings, is reported as [QrScanProblem.DENIED] with nothing opened.
@@ -150,7 +150,7 @@ private class FrameReader(private val onText: (String) -> Unit) : NSObject(), AV
     @ObjCSignatureOverride
     override fun captureOutput(output: AVCaptureOutput, didOutputSampleBuffer: CMSampleBufferRef?, fromConnection: AVCaptureConnection) {
         val now = NSDate.timeIntervalSinceReferenceDate
-        if (now - lastReadAt < MIN_GAP_S) return
+        if (now - lastReadAt < NPQrCode.MIN_GAP_MS / 1000.0) return
         lastReadAt = now
         val buffer = didOutputSampleBuffer?.let { CMSampleBufferGetImageBuffer(it) } ?: return
         // Only a biplanar format (luma, then colour) is read; plane 0 is then the brightness.
@@ -162,13 +162,9 @@ private class FrameReader(private val onText: (String) -> Unit) : NSObject(), AV
             val stride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0u).toInt()
             val base = CVPixelBufferGetBaseAddressOfPlane(buffer, 0u)?.reinterpret<ByteVar>() ?: return
             val bytes = base.readBytes(stride * height)
-            val frame = NPQrCode.frameLuma(bytes, width, height, stride, 1) ?: return
-            NPQrCode.decode(frame.width, frame.height, frame.luma)?.let(onText)
+            NPQrCode.readPlane(bytes, width, height, stride)?.let(onText)
         } finally {
             CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly)
         }
     }
 }
-
-/** Five reads a second, as on Android and the desktop (`UC-262`). Top level: a companion of an Objective-C subclass may hold no fields. */
-private const val MIN_GAP_S = 0.2
