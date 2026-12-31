@@ -2435,7 +2435,7 @@ format. The rulings are also recorded in `data-architecture-detail.md` §5.1.
   throttle events (4), pre-drive refusals (4), drive faults (4), 17 bytes with the tag (each count was 2 bytes: `OI-UINT16-01`, no count saturates). Written unconditionally so that
   its presence is not a function of the modality (CLAUDE.md §5.1 rule 2).
 - **A driving fault** reaches SHDR through `np_log_shdr_fault()` as `NP_HUB_SLOT_NONE`, the
-  modality and `NP_PBM_SHDR_EV_DRIVE_FAULT` (`0x02`). The PBM library's own fault seam
+  modality and `NP_PBM_SHDR_EV_DRIVE_FAULT` (`0xE2`; `0x02` until `REQ-FWHUB-148` (b)). The PBM library's own fault seam
   (`np_pbm_hal_shdr_log_fault()`, a stub) now states the same contract for its target
   implementation.
 
@@ -2817,10 +2817,35 @@ keeps: the `devices` row and, since this revision, the accessory slots' verdicts
   `auth_failed`), whatever was ever inserted. An unreadable verdict store sends no section rather than rows saying no
   slot failed. The longest record is now 208 bytes; the fleet ingest stages the record itself, so it is still one
   padding bucket (`OI-PRIV-123` (6), the user, 2026-12-26).
-- **The other tables have no latest-state source in the hub yet:** `fault_log` (the `0x82` records are a log, with no
-  fault sequence or cleared state kept), `module_inventory`, `module_life` and `socket_life` (the tile health pass of
-  `0x87` and the module map hold no part type, manufacture month or verdict flags as the tables want them), and the
-  telemetry tables (no producer).
+- **The other tables** are listed next, each with what fills it and what it waits on.
+
+> **Rev {NP-FW-HUB-001 to} ({date}) — what fills each table** (`OI-PRIV-123` (6); `REQ-FWHUB-148`). The hub now keeps its faults
+> as latest state, and the table below names each other table's source. Two PBM fault codes were renumbered, because
+> they also said "command refused".
+
+**What fills each remaining table.** The hub writes none of these rows yet. The longest record is to grow from 208 bytes
+to about 4.7 KB with `fault_log`, `module_inventory`, `irlt_telemetry` and `storage_health`, and to at most 16 KB with
+every table, so it no longer fits the one 1 KiB bucket every upload is today; **how long a record is, and so whether these
+sections go in, is the principal's** (`docs/human-input/oi-priv-123-fleet-record-length.md`).
+
+| Table | Source on the hub | Waits on |
+|---|---|---|
+| `fault_log` (16) | **Built:** `np_fault_state.c` (`REQ-FWHUB-148`), one entry per kind of fault. `fault_type` is the module type and the code; `fault_source` is `MAIN_PROC` | The record's length |
+| `module_inventory` (4) | The module map: `np_module_map_socket_uid()` through `np_modref_book_note()` for `module_ref`, and the element inventory for the part type; a row for every socket, empty ones included, and no section until a whole pass has polled the lattice | The record's length; a caller of the inventory poll (`OI-HUB-C15`); the Rust library in the hub image (`REQ-FWHUB-141`) |
+| `irlt_telemetry` (15) | The build flag `NP_IRLT_REGULATORY_CLEARED` | The record's length |
+| `storage_health` (17) | The eMMC's own registers: `EXT_CSD` byte 267 (`PRE_EOL_INFO`) and byte 268 (`DEVICE_LIFE_TIME_EST_TYP_A`), read once at bring-up | The record's length; the board's eMMC wiring (`OI-FWHUB-62`), without which the driver refuses |
+| `socket_life` (5) | None for its verdicts: nothing measures contact resistance, and the hub counts a module's insertions, not a socket's | A measurement, and a mating count kept per socket |
+| `module_life` (6) | The per-module totals (§6.11) and the module's own odometer (`NP-MOD-ID-001` MODID-4) for the mating limit | The module's manufacture month, which the row requires and the tile's identity block (`NP-FW-HEXTILE-001` §7) does not hold |
+| `firmware_history` (2) | None: the row requires the safety MCU's version, which no SPI frame carries, and the install method, which nothing records | Both |
+| `ota_events` (3) | None: the boot hand-over says only that a trial failed, not from which version or why | An attempt record kept across the reboot |
+| `emf_shielding_telemetry` (7), `power_telemetry` (9) | None: no firmware measures attenuation, the [supercapacitor](GLOSSARY.md#supercapacitor), the fan or the PD level | The drivers |
+| `hub_thermal_telemetry` (8) | None: only the safety MCU reads the hub NTC | `OI-HUB-C24` |
+| `calibration_history` (11) | None that may be sent. **A module's own coefficients never go in:** its nine measured values are as good as a serial number, the same in every helmet the module visits, which is the link `module_ref` exists to prevent (`OI-PRIV-82` Q5 A) | A coefficient of the helmet itself |
+| `eeg_impedance_trend` (12) | None: the only impedance measured goes through the wearer, so it is UHDR | The device-only test (`OI-FWHUB-36`) |
+| `shdr_accel_records` (13) | `np_accel_shdr.c`'s two booleans, `drop_detected` to be kept as `REQ-FWHUB-148` keeps a fault, so a later gap without a drop does not erase it | The motion sensor's driver; a caller |
+
+**A row is written only from what the hub knows.** The schema gives most flags the default `FALSE`, which the fleet reads
+as "not degraded", so a table whose flags nothing measures is left out rather than sent on its defaults.
 
 **Integers.** The hub's counts are unsigned 32-bit, and `INTEGER` is signed. A count above 2,147,483,647 is never
 wrapped: the builder refuses the whole record. So does a string longer than its column or outside printable ASCII, which
@@ -3803,6 +3828,7 @@ code everywhere would be describing, not specifying.
 | `REQ-FWHUB-26` | Every modality in CLAUDE.md §3's T1 roster has a dispatchable path | as `REQ-FWHUB-25`: transcranial PBM is dispatchable and not admitted | **`OI-FWHUB-09`** |
 | `REQ-FWHUB-27` | Every source file's `Document:` banner cites a revision of this document that exists | three files cite Rev 2 | `OI-FWHUB-02` (fixed in this change) |
 | `REQ-FWHUB-147` | **(Rev 167) A module whose own light calibration is missing or damaged does not light (the principal, 2026-12-31, "Refuse to light"; `NP-FW-PBM1064-001` §6.2, §6.6).** (a) A protocol that lights a [PBM](GLOSSARY.md#pbm) module whose calibration record is absent, or fails its check code, is refused before it starts; it is not run on the firmware defaults, on another module's values, or on the hub's cached copy. (b) It is refused whole, not run with that module left dark (`CLAUDE.md` §3: a protocol is refused, never reshaped). (c) The refusal names the socket, so the person knows which module to change. (d) A protocol that does not use that module is not affected. *Fails without it:* the module's light output and its dose reading are a guess, shown to the person as a treatment. | **Not built:** no module stores a record yet, so today every module runs on the hub's record or the firmware defaults (`OI-HUB-C06`). Building this before the factory writes records would refuse every light protocol. Safety has not reviewed it. | `OI-HUB-C06` |
+| `REQ-FWHUB-148` | **(Rev {NP-FW-HUB-001 to}) The hub keeps its faults as latest state, one entry per kind of fault, for the fleet's `fault_log` (§6.12; `REQ-SHDR-24` (a); `OI-PRIV-123` (6)).** (a) One entry per module type and fault code, with a `fault_seq` given in the order each kind first happened; a fault that happens again while its entry stands changes nothing, and the entry holds no slot, socket, session or time. The logger notes each fault as it writes the fault's `0x82` record, never in the caller's context, so a fault the full queue refused is in neither. (b) A fault code names one thing: a tile over temperature is `0xE1` and a drive the driver could not complete `0xE2`, neither of which is the code of a refused command. (c) The table is kept in Config (`fltstate.rec`, `REPLICATED`), read at bring-up before the first fault, and written when it changed at the next `np_log_flush()`; none stored means no fault; one that cannot be read, or is refused by its form, leaves the faults unknown, and then nothing is noted, reported or written over it. A factory reset clears it. (d) A fault stands until a service action clears it; one that happens again after that is a new entry. (e) The table holds as many entries as one replicated Config record does (35, computed). When full it gives up the cleared entry with the lowest `fault_seq`, or with none cleared the standing one; a `fault_seq` is never wrapped. *Fails without it:* (a) an entry per occurrence is the log of use `REQ-SHDR-24` (a) keeps on the helmet. (b) Until this revision `0x01` and `0x02` also meant a refused command, so the fleet would have counted hot tiles that were not. (c) A fault forgotten at a reboot, or a store that cannot be read, tells the fleet that nothing failed. (d) A flag that falls when the part next works rises and falls with its use. (e) A wrapped number files a new fault under an old one's row | `np_fault_state.c`, `np_session_log.c`, `np_pbm_socket_telem.h`; `np_shdr_record_tests`, `np_log_backend_tests`, `np_mod_pbm_chlatch_tests`. No fleet record carries it yet (§6.12), and nothing calls the clear | `REQ-SHDR-24`; `OI-PRIV-82` Q2 A, Q6 A |
 | ~~`REQ-FWHUB-03`~~ | *Moved to §10.1 in Rev 12: met by exclusion (the session lease, §2.2).* Was: held by a state check re-read per slot, not by exclusion | — | `OI-FWHUB-17` (closed) |
 | ~~`REQ-FWHUB-28`~~ | *Moved to §10.1 in Rev 7 — met.* | — | `OI-FWHUB-03` (closed) |
 

@@ -37,6 +37,7 @@
 #include "np_module_ref.h"
 #include "np_port_auth.h"
 #include "np_modref_book.h"
+#include "np_fault_state.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
 #error "NP_SHDR_GOLDEN_JSON must name common/testdata/shdr-record-golden.json"
@@ -194,8 +195,28 @@ static np_hub_status_t g_book_read_rc;
 static np_hub_status_t g_book_write_rc;
 static unsigned        g_book_writes;
 
+/* The fault table (REQ-FWHUB-148). */
+static uint8_t         g_fault_rec[NP_FAULT_STATE_BYTES];
+static bool            g_fault_present;
+static np_hub_status_t g_fault_read_rc;
+static np_hub_status_t g_fault_write_rc;
+static unsigned        g_fault_writes;
+
 np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payload, size_t len)
 {
+    if (file == NP_CFG_FILE_FAULT_STATE) {
+        if (g_fault_read_rc != NP_HUB_OK) {
+            return g_fault_read_rc;
+        }
+        if (!g_fault_present) {
+            return NP_HUB_ERR_NOT_PRESENT;
+        }
+        if (len != sizeof g_fault_rec) {
+            return NP_HUB_ERR_STORE_INTEGRITY;
+        }
+        memcpy(payload, g_fault_rec, len);
+        return NP_HUB_OK;
+    }
     if (file == NP_CFG_FILE_MODULE_REF_KEY) {
         return key_read(payload, len);
     }
@@ -241,6 +262,18 @@ np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payloa
 
 np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t *payload, size_t len)
 {
+    if (file == NP_CFG_FILE_FAULT_STATE) {
+        g_fault_writes++;
+        if (g_fault_write_rc != NP_HUB_OK) {
+            return g_fault_write_rc;
+        }
+        if (len != sizeof g_fault_rec) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        memcpy(g_fault_rec, payload, len);
+        g_fault_present = true;
+        return NP_HUB_OK;
+    }
     if (file == NP_CFG_FILE_MODULE_REF_KEY) {
         return key_write(payload, len);
     }
@@ -1779,6 +1812,155 @@ static void test_every_record_is_the_devices_row_and_at_most_the_port_verdicts(v
     }
 }
 
+/* ── REQ-FWHUB-148: the faults as latest state ─────────────────────────── */
+
+static void fault_store_reset(void)
+{
+    memset(g_fault_rec, 0, sizeof g_fault_rec);
+    g_fault_present = false;
+    g_fault_read_rc = NP_HUB_OK;
+    g_fault_write_rc = NP_HUB_OK;
+    g_fault_writes = 0u;
+    np_fault_state_test_forget();
+}
+
+static np_fault_state_entry_t g_faults_seen[NP_FAULT_STATE_ENTRIES];
+
+static size_t faults(void)
+{
+    size_t n = 999u;
+    return np_fault_state_get(g_faults_seen, NP_FAULT_STATE_ENTRIES, &n) == NP_HUB_OK ? n : 999u;
+}
+
+static bool fault_is(size_t i, uint32_t seq, uint8_t type, uint8_t code, bool cleared)
+{
+    const np_fault_state_entry_t *e = &g_faults_seen[i];
+    return e->fault_seq == seq && e->mod_type == type && e->code == code && e->cleared == cleared;
+}
+
+/* @verifies REQ-FWHUB-148#a */
+static void test_a_kind_of_fault_is_one_entry_however_often_it_happens(void)
+{
+    fault_store_reset();
+    (void)np_fault_state_boot();
+    np_fault_state_note(NP_MOD_PBM_BASE, 0xE2u);
+    np_fault_state_note(NP_MOD_CVNS, 0xD1u);
+    for (int i = 0; i < 500; i++) {
+        np_fault_state_note(NP_MOD_PBM_BASE, 0xE2u);
+    }
+    np_fault_state_note(NP_MOD_PBM_SMART, 0xE2u);
+    check(faults() == 3u && fault_is(0u, 0u, NP_MOD_PBM_BASE, 0xE2u, false) && fault_is(1u, 1u, NP_MOD_CVNS, 0xD1u, false) &&
+          fault_is(2u, 2u, NP_MOD_PBM_SMART, 0xE2u, false),
+          "faults: one entry per kind, numbered as each kind first happened; 500 repeats add and renumber nothing");
+    size_t n = 0u;
+    check(np_fault_state_get(g_faults_seen, 1u, &n) == NP_HUB_OK && n == 3u, "faults: a short buffer still learns how many there are");
+    check(np_fault_state_get(NULL, 1u, &n) == NP_HUB_ERR_INVALID_ARG && np_fault_state_get(g_faults_seen, 1u, NULL) == NP_HUB_ERR_INVALID_ARG,
+          "faults: NULL refused");
+}
+
+/* @verifies REQ-FWHUB-148#c */
+static void test_faults_survive_a_reboot_and_are_written_only_when_they_change(void)
+{
+    fault_store_reset();
+    check(faults() == 999u, "faults: before bring-up they are unknown");
+    check(np_fault_state_boot() == NP_HUB_ERR_NOT_PRESENT && faults() == 0u, "faults: nothing stored (a new or reset helmet) is no fault");
+    check(np_fault_state_sync() == NP_HUB_OK && g_fault_writes == 0u, "faults: nothing noted, nothing written");
+    np_fault_state_note(NP_MOD_TDCS, 0xD1u);
+    g_fault_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_fault_state_sync() == NP_HUB_ERR_STORE_IO, "faults: a failed write is reported");
+    g_fault_write_rc = NP_HUB_OK;
+    check(np_fault_state_sync() == NP_HUB_OK && g_fault_writes == 2u, "faults: and is tried again at the next");
+    np_fault_state_note(NP_MOD_TDCS, 0xD1u);
+    check(np_fault_state_sync() == NP_HUB_OK && g_fault_writes == 2u, "faults: a repeat writes nothing");
+
+    np_fault_state_test_forget();   /* a reboot */
+    check(np_fault_state_boot() == NP_HUB_OK && faults() == 1u && fault_is(0u, 0u, NP_MOD_TDCS, 0xD1u, false),
+          "faults: read back after a reboot");
+    np_fault_state_note(NP_MOD_AUDIO, 0x01u);
+    check(faults() == 2u && fault_is(1u, 1u, NP_MOD_AUDIO, 0x01u, false), "faults: the sequence goes on after a reboot");
+}
+
+/* @verifies REQ-FWHUB-148#c */
+static void test_an_unreadable_fault_table_is_unknown_and_never_written_over(void)
+{
+    static const np_hub_status_t UNREAD[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    for (size_t i = 0u; i < COUNT_OF(UNREAD); i++) {
+        fault_store_reset();
+        g_fault_read_rc = UNREAD[i];
+        check(np_fault_state_boot() == UNREAD[i] && faults() == 999u, "faults: a store that cannot be read leaves them unknown");
+        np_fault_state_note(NP_MOD_TDCS, 0xD1u);
+        check(faults() == 999u && np_fault_state_clear(NP_MOD_TDCS, 0xD1u) == NP_HUB_ERR_NOT_PRESENT &&
+              np_fault_state_sync() == NP_HUB_OK && g_fault_writes == 0u, "faults: while unknown nothing is noted, cleared or written");
+    }
+
+    /* A stored table this build did not write: one byte wrong at a time. */
+    static const struct { size_t at; uint8_t v; } BAD[] = {
+        { 0u, 2u }, { 1u, NP_FAULT_STATE_ENTRIES + 1u }, { 2u, 1u }, { 3u, 1u }, { 4u, 1u },  /* format, count, zeros, next */
+        { 7u, 0xFFu }, { 8u + 6u, 2u }, { 15u, 0u },              /* next past the last number; cleared 2; seq not ascending */
+    };
+    for (size_t i = 0u; i < COUNT_OF(BAD); i++) {
+        fault_store_reset();
+        (void)np_fault_state_boot();
+        np_fault_state_note(NP_MOD_TDCS, 0xD1u);
+        np_fault_state_note(NP_MOD_AUDIO, 0x01u);
+        (void)np_fault_state_sync();
+        g_fault_rec[BAD[i].at] = BAD[i].v;
+        np_fault_state_test_forget();
+        checkf(np_fault_state_boot() == NP_HUB_ERR_STORE_INTEGRITY && faults() == 999u, "faults: malformed table %zu refused", i);
+    }
+}
+
+/* @verifies REQ-FWHUB-148#d */
+static void test_a_fault_stands_until_service_clears_it(void)
+{
+    fault_store_reset();
+    (void)np_fault_state_boot();
+    np_fault_state_note(NP_MOD_PBM_BASE, 0xE1u);
+    np_fault_state_note(NP_MOD_PBM_BASE, 0xE2u);
+    check(np_fault_state_clear(NP_MOD_PBM_BASE, 0x33u) == NP_HUB_ERR_NOT_PRESENT, "faults: a fault that does not stand is not cleared");
+    check(np_fault_state_clear(NP_MOD_PBM_BASE, 0xE1u) == NP_HUB_OK && g_fault_writes == 1u && faults() == 2u &&
+          fault_is(0u, 0u, NP_MOD_PBM_BASE, 0xE1u, true) && fault_is(1u, 1u, NP_MOD_PBM_BASE, 0xE2u, false),
+          "faults: service clears one kind, and it is written at once");
+    np_fault_state_note(NP_MOD_PBM_BASE, 0xE1u);
+    check(faults() == 3u && fault_is(0u, 0u, NP_MOD_PBM_BASE, 0xE1u, true) && fault_is(2u, 2u, NP_MOD_PBM_BASE, 0xE1u, false),
+          "faults: a cleared fault that happens again is a new entry, so a repair that did not hold shows");
+    (void)np_fault_state_sync();
+    np_fault_state_test_forget();
+    check(np_fault_state_boot() == NP_HUB_OK && faults() == 3u && g_faults_seen[0].cleared && !g_faults_seen[2].cleared,
+          "faults: which are cleared survives a reboot");
+}
+
+/* @verifies REQ-FWHUB-148#e */
+static void test_a_full_fault_table_gives_up_a_cleared_entry_first_and_never_wraps(void)
+{
+    fault_store_reset();
+    (void)np_fault_state_boot();
+    for (size_t i = 0u; i < NP_FAULT_STATE_ENTRIES; i++) {
+        np_fault_state_note(NP_MOD_EEG, (uint8_t)i);
+    }
+    (void)np_fault_state_clear(NP_MOD_EEG, 7u);
+    np_fault_state_note(NP_MOD_AUDIO, 1u);
+    check(faults() == NP_FAULT_STATE_ENTRIES && g_faults_seen[6].code == 6u && g_faults_seen[7].code == 8u &&
+          fault_is(NP_FAULT_STATE_ENTRIES - 1u, NP_FAULT_STATE_ENTRIES, NP_MOD_AUDIO, 1u, false),
+          "faults: full, the cleared entry gives up its place");
+    np_fault_state_note(NP_MOD_AUDIO, 2u);
+    check(faults() == NP_FAULT_STATE_ENTRIES && g_faults_seen[0].code == 1u, "faults: with none cleared, the lowest fault_seq does");
+
+    /* fault_seq is a signed INTEGER in the fleet: its last number is given out once and never wrapped. */
+    fault_store_reset();
+    g_fault_rec[0] = NP_FAULT_STATE_FORMAT;
+    memset(&g_fault_rec[4], 0xFF, 3u);
+    g_fault_rec[7] = 0x7Fu;
+    g_fault_present = true;
+    check(np_fault_state_boot() == NP_HUB_OK, "faults: a table whose next number is the last one reads");
+    np_fault_state_note(NP_MOD_AUDIO, 1u);
+    np_fault_state_note(NP_MOD_AUDIO, 2u);
+    check(faults() == 1u && fault_is(0u, NP_FAULT_STATE_SEQ_MAX, NP_MOD_AUDIO, 1u, false), "faults: the last number is given once, then none");
+    (void)np_fault_state_sync();
+    np_fault_state_test_forget();
+    check(np_fault_state_boot() == NP_HUB_OK && faults() == 1u, "faults: and that table still reads after a reboot");
+}
+
 int main(void)
 {
     printf("── np_shdr_record_tests (REQ-FWHUB-125..127, NP-FW-HUB-001 6.12) ──\n");
@@ -1807,6 +1989,11 @@ int main(void)
     test_a_failed_or_degenerate_draw_keeps_nothing();
 
     test_a_slots_verdict_is_its_last_authentication_and_survives_a_reboot();
+    test_a_kind_of_fault_is_one_entry_however_often_it_happens();
+    test_faults_survive_a_reboot_and_are_written_only_when_they_change();
+    test_an_unreadable_fault_table_is_unknown_and_never_written_over();
+    test_a_fault_stands_until_service_clears_it();
+    test_a_full_fault_table_gives_up_a_cleared_entry_first_and_never_wraps();
     test_the_verdicts_are_kept_before_a_record_leaves();
     test_unknown_verdicts_send_no_rows();
     test_the_record_has_a_row_for_every_slot();

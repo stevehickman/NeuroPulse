@@ -440,6 +440,18 @@ static void test_predrive_refusals(void)
           "no metering slot: refused before the tile is lit, so nothing runs unmetered");
 }
 
+/* @verifies REQ-FWHUB-148#b */
+static void test_a_tiles_fault_codes_are_no_refusals_code(void)
+{
+    bool distinct = NP_PBM_SHDR_EV_THERMAL != NP_PBM_SHDR_EV_DRIVE_FAULT;
+    for (int st = NP_HUB_ERR_GENERIC; st >= NP_HUB_ERR_IMAGE_TRIAL_FAILED; st--) {
+        distinct = distinct && (uint8_t)(-st) != NP_PBM_SHDR_EV_THERMAL && (uint8_t)(-st) != NP_PBM_SHDR_EV_DRIVE_FAULT;
+    }
+    check(distinct && NP_PBM_SHDR_EV_THERMAL != NP_STIM_SHDR_EV_DELIVERY_DIVERGENCE &&
+          NP_PBM_SHDR_EV_DRIVE_FAULT != NP_STIM_SHDR_EV_DELIVERY_DIVERGENCE,
+          "a tile's fault codes are none of the refusal codes the runner logs, so a refused command never reads as a hot tile");
+}
+
 /* @verifies REQ-FWHUB-59 */
 static void test_drive_fault_is_shdr_without_socket(void)
 {
@@ -552,6 +564,7 @@ int main(void)
     test_invalid_args();
     test_predrive_refusals();
     test_drive_fault_is_shdr_without_socket();
+    test_a_tiles_fault_codes_are_no_refusals_code();
     test_socket_base_duty_above_the_limit_is_refused_and_starts_nothing();
     test_a_refused_duty_leaves_a_driven_base_socket_as_it_was();
     test_socket_smart_duty_above_the_limit_is_refused_and_starts_nothing();

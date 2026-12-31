@@ -341,6 +341,7 @@ if(NP_BUILD_TESTS)
         src/np_session_lease.c        # maintenance runs claim the lease per socket
         src/np_session_log.c
         tests/np_port_auth_double.c   # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict (no Config store here)
+        tests/np_fault_state_double.c # REQ-FWHUB-148: the logger notes each fault it writes (no Config store here)
         src/np_adaptation_log.c
         src/np_log_backend.c
         ../pbm/src/np_pbm_dose.c
@@ -566,6 +567,7 @@ if(NP_BUILD_TESTS)
         # host model of the lower HAL.
         src/np_session_log.c
         tests/np_port_auth_double.c   # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict (no Config store here)
+        tests/np_fault_state_double.c # REQ-FWHUB-148: the logger notes each fault it writes (no Config store here)
         src/np_adaptation_log.c
         # REQ-FWHUB-122 (a): the ID the logger keeps for a session whose file
         # failed reaches the cervical fault summary, both real.  The summary
@@ -922,6 +924,7 @@ if(NP_BUILD_TESTS)
         src/np_module_ref.c           # REQ-FWHUB-141, with the host build of common/npps-boot below
         src/np_port_auth.c            # REQ-FWHUB-142, over the same Config double
         src/np_modref_book.c          # REQ-FWHUB-143, over the same Config double
+        src/np_fault_state.c          # REQ-FWHUB-148, over the same Config double
     )
     # REQ-FWHUB-141: np_module_ref_derive() is common/npps-boot's (CLAUDE.md §22).  The host build of the crate the
     # bootloader's host tests already link (target np_bootloader_npps_boot_host, firmware/bootloader/CMakeLists.txt).
@@ -1000,6 +1003,7 @@ set(HUB_SOURCES
     src/np_session_lease.c
     src/np_session_log.c
     src/np_port_auth.c            # REQ-FWHUB-142: each accessory slot's latest authentication verdict
+    src/np_fault_state.c          # REQ-FWHUB-148: the helmet's faults as latest state
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)

@@ -145,6 +145,13 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_MODREF_BOOK] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/modref.bok",
                              NP_CFG_REPLICA_DIR_B "/modref.bok" } },
+    /* REQ-FWHUB-148, NP-FW-HUB-001 §6.12 (OI-PRIV-123 (6)): the helmet's faults, one entry per kind, 253 B.  A fault lost
+     * at a reboot tells the fleet nothing failed, and nothing re-answers it, so REPLICATED; rewritten only when a new
+     * kind of fault happens or one is cleared.  It bounds no emission (REQ-LFS-01).  In Config, so a factory reset
+     * clears it. */
+    [NP_CFG_FILE_FAULT_STATE] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/fltstate.rec",
+                             NP_CFG_REPLICA_DIR_B "/fltstate.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */

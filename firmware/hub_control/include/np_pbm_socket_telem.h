@@ -63,9 +63,15 @@
  * library's own capacity (np_pbm_config.h), asserted.  Was 32 until NP-FW-HUB-001. */
 #define NP_PST_MAX_TRACKED   NP_HEXMAP_MAX_SOCKETS
 
-/* SHDR fault code for a socket drive the driver could not complete (F11).
- * Written with NP_HUB_SLOT_NONE: which socket is UHDR. */
-#define NP_PBM_SHDR_EV_DRIVE_FAULT   0x02U
+/* SHDR fault codes for np_log_shdr_fault().  Distinct from the negated np_hub_status_t the runner logs for a refused
+ * command (0x01 up), the retired 0xC_ codes and 0xD1: until 2026-12-31 they were 0x01 and 0x02, which for a PBM tile
+ * also said GENERIC and INVALID_ARG, so a refused command read as a tile over temperature (REQ-FWHUB-148 (b)).  No hub
+ * had shipped.
+ *   THERMAL      a slot-path tile at or over NP_PBM_THERMAL_FAULT_C
+ *   DRIVE_FAULT  a socket drive the driver could not complete (F11), written with NP_HUB_SLOT_NONE: which socket is
+ *                UHDR */
+#define NP_PBM_SHDR_EV_THERMAL       0xE1U
+#define NP_PBM_SHDR_EV_DRIVE_FAULT   0xE2U
 
 /* UHDR 0x1A flags byte. */
 #define NP_PST_FLAG_PD_VALID_SHIFT    0U   /* bits 0–2: PDs read, per wavelength */
