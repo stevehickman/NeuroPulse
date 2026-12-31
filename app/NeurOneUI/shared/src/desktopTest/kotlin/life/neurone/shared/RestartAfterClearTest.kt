@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -103,11 +104,15 @@ class RestartAfterClearTest {
     private val secrets = InMemorySecretKeyStore()
     private val ownersKey = InMemorySecretKeyStore()
 
-    /** A drive with the backup on it, which can be taken out: every call to it fails then. */
+    /** A drive with the backup on it, which can be taken out: every call to it fails then. It can take time to answer, as a cloud account does. */
     private class Drive(private val kept: ObjectStore) : ObjectStore {
         var isOut = false
+        var answer = CompletableDeferred(Unit)
         private fun there() = if (isOut) throw IOException("the drive is not there") else kept
-        override suspend fun get(name: String) = there().get(name)
+        override suspend fun get(name: String): ByteArray? {
+            answer.await()
+            return there().get(name)
+        }
         override suspend fun put(name: String, bytes: ByteArray) = there().put(name, bytes)
         override suspend fun createIfAbsent(name: String, bytes: ByteArray) = there().createIfAbsent(name, bytes)
         override suspend fun delete(name: String) = there().delete(name)
@@ -695,7 +700,11 @@ class RestartAfterClearTest {
         waitFor(words[Res.string.migration_clear_confirm])
         assertFalse(keptOn, "nothing is under way while the person decides")
 
+        drive.answer = CompletableDeferred()
         confirmTheClear()
+        assertKeptOn(true, "the new phone's confirmation is read")
+        assertFalse(recording.isBeingOverwritten)
+        drive.answer.complete(Unit)
         waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
         assertKeptOn(true, "the recording is overwritten")
         recording.ends(well = true)

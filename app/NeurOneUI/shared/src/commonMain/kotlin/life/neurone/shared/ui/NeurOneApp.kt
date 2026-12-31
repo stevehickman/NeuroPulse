@@ -129,9 +129,8 @@ fun NeurOneApp(services: AppServices) {
 }
 
 /**
- * Keeps a phone's screen on while it is cleared or erased (`SWR-MG-06`, `SWR-MG-17` (f)), from the first step to the last: also while an erase
- * waits for the network before it overwrites anything, and a clear afterwards. The two pages do not ask for it themselves, because
- * [PresenceGate] takes them away when it closes, and what they show goes on.
+ * Keeps a phone's screen on while it is cleared or erased (`SWR-MG-06`, `SWR-MG-17` (f)), from the first step to the last, the waits for the
+ * network included. The two pages do not ask for it themselves, because [PresenceGate] takes them away when it closes, and what they show goes on.
  */
 @Composable
 private fun KeepScreenOnDuringClearOrErase(services: AppServices) {
