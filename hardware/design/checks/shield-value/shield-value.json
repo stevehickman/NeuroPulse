@@ -1,0 +1,346 @@
+{
+ "_generator": "hardware/design/checks/shield-value/shield-value.ts",
+ "_status": "Calculated, not measured. Working draft, not a controlled document. No layer or limit is changed.",
+ "limitC": 42,
+ "roomsC": [
+  22.2,
+  24.4,
+  30
+ ],
+ "heatPathKperW": {
+  "total": 3.26,
+  "muMetalAndItsPlastic": 0.28,
+  "foilGlue": 0.131
+ },
+ "assumed": {
+  "coilW": 0.3,
+  "ventCm2": 20,
+  "ventRiseC": 5,
+  "ventHeightM": 0.1,
+  "loopCm2": 10,
+  "leadMm": [
+   200,
+   20
+  ],
+  "permeability": 20000
+ },
+ "heat": [
+  {
+   "name": "Today: every layer, coils on",
+   "extraW": 0.3,
+   "faces": {
+    "Brain injury, Naeser": [
+     36.99,
+     38.21,
+     41.33
+    ],
+    "Parkinson's": [
+     36.38,
+     37.7,
+     41.06
+    ],
+    "Anxiety, Maiello": [
+     37.37,
+     38.67,
+     41.99
+    ],
+    "Depression, Cassano": [
+     39.04,
+     40.34,
+     43.66
+    ],
+    "Alzheimer's, Woźniak-Mitał": [
+     39.39,
+     40.61,
+     43.74
+    ]
+   },
+   "wholeHelmetHeatW24": 16.95
+  },
+  {
+   "name": "Coils left out, mu-metal kept",
+   "extraW": 0,
+   "faces": {
+    "Brain injury, Naeser": [
+     36.81,
+     38.03,
+     41.15
+    ],
+    "Parkinson's": [
+     36.18,
+     37.49,
+     40.85
+    ],
+    "Anxiety, Maiello": [
+     37.17,
+     38.47,
+     41.8
+    ],
+    "Depression, Cassano": [
+     38.85,
+     40.15,
+     43.47
+    ],
+    "Alzheimer's, Woźniak-Mitał": [
+     39.22,
+     40.44,
+     43.56
+    ]
+   },
+   "wholeHelmetHeatW24": 17.21
+  },
+  {
+   "name": "Mu-metal and coils left out, shell drawn in 0.5 mm",
+   "extraW": 0,
+   "faces": {
+    "Brain injury, Naeser": [
+     36.79,
+     38.01,
+     41.14
+    ],
+    "Parkinson's": [
+     35.95,
+     37.26,
+     40.63
+    ],
+    "Anxiety, Maiello": [
+     37.14,
+     38.44,
+     41.77
+    ],
+    "Depression, Cassano": [
+     38.81,
+     40.11,
+     43.43
+    ],
+    "Alzheimer's, Woźniak-Mitał": [
+     39.2,
+     40.42,
+     43.54
+    ]
+   },
+   "wholeHelmetHeatW24": 17.23
+  },
+  {
+   "name": "Cloth and foil also left out",
+   "extraW": 0,
+   "faces": {
+    "Brain injury, Naeser": [
+     36.77,
+     37.99,
+     41.12
+    ],
+    "Parkinson's": [
+     35.82,
+     37.14,
+     40.5
+    ],
+    "Anxiety, Maiello": [
+     37.1,
+     38.4,
+     41.73
+    ],
+    "Depression, Cassano": [
+     38.76,
+     40.06,
+     43.39
+    ],
+    "Alzheimer's, Woźniak-Mitał": [
+     39.17,
+     40.39,
+     43.52
+    ]
+   },
+   "wholeHelmetHeatW24": 17.26
+  },
+  {
+   "name": "Mu-metal and coils left out, and 20 cm² of openings added",
+   "extraW": -0.63,
+   "faces": {
+    "Brain injury, Naeser": [
+     36.41,
+     37.63,
+     40.75
+    ],
+    "Parkinson's": [
+     35.52,
+     36.83,
+     40.19
+    ],
+    "Anxiety, Maiello": [
+     36.72,
+     38.02,
+     41.35
+    ],
+    "Depression, Cassano": [
+     38.4,
+     39.7,
+     43.02
+    ],
+    "Alzheimer's, Woźniak-Mitał": [
+     38.82,
+     40.04,
+     43.17
+    ]
+   },
+   "wholeHelmetHeatW24": 17.78
+  }
+ ],
+ "eeg": {
+  "limitUVpp": 5,
+  "chipNoiseUVpp": 1,
+  "fieldThatReachesTheLimitUT": 4.7,
+  "magnetic": [
+   {
+    "what": "Typical home, WHO, 0.11 µT",
+    "uVpp": 0.117,
+    "shareOfLimit": 0.023
+   },
+   {
+    "what": "Poor spot at home, 1 µT",
+    "uVpp": 1.066,
+    "shareOfLimit": 0.213
+   },
+   {
+    "what": "Hair dryer at 30 cm, WHO upper value, 7 µT",
+    "uVpp": 7.464,
+    "shareOfLimit": 1.493
+   },
+   {
+    "what": "Test field of IEC 61000-4-8, 30 A/m, 37.7 µT",
+    "uVpp": 40.199,
+    "shareOfLimit": 8.04
+   }
+  ],
+  "electric": [
+   {
+    "fieldVperM": 10,
+    "contactOhm": 20000,
+    "bareLeadNoShellUVpp": 7.55,
+    "with30dBUVpp": 0.239
+   },
+   {
+    "fieldVperM": 10,
+    "contactOhm": 50000,
+    "bareLeadNoShellUVpp": 18.88,
+    "with30dBUVpp": 0.597
+   },
+   {
+    "fieldVperM": 100,
+    "contactOhm": 50000,
+    "bareLeadNoShellUVpp": 188.82,
+    "with30dBUVpp": 5.971
+   }
+  ]
+ },
+ "ranges": {
+  "_what": "microvolts peak to peak at 60 Hz before any filter; degrees C at Maiello's face",
+  "inputsP50P95orDbMeanSd": {
+   "fieldUT": [
+    0.1,
+    0.5
+   ],
+   "loopCm2": [
+    10,
+    25
+   ],
+   "muMetalAndCoilsDb": [
+    9,
+    4
+   ],
+   "fieldVperM": [
+    5,
+    50
+   ],
+   "crowdingAtHead": [
+    3,
+    8
+   ],
+   "contactOhm": [
+    20000,
+    60000
+   ],
+   "leadGuardDb": [
+    25,
+    6
+   ],
+   "shellAndClothDb": [
+    20,
+    6
+   ],
+   "coilW": [
+    0.3,
+    1
+   ],
+   "layersWorse": [
+    1,
+    1.5
+   ]
+  },
+  "magneticWithoutShield": {
+   "p50": 0.11,
+   "p95": 0.67,
+   "shareOver1uV": 0.02,
+   "shareOver5uV": 0
+  },
+  "magneticRemovedByMuMetalAndCoils": {
+   "p50": 0.06,
+   "p95": 0.42,
+   "shareOver1uV": 0.01,
+   "shareOver5uV": 0
+  },
+  "electricBareHead": {
+   "p50": 0.64,
+   "p95": 12.36,
+   "shareOver1uV": 0.4,
+   "shareOver5uV": 0.13
+  },
+  "electricRemovedByShellAndCloth": {
+   "p50": 0.56,
+   "p95": 10.78,
+   "shareOver1uV": 0.37,
+   "shareOver5uV": 0.11
+  },
+  "electricLeftWithShell": {
+   "p50": 0.06,
+   "p95": 1.51,
+   "shareOver1uV": 0.08,
+   "shareOver5uV": 0.01
+  },
+  "electricLeftUnguardedLeads": {
+   "p50": 1.14,
+   "p95": 21.8,
+   "shareOver1uV": 0.53,
+   "shareOver5uV": 0.2
+  },
+  "coolerWithoutMuMetalAndCoils": {
+   "p50": 0.23,
+   "p95": 0.69
+  }
+ },
+ "muMetalBowl": {
+  "closedBallDb": 28,
+  "mouth": [
+   {
+    "mmAboveRim": 0,
+    "dBThroughMouthSideways": 0,
+    "dBThroughMouthUpward": 0
+   },
+   {
+    "mmAboveRim": 30,
+    "dBThroughMouthSideways": 4,
+    "dBThroughMouthUpward": 5
+   },
+   {
+    "mmAboveRim": 60,
+    "dBThroughMouthSideways": 8,
+    "dBThroughMouthUpward": 11
+   },
+   {
+    "mmAboveRim": 90,
+    "dBThroughMouthSideways": 13,
+    "dBThroughMouthUpward": 16
+   }
+  ]
+ }
+}
