@@ -137,8 +137,9 @@ static bool holds(const uint8_t digest[NP_XFER_DIGEST_LEN])
 
 static bool on_card(const uint8_t *what, size_t len)
 {
+    const uint8_t *card = (const uint8_t *)g_card;
     for (size_t i = 0u; i + len <= sizeof g_card; i++) {
-        if (memcmp(&g_card[0][i], what, len) == 0) { return true; }
+        if (memcmp(card + i, what, len) == 0) { return true; }
     }
     return false;
 }

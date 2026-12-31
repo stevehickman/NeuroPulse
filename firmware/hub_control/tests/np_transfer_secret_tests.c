@@ -447,9 +447,10 @@ static void test_a_hand_over_cut_short_is_finished_by_the_next_settle(void)
  * @verifies REQ-FWHUB-152#a,b */
 static void test_starting_over_hands_over_first_and_clears_last(void)
 {
-    uint8_t e[32], ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN], d[NP_XFER_DIGEST_LEN];
+    uint8_t e[32], ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN], d[NP_XFER_DIGEST_LEN], tok[32];
     reset_all();
     check(np_xfer_start_over() == NP_HUB_ERR_TOKEN_MISMATCH && g_x_discards == 0u, "no registration: there is nothing to start over");
+    (void)np_warranty_token_get(tok);               /* the helmet has a token to renew */
     first_registration(e);
     fit_a_module(ref);
     unsigned toks = g_tok_writes;
