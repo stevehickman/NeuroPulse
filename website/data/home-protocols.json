@@ -1,0 +1,52 @@
+{
+ "01-gamma-focus": [
+  "Gamma Focus",
+  "focus",
+  "Light and sound at 40 Hz with live brainwave feedback, for a focus session."
+ ],
+ "02-alpha-calm": [
+  "Alpha Calm",
+  "calm",
+  "A settling session built around the 10 Hz alpha rhythm, with slow breathing."
+ ],
+ "03-deep-sleep": [
+  "Deep Sleep",
+  "sleep",
+  "A slow evening session with brown noise and paced breathing, for the half hour before bed."
+ ],
+ "06-flow-state": [
+  "Flow State",
+  "focus",
+  "Pairs fast and slow rhythms in different areas, for absorbed, creative work."
+ ],
+ "09-retinal-health": [
+  "Retinal Health",
+  "eyes",
+  "Three minutes of invisible near-infrared light through goggles that look switched off."
+ ],
+ "11-hrv-coherence-training": [
+  "HRV Coherence Training",
+  "calm",
+  "Breathing practice at six breaths a minute, with feedback from your pulse."
+ ],
+ "12-hrv-tavns-synchronised": [
+  "HRV + taVNS Synchronised",
+  "calm",
+  "Breathing practice with gentle ear stimulation timed to each in-breath."
+ ],
+ "13-focus-prime": [
+  "Focus Prime",
+  "focus",
+  "A 20 Hz session for getting into desk work, in 30-second bursts."
+ ],
+ "14-gamma-theta-coupled": [
+  "Gamma + Theta Coupled",
+  "focus",
+  "Fast rhythm at the front, slow rhythm at the back. For experienced users."
+ ],
+ "15-full-t1-immersive": [
+  "Full Immersive",
+  "everything",
+  "Seven of the eight Home techniques in one session. For experienced users."
+ ]
+}

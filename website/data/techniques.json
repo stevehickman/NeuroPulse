@@ -1,0 +1,96 @@
+{
+ "light": {
+  "name": "Red and near-infrared light",
+  "line": "home",
+  "part": "modules",
+  "dir": "send",
+  "does": "Shines red (660–670 nm) and near-infrared (808–830 nm) light through the scalp.",
+  "feel": "Warmth. The near-infrared part is invisible.",
+  "limit": "Each module senses its own temperature and dims before it gets hot.",
+  "evidence": "light",
+  "verdict": "Promising",
+  "say": "Several small controlled trials found better memory or mood. Others found nothing, especially at very low doses. The right dose is still unsettled."
+ },
+ "nose": {
+  "name": "Light through the nose",
+  "line": "home",
+  "part": "nose",
+  "dir": "send",
+  "does": "A soft two-sided probe sends the same kind of light from inside the nostrils.",
+  "feel": "The probe itself, and slight warmth.",
+  "limit": "It checks for a fresh hygiene sleeve before each use.",
+  "evidence": "light"
+ },
+ "eeg": {
+  "name": "Brainwave sensing and neurofeedback",
+  "line": "home",
+  "part": "sensors",
+  "dir": "read",
+  "does": "Eight sensors read brainwaves 500 times a second. You can see your own activity and practise changing it. The helmet uses the same signal to adjust a session.",
+  "feel": "Light pressure from the sensor net.",
+  "limit": "It only listens. It sends nothing into your head.",
+  "evidence": "neurofeedback",
+  "verdict": "Disputed",
+  "say": "People improve with neurofeedback training. In the most careful trials, people given an imitation improved just as much."
+ },
+ "bes": {
+  "name": "Brainwave Entrainment Stimulation",
+  "line": "home",
+  "part": "pads",
+  "dir": "send",
+  "does": "A very small alternating current, up to 1 mA, that rises and falls at brainwave speed (0.5 to 40 times a second).",
+  "feel": "Possibly tingling under the pads.",
+  "limit": "Current and charge are capped by the safety processor.",
+  "evidence": "tacs",
+  "verdict": "Promising, with doubts",
+  "say": "Slower, theta-rate stimulation has helped memory in controlled studies. Some physical measurements suggest usual strengths may be too weak to act directly."
+ },
+ "cps": {
+  "name": "Cortical Priming Stimulation",
+  "line": "home",
+  "part": "pads",
+  "dir": "send",
+  "does": "A steady small current, 0.1 to 2 mA, through pads on the head.",
+  "feel": "Tingling or itching, mostly in the first minute.",
+  "limit": "It rises over 30 seconds and stops at a fixed total charge.",
+  "evidence": "tdcs",
+  "verdict": "Mixed",
+  "say": "Reviews find a moderate effect on low mood in patients. In healthy people, one large review found little that was reliable."
+ },
+ "vns": {
+  "name": "Ear clip and heart rhythm",
+  "line": "home",
+  "part": "ear",
+  "dir": "both",
+  "does": "A clip on the outer ear gently stimulates a branch of the vagus nerve and reads your pulse. A pacer guides slow breathing.",
+  "feel": "Light tingling on the ear.",
+  "limit": "It holds off until it confirms good contact.",
+  "evidence": "vns",
+  "verdict": "Early",
+  "say": "Ear stimulation is being tried for many things, and large careful trials are few. Paced breathing with heart-rhythm feedback has better support, mostly from what people report about their own stress."
+ },
+ "sound": {
+  "name": "Adaptive sound",
+  "line": "home",
+  "part": "audio",
+  "dir": "send",
+  "does": "Tones, beats and noise through headphones and bone conduction, which can follow your brainwaves.",
+  "feel": "You hear it, and feel a slight buzz from bone conduction.",
+  "limit": "The protocol sets the volume, and you can turn it down.",
+  "evidence": "sound",
+  "verdict": "Mixed",
+  "say": "Whether binaural beats entrain brainwaves is contested: more studies disagreed than agreed. Sound timed to sleep rhythms looks more interesting, in small lab studies."
+ },
+ "visual": {
+  "name": "Visual stimulation",
+  "line": "home",
+  "part": "goggles",
+  "dir": "send",
+  "does": "Goggles with 108 tiny lights in each lens for patterns and side-to-side movement, plus invisible near-infrared light for the retina.",
+  "feel": "Gentle patterns, or nothing visible in invisible mode.",
+  "limit": "No flicker from 1 to 65 times a second until a seizure-response detector is built. Invisible retinal light is also held back until a regulatory opinion clears it.",
+  "evidence": "eyes",
+  "verdict": "Early",
+  "say": "Small studies of deep red light found slight improvements in ageing healthy eyes, and none in eyes with macular degeneration."
+ }
+}

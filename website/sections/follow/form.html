@@ -1,0 +1,19 @@
+<!--
+title: Sign-up form
+tone: red
+note: The form is a mock-up. It sends and stores nothing. Connecting it needs a mail service, a consent line and a privacy notice.
+-->
+<div class="two">
+  <div><h1>Follow the build</h1><p class="lead">Tell us what you’d want from a helmet like this. It helps us decide what to build first.</p><p>We’d write only when something real happens. No adverts, and we wouldn’t share your address.</p></div>
+  <form id="signup" class="panel">
+    <label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" required>
+    <label for="f-role">I’m interested as</label>
+    <select id="f-role"><option>Someone who’d wear it</option><option>A clinician</option><option>A researcher</option><option>An engineer</option><option>A service partner</option><option>Press</option></select>
+    <fieldset><legend>What matters most to you?</legend>
+      <label><input type="checkbox" id="f-focus"> Focus</label><label><input type="checkbox" id="f-calm"> Relaxation</label><label><input type="checkbox" id="f-sleep"> Sleep</label><label><input type="checkbox" id="f-data"> Privacy</label><label><input type="checkbox" id="f-open"> Writing my own protocols</label>
+    </fieldset>
+    <label for="f-note">What would you want it to do?</label><textarea id="f-note" rows="3"></textarea>
+    <button class="btn">Follow the build</button>
+    <p class="small" id="f-msg" role="status">Draft: this form isn’t connected. Nothing you type is sent or stored.</p>
+  </form>
+</div>

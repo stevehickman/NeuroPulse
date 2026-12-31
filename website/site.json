@@ -1,0 +1,35 @@
+{
+  "name": "NeurOne",
+  "reviewMode": true,
+  "nav": ["product", "how", "protocols", "research", "simulator", "data", "about"],
+  "action": "follow",
+  "pages": [
+    { "id": "home", "title": "Home", "sections": ["hero", "loop", "paths", "simulator", "evidence", "status", "follow"] },
+    { "id": "product", "title": "Product", "sections": ["lineup", "techniques", "setups", "chooser", "modules", "fit", "use", "box"] },
+    { "id": "how", "title": "How it works", "sections": ["loop", "session", "safety", "limits", "shielding"] },
+    { "id": "protocols", "title": "Protocols", "sections": ["browse", "combining", "write", "clinical"] },
+    { "id": "research", "title": "Research", "sections": ["evidence", "techniques", "gaps", "method", "takepart"] },
+    { "id": "simulator", "title": "Simulator", "sections": ["run", "try"] },
+    { "id": "data", "title": "Your data", "sections": ["records", "who", "warranty", "research", "gaps"] },
+    { "id": "about", "title": "About", "sections": ["mission", "goals", "principles", "wont", "status", "roadmap", "team"] },
+    { "id": "pro", "title": "NeurOne Pro", "sections": ["overview", "clinicians", "research"] },
+    { "id": "learn", "title": "Learn", "sections": ["basics", "questions", "glossary"] },
+    { "id": "updates", "title": "Build log", "sections": ["log"] },
+    { "id": "support", "title": "Support", "sections": ["faq", "who", "guides", "service", "notices", "report"] },
+    { "id": "partners", "title": "Work with us", "sections": ["work", "press"] },
+    { "id": "follow", "title": "Follow the build", "sections": ["form"] },
+    { "id": "legal", "title": "Legal", "sections": ["notices"] }
+  ],
+  "footer": [
+    { "title": "The helmet", "pages": ["product", "how", "protocols", "simulator"] },
+    { "title": "Evidence", "pages": ["research", "learn", "pro"] },
+    { "title": "NeurOne", "pages": ["about", "updates", "partners", "follow"] },
+    { "title": "Help", "pages": ["support", "data", "legal"] }
+  ],
+  "hiddenProtocols": {
+    "04-memory-boost": "Uses the 1064 nm module, which is on hold.",
+    "07-vascular-baseline": "Proposed for removal from the shipped library.",
+    "clinical-03-pbm-alzheimers-1064": "Uses the 1064 nm module, which is on hold.",
+    "clinical-07-pbm-autism": "Written for children. NeurOne is for adults."
+  }
+}
