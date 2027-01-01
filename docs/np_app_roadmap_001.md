@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-ROADMAP-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-27
+**Date:** 2027-01-01
 
 **Status:** BASELINED
 
@@ -343,3 +343,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 14 | 2026-12-14 | NeurOne Software Engineering | **The `CVNS_FAULT_STATUS` row: version 3, 4 + 20n bytes, each record carrying the session's random UHDR ID where it carried the session counter; the app numbers the person's sessions itself (`OI-PRIV-41` Q1).** |
 | 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 16 | 2026-12-27 | NeurOne Software Engineering | **§9.2, `REQ-ONBOARD-01` (a), `OI-PA-01`: the age declaration asks for 18, not 16 (the principal, 2026-12-27), to match the intended users and the treatment consent screen. `OI-PA-01` stays open for counsel to confirm 18.** |
+| 17 | 2027-01-01 | NeurOne Product | **The retired Watch section's note names the head-worn pad at the temple as the 40 Hz channel, and no longer calls it therapeutic or a mastoid LRA pad (`OI-ACC-15`; the pad carries no outcome claim, `OI-ACC-10`). The retired text is kept as history.** |

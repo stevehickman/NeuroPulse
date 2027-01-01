@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 20
+**Revision:** 21
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -594,3 +594,4 @@ All changes must update the §10 revision history entry.
 | 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 19 | 2026-12-23 | NeurOne Firmware Engineering | **DO-SW-01 names the STM32N657 eMMC driver in place of the deleted i.MX RT1062 one.** |
 | 20 | 2026-12-31 | NeurOne Quality | **§3.1 and §5: DI-PERF-06 (1064 nm module) is marked on hold and kept; DI-PERF-13 (1170 nm) notes that a separate applicator carries the laser. No input or limit changed.** |
+| 21 | 2027-01-01 | NeurOne Systems Engineering | **§3.2 `DI-SAFE-07`: the opening sentence states enforcement by the safety MCU as required and not built, as the row's own note already said (`OI-FMEA-18`). The requirement is unchanged.** |

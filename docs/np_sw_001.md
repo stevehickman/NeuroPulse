@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 341
+**Revision:** 342
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -1190,3 +1190,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 339 | 2027-01-01 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-06`, `SWR-MG-08`, `SWR-MG-17` (f), new: a phone's screen is kept on while the phone is cleared after a move or erased, and while a launch finishes either, and no longer; a phone that locked itself had its overwrite stand still, with the key gone and files left. `SWR-MG-10` no longer lists the clear and the erase as not covered. The rows say what still is not: the side button, another app, a computer that goes to sleep, and an answer from the network that trickles in, which on an iPhone can hold the screen on for longer than the call's limit. Tested on the desktop target; not run on a phone.** |
 | 340 | 2027-01-01 | NeurOne Firmware Engineering | **§9.4: the row for common/npps-boot covers the hub application, and names the crates that use adds (OI-PRIV-127, REQ-FWHUB-149).** |
 | 341 | 2026-12-31 | NeurOne Software Engineering | **§6.3.11: SWR-PF-01 to SWR-PF-06 built and tested, but for the hand-over of the list to the helmet (SWR-PF-02 (a)), which waits for the secure channel (OI-SIMFW-71). The catalogue has no rows: the principal ruled on 2026-12-31 which four faults may join it and the class of each, each when the hub starts sending its value, and that an electrode and the storage get none. The owner's page says nothing, not "none", when the helmet holds only predictions the app cannot name or place.** |
+| 342 | 2027-01-01 | NeurOne Software Engineering | **§6.3 `SWR-SS-08`: the basis cell no longer calls the 30 s tDCS ramp hardware-enforced (`OI-FMEA-18`). The requirement is unchanged.** |

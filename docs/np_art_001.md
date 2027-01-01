@@ -4,7 +4,7 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 21
+**Revision:** 22
 
 **Date:** 2027-01-01
 
@@ -340,3 +340,4 @@ worse than one with a stale section.
 | 19 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug inherits the last-to-mate order from the socket's spring-pin heights (NP-HW-HEXTILE-001 §7.3, corrected), not from a pad stagger of its own.** |
 | 20 | 2026-12-31 | NeurOne Systems Engineering | **§2.1 and §2.5: T2-D leaves A2, and A28, the 1170 nm laser applicator, is added with no specification, tooling, risk file or FAI checklist yet.** |
 | 21 | 2027-01-01 | NeurOne Systems Engineering | **§2.1: rows A1 to A7 are marked as the parts of the older design; A1 is one 45 mm mould (decision log, 2026-12-30); A3 has 20 contacts. No limit, requirement or status changes.** |
+| 22 | 2027-01-01 | NeurOne Systems Engineering | **§2.5 A19 is named the 40 Hz vibrotactile pad, at the temple, no longer a mastoid LRA pad (`OI-ACC-15`; `OI-ACC-13`, `OI-ACC-11`).** |

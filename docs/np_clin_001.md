@@ -4,9 +4,9 @@
 
 **Document:** NP-CLIN-001
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** ACTIVE — pre-decisional strategy document. It sets no requirement, and nothing in it is a product claim.
 
@@ -254,3 +254,4 @@ George et al. (Brain Stimulation 2023): first-in-human RCT of EEG phase-locked r
 | 8 | 2026-12-07 | NeurOne Clinical | **§3.2: the Tsai lab tactile study is whole-body vibration in mice, not a wristband; "no human RCT of 40 Hz tactile stimulation" narrowed to no sham-controlled trial with a clinical endpoint, with Bae 2025 named; the pad's gate is the OI-ACC-10 decision. §5.4: today NeurOne delivers 40 Hz audio only (the photic refusal), and the pad waits on internal bench, limit and tolerability gates, not on human outcome evidence.** |
 | 9 | 2026-12-07 | NeurOne Clinical | **§3.2: the Safety note states the helmet's photic refusal as 1–65 Hz (the upper edge moved from 60 Hz on 2026-12-07, OI-FWHUB-40). No clinical content changes.** |
 | 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 11 | 2027-01-01 | NeurOne Clinical | **The accessory the HOPE result is read against is named the vibrotactile pad, worn at the temple, no longer the mastoid pad (`OI-ACC-15`). No claim or conclusion changed.** |

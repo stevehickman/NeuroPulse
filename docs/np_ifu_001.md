@@ -4,9 +4,9 @@
 
 **Document:** NP-IFU-001
 
-**Revision:** 21
+**Revision:** 22
 
-**Date:** 2026-12-20
+**Date:** 2027-01-01
 
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 
@@ -307,3 +307,4 @@ it closes.
 | 19 | 2026-12-10 | NeurOne Software Engineering | **`IFU-10`: the statement now says the headset's owner can turn stealth mode off for that headset, so its lights stay on, and the source column cites `NP-SW-001` `SWR-IND-01`, `SWR-IND-02` (`OI-PRIV-37`, the principal, 2026-11-23); open point (1) is met in full. The row stays held on open point (2).** |
 | 20 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 21 | 2026-12-20 | NeurOne Systems Engineering | **§2.14: new IFU-51, who should not use the 40 Hz vibrotactile pad and how to use it (not with a diagnosed balance or inner-ear disorder; sitting down; take it off and stay seated if dizzy), information for safety for `RISK-VIBPAD-01`, held until the pad is released and Clinical reviews the wording (`OI-IFU-07`) (the principal, 2026-12-20, `NP-CLIN-VIBPAD-001` §12.2 Q-P3).; §2.15 IFU-49, the pad's consent-screen text, names the vestibular hazard, the one published report of mild adverse events, who should not use it and seated use, in place of "No issues with it are recorded yet", which `RISK-VIBPAD-01` made untrue; `TreatmentConsentStore.WORDING_VERSION` 1 → 2, so every treatment consent is asked again; still held for Clinical, Regulatory and legal review (`OI-IFU-07`).** |
+| 22 | 2027-01-01 | NeurOne Regulatory | **§2.1 open point 1 and the source note of IFU-20 no longer call the 30 s tDCS ramp hardware-enforced (`OI-FMEA-18`): the validator, the compiler and the hub's software hold it, and no hardware check of it is built (`NP-DT-001` `DI-SAFE-07`). No instruction to the user changed.** |

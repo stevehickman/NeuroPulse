@@ -4,9 +4,9 @@
 
 **Document:** NP-ACC-PRIORITY-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-20
+**Date:** 2027-01-01
 
 **Status:** DRAFT — awaiting principal + product sign-off. Ranks nothing that is locked; sets no price.
 
@@ -453,3 +453,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 16 | 2026-12-20 | NeurOne Systems Engineering | **§5 rank 1 gate (3) and §8 `OI-ACC-12` (b): the study protocol is drafted as `NP-CLIN-VIBPAD-001` Rev 1, DRAFT, every figure a proposal (UC-408 to UC-416); Clinical still owes n, the pass criteria, the sites, the cost and the rest of its §16; of its §12.2, the principal answered Q-P1 and Q-P2 on 2026-12-20 and §5 rank 1 gate (3) says what it decides: tolerability and delivery at the skin, never the EEG, which is reported only; and the pad is released only within the envelope the study tested. The study waits for `OI-HLIM-15`; the pad's instructions name diagnosed vestibular disorders and require seated use (`NP-IFU-001` IFU-51), and the undiagnosed residual is stated in the rating of `RISK-VIBPAD-01` (Q-P3).** |
 | 17 | 2026-12-20 | NeurOne Software Engineering | **§8: removes an unresolved merge-conflict block (two copies of the `OI-ACC-03` to `OI-ACC-13` rows) committed with #1482. The rows kept are #1482's, which add the `NP-CLIN-VIBPAD-001` protocol draft and the principal's 2026-12-20 gate answers to `OI-ACC-12`, with main's glossary link on `OI-ACC-10`. No content decided or changed.** |
+| 18 | 2027-01-01 | NeurOne Systems Engineering | **The reference to GitHub #31 names the 40 Hz vibrotactile pad, no longer the mastoid pad (`OI-ACC-15`). No rank or criterion changed.** |
