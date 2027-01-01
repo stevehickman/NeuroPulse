@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (8)
+## Not yet answered (7)
 
 - [ ] **`OI-NVRAM-24`** (f), working-environment counts before the demonstration: [oi-nvram-24-pre-demonstration-counts.md](../oi-nvram-24-pre-demonstration-counts.md). *DRAFT, not sent; recommends A if the answer to Q2 is no.*
   - **Asked of you:** with Firmware, Q1: where the band totals counted before the worn and not-worn demonstration passes may be kept (nowhere, as built; the [User Health Data Record](../../GLOSSARY.md#uhdr) (UHDR) partition, moved to Config once it passes, which then goes to the principal; or a new store tied to no person); Q2: will any helmet reach a customer before the demonstration passes?
@@ -65,4 +65,4 @@ from each request's status line and the rulings recorded in it. Not a
 
 - **`OI-PRIV-33`** ([oi-priv-33-warranty-token-release.md](../oi-priv-33-warranty-token-release.md)): the Privacy Lead is named only as a second reader, if the principal wants one.
 - **`OI-PRIV-47`** ([oi-priv-47-read-log-deployment.md](../oi-priv-47-read-log-deployment.md)): the read log's bucket must have the Privacy Lead as its only administrator; the open part of Q2 (which account, who administers it) is the principal's.
-- **`OI-SVC-08`** ([oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md)): you are consulted on Q4, which counsel and the principal answer.
+- **`OI-SVC-08`** ([oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md)): you were to be consulted on Q4, which the principal answered 2026-12-24.

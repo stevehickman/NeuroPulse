@@ -1,6 +1,6 @@
 # Principal question for review: OI-SIMFW-04, which clock the twin runs on
 
-**Status:** ANSWERED 2026-11-11 ([the principal](../GLOSSARY.md#the-principal)). Build open; the sub-decisions the answer leaves open are drafted in `oi-simfw-04-clock-domains.md`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-11 ([the principal](../GLOSSARY.md#the-principal)). Built 2026-12-11 (`NP-SIM-FW-001` §36); the sub-decisions the answer leaves open are drafted in `oi-simfw-04-clock-domains.md`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#825](https://github.com/stevehickman/NeuroPulse/issues/825)
 

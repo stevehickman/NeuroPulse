@@ -934,7 +934,7 @@ Forms: `eQMS` · Source: [NP-QMS-001 §12](np_qms_001.md#12-qms-formalisation-ro
 
 ### ERM
 
-**Eccentric rotating mass (motor).** A vibration motor that spins an off-centre mass, whose frequency and amplitude are coupled to its speed. NeurOne documents mention it as the alternative rejected in favour of an LRA.
+**Eccentric rotating mass (motor).** A vibration motor that spins an off-centre mass, whose frequency and amplitude are coupled to its speed. NeurOne documents mention it only as the alternative passed over for an LRA, which was itself retired.
 
 Forms: `ERM` · Source: [Wikipedia: Haptic technology](https://en.wikipedia.org/wiki/Haptic_technology)
 
@@ -1710,7 +1710,7 @@ Forms: `LOINC` · Source: [Wikipedia: LOINC](https://en.wikipedia.org/wiki/LOINC
 
 ### LRA
 
-**Linear resonant actuator.** A vibration actuator that drives a mass on a spring at its resonant frequency, giving precise haptic frequency control. NeurOne documents prefer an LRA to an ERM for vibrotactile output.
+**Linear resonant actuator.** A vibration actuator that drives a mass on a spring at its resonant frequency, and responds only near it. The 40 Hz vibrotactile pad was first specified with one; it was retired on 2026-12-08 because coin LRAs resonate at about 150–240 Hz (`NP-ACC-PRIORITY-001` `OI-ACC-11`).
 
 Forms: `LRA`, `linear resonant actuator` · Source: [Wikipedia: Haptic technology](https://en.wikipedia.org/wiki/Haptic_technology)
 

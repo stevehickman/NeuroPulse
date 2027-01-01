@@ -733,7 +733,7 @@ helmet whose warranty owner has consented on that install (`REQ-SHDR-08` (e)). T
 
 > **Built 100 (2026-11-29): the table only.** The `OI-SIMFW-71` secure channel is not built: not the
 > [SPAKE2](GLOSSARY.md#spake2) pairing on the printed code, not the Noise IK handshake, not the record layer (they wait on conditions of
-> their own: no `no_std` Noise crate has been checked, ruling Q6; the rear-toggle pairing action is conditional, Q3).
+> their own: three Noise crates were checked for `no_std` on 2026-12-11 and two passed, `snow` and `clatter`, which of them stage 3 takes being decided when it is built, `NP-SIM-FW-001` §38.4, ruling Q6; the rear-toggle pairing action is conditional, Q3).
 > **No wire path adds an entry**, so on a device the table stays empty and nothing trusts an entry. §2.5's rows are
 > unchanged.
 
@@ -3144,7 +3144,7 @@ timing) and `NP-SIM-FW-001` §31 (a line granted with no test aid; a protocol si
   and an enrolment let the paired app's protocol run; with no action the MCU takes no key and grants nothing; a protocol
   from an unpaired app is refused by the hub (`np_sim_hub_run_tests`).
 
-**Still not built** (`OI-FWHUB-49` stays open): the app's persistent key (`OI-UI-KMP-07`); the pairing channel and the
+**Still not built** (`OI-FWHUB-49` stays open): the app's persistent key in the browser, which has no keystore (on Android, iOS and the desktop it was built 2026-12-11, `NP-SW-001` `REQ-SW03-73`, `OI-UI-KMP-07`); the pairing channel and the
 callers that would send ENROL, REMOVE and CLEAR (stage 2, a removal, the physical reset; `OI-SIMFW-71`); and the action
 input's pin. On the STM32G071 `np_hal_proto_key_action()` returns false, so until EE names the line and its debounce no key
 can be enrolled on a device, and no device can start a session (fail-closed).

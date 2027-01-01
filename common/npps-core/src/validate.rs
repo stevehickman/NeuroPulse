@@ -680,8 +680,8 @@ fn modality(kind: &str, p: &Value, session_s: Option<f64>, duration: Option<f64>
                     s(format!("{}–{} G", num_string(hw::VIBROTACTILE_MIN_G), num_string(hw::VIBROTACTILE_MAX_G))), "hardware",
                     msg("VALIDATE_MSG_VIBROTACTILE_40HZ_INTENSITYG", vec![n(g), n(hw::VIBROTACTILE_MIN_G), n(hw::VIBROTACTILE_MAX_G)]));
             }
-            // The firmware locks the drive to 40 Hz; a model that states another frequency is told so. A `.npps`
-            // file cannot state one, so this only fires for a model built in an editor.
+            // The compiler always asks the pad for 40 Hz; a model that states another frequency is told that it is not
+            // used. A `.npps` file cannot state one, so this only fires for a model built in an editor.
             if let Some(freq) = p["frequencyHz"].as_f64().filter(|x| (x - hw::VIBROTACTILE_FREQUENCY_HZ).abs() > hw::VIBROTACTILE_FREQ_TOLERANCE_HZ) {
                 out.push(Warning, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", s(fmt_hz(freq)),
                     s(format!("{} Hz ±{} Hz", num_string(hw::VIBROTACTILE_FREQUENCY_HZ), num_string(hw::VIBROTACTILE_FREQ_TOLERANCE_HZ))), "hardware",

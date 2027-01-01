@@ -273,7 +273,7 @@ therapeutic claim the first does not, or the programme acquires two evidence bas
 ### 6.3 It forecloses nothing by waiting
 
 `NP-ACC-PRIORITY-001` §3.1 Test 3 asks whether deferring an item forecloses anything. Here it does
-not, and that is worth stating because it is the opposite of the mastoid-pad anchor boss (§7 of that
+not, and that is worth stating because it is the opposite of the vibrotactile pad's anchor boss (§7 of that
 document), where the provision window closes at first tooling cut.
 
 A fit-over assembly is a **separate assembly**, not a feature of the committed one. No boss, no

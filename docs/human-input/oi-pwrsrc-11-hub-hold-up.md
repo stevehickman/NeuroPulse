@@ -29,8 +29,9 @@ that is safe enough to tell a wearer "unplugging the cable is a safe way to stop
   as a hold-up reserve**. No hold-up requirement exists, and no controlled document gives its rail voltage
   or usable depth of discharge (`NP-PWRSRC-001` §10.1).
 - `RISK-PWRSRC-01` is rated **High**, OPEN: "stimulation continues into a collapsing rail after the last
-  source is removed", with the effect "uncontrolled termination of an active [tDCS](../GLOSSARY.md#tdcs)/tACS/VNS output,
-  bypassing the hardware-enforced 30 s ramp." No acceptance criterion is defined for it; the file says it
+  source is removed", with the effect "uncontrolled termination of an active [tDCS](../GLOSSARY.md#tdcs)/tACS/VNS output;
+  for tDCS, without the 30 s ramp, which the hub's software commands and which no hardware enforces" (corrected 2027-01-01,
+  `OI-FMEA-18`: until then it called the ramp hardware-enforced, and no hardware check of it is built). No acceptance criterion is defined for it; the file says it
   needs a hold-up bench measurement that does not exist.
 - The proposed mitigation (decision D-6 in `NP-PWRSRC-001`, routed to the principal and Safety) is a latched
   `PWR_ADEQUATE` input on the [safety MCU](../GLOSSARY.md#safety-mcu) plus a **passive discharge path independent of the rails**.

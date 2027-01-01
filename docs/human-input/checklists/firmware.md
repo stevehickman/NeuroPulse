@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (15)
 
 - [ ] **`OI-CVNS-16`**, which side of the neck a [cervical VNS](../../GLOSSARY.md#tcvns) block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A (GitHub #1599).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q2, once Q1 is answered: a `.npps` `side` field refused when absent (A), with a named default (B), or no field (C); and, with Hardware, what refuses a forbidden side below the hub (`OI-CVNSHW-02`, `OI-CVNS-09`). Q3 is carried out by Firmware once Regulatory and Clinical answer it.
@@ -51,7 +51,7 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you:** with Software and Systems, the helmet profile (A, recommended), an accessory profile keyed to the pad (B), or `constants.json` until `OI-ACC-11` (C).
 - [ ] **`OI-HRV-08`**, the [taVNS](../../GLOSSARY.md#tavns) gate's stimulus path: [oi-hrv-08-tavns-gate-path.md](../oi-hrv-08-tavns-gate-path.md). *DRAFT, not sent; recommends Q1 A, Q2 A (GitHub #1410).* Added 2026-12-11, after the snapshot.
   - **Asked of you:** Q1, the gate drives the hub's own stimulator (A, recommended) or a second path through the library's callbacks (B); Q2, one source for the authored values (A) or copies in both places (B).
-- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+- [x] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *ANSWERED 2026-12-24 by the principal: the recommendations accepted, with three amendments (section 6; GitHub #1326). The item stays open and no procedure is issued.* Added 2026-12-11, after the snapshot.
   - **Asked of you:** the rows of §2 and §3 that name Firmware.
   - **Lead:** the principal (service owner).
 

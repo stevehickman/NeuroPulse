@@ -2,7 +2,7 @@
 
 > Relocated from CLAUDE.md Rev 32 §15 to slim the always-loaded core. Authoritative content for marketing messaging. Referenced from CLAUDE.md → Document Map.
 
-## Mastoid LRA pad vs Apple Watch — messaging for marketing literature
+## Vibrotactile pad vs Apple Watch — messaging for marketing literature (history, not approved; written for the retired mastoid LRA pad)
 
 > **The Apple Watch app is retired (2026-10-21, `NP-APP-ROADMAP-001` Rev 9).** Do not offer, mention or compare against a [NeurOne](../GLOSSARY.md#neurone) Watch app. The copy below is kept as history and is not approved for use.
 >

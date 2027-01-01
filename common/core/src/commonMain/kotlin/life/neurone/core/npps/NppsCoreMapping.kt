@@ -161,7 +161,7 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
         put("intensityMilliamps", params.intensityMilliamps)
     }
     is NPModalityParams.Vibrotactile40hz -> "vibrotactile_40hz" to buildJsonObject {
-        // Not an `.npps` field (the firmware locks 40 Hz), but a model built in an editor can carry another, and the
+        // Not an `.npps` field (the compiler always writes 40 Hz), but a model built in an editor can carry another, and the
         // validator warns about it. The compiler and serializer ignore it.
         put("frequencyHz", params.frequencyHz)
         put("intensityG", params.intensityG)

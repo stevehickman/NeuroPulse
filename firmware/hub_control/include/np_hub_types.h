@@ -233,7 +233,7 @@ typedef enum {
     NP_MOD_CLIN_TACS    = 0x0E,  /* T2: 21-ch arbitrary waveform tACS ≤4mA */
     NP_MOD_HD_TDCS      = 0x0F,  /* T2: sLORETA-guided 4×1 ring HD-tDCS */
     /* ── Accessory ──────────────────────────────────────────────────────────── */
-    NP_MOD_VIBROTACTILE = 0x10,  /* Accessory: mastoid LRA 40Hz ± 0.5Hz (provisional) */
+    NP_MOD_VIBROTACTILE = 0x10,  /* Accessory: 40Hz ± 0.5Hz vibrotactile pad at the temple (provisional) */
     NP_MOD_TYPE_COUNT   = 0x11,
 } np_hub_mod_type_t;
 
@@ -638,12 +638,13 @@ typedef struct __attribute__((packed)) {
     uint16_t ramp_s;            /* ramp seconds; minimum 30 s. To be refused below, never lengthened, when built */
 } np_mod_hd_tdcs_params_t;
 
-/* ── Accessory: mastoid LRA 40Hz vibrotactile (NP_MOD_VIBROTACTILE) ─────────── */
+/* ── Accessory: 40Hz vibrotactile pad (NP_MOD_VIBROTACTILE) ─────────────────── */
 
 typedef struct __attribute__((packed)) {
-    uint8_t  gain_reg;          /* DRV2605L gain register 0x00–0x7F (0x00≈0.6G, 0x7F≈1.2G) */
+    uint8_t  gain_reg;          /* drive level 0x00–0x7F (0x00≈0.6G, 0x7F≈1.2G); named for a driver IC since retired (OI-ACC-11) */
     uint8_t  sync_flags;        /* NP_VIBRO_SYNC_* bits: start and stop with the audio, the visual, both or neither */
-    uint16_t freq_mhz;          /* drive freq mHz; firmware locks to 40000 ± 500 */
+    uint16_t freq_mhz;          /* drive freq mHz; the compiler writes 40000. The driver is a stub (np_mod_t2_stubs.c); when built it
+                                 * REFUSES a value outside 40000 ± 500 and never changes it to fit (REQ-FWHUB-78 (i)) */
 } np_mod_vibrotactile_params_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -762,7 +763,7 @@ typedef struct {
 } np_telem_clin_tacs_t;
 
 typedef struct {
-    uint8_t  gain_reg;          /* DRV2605L actual gain register — SHDR */
+    uint8_t  gain_reg;          /* actual drive level register — SHDR */
     bool     sync_locked;       /* sync signal detected — SHDR */
 } np_telem_vibrotactile_t;
 
