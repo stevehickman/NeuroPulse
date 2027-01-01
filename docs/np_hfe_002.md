@@ -4,9 +4,9 @@
 
 **Document:** NP-HFE-002
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -467,3 +467,4 @@ No layer of this design is an ISO 14971 §7.4 risk control. L4 (`check_placement
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 6 | 2026-12-31 | NeurOne Human Factors Engineering | **§2.2 and §7.3: the tactile marks for T1-C and T2-D are on hold since 2026-12-30. The encoding and its drawing rules are unchanged.** |
+| 7 | 2027-01-01 | NeurOne Systems Engineering | **§2.2: the module is 45 mm and flat, and there are 31 sockets as helmet version 2 (decision log, 2026-12-30). The counts here stay those of version 1. No limit, requirement or status changes.** |

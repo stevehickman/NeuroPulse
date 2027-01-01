@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-004
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -409,3 +409,4 @@ All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL
 | 10 | 2026-12-09 | NeurOne Systems Engineering | **§2: new RISK-SHELL-05, an open hex socket powered during a session (FMEA-G03-02), S3 × P3 = ALARP. New §2.4: the NP-RM-001 §4.4 ALARP justification; controls selected are a hardware all-seated term at each cluster's 24 V switch with the plug asserting SEAT# (NP-DRV-SHELL-002 REQ-SKT-02) and an IFU warning; provisional residual S3 × P1 = ACCEPTABLE, unverified until SH2-DRC-29 passes and Safety confirms it. §3: verification row added.** |
 | 11 | 2026-12-09 | NeurOne Systems Engineering | **§2 RISK-SHELL-05 and §2.4 (4): the gate as built (NP-DRV-SHELL-002 §6.2), its power-up self-test detecting a gate stuck at seated; what the test does not see (one input stuck, a pull-up failed open) stays in the residual. §3: SH2-DRC-30 and SH2-DRC-31 added to the verification row.** |
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 13 | 2027-01-01 | NeurOne Quality | **A note under the artifacts covered: a socket has 20 contacts, and the shell and clamps it was scored for are replaced (decision log, 2026-12-30). No risk is re-scored.** |

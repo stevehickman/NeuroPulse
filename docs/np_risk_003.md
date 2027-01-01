@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-003
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -171,3 +171,4 @@ Scales per `NP-RM-001` §4. Status: **MITIGATED** (controls in place, residual a
 | 3 | 2026-09-29 | NeurOne Quality | **RISK-03 brought up to CLAUDE.md Rev 59–60 (`NP-HW-HEXTILE-001` Rev 26 D-10; follow-up to GitHub #503).** Its control cell cited "180 mA / 25 % duty", but the duty cap is retired, and its consequence called a lower ceiling "a business risk, not a hardware one". That held only while the cap held the average to 100 mW/cm². The row now names both ceilings, both directions of the consequence, and which controls are in code, specified or held by design. Its Rev 1 wording is kept inline. The verification map names what would verify it. **Raised:** `OI-RISK3-05` (the thermal analyses used the retired cap as input) and `OI-RISK3-06` (re-score). **Not re-scored:** severity and status are unchanged |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2027-01-01 | NeurOne Quality | **§1.2: the area of a 40 mm hexagon is corrected from ~1,039 to 1,386 mm². A note at the top: the module it was scored for is replaced (decision log, 2026-12-30). No risk is re-scored.** |

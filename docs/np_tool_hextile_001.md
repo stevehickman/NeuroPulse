@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-HEXTILE-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** DRAFT — Pre-Tooling. **Must be signed off before mould design commences.**
 
@@ -190,3 +190,4 @@ This is the return `NP-HEX-ZM-001` §6 claimed, and §1's prohibition on variant
 | 2 | 2026-09-26 | NeurOne Mechanical Engineering | **F-TH-09 split into F-TH-09a height and F-TH-09b lateral width. `OI-THEX-02` re-scoped (GitHub #330).** Rev 1 set F-TH-09 to *"1.0 mm"* and blocked it on propagating that value into `NP-HW-HEXTILE-001` §3, whose 2.5 mm was called a conflict. **The two figures are different dimensions.** `NP-THERM-BEZEL-001` §1 defines `h_b` as the face-to-scalp air gap, and `NP-HELMET-GEOM-001` §2 stacks it radially. §3's 2.5 mm is the in-plane band subtracted from the active field. **F-TH-09a (height, 1.0 mm) is dimensioned and no longer blocked.** **F-TH-09b (width) stays BLOCKED**, because no document derives it, and `OI-HEXTILE-01` is re-scoped to own that derivation. THEX-MDR-08 now names the groove and window bead as occupants of the band, and ties the gasket height to the 1.0 mm land. §1.2 does not change. No other figure changes, no feature is added to or removed from the mould, and the one-tool rule is untouched: the land is the same on every type, and the T1-B electrode protrudes past it (`NP-THERM-BEZEL-001` §3). |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 5 | 2027-01-01 | NeurOne Mechanical Engineering | **A note at the top, §1.1, §1.2 F-08, §2 F-TH-01: the 40 mm geometry must not be quoted; the module is a flat 45 mm hexagon with one cut corner as its key and its own catch (decision log, 2026-12-30). No checklist status changes.** |

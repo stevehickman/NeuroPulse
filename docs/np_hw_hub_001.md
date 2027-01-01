@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HUB-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -2260,3 +2260,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 14 | 2026-12-25 | NeurOne Systems Engineering | **§11: OI-HUB-C25 raised. HUB-REQ-C06 needs PBM_CRANIAL_PERMIT at every cluster, and neither the 12-conductor tail nor any other route carries it; the 12 to 11 conductor question waits on it. No requirement, pinout or count changed.** |
 | 15 | 2026-12-26 | NeurOne Systems Engineering + principal | **§11: OI-HUB-C25 closed (the principal): a 13th tail conductor carries PBM_CRANIAL_PERMIT. §7.2.4, §7.2.5 (a), §7.4, §7.5.7, §8.5 and OI-HUB-C22 follow (13 pins per connector, 234 populated, 260 at 20 positions). HUB-REQ-C05 unchanged; HUB-REQ-C06 (a) names the conductor.** |
 | 16 | 2026-12-31 | NeurOne Systems Engineering | **§9.5 and the `OI-HUB-C06` row in §11: the module store is chosen, and three statements that argued for the hub-side cache are marked as history. The item stays open. Decided, not built.** |
+| 17 | 2027-01-01 | NeurOne Hardware Engineering | **§4.4: the mechanical reason for matching boards to clamps lapses with the clamps (decision log, 2026-12-30). The electrical clusters, their count and the safety enables stand as written.** |
