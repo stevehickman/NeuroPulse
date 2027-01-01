@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 50
+**Revision:** 51
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -979,9 +979,9 @@ difference between a comfortable margin and a warranty problem is entirely the d
 14 KB to record a 16-byte fact. Map 3's write granularity is therefore a first-class design
 parameter, not an implementation detail. §4.2.
 
-### 3.6 The retained store: what a factory reset leaves alone — added at Rev {NP-FW-NVRAM-001 to} (`OI-PRIV-127`)
+### 3.6 The retained store: what a factory reset leaves alone — added at Rev 51 (`OI-PRIV-127`)
 
-> **Rev {NP-FW-NVRAM-001 to} ({date}) — specified, built and linked into the hub image; it has not run on a helmet.** The user
+> **Rev 51 (2027-01-01) — specified, built and linked into the hub image; it has not run on a helmet.** The user
 > ruled its four open choices on 2026-12-31, each as recommended (`docs/human-input/oi-priv-127-reset-surviving-store.md` §4):
 > a partition of its own (Q1 A), a key only this helmet can make (Q2 K1), a separate record for each value (Q3 R1), and an
 > owner who may start over when a record can no longer be read (Q4 S2). Until the board declares how the [eMMC](GLOSSARY.md#emmc)
@@ -2738,3 +2738,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 48 | 2026-12-09 | NeurOne Systems Engineering | **§4.3.1: "pad-length stagger" corrected to "stagger"; NP-HW-HEXTILE-001 §7.3 now sets the order by spring-pin height (OI-HEXTILE-28). Group 3 keeps its meaning; nothing in this document changes.** |
 | 49 | 2026-12-26 | NeurOne Systems Engineering + principal | **The hub interface contract is cited at 234/260 pins, not 216/240 (NP-HW-HUB-001 §7.4, OI-HUB-C25). No decision changed.** |
 | 50 | 2026-12-31 | NeurOne Firmware Engineering | **§8.1 and §10.2: the calibration values are to be read from the module at start-up, and the copy in the inventory blob becomes a cache. Decided, not built; their data class (SHDR) does not change.** |
+| 51 | 2027-01-01 | NeurOne Firmware Engineering | **§3.6 new (OI-PRIV-127; the user's rulings of 2026-12-31, A, K1, R1, S2): the retained store, for what a factory reset leaves alone: a fixed list of records, none about a person, two copies through a power cut, unknown never read as absent, on a partition of its own, under a key only this helmet can make, and an owner who may start over when a record can no longer be read. §2: rows 2 and 10.** |

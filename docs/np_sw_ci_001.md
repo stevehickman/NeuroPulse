@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 92
+**Revision:** 93
 
-**Date:** 2026-12-25
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -5475,3 +5475,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 90 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22: the provisional choice of silicon revision, X only, is stated.** |
 | 91 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16 and §9.2: the ARM_CM7 port and the Cortex-M7 headers are recorded as removed.** |
 | 92 | 2026-12-25 | NeurOne Systems Engineering | **Open items: OI-SWCI-58 raised. The impedance sense inputs share PA4 to PA7 with SPI1 and PB0 and PB1 with the BES and tDCS enables, and NP_NTC4 names ADC channel 12 where PB11 is channel 15 (ST DS12232 Rev 5, Table 12). No firmware or pin assignment changed.** |
+| 93 | 2027-01-01 | NeurOne Firmware Engineering | **§5.0.2: the declaration table gains scripts/check-retained-store.ts, run by tooling-ci.yml lfs-caller-rules: nothing outlives a factory reset unless admitted by name (REQ-FWHUB-148).** |

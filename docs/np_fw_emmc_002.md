@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 68
+**Revision:** 69
 
 **Date:** 2027-01-01
 
@@ -813,7 +813,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > R-5 to R-12 are not changed by this callout. R-10 waits on the factory region and on the Config store on the
 > target (`OI-RESET-05`).
 
-> **Rev {NP-FW-EMMC-002 to} ({date}): one store is outside the reset, and what it may hold is a list (`OI-PRIV-127`).** The
+> **Rev 69 (2027-01-01): one store is outside the reset, and what it may hold is a list (`OI-PRIV-127`).** The
 > transfer secret of §A.7 (2) survives a reset (the user, 2026-12-29), in the retained store of `NP-FW-NVRAM-001` §3.6: a
 > partition no step from R-5 to R-10 names (§D.8). It holds only the records that section lists, none of them about a
 > person, and `scripts/check-retained-store.ts` fails when one is added without being admitted. R-7a's SANITIZE acts on
@@ -1680,7 +1680,7 @@ user, 2026-12-11), so nothing on the hub uses the Scratch partition for research
 
 §10's other uses (UHDR key rotation staging, [EDF+](GLOSSARY.md#edf) export staging) are not this ECR's.
 
-### D.8 `ECR-EMMC-004`: a partition for what a factory reset leaves alone (added Rev {NP-FW-EMMC-002 to})
+### D.8 `ECR-EMMC-004`: a partition for what a factory reset leaves alone (added Rev 69)
 
 **`ECR-EMMC-004`** — raised against `NP-FW-EMMC-001`, a `.docx` and therefore not edited here (`OI-CONV-04`), on the pattern of
 §D.7. The user chose a partition of its own for the retained store on 2026-12-31 (`OI-PRIV-127` Q1 A;
@@ -2508,6 +2508,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 66 | 2026-12-26 | **§B.2 (the principal, 2026-12-26, `OI-PRIV-20`): in a reset before the helmet goes to a new owner every user is selected for export and none can be deselected; the choice stays for a reset where the owner keeps the helmet.** |
 | 67 | 2026-12-31 | **§A.7 (9) new (OI-PRIV-119): the design of the helmet ID, the fleet record field and the transfer secret on the hub, in NP-FW-HUB-001 §6.13; the user's rulings of 2026-12-29 (K, D2, T1) recorded.** |
 | 68 | 2027-01-01 | **§A.7 (9) (b): the fleet record format that will carry the helmet ID is 3, not 2, which the fixed record length took (NP-FW-HUB-001 REQ-FWHUB-152). No other change.** |
+| 69 | 2027-01-01 | **§D.8 new: ECR-EMMC-004, a 1 MiB partition for the retained store, cut from the end of the safety MCU staging area; §B.3: the reset leaves it alone, and what it may hold is a list (OI-PRIV-127).** |
 
 Open items created by this document:
 
