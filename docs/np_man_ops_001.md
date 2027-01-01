@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-23
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -526,3 +526,4 @@ Copy this table into the deployment's change log at setup and after every change
 | 15 | 2026-12-21 | NeurOne Software Engineering | **§10 (new): the SHDR fleet ingest edge and the ingest service: what a deployment needs, the set-up, five checks (the file check on a Caddy edge, the live probe of the deployed edge and every log on its path, the log retention of any other server, the ingest's start, and the month's batch measured at the deployment's size against `UC-244`), what they cannot show, the record and the maintenance (`OI-FLEET-01` (e), `REQ-SHDR-06` (d)). §1, §8: the chapter listed. Not yet exercised on a deployment.** |
 | 16 | 2026-12-21 | NeurOne Software Engineering | **§10: the log retention is chosen for the deployment with its reason (§10.1), set as `FLEET_LOG_KEEP` (§10.2 step 1) and recorded (§10.5); check 1 expects F1-F7; check 2 also fails on a log line for the probe upload; check 3 asks for no access-log line for an upload and the recorded retention, not 72 hours; a change of retention is recorded and rechecked (§10.6) (`OI-FLEET-01` (f), the user 2026-12-21).** |
 | 17 | 2026-12-23 | NeurOne Software Engineering | **§4: step 1 reads back `log_segment_ms` (3600000) and says how to set it on an older Redpanda volume; step 5 grants `np_check` `SELECT` on `system.mutations` and its pass line adds "left in the batch table False, named in a kept mutation False", with what to do when either is `True`; step 7 now has a pass: the probe ID appears in no kept command (`OI-PRIV-56`, `REQ-SW03-22` (i)).** |
+| 18 | 2027-01-01 | NeurOne Operations | **§9.2, §9.3 check 6, §9.6: the prediction return's login and its pg_hba.conf and pg_ident.conf lines, the claims handlers' role, never granted to a person who also reads the fleet tables, and running roles.sql again after every schema change.** |
