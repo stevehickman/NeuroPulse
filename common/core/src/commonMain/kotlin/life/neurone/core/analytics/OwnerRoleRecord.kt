@@ -290,6 +290,7 @@ class OwnerRoleRecord(
         store.remove(EncryptedKeyValueStore.OWNER_BACKUP_KEY)
         store.remove(EncryptedKeyValueStore.OWNER_BUNDLE_ID_KEY)
         store.remove(EncryptedKeyValueStore.OWNER_KNOWN_BUNDLES_KEY)
+        store.remove(EncryptedKeyValueStore.OWNER_SCHEDULE_KEY) // the next holder turns on an automatic backup of their own
     }
 
     private fun save(hub: String, role: OwnerRole) = table.save(hub, encode(role))

@@ -1,6 +1,7 @@
 package life.neurone.shared.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -21,13 +23,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import life.neurone.shared.AppServices
 import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.migration.MessageGroup
+import life.neurone.shared.migration.OwnerBackup
 import life.neurone.shared.migration.OwnerBackupModel
+import life.neurone.shared.migration.OwnerBackupSchedule
 import life.neurone.shared.migration.OwnerBackupStep
 import life.neurone.shared.migration.OwnerBundleResult
 import life.neurone.shared.migration.OwnerRestoreModel
@@ -53,7 +60,10 @@ internal fun OwnerBackupScreen(
         val holder = me
         OwnerBackupModel(
             app.ownerBackup, place, transfer,
-            firstOwed = { app.ownerHandOver.owesFirstBackup(holder) }, onMade = { app.ownerHandOver.firstBackupMade(holder) },
+            firstOwed = { app.ownerHandOver.owesFirstBackup(holder) }, onMade = { at ->
+                app.ownerHandOver.firstBackupMade(holder)
+                at?.let(app.ownerBackupSchedule::noteMade)
+            },
         )
     }
     val step by model.step.collectAsState()
@@ -187,6 +197,52 @@ internal fun OwnerRestoreScreen(app: AppServices, onDone: () -> Unit, onRestored
                 if (step is OwnerRestoreStep.Choose || step is OwnerRestoreStep.Done) onDone() else model.back()
             },
         ) { Text(stringResource(Res.string.common_back)) }
+    }
+}
+
+/**
+ * The owner's automatic backup (`REQ-SHDR-10` (u)): its switch, when it last ran and what stopped it. Drawn once there is a recovery code to
+ * lock a backup with. With no place the app can write to by itself it says so, since a file must be saved by the owner each time.
+ */
+@Composable
+internal fun OwnerScheduleSection(app: AppServices) {
+    val schedule = app.ownerBackupSchedule
+    val place by app.backupPlace.collectAsState()
+    val revision by schedule.revision.collectAsState()
+    val on = remember(revision) { schedule.status }
+    val label = stringResource(Res.string.warranty_owner_auto_switch)
+    if (place == null && on == null) {
+        Text(stringResource(Res.string.warranty_owner_auto_no_place), style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Switch(
+            modifier = Modifier.semantics { contentDescription = label },
+            checked = on != null,
+            // The first one is made at once, in the app's scope: leaving the page does not stop it.
+            onCheckedChange = { if (it) { if (schedule.turnOn()) app.runOwnerBackupIfDue() } else schedule.turnOff() },
+        )
+    }
+    val to = place
+    if (on != null && to?.id != on.placeId) {
+        Text(
+            if (to == null) stringResource(Res.string.warranty_owner_auto_no_place) else stringResource(Res.string.warranty_owner_auto_place_changed, to.label),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+        )
+        return
+    }
+    to?.let { Text(stringResource(Res.string.warranty_owner_auto_body, it.label), style = MaterialTheme.typography.bodySmall) }
+    if (on == null) return
+    val last = on.lastMadeSeconds?.let { kotlinx.datetime.Instant.fromEpochSeconds(it).toString().substringBefore('T') }
+    Text(
+        if (last != null) stringResource(Res.string.warranty_owner_auto_last, last) else stringResource(Res.string.warranty_owner_auto_never),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    on.failure?.let { reason ->
+        val why = if (reason == OwnerBackupSchedule.NO_CODE) whyStopped(OwnerBundleResult.NoCode) else words(MessageGroup.REASONS, reason)
+        Text(stringResource(Res.string.migration_backup_auto_failed, why), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        if (reason == OwnerBackup.OTHER_DEVICES) Text(stringResource(Res.string.warranty_owner_auto_other_device), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
