@@ -13,6 +13,6 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent (GitHub #1597, #1598).* Added 2026-12-10, after the snapshot.
   - **Asked of you, as `OI-UPG-02`'s owner (Regulatory + CEO):** commission the engagement if [the principal](../../GLOSSARY.md#the-principal) chooses F1 A (it joins `OI-RISK2-04`'s), and record counsel's answers to UPG-Q1, UPG-Q2, UPG-Q6 and UPG-Q7.
   - **With:** regulatory counsel and the principal.
-- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *DRAFT, not sent; (GitHub #1650).* Added 2027-01-01, after the snapshot.
+- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *DRAFT, not sent (GitHub #1650).* Added 2027-01-01, after the snapshot.
   - **Asked of you:** commission the engagement if the principal chooses F1 A (it joins `OI-RISK2-04`'s).
   - **With:** regulatory counsel and the principal.
