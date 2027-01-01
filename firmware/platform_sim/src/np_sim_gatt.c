@@ -39,6 +39,7 @@
 #include "np_sim_storage.h"
 #include "np_sim_bus.h"
 #include "np_sim_pbm_harness.h"
+#include "np_storage_health.h"
 #include "np_warranty_token.h"
 
 #define SIM_CONFIG_BYTES ((uint64_t)NP_LFS_CFG_BLOCK_SIZE * (uint64_t)NP_LFS_CFG_BLOCK_COUNT)
@@ -57,6 +58,14 @@ np_hub_status_t np_gatt_hal_register(const np_gatt_char_t *table, size_t count)
     g_registered = table;
     g_registered_count = count;
     return NP_HUB_OK;
+}
+
+/* The eMMC's wear registers (REQ-FWHUB-153).  The twin's storage is host memory, which has none, so the read fails and the
+ * verdicts stay unknown, as they do on a board that does not declare its eMMC. */
+np_hub_status_t np_storage_health_hal_read(uint8_t *pre_eol_info, uint8_t *life_time_est_a)
+{
+    (void)pre_eol_info; (void)life_time_est_a;
+    return NP_HUB_ERR_NOT_PRESENT;
 }
 
 /* The warranty token is drawn from the TRNG at the first read and kept (np_warranty_token.c).  Here the draw is the host's entropy

@@ -136,6 +136,8 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_module_registry.c
     ../hub_control/src/np_session_log.c
     ../hub_control/src/np_port_auth.c     # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict
+    ../hub_control/src/np_fault_state.c   # REQ-FWHUB-151: the logger notes each fault it writes
+    ../hub_control/src/np_storage_health.c   # REQ-FWHUB-153: read at bring-up; the twin has no eMMC to read
     ../hub_control/src/np_session_count.c
     ../hub_control/src/np_ppx_roles.c
     ../hub_control/src/np_adaptation_log.c     # np_session_log.c flushes the adaptation ring
