@@ -64,8 +64,10 @@ This document specifies the firmware implementation of sLORETA-guided [HD-tDCS](
 | Study | Relevance |
 |-------|-----------|
 | Jog/UCLA 2025 (n=71, JAMA Network Open) | MRI-guided HD-tDCS: significant depression improvement + gray matter changes |
-| BRIGhTMIND 2024 (n=255, [RCT](GLOSSARY.md#rct)) | Connectivity-guided [iTBS](GLOSSARY.md#itbs): personalised targeting outperforms fixed F3 montage |
+| BRIGhTMIND 2024 (n=255, [RCT](GLOSSARY.md#rct)): [Morriss et al., Nat Med 2024;30:403-413](https://doi.org/10.1038/s41591-023-02764-z), PubMed 38228914 | Magnetic stimulation, not HD-tDCS, in treatment-resistant depression. Connectivity-guided [iTBS](GLOSSARY.md#itbs) against [rTMS](GLOSSARY.md#rtms) at F3, both guided by [MRI](GLOSSARY.md#mri): **no difference between the arms over 26 weeks** (adjusted mean −0.31, 95 % CI −1.87 to 1.24, P = 0.689) |
 | Bikson lab 2016 (J Neural Eng) | 4×1 ring safety analysis: Ag/AgCl 3.5 mm electrodes, 2 mA, no adverse events |
+
+**BRIGhTMIND is no reason for a personalised target.** This table used to give it as showing that personalised targeting outperforms a fixed F3 montage. It did not show that, so this reason for §2.1 falls away. Whether other evidence supports a target found for each person, and what follows for the feature, is open for Clinical (`OI-CLIN-04`).
 
 ### 2.3 Spatial focality claim
 

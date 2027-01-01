@@ -169,13 +169,22 @@ No hub: mark every box *not run*, and say so once.
 
 ## C8. Erase
 
-- [ ] **Erase** (Settings: `SETTINGS_ERASE_DEVICE_BUTTON` on a computer, `SETTINGS_ERASE_LOCAL_BUTTON` in the browser; phones: the
-      erase of `SWR-MG-17` is **not offered on phones yet** (`OI-PRIV-78`), so on a phone record that the control is absent, and
-      remove the app by the system instead). After the erase the app starts as a new install: onboarding again, the gate **Off**,
-      no data.
-- [ ] After the erase, nothing the app wrote remains that you can see: the data folder (desktop), the Files app (iOS), app storage
-      (Android), site data (browser). Say what remains by name only. A phone's removed app leaves OS keys (`OI-PRIV-78`): known.
-- [ ] The erase **cannot be undone** and warns once (`MIGRATION_CLEAR_CONFIRM`); there is no path that bypasses the warning.
+- [ ] The erase **cannot be undone** and warns once: its button does nothing until the box `SETTINGS_ERASE_DEVICE_CONFIRM` (in the
+      browser `SETTINGS_ERASE_LOCAL_CONFIRM`) is ticked. There is no path that bypasses the warning.
+- [ ] **Erase** (Settings: `SETTINGS_ERASE_DEVICE_BUTTON` on a computer, `SETTINGS_ERASE_PHONE_BUTTON` on a phone,
+      `SETTINGS_ERASE_LOCAL_BUTTON` in the browser). After the erase the app starts as a new install: onboarding again, the gate
+      **Off**, no data.
+- [ ] **Phones** (`SWR-MG-17` (d) to (f): built since 2026-12-01 (`OI-PRIV-78`), **never run on a real phone**). While the erase runs,
+      its page (`SETTINGS_ERASE_DEVICE_RUNNING`) is the only one: no tab leads away from it, and rotating the phone does not stop it. If
+      it takes longer than the phone's screen timeout, the screen stays on. Then the app starts again by itself, without closing, at
+      the age gate, with the message `SETTINGS_ERASE_PHONE_DONE_TITLE`. Close and reopen the app before you press **OK**: the message
+      comes again. After **OK** it does not. Record every line of it beyond `SETTINGS_ERASE_PHONE_DONE`: it names what the erase could
+      not do.
+- [ ] After the erase, nothing the app wrote remains that you can see, except the backups you made: the data folder (desktop), the
+      Files app (iOS: only `NeurOne Backups`), app storage (Android), site data (browser). Say what remains by name only.
+- [ ] **Phones:** a hub you paired is still in the phone's own Bluetooth list, which the app cannot change (`SWR-MG-09`). Record it, and
+      forget the hub there. An app that is removed from an iPhone **without** an erase leaves its keys with the system (`SWR-MG-36`):
+      known.
 
 ## C9. Stability
 

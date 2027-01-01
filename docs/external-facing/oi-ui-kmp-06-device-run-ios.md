@@ -39,7 +39,8 @@ reported as such in C0.
 - [ ] C7 backup: the file appears under the simulator's Files app, in the app's Documents folder (file sharing is on). Record **what the
       Files app shows of the app's folder**: only `NeurOne Backups` is expected. A `UHDR` folder or an `shdr_staging` file there is a
       failure, because the app keeps both in Application Support (`OI-EDF-01`, `REQ-UHDRFP-01` (d)).
-- [ ] C8 erase: record that the phone erase control is absent (`OI-PRIV-78`), and what removing the app leaves.
+- [ ] C8 erase: run it, with its boxes for phones. Of the app's folder, the Files app then shows only `NeurOne Backups`. Record also what
+      removing the app leaves.
 - [ ] Mark C3 (gate), C4 to C6 (hub) **not run on the simulator**: it has no Secure Enclave, background scheduler or radio.
 
 ## I2. Real iPhone
