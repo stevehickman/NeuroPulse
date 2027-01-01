@@ -1,6 +1,7 @@
 # Question for regulatory counsel: OI-REGSTRAT-07, does FDA's general wellness policy cover T1's electrical stimulation in the US
 
-**Status:** DRAFT, not sent. Drafted 2027-01-01. F1 and F2 (§4.1) are for [the principal](../GLOSSARY.md#the-principal) before it is sent. Every legal statement in it is an
+**Status:** F1 and F2 ANSWERED 2027-01-01 by [the principal](../GLOSSARY.md#the-principal) (F1 A, F2 A; §4.1); W1 to W5 DRAFT, not sent. Drafted 2027-01-01.
+It goes to counsel when the RISK-03 engagement is commissioned (`OI-RISK2-04`), ahead of the rest. Every legal statement in it is an
 engineering reading for counsel to confirm. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1650](https://github.com/stevehickman/NeuroPulse/issues/1650). Related: [#5](https://github.com/stevehickman/NeuroPulse/issues/5)
@@ -9,11 +10,11 @@ engineering reading for counsel to confirm. Not a [controlled document](../GLOSS
 **From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`OI-REGSTRAT-07` in `docs/status/pending-decisions.md`; `docs/reference/regulatory-strategy.md`, T1 United States)
 
 **To:** regulatory counsel (no name assigned), through the principal, for W1 to W5, with:
-- the principal, before it is sent, on F1 and F2, and after counsel on the product question in §6;
-- the CEO, who commissions the RISK-03 engagement (`docs/human-input/oi-risk2-04-counsel-engagement.md`), if F1 is A;
+- the principal, after counsel, on the product question in §6 (F1 and F2 are answered);
+- the CEO, who commissions the RISK-03 engagement that this joins (`docs/human-input/oi-risk2-04-counsel-engagement.md`);
 - the Regulatory Lead (post unfilled), who records the answers.
 
-**Response needed:** F1 and F2 from the principal. From counsel, an answer to each of W1 to W5 with the provision or [FDA](../GLOSSARY.md#fda) document it rests on,
+**Response needed:** from counsel, an answer to each of W1 to W5 with the provision or [FDA](../GLOSSARY.md#fda) document it rests on,
 what it assumes about the product, and what would change it. A name, role and date for each answer.
 
 ## 1. The question
@@ -111,7 +112,10 @@ is on sale.
 
 ## 4. Questions
 
-### 4.1 For the principal, before sending (F1 and F2)
+### 4.1 For the principal, before sending (F1 and F2): ANSWERED 2027-01-01
+
+**Ruling (the principal, 2027-01-01): F1 A and F2 A.** The question joins the RISK-03 engagement, and W1, W3 and W4 are answered before the rest
+of it. The options are kept below as they were put.
 
 **F1. Which engagement asks this?**
 - **A. Join the RISK-03 engagement (GitHub #5) as one instruction (recommended).** Q14 already asks about the same section of the same guidance, and
@@ -166,8 +170,8 @@ one Pre-Submission meeting, for T2.
 
 ## 5. Recommendation
 
-**F1 A and F2 A.** One counsel then reads section IV once, for light and for current, and the answer that decides the first market's route comes first.
-Nothing here recommends an answer to W1 to W5. Those are counsel's.
+**F1 A and F2 A, taken by the principal on 2027-01-01.** One counsel then reads section IV once, for light and for current, and the answer that
+decides the first market's route comes first. Nothing here recommends an answer to W1 to W5. Those are counsel's.
 
 ## 6. What follows an answer (not started)
 
@@ -180,7 +184,7 @@ Nothing here recommends an answer to W1 to W5. Those are counsel's.
 
 ## 7. What I need back
 
-- From the principal, before sending: F1 and F2.
+- From the CEO: the RISK-03 engagement commissioned (`OI-RISK2-04`), with this question first.
 - From counsel: W1 to W5, with the table of W1 filled in.
 - For each answer: the provision or FDA document it rests on, what it assumes, and what would change it.
 - A name, role and date for each answer.

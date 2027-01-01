@@ -47,6 +47,11 @@ Already written, in `NP-REG-PBM1064-001` Rev 2 (status DRAFT; "Approved By" name
 | Q1–Q12 | 1064 nm module, three-channel aggregate, [T2](../GLOSSARY.md#t2) combined session, [FTC](../GLOSSARY.md#ftc) substantiation |
 | **Q14–Q18** | **The RISK-03 core:** wellness eligibility and "non-heating" (Q14); governing exposure framework for an [LED](../GLOSSARY.md#led) array worn over 10 s (Q15); the 660 nm [CW](../GLOSSARY.md#cw) zero margin (Q16); weighted sum of averages versus sum of peaks (Q17); governing temperature limit and skin-type duty (Q18) |
 
+**Added 2027-01-01, and it goes first** ([the principal](../GLOSSARY.md#the-principal), `OI-REGSTRAT-07` F1 A and F2 A): W1 to W5 of
+`docs/human-input/oi-regstrat-07-us-wellness-electrical-stimulation.md`, on whether [FDA](../GLOSSARY.md#fda)'s general wellness policy covers [T1](../GLOSSARY.md#t1)'s
+electrical stimulation. W1, W3 and W4 are answered before the questions above. They are in that file, not in
+`NP-REG-PBM1064-001`, so counsel receives both.
+
 Q14–Q18 are the part this item turns on. The brief says to **add this scope to the existing engagement
 (GitHub Issue #5), not open a parallel one**. Because no engagement exists, "the existing instruction"
 is a draft only.

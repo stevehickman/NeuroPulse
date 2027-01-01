@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (15)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a [T1](../../GLOSSARY.md#t1) wellness ceiling for [tDCS](../../GLOSSARY.md#tdcs); Q2, does it apply to [T2](../../GLOSSARY.md#t2) [HD-tDCS](../../GLOSSARY.md#hd-tdcs); Q3, should a current-density criterion sit beside it; Q4, how this relates to [IEC 60601-2-10](../../GLOSSARY.md#iec-60601-2-10) and VE-11.
@@ -54,9 +54,6 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; the principal's F1 to F3 come first (GitHub #1597, #1598).* Added 2026-12-10, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement if the principal chooses F1 A; not yet named.
   - **Asked of you (counsel):** D1 to D4, whether T1 is a device in the EU/EEA with Northern Ireland, Great Britain and Canada, and which modalities bring it in; M1 to M4, T2's class per modality and for the system (two tables to fill in); E1 to E4, the bodies, the representatives, CE recognition or [UKCA](../../GLOSSARY.md#ukca), and the labelling languages; UPG-Q1, UPG-Q2 (the A13 clip by name), UPG-Q6 and UPG-Q7.
   - **Lead:** the principal (F1 to F3 first), with the CEO on `OI-UPG-02`. The Regulatory Lead (post unfilled) records the answers.
-- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *DRAFT, not sent; the principal's F1 and F2 come first (GitHub #1650).* Added 2027-01-01, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement if the principal chooses F1 A; not yet named.
-  - **Asked of you (counsel):** W1 to W5: whether the policy covers each electrical modality (a table to fill in), which claims are allowed, the US route if it is not covered, what NeurOne may say, sell or place in studies until then, and whether to ask FDA.
-  - **Lead:** the principal (F1 and F2 first). The Regulatory Lead (post unfilled) records the answers.
 - [ ] **`OI-FWHUB-44`**, a wired network path through a [USB-C](../../GLOSSARY.md#usb-c) Ethernet adapter: [oi-fwhub-44-usb-ethernet-path.md](../oi-fwhub-44-usb-ethernet-path.md). *DRAFT, not sent; recommends Q5 A (GitHub #1407).* Added 2026-12-11, after the snapshot.
   - **Asked of you:** with EE, the isolation point of Q4: a cable joins a worn device with conductive applied parts to a building's network, and Ethernet's isolation is specified by [IEEE 802.3](../../GLOSSARY.md#ieee-8023), not [IEC 60601-1](../../GLOSSARY.md#iec-60601-1).
   - **Lead:** EE and Firmware; the principal (Q5).
@@ -67,8 +64,11 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you:** Q1, whether the study is a US device investigation (with a non-significant-risk determination, recommended), not one, or significant risk; Q2, [ISO](../../GLOSSARY.md#iso) 14155 conformance or its structure only; Q3, which countries the site may be in and what each needs; Q4 to Q6, adverse-event reporting and what the manufacturer must receive, source-data monitoring and keeping the eye video, and public registration. Each with its source, per jurisdiction.
   - **With:** counsel where a legal reading is needed; Clinical on Q3 and the cost. Q4 and Q5 decide the privacy request's Q2 to Q4 (`oi-acc-12-study-data-holder.md`).
 
-## Partly answered: what is left for you (6)
+## Partly answered: what is left for you (7)
 
+- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *The principal answered F1 A and F2 A 2027-01-01 (GitHub #1650); W1 to W5 DRAFT, not sent.* Added 2027-01-01, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement, ahead of the rest of it; not yet named.
+  - **Left for you (counsel):** W1 to W5: whether the policy covers each electrical modality (a table to fill in), which claims are allowed, the US route if it is not covered, what NeurOne may say, sell or place in studies until then, and whether to ask FDA.
+  - **Lead:** the CEO commissions the engagement (`OI-RISK2-04`). The Regulatory Lead (post unfilled) records the answers.
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
 - [ ] **`OI-PRIV-27`** ([BIPA](../../GLOSSARY.md#bipa) text), the biometric release's erasure wording: [oi-priv-27-bipa-release-wording.md](../oi-priv-27-bipa-release-wording.md). *DRAFT, not sent to counsel; the principal answered Q1 to Q4 on 2026-12-04 (§9).*
