@@ -1806,6 +1806,38 @@ static void test_fault_queue_full_keeps_oldest(void)
           "fault queue: np_log_init() clears the drop count");
 }
 
+/* np_fault_state_double.c */
+extern unsigned g_fault_state_double_notes;
+extern uint8_t  g_fault_state_double_type;
+extern uint8_t  g_fault_state_double_code;
+extern unsigned g_fault_state_double_syncs;
+
+/* @verifies REQ-FWHUB-151#a,c */
+static void test_the_fault_table_is_told_of_exactly_the_faults_the_log_holds(void)
+{
+    logger_session_open();
+    np_log_flush();
+    size_t base = np_log_test_captured_len(NP_LOG_PART_SHDR);
+    unsigned notes = g_fault_state_double_notes;
+    np_log_shdr_fault(NP_HUB_SLOT_NONE, NP_MOD_TDCS, 0x5CU, 0U);
+    check(g_fault_state_double_notes == notes, "fault table: nothing is noted in the caller's context (the heartbeat calls it)");
+    unsigned syncs = g_fault_state_double_syncs;
+    np_log_flush();
+    check(g_fault_state_double_notes == notes + 1U && g_fault_state_double_type == NP_MOD_TDCS && g_fault_state_double_code == 0x5CU &&
+          np_log_test_captured_len(NP_LOG_PART_SHDR) == base + FAULT_REC_BYTES,
+          "fault table: a fault is noted, by type and code, as its 0x82 record is written");
+    check(g_fault_state_double_syncs == syncs + 1U, "fault table: each flush offers it its write");
+
+    notes = g_fault_state_double_notes;
+    for (unsigned i = 0U; i < NP_LOG_FAULT_QUEUE_MAX + 8U; i++) {
+        np_log_shdr_fault((uint8_t)i, NP_MOD_CVNS, (uint8_t)i, 0U);
+    }
+    np_log_flush();
+    check(g_fault_state_double_notes == notes + NP_LOG_FAULT_QUEUE_MAX,
+          "fault table: a fault the full queue refused is in neither the log nor the table");
+    call_end();
+}
+
 /* @verifies REQ-NASAL-16#a */
 static void test_zone_auth_record_has_no_session_count(void)
 {
@@ -2208,6 +2240,7 @@ int main(void)
     test_heartbeat_fault_mid_sync_is_queued();
     test_queued_fault_precedes_session_end();
     test_fault_queue_full_keeps_oldest();
+    test_the_fault_table_is_told_of_exactly_the_faults_the_log_holds();
     test_fitting_record_is_written_to_uhdr_and_durable();
     test_pause_and_resume_are_marked_in_uhdr();
     test_session_end_wipes_uhdr_plaintext();

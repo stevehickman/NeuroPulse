@@ -184,7 +184,7 @@ np_hub_status_t np_mod_pbm_control(uint8_t slot, const void *params, uint16_t le
     /* NTC over-temperature check before enabling */
     float ntc = np_mod_pbm_hal_ntc_read(slot);
     if (ntc >= (float)NP_PBM_THERMAL_CUTOFF_C) {
-        np_log_shdr_fault(slot, NP_MOD_PBM_BASE, 0x01U /* thermal */, 0U);
+        np_log_shdr_fault(slot, NP_MOD_PBM_BASE, NP_PBM_SHDR_EV_THERMAL, 0U);
         return NP_HUB_ERR_GENERIC;
     }
 

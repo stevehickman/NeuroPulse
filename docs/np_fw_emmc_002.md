@@ -425,7 +425,7 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    retained as written. **(a)** The helmet ID is 128 bits from the helmet's own TRNG, drawn at the step that writes the
    tier record (`REQ-UPG-04`), written once where no reset step and no field path reaches (the main processor's fuses
    recommended, the factory region of `OI-RESET-07` the fallback; the part's fuse map is not yet read), recorded by no
-   factory record beside the serial, and read only by the admin pairing. **(b)** The fleet record's format 2 carries it
+   factory record beside the serial, and read only by the admin pairing. **(b)** The fleet record's format 3 carries it
    once in its header, with a signature block over the record by the fleet key of Q2 below. **(c)** The hub
    keeps `e` and at most one pending `e′` in one record; a registration is an admin-signed *prepare* (which reuses a
    pending `e′`, so a lost answer is retried with the same value) and, once the registry answers `registered`, an

@@ -19,7 +19,7 @@
 //!
 //! **The record** is the hub's, in the wire format `NP-FW-HUB-001` §6.12 specifies (`OI-FLEET-02`): [`record`] reads it
 //! into rows ([`record::ShdrRecord`], what the service runs). A record of a format or schema revision it does not read
-//! is answered `503`, so the phone keeps it; one of format 1 and revision K that breaks the format, or that the tables
+//! is answered `503`, so the phone keeps it; one of format 2 and revision K that breaks the format, or that the tables
 //! refuse, is answered `400` (`REQ-SHDR-21`, `REQ-SHDR-22`). The tests feed it records the hub's own writer produced
 //! (`common/testdata/shdr-record-golden.json`).
 //!
@@ -116,8 +116,9 @@ pub const STAGED_V1: &str = "R1:";
 
 /// What an upload is sealed as (`REQ-SHDR-14` (e), the user's choice of 2026-12-26 on `OI-PRIV-123` (6)): the header's
 /// token and the record exactly as the hub wrote it, in hex. Its length, padded to [`keys::PAD_TO`], is what a staged row
-/// shows. The record is at most `NP_SHDR_REC_MAX_LEN` (208) bytes, so every record the hub writes is one bucket, whatever
-/// tables it carries; the rows it parses into would not be (a row per accessory slot alone is three buckets as JSON).
+/// shows. The hub writes every record at one length (`NP_SHDR_REC_LEN`, `REQ-FWHUB-152`), so every upload stages to one
+/// length whatever tables it carries; the rows it parses into would not (a row per accessory slot alone is three buckets
+/// as JSON).
 /// The batch parses it again ([`Ingest::rows_of`]), after it opens it.
 pub fn staged_form(token: &str, record: &[u8]) -> String {
     format!("{STAGED_V1}{token}:{}", keys::hex(record))

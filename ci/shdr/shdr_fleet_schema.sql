@@ -974,12 +974,14 @@ CREATE TABLE char_module_counts (
 -- the record numbers (NP-FW-HUB-001 §6.12), so no record can name it, and the
 -- ingest and the batch writer leave it out by name.
 --   * READ BY TWO PATHS ONLY (Q8 A): the return to the helmet with its next
---     upload (OI-PRIV-118 (4); the answer's format is OI-PRIV-120, not built),
---     which reads the whole row, so the app can say which socket or slot; and
---     a claim's handling, which reads predictions_for_claims below, without the
---     socket or slot (the user, 2026-12-26, P1 B: a socket number beside a name
---     is treatment geography, DOSE-01). Neither reads the fleet tables. The
---     roles are not built.
+--     upload (OI-PRIV-118 (4); REQ-SHDR-27, not built), which reads the whole
+--     row, so the app can say which socket or slot; and a claim's handling,
+--     which reads predictions_for_claims below, without the socket or slot (the
+--     user, 2026-12-26, P1 B: a socket number beside a name is treatment
+--     geography, DOSE-01). Neither reads the fleet tables. Their roles are
+--     np_prediction_return and np_claims_reader (REQ-SHDR-26 (d);
+--     infra/fleet/ingest/deploy/roles.sql, checked by
+--     ci/test_fleet_db_deploy.py); no other role reads either.
 --   * NO HORIZON (the user, 2026-12-26, P2 A): no date, no time to failure, no
 --     count. A horizon is the helmet's use rate in another form, and nothing a
 --     prediction says may tell how much or when the helmet was used (Q8 A).
