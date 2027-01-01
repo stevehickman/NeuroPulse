@@ -385,6 +385,18 @@ Exact bucket widths are left open pending real fleet-size figures — a bucket
 that is large relative to the fleet is wasted precision, and one that is small
 is no mitigation. **OI-MODID-02** (§9).
 
+> **Rev {NP-MOD-ID-001 to} ({date}) — the bucket widths above are withdrawn; the coarsening is the rated-life bucket of
+> `OI-PRIV-125`.** The user ruled on 2026-12-25 (`OI-PRIV-82` Q4 A) that every count of use is coarsened on the helmet into
+> a few buckets of the part's rated life. A module's carried-in use is such a count, so the 250-session and 25-mate widths
+> proposed above, which had no derivation, are replaced. A module's use leaves the helmet only as that bucket. It is taken
+> from the module's own odometer for the figures it keeps (`session_count`, `mate_cycles_observed`, `emitter_on_seconds`,
+> §5.2), so a worn module does not look new on its next helmet, and no separate carried-in baseline is sent: §6.2's
+> columns are not added (the fleet schema has none). The exact counts a helmet in the
+> characterisation window sends (`REQ-SHDR-25`) are that helmet's own totals, never the odometer's, because an exact
+> total in two helmets' rows is the join this section exists to break. The edges are
+> 50%, 80% and 100% of the rated life, provisional (`UC-469`; the user, 2026-12-31), and a helmet sends no bucket until
+> the part's rated life has a source. Nothing is built.
+
 ---
 
 ## 7. Fleet characterisation data programme (CHAR-1, CHAR-2)
@@ -753,7 +765,7 @@ item is unaffected and remains a live judgment.
 | **OI-MODID-08** | **NP-PRIV-NOTICE-001 Rev 3 §2 conflict.** The notice states SHDR *"contains no user biology and cannot identify you — it describes your device's condition only."* True of the standard set; **false for an opted-in single-user device**, where per-socket drive time is a record of which areas of that user's head are treated. Scope the §2 claim to non-participating devices and cross-reference the enrolment disclosure | **BLOCKING — must land BEFORE enrolment copy ships** |
 | **OI-MODID-07** | **ELEVATED — now the sole guarantor of the consent model.** Extend `PII-01` to reject a per-session subject tag (`session_tag`, `anon_session_tag`, and the T2 anonymized-session-tag concept generally). §7.5.1 rests entirely on no wearer identifier ever entering SHDR; this check is what enforces it, and the T2 tag is designed with the *clinic* holding the mapping. Without it the registrant-scoped consent argument fails in every configuration, not just some | **BLOCKING for schema Rev 5** |
 | **OI-MODID-06** | Cohort-vs-fleet skew analysis plan (§7.6) — which comparison variables, and the statement of assumption required before generalising a positive socket result beyond the cohort | Review gate (§7.4) |
-| **OI-MODID-02** | Coarsening bucket widths for carried-in baselines (§6.3), sized against real fleet figures | Schema Rev 5 |
+| ~~**OI-MODID-02**~~ | **Folded into `OI-PRIV-125` ({date}):** a carried-in baseline is coarsened into the rated-life buckets of `OI-PRIV-82` Q4 A, so its widths are chosen there and nowhere else (§6.3, the callout). Original text: ~~Coarsening bucket widths for carried-in baselines (§6.3), sized against real fleet figures~~ | — (was: schema Rev 5) |
 | **OI-MODID-03** | EEPROM retention derating at the module's actual time-at-temperature distribution vs the 55 °C / 40-year figure (§5.4) | Module firmware release |
 | **OI-MODID-04** | `fleet_key` enrolment UX and its authentication requirements; behaviour when an owner sells one device out of a group | App + firmware |
 | **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev 6:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |

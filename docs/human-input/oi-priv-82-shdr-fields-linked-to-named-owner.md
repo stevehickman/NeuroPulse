@@ -766,6 +766,9 @@ helmet's uploads by that pair (`REQ-SHDR-14` (d)), so removing one and coarsenin
 sequence that is not a count of use. The registered tables that would carry the window's exact counts, and the buckets
 themselves, do not exist. No hub has sent a record, so nothing already in the fleet is affected.
 
+*Updated 2026-12-31 (`OI-PRIV-125`, the user):* `supercap_cycle_count` gets no bucket, and the edges for parts that last
+come from the rated life, not from the window's data (`oi-priv-125-rated-life-buckets.md` §5).
+
 ### 11.5 Ruling on everything else (the user, 2026-12-25)
 
 *Given in chat as "Accept all recommended", in answer to the questions as restated that day (Q2, Q3, Q5 to Q9 read under
