@@ -99,6 +99,9 @@ add_library(np_platform STATIC
     src/np_emmc_sdmmc.c                                 # §4.20
     src/np_platform_trng.c                                # OI-RESET-04
     src/np_trng_n657.c                                    # REQ-SW02-20
+    src/np_platform_retained.c                            # REQ-FWHUB-149
+    ../bootloader/src/np_rpmb_key_n6.c                    # REQ-FWHUB-149: built with NP_KEY_APPLICATION, below,
+    ../bootloader/src/np_rpmb_key_saes.c                  #   so for the application's own key and not the RPMB's
     $<TARGET_OBJECTS:np_platform_stub_objs>
 )
 target_include_directories(np_platform PUBLIC  include
@@ -106,7 +109,7 @@ target_include_directories(np_platform PUBLIC  include
 target_compile_options(np_platform PRIVATE ${NP_PLATFORM_C_FLAGS})
 # For the drivers: np_platform_device.h and ST's headers under it.  SYSTEM, so
 # their own diagnostics do not meet -Werror.
-target_compile_definitions(np_platform PRIVATE STM32N657xx)
+target_compile_definitions(np_platform PRIVATE STM32N657xx NP_KEY_APPLICATION)
 target_include_directories(np_platform SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32n6/Include
     ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis6_core/Include)

@@ -83,6 +83,19 @@ np_hub_status_t np_xfer_hal_store_write(const uint8_t *buf, size_t len)
     return NP_HUB_OK;
 }
 
+static np_hub_status_t g_x_discard_rc;
+static unsigned        g_x_discards;
+
+np_hub_status_t np_xfer_hal_store_discard(void)
+{
+    g_x_discards++;
+    if (g_x_discard_rc == NP_HUB_OK) {
+        g_x_present = false;
+        g_x_read_rc = NP_HUB_OK;
+    }
+    return g_x_discard_rc;
+}
+
 /* ── Config: the module book, the module_ref key and the warranty token ──────── */
 static uint8_t         g_book[NP_MODREF_BOOK_BYTES];
 static bool            g_book_present;
@@ -180,6 +193,8 @@ static void reset_all(void)
     g_x_fail_after_landing = false;
     g_x_fail_once = false;
     g_x_writes = 0u;
+    g_x_discard_rc = NP_HUB_OK;
+    g_x_discards = 0u;
     memset(g_book, 0, sizeof g_book);
     g_book_present = false;
     g_book_write_rc = NP_HUB_OK;
@@ -428,6 +443,42 @@ static void test_a_hand_over_cut_short_is_finished_by_the_next_settle(void)
           memcmp(tok0, tok1, 32) != 0, "146b: the next settle finishes it");
 }
 
+/* Starting over: only for a record the store read and refused, the hand-over's steps first, and the record last.
+ * @verifies REQ-FWHUB-155#a,b */
+static void test_starting_over_hands_over_first_and_clears_last(void)
+{
+    uint8_t e[32], ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN], d[NP_XFER_DIGEST_LEN], tok[32];
+    reset_all();
+    check(np_xfer_start_over() == NP_HUB_ERR_TOKEN_MISMATCH && g_x_discards == 0u, "no registration: there is nothing to start over");
+    (void)np_warranty_token_get(tok);               /* the helmet has a token to renew */
+    first_registration(e);
+    fit_a_module(ref);
+    unsigned toks = g_tok_writes;
+    check(np_xfer_start_over() == NP_HUB_ERR_TOKEN_MISMATCH && g_x_discards == 0u && g_tok_writes == toks &&
+              np_modref_book_lookup(ref, uid) == NP_HUB_OK,
+          "a record that reads: refused, and nothing is touched");
+    g_x_read_rc = NP_HUB_ERR_STORE_IO;
+    check(np_xfer_start_over() == NP_HUB_ERR_STORE_IO && g_x_discards == 0u && g_tok_writes == toks, "nor one that could not be read");
+    g_x_read_rc = NP_HUB_OK;
+    g_x_rec[0] ^= 1u;
+    check(np_xfer_start_over() == NP_HUB_ERR_TOKEN_MISMATCH && g_x_discards == 0u,
+          "nor one that opened and is not this version's: another firmware may read it");
+    g_x_rec[0] ^= 1u;
+
+    g_x_read_rc = NP_HUB_ERR_STORE_INTEGRITY;
+    g_book_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_xfer_start_over() == NP_HUB_ERR_STORE_IO && g_x_discards == 0u, "the module book could not be emptied: the record stays");
+    g_book_write_rc = NP_HUB_OK;
+    g_tok_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_xfer_start_over() == NP_HUB_ERR_STORE_IO && g_x_discards == 0u, "nor the token renewed: the record stays");
+    g_tok_write_rc = NP_HUB_OK;
+    toks = g_tok_writes;
+    check(np_xfer_start_over() == NP_HUB_OK && g_x_discards == 1u && g_tok_writes == toks + 1u &&
+              np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "sent again, it empties the book, renews the token and clears the record");
+    check(np_xfer_current_digest(d) == NP_HUB_ERR_NOT_PRESENT, "and the next registration is a first one");
+}
+
 int main(void)
 {
     printf("── np_transfer_secret_tests (REQ-FWHUB-145, REQ-FWHUB-146; NP-FW-HUB-001 6.13) ──\n");
@@ -437,6 +488,7 @@ int main(void)
     test_a_discard_drops_only_the_named_pending_secret();
     test_a_commit_over_an_earlier_secret_clears_the_book_and_renews_the_token();
     test_a_hand_over_cut_short_is_finished_by_the_next_settle();
+    test_starting_over_hands_over_first_and_clears_last();
     printf("\n%s: %d failure(s)\n", g_failures == 0 ? "OK" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;
 }
