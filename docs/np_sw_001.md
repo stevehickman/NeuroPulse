@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 338
+**Revision:** 339
 
-**Date:** 2026-12-30
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -1166,3 +1166,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 336 | 2026-12-31 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-10`: on either phone the screen is kept on at the steps of a direct move that need the link, and at no other, above all not on the page with the recovery code; the new phone asks for the recovery code or the passphrase no longer than the old one waits for it (30 minutes, `UC-467`), so a forgotten phone does not stay lit. The row says what is not covered: the side button, another app, and the clear and the erase, which do not ask for the screen yet. §5.3.1 `REQ-SW03-36`: the Android seam it names is called `FlaggedWindows` now. Seen in an Android emulator; the iOS switch is compiled only, and neither was run on a phone.** |
 | 337 | 2026-12-31 | NeurOne Software Engineering | **§6.3.11 new (`OI-PRIV-120`; the user's answers of 2026-12-29, Q1 to Q4 A): `SWR-PF-01` to `SWR-PF-06`. The app takes a list only from the authenticated answer to its own upload, writes it to the helmet whole, and shows each catalogued prediction as a performance or comfort reminder carrying the helmet's own condition values, never safety-critical; a part fitted now is shown to whoever starts a session, a module not fitted only to the warranty owner with its ID; while uploads are refused nothing changes. The strings' keys and English are listed and join the eleven locales with the code. Not built (`OI-PRIV-126`).** |
 | 338 | 2026-12-30 | NeurOne Software Engineering | **§5.3.1: new row `REQ-SW03-88`: each host states, for every member of the platform seam, what it supplies or that it has nothing to supply (`HostPlatformServices` gives no member a default), and `app/NeurOneUI/README.md` lists each difference with its reason. The seam's defaults had hidden that the browser had no reader for a creator's key code.** |
+| 339 | 2027-01-01 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-06`, `SWR-MG-08`, `SWR-MG-17` (f), new: a phone's screen is kept on while the phone is cleared after a move or erased, and while a launch finishes either, and no longer; a phone that locked itself had its overwrite stand still, with the key gone and files left. `SWR-MG-10` no longer lists the clear and the erase as not covered. The rows say what still is not: the side button, another app, a computer that goes to sleep, and an answer from the network that trickles in, which on an iPhone can hold the screen on for longer than the call's limit. Tested on the desktop target; not run on a phone.** |
