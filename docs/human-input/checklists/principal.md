@@ -6,7 +6,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (30)
+## Not yet answered (31)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the vibrotactile pad's boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -98,6 +98,9 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you:** Q1 (D-12), should the charger policy of `CLAUDE.md` §2.2 change from "configuration" to a configuration floor plus a protocol-set choice; Q2 (D-6, with Safety), is the arbitration-in-hardware decision taken; Q3 (D-9), is the device-bound signed entitlement decided.
 - [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; recommends F1 A, F3 A (GitHub #1597, #1598).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** before it is sent, F1 (join the RISK-03 engagement, recommended, or a separate market-access engagement), F2 (where NeurOne is established, which no document records) and F3 (ask UPG-Q1 and UPG-Q2 for each market, recommended). After counsel, the product question if the EU makes T1 a device (`OI-REGSTRAT-02` (2)).
+  - **With:** regulatory counsel and the CEO.
+- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *DRAFT, not sent; recommends F1 A, F2 A (GitHub #1650).* Added 2027-01-01, after the snapshot.
+  - **Asked of you:** before it is sent, F1 (join the RISK-03 engagement, recommended, or a separate one) and F2 (whether it goes first, recommended). After counsel, the product question: an FDA route, Home in the US without the electrical modalities, or another order of launch.
   - **With:** regulatory counsel and the CEO.
 - [ ] **`OI-SIMFW-04`** (a), the twin's clock domains: [oi-simfw-04-clock-domains.md](../oi-simfw-04-clock-domains.md). *DRAFT, not sent.*
   - **Asked of you:** Q1 to Q5: how the hub's [FreeRTOS](../../GLOSSARY.md#freertos) tasks get virtual time, which offsets and spreads are the named scenarios and where their figures come from, whether jitter is modelled, how wall time relates to virtual time, and what a timing result may be evidence for.
