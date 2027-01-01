@@ -3,8 +3,8 @@ package life.neurone.core.net
 /**
  * One HTTPS request: the full URL, its headers and its body. [method] is `POST` unless the caller needs another: `GET` (the firmware
  * manifest and image, which carry no body), or the `DELETE` and `GET` of the cloud object stores (`life.neurone.core.cloud`); a
- * `GET` or `HEAD` carries no body. [timeoutSeconds] is how long the whole call may take, to the last byte of its answer (on iOS, how long
- * nothing may come); longer for an image than for a POST.
+ * `GET` or `HEAD` carries no body. [timeoutSeconds] is how long the whole call may take, to the last byte of its answer; longer for an
+ * image than for a POST.
  */
 class HttpRequest(
     val url: String,

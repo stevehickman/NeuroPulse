@@ -35,6 +35,9 @@ class JdkHttpTransportTest : HttpTransportChecks() {
     @Test fun silence() = aCallWhoseServerGoesSilentIsGivenUpAtItsTimeLimit()
 
     // @verifies SWR-MG-21#f
+    @Test fun stillComing() = aCallWhoseAnswerIsStillComingIsGivenUpAtItsTimeLimit()
+
+    // @verifies SWR-MG-21#f
     @Test fun cutOff() = anAnswerCutOffPartWayIsNoAnswer()
 
     // @verifies SWR-MG-30#e

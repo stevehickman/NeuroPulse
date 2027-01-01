@@ -167,9 +167,10 @@ abstract class HttpTransportChecks {
 
     /**
      * A server on this machine that answers one request with [first] and, after a pause, with [rest]. When there is no [rest] it says nothing
-     * more, and it does not hang up either, unless [hangsUp]: only the caller can end the call.
+     * more, and it does not hang up either, unless [hangsUp]: only the caller can end the call. When it [neverStops], it goes on sending, a byte
+     * every 100 ms, until the caller hangs up.
      */
-    private class StopsPartWay(first: String, rest: String? = null, hangsUp: Boolean = false) : AutoCloseable {
+    private class SlowServer(first: String, rest: String? = null, hangsUp: Boolean = false, neverStops: Boolean = false) : AutoCloseable {
         private val listener = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${listener.localPort}/o/bundle"
 
@@ -190,6 +191,10 @@ abstract class HttpTransportChecks {
                             Thread.sleep(300)
                             s.getOutputStream().run { write(rest.encodeToByteArray()); flush() }
                         }
+                        while (neverStops) { // a write fails once the caller has hung up
+                            s.getOutputStream().run { write('.'.code); flush() }
+                            Thread.sleep(100)
+                        }
                         if (!hangsUp) while (asked.read() >= 0) Unit
                     }
                 }
@@ -204,7 +209,7 @@ abstract class HttpTransportChecks {
     private val partOfAnAnswer = "HTTP/1.1 200 OK\r\nContent-Length: 13\r\n\r\nhalf "
 
     /** What a call to [s] that may take one second gives; the check fails if it has not ended by itself long after that. */
-    private fun callThatMayTakeASecond(transport: HttpTransport, s: StopsPartWay, what: String): HttpResponse? {
+    private fun callThatMayTakeASecond(transport: HttpTransport, s: SlowServer, what: String): HttpResponse? {
         var ended = false
         val r = runBlocking {
             withTimeoutOrNull(10.seconds) {
@@ -215,32 +220,44 @@ abstract class HttpTransportChecks {
         return r
     }
 
+    /** The call to [s] is no answer, and it is also hung up on: left open, its connection would go on taking in an answer that nobody waits for. */
+    private fun assertGivenUp(transport: HttpTransport, s: SlowServer, what: String) {
+        assertNull(callThatMayTakeASecond(transport, s, what), "$what: that is no answer")
+        val until = System.nanoTime() + 5.seconds.inWholeNanoseconds
+        while (s.connected && System.nanoTime() < until) Thread.sleep(10)
+        assertFalse(s.connected, "$what: the call was given up, and its connection left open")
+    }
+
     /**
      * A call ends at its time limit ([HttpRequest.timeoutSeconds]) wherever its server went silent: before the answer, or part way through it.
      * A client can hold to the first and miss the second: the JDK's own request timeout stops counting when the headers arrive, and on a
-     * computer an answer that stopped after them was waited for without end (2026-12-28). A call that is given up is also hung up on: left
-     * open, its connection would go on taking in an answer that nobody waits for.
+     * computer an answer that stopped after them was waited for without end (2026-12-28).
      */
     fun aCallWhoseServerGoesSilentIsGivenUpAtItsTimeLimit() {
         val transport = transport()
         // The control: a pause is not an end. The same answer, finished within the limit, comes whole.
-        StopsPartWay(partOfAnAnswer, rest = "and half").use { s ->
+        SlowServer(partOfAnAnswer, rest = "and half").use { s ->
             val r = runBlocking { transport.post(HttpRequest(s.url, emptyMap(), ByteArray(0), method = "GET")) }
             assertEquals("half and half", r?.body?.decodeToString())
         }
         for ((what, sent) in listOf("silent before its answer" to "", "silent part way through its answer" to partOfAnAnswer)) {
-            StopsPartWay(sent).use { s ->
-                assertNull(callThatMayTakeASecond(transport, s, what), "$what: that is no answer")
-                val until = System.nanoTime() + 5.seconds.inWholeNanoseconds
-                while (s.connected && System.nanoTime() < until) Thread.sleep(10)
-                assertFalse(s.connected, "$what: the call was given up, and its connection left open")
-            }
+            SlowServer(sent).use { s -> assertGivenUp(transport, s, what) }
+        }
+    }
+
+    /**
+     * The limit is on the whole call and not on how long nothing comes: an answer that is still coming when it has passed is given up too. A
+     * client can miss this one and hold to the others: iOS's own timeouts start again whenever data comes.
+     */
+    fun aCallWhoseAnswerIsStillComingIsGivenUpAtItsTimeLimit() {
+        SlowServer("HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n\r\n", neverStops = true).use { s ->
+            assertGivenUp(transport(), s, "still sending its answer")
         }
     }
 
     /** An answer whose connection is lost part way through it is no answer: neither the part that came, nor a call that never ends. */
     fun anAnswerCutOffPartWayIsNoAnswer() {
-        StopsPartWay(partOfAnAnswer, hangsUp = true).use { s ->
+        SlowServer(partOfAnAnswer, hangsUp = true).use { s ->
             assertNull(callThatMayTakeASecond(transport(), s, "cut off part way through its answer"))
         }
     }
