@@ -59,6 +59,9 @@ class RestartableAppServices(
     /** The clear or the erase that had begun and was not finished when the app started, or null when there was none. */
     val stopped: StoppedClear? = recorded(ClearRecord::begun)?.let { StoppedClear(platform, it.isErase) }
 
+    /** Keeps the screen on while [stopped] is finished: there is no run yet, and so no guard of a run's ([AppServices.screenAwakeGuard]). */
+    val screenAwakeGuard = ScreenAwakeGuard(platform.screenKeeper)
+
     private var finishing: Job? = null
 
     // Last, because the first try can be made, and the run built, before this returns.

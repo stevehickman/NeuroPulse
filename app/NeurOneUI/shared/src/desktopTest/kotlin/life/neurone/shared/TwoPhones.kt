@@ -20,6 +20,7 @@ import kotlinx.datetime.LocalDate
 import life.neurone.core.analytics.AnalyticsConfig
 import life.neurone.core.common.GatedSecretKeyStore
 import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.SecretKeyStore
 import life.neurone.core.migration.FileStore
@@ -107,6 +108,16 @@ internal class WatchedStore(private val kept: KeyValueStore = InMemoryKeyValueSt
     override fun putString(key: String, value: String) { written += key; kept.putString(key, value) }
     override fun putInt(key: String, value: Int) { written += key; kept.putInt(key, value) }
     override fun putBoolean(key: String, value: Boolean) { written += key; kept.putBoolean(key, value) }
+}
+
+/** The key of a phone that asks for its person's presence before it opens their data. */
+internal class Gate(private val kept: SecretKeyStore = InMemorySecretKeyStore()) : GatedSecretKeyStore, SecretKeyStore by kept {
+    var personIsThere = true
+    override val isUnlocked get() = personIsThere
+    override val isEnabled = true
+    override suspend fun unlock(reason: String) = personIsThere
+    override suspend fun enable(reason: String) = true
+    override fun lock() {}
 }
 
 /** The relay that has an analytics ID erased at the vendor. It answers when the test lets it. */

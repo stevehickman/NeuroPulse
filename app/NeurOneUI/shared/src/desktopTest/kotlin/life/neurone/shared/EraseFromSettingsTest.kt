@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import life.neurone.core.analytics.AnalyticsConfig
 import life.neurone.core.common.InMemorySecretKeyStore
 import life.neurone.core.common.UUID
@@ -71,10 +72,14 @@ class EraseFromSettingsTest {
     private val recording = OneRecording()
     private val helmet = Helmet()
 
-    private fun host(endRun: (() -> Unit)? = null, relay: Relay? = null) = TestHost(
+    /** The host's switch for the phone's screen, as the app left it. */
+    private var keptOn = false
+    private val keeper = ScreenKeeper { keptOn = it }
+
+    private fun host(endRun: (() -> Unit)? = null, relay: Relay? = null, gate: Gate? = null) = TestHost(
         stored, InMemorySecretKeyStore(), bleCentral = helmet,
-        httpTransport = relay, analyticsConfig = relay?.let { AnalyticsConfig("analytics.example.org", null) },
-        endRunAfterErase = endRun, restartAfterErase = { done -> holder.restart(done) }, migrationFiles = recording,
+        httpTransport = relay, analyticsConfig = relay?.let { AnalyticsConfig("analytics.example.org", null) }, screenKeeper = keeper,
+        endRunAfterErase = endRun, restartAfterErase = { done -> holder.restart(done) }, migrationFiles = recording, gatedKeyStore = gate,
     )
 
     private lateinit var holder: RestartableAppServices
@@ -87,6 +92,7 @@ class EraseFromSettingsTest {
         // What an earlier test read is forgotten, so the words on the screen are the ones the app reads for itself.
         NPValidationText.use(null)
         holder = RestartableAppServices(parent, host)
+        runBlocking { current.presenceLock?.unlock("to open your data") }
         current.belongsToAnn()
         setContent {
             words.Read()
@@ -215,5 +221,70 @@ class EraseFromSettingsTest {
         assertEquals(0, ended)
         press(words[Res.string.settings_erase_device_close])
         assertEquals(1, ended)
+    }
+
+    /** Whether the phone's screen is kept on now, and still is, or is not, once the phone is turned. */
+    private fun ComposeUiTest.assertKeptOn(on: Boolean, why: String) {
+        waitForIdle()
+        assertEquals(on, keptOn, why)
+        built++
+        waitForIdle()
+        assertEquals(on, keptOn, "$why, and the phone is turned")
+    }
+
+    // A phone that nobody touches locks itself. The system then suspends the app, and what is left of the files stays with the key gone.
+    // @verifies SWR-MG-17#f
+    @Test fun the_phones_screen_is_kept_on_from_the_moment_the_erase_is_asked_for_until_it_has_ended() = runComposeUiTest {
+        val relay = Relay()
+        showAnnsApp(host(relay = relay))
+        current.analyticsErasureQueue.enqueue("0b1c2d3e4f5061728394a5b6c7d8e9f0")
+        tab(words, AppTab.SETTINGS).performClick()
+        waitForIdle()
+        assertFalse(keptOn, "nothing is asked for yet")
+
+        askForTheErase(Res.string.settings_erase_phone_button)
+        waitFor("the question to the vendor") { relay.asked.isCompleted }
+        assertKeptOn(true, "the files are overwritten next")
+        relay.answer.complete(Unit)
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertKeptOn(true, "the recording is overwritten")
+        recording.ends(well = true)
+        waitFor(words[Res.string.settings_erase_phone_done_title])
+        assertKeptOn(false, "the phone is erased")
+    }
+
+    // @verifies SWR-MG-17#f
+    @Test fun the_screen_is_kept_on_at_each_try_to_erase_the_phone_and_not_between_them() = runComposeUiTest {
+        showAnnsApp(host())
+        eraseFromSettings(Res.string.settings_erase_phone_button)
+        assertKeptOn(true, "the first try")
+        recording.ends(well = false)
+        waitFor(words[Res.string.settings_erase_phone_failed])
+        assertKeptOn(false, "it failed")
+
+        press(words[Res.string.settings_erase_phone_button])
+        waitFor("the recording to be overwritten") { recording.isBeingOverwritten }
+        assertKeptOn(true, "the second try")
+        recording.ends(well = true)
+        waitFor(words[Res.string.settings_erase_phone_done_title])
+        assertKeptOn(false, "the phone is erased")
+    }
+
+    // The person was away for longer than the lock allows. It takes the erase's page away and not the erase, and cannot be opened: its key went
+    // first.
+    // @verifies SWR-MG-17#f
+    @Test fun the_screen_is_kept_on_also_when_the_presence_lock_closes_over_the_erase() = runComposeUiTest {
+        val gate = Gate()
+        showAnnsApp(host(gate = gate))
+        eraseFromSettings(Res.string.settings_erase_phone_button)
+
+        gate.personIsThere = false
+        current.presenceLock!!.lock()
+        waitForIdle()
+        onNodeWithText(words[Res.string.settings_erase_device_running]).assertDoesNotExist()
+        assertKeptOn(true, "the erase goes on behind the lock")
+        recording.ends(well = true)
+        waitFor(words[Res.string.settings_erase_phone_done_title])
+        assertKeptOn(false, "the phone is erased")
     }
 }

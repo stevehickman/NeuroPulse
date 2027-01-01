@@ -4,9 +4,9 @@
 
 **Document:** NP-HFE-002
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -61,6 +61,13 @@ RISK-15 protected a helmet with **five large, position-unique zone modules**. Ea
 NP-HEX-ZM-001 §4a states the change that governs everything below:
 
 > Identity is split — **socket = position** (fixed major address from the geometry map) and **module = type** (self-reported on insertion via UID → element inventory).
+
+> **⚠ Replaced 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): one universal module mould, 45 mm
+> across flats with a flat face, and 31 sockets, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The counts, row widths and socket spacing in this document are those of the 80-socket lattice
+> (version 1), which is not edited. §2.3's conclusion was reached for that lattice and is not re-examined here. A tool now
+> releases each module's own catch, and how a user with reduced grip takes a module out is for [HFE](GLOSSARY.md#hfe) and
+> Safety to decide.
 
 One universal 40 mm hexagonal module mould. Three [T1](GLOSSARY.md#t1) tile types ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
 
@@ -460,3 +467,4 @@ No layer of this design is an ISO 14971 §7.4 risk control. L4 (`check_placement
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 6 | 2026-12-31 | NeurOne Human Factors Engineering | **§2.2 and §7.3: the tactile marks for T1-C and T2-D are on hold since 2026-12-30. The encoding and its drawing rules are unchanged.** |
+| 7 | 2027-01-01 | NeurOne Systems Engineering | **§2.2: the module is 45 mm and flat, and there are 31 sockets as helmet version 2 (decision log, 2026-12-30). The counts here stay those of version 1. No limit, requirement or status changes.** |
