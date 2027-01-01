@@ -443,6 +443,13 @@
 
 ---
 
+> **⚠ 2026-12-30: this document was worked for a 40 mm domed module, which is replaced** ([decision log](status/completed-decisions.md), 2026-12-30).
+> The new module is one rigid flat hexagon, 45 mm across flats and 14 mm deep, with one
+> cut corner as its key, in 31 sockets in place of ~80 (helmet version 2, after a trial shell). It is calculated, not
+> built. Every area, emitter count, [irradiance](GLOSSARY.md#irradiance) and cluster figure below is for the 40 mm module and is **not recomputed here**. No
+> limit, requirement or [open item](GLOSSARY.md#open-item) changes. [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) is on hold with its socket fit kept, and 1170 nm (T2-D) moves to a
+> separate applicator.
+
 > **⚠ READ FIRST — what this document is and is not.**
 >
 > NP-HEX-ZM-001 specifies the hex-tile **mechanical, socket, and addressing** model. This document specifies the **electrical and [FPC](GLOSSARY.md#fpc)** design inside one 40 mm tile, for the two PBM-only types (**[T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)** base, **T1-C** 1064 smart). It is the hex-tile replacement for the electrical content of the retired NP-HW-FPC-001.
@@ -469,6 +476,9 @@ Specifies the electrical design of the universal 40 mm [hex tile](GLOSSARY.md#zo
 5. Per-socket power and [I2C](GLOSSARY.md#i2c) delivery at ~80 sockets under SMART-1 (§8)
 6. The concurrency ceiling that the existing power envelope imposes on whole-vault tiling (§9)
 
+> **⚠ Replaced 2026-12-30 (decision log, same date):** the universal tile is 45 mm across flats with a flat face, and there are
+> 31 sockets, not ~80.
+
 **Invariant inherited from NP-HEX-ZM-001 §4a and not re-opened here:** all tile types share one mould, one outline, one socket interface, and one orientation-only mechanical key. A "type" is an FPC population difference and nothing else. Consequently **the socket pinout is the union of every type's needs**, including types not specified in this revision — any pin that T1-B or a future type requires must be present at every socket. This is what makes §7 a **19**-position interface rather than a 10-position one. *(Rev B said 16; see the §7.1 Rev 3 banner. The union rule is unchanged — what changed is which networks cross the socket, after OI-HUB-C17c restored N3.)*
 
 ---
@@ -477,7 +487,7 @@ Specifies the electrical design of the universal 40 mm [hex tile](GLOSSARY.md#zo
 
 | # | Requirement | Source |
 |---|---|---|
-| R-1 | Tile is a regular hexagon, 40 mm flat-to-flat, module cap radius R_m = 87 mm | NP-HEX-ZM-001 §3 |
+| R-1 | Tile is a regular hexagon, 40 mm flat-to-flat, module cap radius R_m = 87 mm **Replaced 2026-12-30 (decision log, same date):** regular hexagon, 45 mm across flats, flat face, 14 mm deep, one corner cut as the key. §3 onward still uses the 40 mm tile | NP-HEX-ZM-001 §3 |
 | R-2 | Any tile type inserts into any socket; identity by [UID](GLOSSARY.md#uid) self-report, not mechanical keying | NP-HEX-ZM-001 §4a |
 | R-3 | Every socket is I2C- and TIA-capable (SMART-1) | NP-HEX-ZM-001 §4a, §7 |
 | R-4 | PBM ceiling: **time-averaged Σ Ēᵢ / (200 × [C_A](GLOSSARY.md#c_a)(λᵢ)) ≤ 1 over the channels on the tile; 400 mW/cm² peak**, at the duty and mode the protocol specifies. One channel alone: 200 at 660 nm, ≈ 329 at 808 nm, ≈ 364 at 830 nm, and 400 at 1064 nm, where the peak binds before the reference's 1000. A protocol outside it is refused, never reshaped. The average terms are the laser skin reference (`NP-BIB-PBMIRR-001` §3.1, unverified until `OI-BIBPBM-01`). The 400 is a design figure with no counterpart in the standards, and above ≈ 850 nm it is the binding average bound (D-10). *(Rev 26, CLAUDE.md Rev 60: the per-channel 200 is removed, `OI-HEXTILE-32`. Rev 25, CLAUDE.md Rev 59. Was: "400 mW/cm² peak pulsed at ≤25 % duty; 200 mW/cm² [CW](GLOSSARY.md#cw)".)* | CLAUDE.md §3 modality 1; `NP-BIB-PBMIRR-001` §3.1 |

@@ -30,6 +30,10 @@
 
 ---
 
+> **⚠ 2026-12-30: this register was scored for the 40 mm domed module, which is replaced** by one rigid flat hexagon,
+> 45 mm across flats and 14 mm deep, in 31 sockets ([decision log](status/completed-decisions.md), 2026-12-30; calculated, not
+> built). No risk is re-scored here: every score and control stands until Quality reviews it for the new module.
+
 **Artifacts covered:** **A1** hex-tile module shell (one universal 40 mm mould, all types) ·
 **A2** hex-tile [FPC](GLOSSARY.md#fpc) and element population ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/electrode, T1-C 1064 nm smart,
 T2-D 1170 nm laser).
@@ -68,6 +72,11 @@ a PD2 aperture at the array centre, an NTC, and a continuous 2.5 mm gasket bead 
 a 5,148 mm² face. A 40 mm hex has an area of ~1,039 mm² before the bezel takes its share, and the
 bezel's **lateral width**, the share it takes, is undecided (**OI-HEXTILE-01**). The only figure is
 2.5 mm, an assumed column input in `NP-HEX-ZM-001` §3.1 that `NP-HW-HEXTILE-001` §3 carries.
+
+> **⚠ Corrected 2026-12-30: ~1,039 mm² is wrong.** A hexagon 40 mm **across flats** has an area of (√3/2) · 40² =
+> **1,386 mm²**, as `NP-HEX-ZM-001` §3.1 has it (13.86 cm²). 1,039 mm² is the area of a hexagon 40 mm across its corners.
+> The new 45 mm module (decision log, same date) has 1,754 mm². The error made the face look a quarter smaller than it
+> is. No score is changed here; whether one should be is for Quality.
 
 The bezel's **height** is decided: 1.0 mm, directed on 2026-08-11 on the strength of
 `NP-THERM-BEZEL-001` §4.5. It is the face-to-scalp standoff and does not change the active field.

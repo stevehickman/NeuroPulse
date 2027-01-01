@@ -30,6 +30,14 @@
 
 ---
 
+> **⚠ 2026-12-30: the mechanical basis of this document is replaced** ([decision log](status/completed-decisions.md), 2026-12-30).
+> It was written for 40 mm domed modules in ~80 sockets on the inner of two bowls, held by cluster clamps. The new design
+> has one shell with a light socket frame screwed inside; one rigid flat hexagon, 45 mm across flats and 14 mm deep, for
+> every socket; 31 sockets, as helmet version 2
+> after people have worn a trial shell; and a catch on each module. The two bowls are the fallback. All of it is
+> calculated, not built. The networks, the socket count of version 1, the cluster count, and every requirement, check and
+> safety enable below stand as written until this document is revised for the new design.
+
 > **Rev 5 (2026-09-25) — the `SAFE_EN[n]` polarity conflict is resolved (GitHub #437; `NP-RISK-004` §2.2 adopted). No BOM, network, socket or connector change.**
 > `SAFE_EN[n]` stays active-high and keeps its name. The "opposite convention" was the safety-MCU
 > pin `PBM_CRANIAL_EN#`, on the other side of an inverting buffer that no hardware document
@@ -156,6 +164,8 @@ universal 40 mm hex tile populating a lattice of **~80 sockets** across the L1 i
 retired document's supersession note states the gap plainly: *"no document yet specifies FPC/cable
 routing, bend radius, or channel geometry for the ~80-socket [hex-tile lattice](GLOSSARY.md#tile-socket)."* This document
 closes that gap.
+
+> **⚠ Replaced 2026-12-30 (decision log, same date): a 45 mm flat module and 31 sockets,** as helmet version 2, after a trial shell.
 
 It also absorbs three residuals that were left explicitly unowned:
 
@@ -920,6 +930,10 @@ hold over a doubly-curved cluster.
 > are open in CAD** (`NP-HW-HEXTILE-001` HT-DRC-22). A 10 + 10 staggered array centred on the tile is
 > symmetric under a 180° rotation, so it would have to take its mis-key asymmetry from the pad
 > pattern or an off-centre array (`NP-HW-HEXTILE-001` §7.1).
+>
+> **⚠ `CURV-1` replaced 2026-12-30 (decision log, same date): the new module and its seat are both flat, so the array's
+> datum is a plane and the sagitta below does not arise.** `REQ-SKT-01` and `SH2-DRC-08` stand as written; whether the
+> curved pair in `SH2-DRC-08` is still the right test piece is decided when this document is revised.
 >
 > **★ `CURV-1` (principal direction, 2026-09-21, `NP-HEX-ZM-001` §3.1) — the array's datum is
 > CURVED, at the module's own compromise radius `R_m ≈ 87 mm`.** The module is a **median-curved**

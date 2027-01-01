@@ -61,6 +61,16 @@ design · **⛔** blocked, with the blocking item named · **—** not applicabl
 
 ### 2.1 Cranial assembly
 
+> **⚠ 2026-12-30: rows A1 to A7 list the parts of the design before that date**
+> ([decision log](status/completed-decisions.md), 2026-12-30). The new design has one shell with a light socket frame
+> screwed inside; one rigid flat hexagon, 45 mm across flats and 14 mm deep, for every socket; 31 sockets, as helmet
+> version 2 after a trial shell; and a catch on each module in place of the cluster clamps (A7). The
+> two bowls (A5, A6) are the fallback. It is calculated, not built, and the documents that will govern it are not
+> written, so every status below is unchanged.
+>
+> A1 is now one 45 mm mould with a flat face. A3's 19 contacts are out of date for either design: a socket has 20, by
+> `P-6` (`NP-HW-HEXTILE-001` §7.2).
+
 | # | Artifact | Governing spec | Spec maturity | Tooling spec | Risk register | FAI checklist |
 |---|---|---|---|---|---|---|
 | **A1** | **Hex-tile module shell** — one universal 40 mm mould, all tile types | `NP-HEX-ZM-001` §6, `NP-HW-HEXTILE-001` | DESIGN STUDY | ✅ `NP-TOOL-HEXTILE-001` (DRAFT) | ✅ `NP-RISK-003` | ⛔ **GATE-1, GATE-2, OI-HEXTILE-01** |

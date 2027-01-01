@@ -30,6 +30,13 @@
 
 ---
 
+> **⚠ 2026-12-30: this document is for the two-bowl shell, which is now the fallback. Do not quote or tool the new shell
+> from it.** [The principal](GLOSSARY.md#the-principal)'s decision ([decision log](status/completed-decisions.md), 2026-12-30) is one shell with a light
+> socket frame screwed inside, in place of two bowls, four latches and a labyrinth seam; the two bowls stay as the
+> fallback if the test piece fails. The new design is calculated, not built, and no tooling specification for it exists
+> yet. The cluster clamps are replaced too, by a catch on each module, so the clamp seats of S2-F09 are not needed in the
+> new design. No feature, requirement or [open item](GLOSSARY.md#open-item) below changes.
+
 > **What this revision is, and what it is not.** It is the successor document `OI-ART-01` asked for.
 > It takes a **new serial**, not Rev 4 of `NP-TOOL-SHELL-001`, because the architecture that document
 > tooled was replaced (§1.1). It carries forward the **one** surviving feature, the temporal wing boss,
@@ -80,7 +87,8 @@ longer applies.
 - **Hex-tile module shell:** `NP-TOOL-HEXTILE-001`.
 - **Socket bodies and the 19-contact array (A3):** tooling blocked on `OI-SHELL2-03(b)`, and
   `OI-MMSOCK-12` requires the 19 → 20 contact change before socket tooling. This document lists only
-  where the carrier mould has to receive them.
+  where the carrier mould has to receive them. *(2026-12-30: the 19 is out of date. A socket
+  has 20 contacts, by `P-6`, `NP-HW-HEXTILE-001` §7.2.)*
 - **Cluster clamp plate and over-centre actuator (A7):** `MECH-2`.
 
 ### 1.4 Station names: "L0" does not mean the outer bowl

@@ -451,6 +451,11 @@ bounds every MECH-2 cluster shape worth considering — see §4.4.
 
 ### 4.4 Electrical clusters and the mechanical cluster clamps SHOULD be the same
 
+> **⚠ 2026-12-30: the mechanical half of this section lapses** ([decision log](status/completed-decisions.md), 2026-12-30). The new
+> design has no cluster clamps, because each module has its own catch, so a clamp no longer steers how the boards are
+> grouped. The grouping for the new design is not decided. The electrical clusters, their count and the safety enables
+> stand as written.
+
 `NP-HEX-ZM-001` §5.4a clamps modules in **mechanical** clusters — one over-center actuator per
 cluster driving a plate of per-module spring plungers — with the **7-hex "flower"** (1 centre +
 6 neighbours) named as the natural super-cell and a **3-hex triad** as the smaller alternative.
