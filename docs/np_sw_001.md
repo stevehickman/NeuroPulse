@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 340
+**Revision:** 341
 
-**Date:** 2027-01-01
+**Date:** 2026-12-31
 
 **Status:** ACTIVE
 
@@ -600,7 +600,7 @@ stays separate, and that the wording is drafted from the documents for Clinical 
 > **Rev 337 (2026-12-31) — new (`OI-PRIV-120`; the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A, and the user's
 > answers of 2026-12-29 to `OI-PRIV-120` Q1 to Q4, every recommendation accepted).** Specified, not built (`OI-PRIV-126`).
 >
-> **Rev {NP-SW-001 to} ({date}) — built, except what the status column names** (`OI-PRIV-126`). Two things keep every
+> **Rev 341 (2026-12-31) — built, except what the status column names** (`OI-PRIV-126`). Two things keep every
 > prediction from being shown. The app cannot yet hand a list to the helmet (SWR-PF-02 (a)): the hub takes one only inside
 > its admin pairing's session, which waits for the secure channel (`OI-SIMFW-71`; `NP-FW-HUB-001` §6.14). And the catalogue
 > has no row (SWR-PF-03): a row needs a value the helmet measures and the app can read, and the hub publishes none of those
@@ -1189,3 +1189,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 338 | 2026-12-30 | NeurOne Software Engineering | **§5.3.1: new row `REQ-SW03-88`: each host states, for every member of the platform seam, what it supplies or that it has nothing to supply (`HostPlatformServices` gives no member a default), and `app/NeurOneUI/README.md` lists each difference with its reason. The seam's defaults had hidden that the browser had no reader for a creator's key code.** |
 | 339 | 2027-01-01 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-06`, `SWR-MG-08`, `SWR-MG-17` (f), new: a phone's screen is kept on while the phone is cleared after a move or erased, and while a launch finishes either, and no longer; a phone that locked itself had its overwrite stand still, with the key gone and files left. `SWR-MG-10` no longer lists the clear and the erase as not covered. The rows say what still is not: the side button, another app, a computer that goes to sleep, and an answer from the network that trickles in, which on an iPhone can hold the screen on for longer than the call's limit. Tested on the desktop target; not run on a phone.** |
 | 340 | 2027-01-01 | NeurOne Firmware Engineering | **§9.4: the row for common/npps-boot covers the hub application, and names the crates that use adds (OI-PRIV-127, REQ-FWHUB-149).** |
+| 341 | 2026-12-31 | NeurOne Software Engineering | **§6.3.11: SWR-PF-01 to SWR-PF-06 built and tested, but for the hand-over of the list to the helmet (SWR-PF-02 (a)), which waits for the secure channel (OI-SIMFW-71). The catalogue has no rows: the principal ruled on 2026-12-31 which four faults may join it and the class of each, each when the hub starts sending its value, and that an electrode and the storage get none. The owner's page says nothing, not "none", when the helmet holds only predictions the app cannot name or place.** |

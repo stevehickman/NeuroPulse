@@ -4,9 +4,9 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 30
+**Revision:** 31
 
-**Date:** 2027-01-01
+**Date:** 2026-12-31
 
 **Status:** ACTIVE
 
@@ -354,7 +354,7 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 > never safety-critical, kept on the helmet, shown to the wearer for a part fitted now and to the owner for every part.
 > Building both is `OI-PRIV-126`.
 >
-> **Rev {NP-INFRA-001 to} ({date}) — items 1 to 5 and 7 are built** (`OI-PRIV-126`): the list's form and the padded answer
+> **Rev 31 (2026-12-31) — items 1 to 5 and 7 are built** (`OI-PRIV-126`): the list's form and the padded answer
 > in the core, the ingest's answer, and the gateway that passes it on. Nothing reaches a helmet yet (item 8).
 
 A fault the fleet predicts for a helmet goes back to that helmet with the answer to its next upload, and the app shows it.
@@ -775,3 +775,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 28 | 2026-12-26 | NeurOne Software Engineering | **§3.4 item 5: the ingest seals each upload as the record it received, with its token, not the rows it parses into, and the month's batch parses it again after opening it (OI-PRIV-123 (6), staging A, the user 2026-12-26): the hub's longest record, 208 bytes with the accessory slots' 19 rows, stages as one 1 KiB bucket, where those rows as JSON took three; an ingest that reads a new schema revision is deployed only after every month staged under the old one is written.** |
 | 29 | 2026-12-31 | NeurOne Software Engineering | **§3.3g new (`OI-PRIV-120`; the user's ruling of 2026-12-24 on `OI-PRIV-82` Q10 A): the fleet's side of returning predicted faults to the helmet. Only a `200` to an admitted, committed upload carries a list; the list is the helmet's complete current `predictions` set, `REQ-SHDR-26` (a)'s columns only, no era; padded to 1 KiB (`UC-097`); authenticated as the Oblivious HTTP response; the gateway must pass the body on. An end-to-end signature is left to the cryptography reviewer (`OI-EMMC2-02`). Replaces §3.3d, withdrawn. Not built.** |
 | 30 | 2027-01-01 | NeurOne Software Engineering | **§3.4 items 5 and 6, §3.3g (REQ-SHDR-26 (d), REQ-SHDR-23 (a); OI-PRIV-123 (8)): the predictions table is read only by np_prediction_return, a second login of the ingest service, and predictions_for_claims only by np_claims_reader; np_ingest and np_shdr_reader hold no right on either, where np_ingest could until now write a prediction. np_prediction_return has no audit role, because its read at each admitted upload would write a dated line per arrival; every other read of predictions is audited. §3.4 item 5: every upload stages at one length (REQ-FWHUB-152), and the parser reads format 2 of schema revision K.** |
+| 31 | 2026-12-31 | NeurOne Software Engineering | **§3.3, §3.3g: items 1 to 5 and 7 are built (OI-PRIV-126, REQ-SHDR-27). The list's entries are in one order and at most 255, and a set the form cannot carry is returned as no list, not cut; the core pads every response to a multiple of 1 KiB; the gateway passes on only a whole body of the list's content type, and answers a sealed 502 for one cut short.** |

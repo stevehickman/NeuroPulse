@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 93
+**Revision:** 94
 
-**Date:** 2026-12-23
+**Date:** 2026-12-31
 
 **Status:** DRAFT
 
@@ -1599,3 +1599,4 @@ A read of the reworked version, again without the author's conclusions, found no
 | 91 | 2026-12-22 | NeurOne Firmware Engineering | **§30: the contract gains `np_fr_hal_warm_reset_flags`, `absent` in the twin (19 → 20), because the host build of the factory reset has its own word (NP-SW-CI-001 §4.16.4). No requirement changed.** |
 | 92 | 2026-12-22 | NeurOne Firmware Engineering | **§30: `np_platform_clock_init` leaves the contract because it is driven (absent 20 → 19). No requirement changed.** |
 | 93 | 2026-12-23 | NeurOne Firmware Engineering | **§30: `np_fr_hal_warm_reset_flags` leaves the contract, because the target drives it (absent 19 → 18; NP-SW-CI-001 §4.19). No requirement changed.** |
+| 94 | 2026-12-31 | NeurOne Software Engineering | **§30: the predicted faults' two file seams join the contract (REQ-FWHUB-150), so it holds 122 seams, 16 of them infra; the infra row's count for the spike link is corrected to 3, the protocol key's seam having left on 2026-12-22.** |
