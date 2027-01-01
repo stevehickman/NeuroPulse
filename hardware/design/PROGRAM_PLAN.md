@@ -495,6 +495,7 @@ The app and firmware rules, and the text in eleven languages, are owed to the co
 4. The ten presets have no trial to match, and stay too hot.
 5. The protocol files change only through a PR, after Clinical agrees. **Six drafts and the questions are ready:** [protocol-corrections](review/protocol-corrections/README.md).
 6. **A module may be designed for a significantly different wavelength** (the principal, 2026-12-31). Proposed meaning: more than 20 nm from our LED's peak, for Clinical to confirm. By that rule one extra module, 850 and 633 nm, would serve Papi, Naeser and the autism trial.
+7. **That module is planned:** [module-850.md](helmet45/module-850/module-850.md). Same body and driver, seven patches that can be lit alone. Open: how bright Papi's light was at the skin.
 
 **Not decided yet:** D7 to D20, D22, D25, D26, D28 to D37 and D39 to D44 in the same list, except where this section already settles them. The list is grouped by who decides. D15 is superseded by D1.
 

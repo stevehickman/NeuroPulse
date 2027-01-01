@@ -42,12 +42,13 @@ Heat from [trial-area.json](../../checks/trial-area/trial-area.json): calculated
 | Naeser | 870 and 633 | 60 and 27 | **Different** |
 | Alzheimer's 1064, Memory Boost | 1060 to 1080 | about 250 | **Different** |
 
-**What to build:** one extra module with **850 nm and 633 nm** LEDs would cover Papi, Fradkin and, at the edge of the rule, Naeser's 870. The 1064 nm module is already studied and out of the home range for now. The Woźniak-Mitał light belongs in the nasal probe. No part has been looked up for the new module, and it is not designed or costed.
+**What to build:** one extra module with **850 nm and 633 nm** LEDs would cover Papi, Fradkin and, at the edge of the rule, Naeser's 870. The 1064 nm module is already studied and out of the home range for now. The Woźniak-Mitał light belongs in the nasal probe. It is planned in [module-850.md](../../helmet45/module-850/module-850.md), not costed.
 
 ## Questions for Clinical
 
 1. **Are these six drafts the right reading of their trials?** Yes, or which line is wrong.
 2. **Papi: 2.5 minutes or 10?** The paper gives both. 60 J at 400 mW, and 42.75 J/cm² at 285 mW/cm², are both 2.5 min of steady light. The draft uses that.
+   **And was 285 mW/cm² at the lamp or at the skin?** The lamp was 2 cm away and 4 cm² was irradiated. This decides whether the new module matches.
 3. **Is the 20 nm rule acceptable?** Yes, or a figure.
 4. **Is a small mismatch in area acceptable:** 15 % more (Maiello), 7 % more (Cassano), a third less (Naeser)?
 5. **Naeser's red share** (3.3 of 22.2 mW/cm²) is worked out from the number of LEDs. Accept, or find the true split?
