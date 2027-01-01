@@ -109,3 +109,17 @@ It writes no figure, edits no procedure and changes no open item's text. `OI-SVC
 
 **What changed:** `service-procedure-calibration.md` (C2 and the table row), `service-tier-b-electronics-repair.md`, `service-network-overview.md`, and `durability-maintenance.md` §7.3. `OI-SVC-05` stays open for the specification and for whether tier B returns.
 
+## 8. Rulings on the follow-up items (2027-01-01, the principal)
+
+**The recommendations on `OI-SVC-12` to `OI-SVC-14` were accepted.** Nothing is built, and all three items stay open.
+
+| Item | Ruling |
+|------|--------|
+| **`OI-SVC-12`** write authority | **Decided: only the Depot's NeurOne calibration tool writes a scale factor.** The write path is signed and encrypted (`CLAUDE.md` §4.2, §23), under the key arrangement of `OI-FWHUB-48`, with the signing code in the [Rust](../GLOSSARY.md#rust) core (§22). It cannot write the [tier identity](../GLOSSARY.md#tier-identity) (`REQ-UPG-02`). A bad scale factor reaches only the cancellation loop, so the safety MCU's enable lines are untouched. The calibration date and result describe the device's condition with no user biology, so they are [SHDR](../GLOSSARY.md#shdr), never [UHDR](../GLOSSARY.md#uhdr) |
+| **`OI-SVC-12`** the store and the command | **Open, until `OI-SIMFW-58` says whether the fluxgate stage is built.** The intended arrangement is the protected factory region, as ruled for the [warranty token](../GLOSSARY.md#warranty-token) (`OI-SVC-03` Q2; `OI-RESET-07`, unbuilt) |
+| **`OI-SVC-13`** the shell transfer and remanence | **Not decidable now** (it needs a built helmet and `EMF-1`). Two measurements are owed to the `EMF-1` plan: the external-field to sensor transfer, and a remanence measurement before and after a test field. **No calibration field is applied to a shelled helmet until a degauss step is defined** (`OI-BIBEMF-06`); a prohibition only raises protection |
+| **`OI-SVC-14`** the accuracy target | **Not decidable now, and no figure is chosen.** The target is the loop's allowed transfer-function error (`NP-THERM-SINK-001` §7.1) apportioned between the sensor and the coil, after the sensor part is selected (`OI-EMCCAV-11`); the error budget is a design target until `EMF-1` runs. Any value chosen before then is a default and takes a register row (`CLAUDE.md` §19) |
+| **The 3 to 5 year interval** | **It has no derivation, and it now has a register row (`UC-510`).** It is to be derived from the accepted tolerance divided by the sensor's drift rate once the part is chosen |
+
+**Owed, not done here:** the two `EMF-1` plan additions are a change to `docs/np_bib_emf_001.md`'s owner, and no controlled document was edited.
+
