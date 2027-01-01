@@ -19,7 +19,7 @@ protocol "ADHD Focus" {
     tdcs {
         intensity: 1.5mA
         electrode_pairs: [["F3", "Fp2"]]
-        ramp: 30s  # hardware-enforced
+        ramp: 30s  # the minimum: the compiler and the hub refuse a shorter ramp
         interval_on: 20m
         interval_off: 20m
         repeat: 1

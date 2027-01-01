@@ -10,7 +10,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (17)
+## Not yet answered (16)
 
 - [ ] **`OI-FMEA-08`**, the charge cutoff and the [tDCS](../../GLOSSARY.md#tdcs) ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Quality Lead.**
   - **Asked of you:** Q2, with the [safety MCU](../../GLOSSARY.md#safety-mcu) owner (A or B); Q3, the gap between what the validator counts and what the safety MCU counts: record it as a limit (a), close it in the shared core and the hub with no Class C change (b), or lower what the [MCU](../../GLOSSARY.md#mcu) counts (c)? And what the documents must then say (§6): `NP-SW-001` §5.1 and the stale 95 % lines in §6.2 and §8.2, `DI-SAFE-07`, `NP-FMEA-001` §3.3.
@@ -51,7 +51,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.
   - **Asked of you (with Safety):** Q1 to Q5 of the merged-result ceiling review.
   - **Others:** the principal (Q6, Q7).
-- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+- [x] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *ANSWERED 2026-12-24 by the principal: the recommendations accepted, with three amendments (section 6; GitHub #1326). The item stays open and no procedure is issued.* Added 2026-12-11, after the snapshot.
   - **Asked of you:** the rows of §2 and §3 that name Quality.
   - **Lead:** the principal (service owner).
 - [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-01`, the pad's vestibular hazard: [oi-acc-12-risk-vibpad-01-rating.md](../oi-acc-12-risk-vibpad-01-rating.md). *SENT 2026-12-21 to Clinical and Safety on GitHub #31, for your approval.* Added 2026-12-21, after the snapshot. **Quality Lead.**

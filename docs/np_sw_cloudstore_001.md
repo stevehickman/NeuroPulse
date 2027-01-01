@@ -970,8 +970,10 @@ by the adapter's author), **server software** (an emulator or open-source server
 Three more things are true of every row. No OAuth client is registered at any provider, so in a real build only the
 typed credentials complete (Amazon keys, an Azure SAS, Google HMAC keys, a WebDAV login; §4c.13). A cloud place never
 carries the recordings (§4c.9). And the account check of `SWR-MG-12` exists in the core and the drivers
-(`MigrationFlow.probe`) but **nothing in an app calls it when a cloud account is chosen** (searched 2026-11-11), so the
-"tell the user immediately" requirement of the issue's first comment is not met for a cloud place.
+(`MigrationFlow.probe`), and **the backup and restore pages run it when a folder or a cloud account is chosen** (built
+2026-11-13, `SWR-MG-12`: `BackingUpPhone` and `RestoringPhone`, `backingUp` and `restoring` in `AppServices.kt`), and show the
+verdict and the step that failed. That meets the "tell the user immediately" requirement of the issue's first comment; no real
+provider has been checked this way (#566).
 
 ### 7.3 The interface and what it must be able to rely on
 
@@ -1171,7 +1173,7 @@ holds no person's data.
 | 3. Read-after-write from the second client: `get` straight after the other client's successful create, put and delete | The consistency §7.3 relies on | A pass is evidence, not proof: an eventually consistent store can pass many times |
 | 4. The answers the documentation leaves open, recorded as observed | §7.6 items 1 to 6: Azure's 412 or 409, Oracle's status, Google's payload-hash header, OneDrive's racing sessions and recycle bin, Drive's 409 by ID, CloudKit's first save | Each observation is written into §7.4 with its date and the service version the reply names |
 | 5. The outcomes the interface must not blur | A reply lost after the request was sent (the claim is neither owned nor refused), S3's 409 under a concurrent delete, a 401 or expired credential mid-flow | These throw today (§4b.2); the test fixes that behaviour |
-| 6. The account check (`MigrationFlow.probe`) against the same account | The three results of `SWR-MG-12` on a real account | The check has no caller in an app yet (§7.2) |
+| 6. The account check (`MigrationFlow.probe`) against the same account | The three results of `SWR-MG-12` on a real account | The backup and restore pages call the check (§7.2); it has not been run against a real account |
 
 **When a route may carry a migration.** Proposed, for the principal to confirm (Q3): a store's route declares an
 exclusive create only when (a) §7.4 grades its create-if-absent and its read-after-write **Read**, (b) steps 1 to 5 have
@@ -1195,7 +1197,7 @@ tagged to `SWR-MG-11#contract` when written (`CLAUDE.md` §21).
 | The promotion rule, test accounts and registrations | **Wait on the principal** (Q3) |
 | Google Drive | Backup-only, decided for now (the principal, 2026-11-11). The ID-based claim is not built. **Left only if it is to be looked at again:** the test in `docs/human-input/oi-ui-kmp-11-google-drive-claim-experiment.md`, which needs a Google test account and has not been run |
 | A contract run against any provider | **Not done; needs accounts** (§7.8) |
-| The account check wired to a chosen cloud account | **Not built** (§7.2; `SWR-MG-12`). Run through the real S3 adapter on a stand-in (§7.11); **bucket routes read "not sufficient" at space (§7.11, open); re-run before a migration not enforced, dormant** |
+| The account check wired to a chosen cloud account | **Built 2026-11-13** in the backup and restore pages (§7.2; `SWR-MG-12`), and run through the real S3 adapter on a stand-in (§7.11). The space question is decided (§7.11, 2026-11-13: an unknown amount of room passes and the person is told that it was not confirmed). Both pages check again just before a migration; the core itself does not require it, which is dormant while no cloud route may carry one (§7.11). **Not done:** no real provider has been checked (#566) |
 | Large bundles (Gap 1), and the reason for a failure reaching the probe (Gap 2) | Open (§2.2) |
 | Provider terms and store review | Unchecked (§7.6 item 9) |
 

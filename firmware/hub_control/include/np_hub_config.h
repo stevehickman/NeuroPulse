@@ -119,7 +119,7 @@
 #define NP_HUB_SLOT_PBM_1170NM      13U   /* T2: 1170nm deep PBM laser unit */
 #define NP_HUB_SLOT_CLIN_TACS       14U   /* T2: 21-ch clinical tACS (≤4mA) */
 #define NP_HUB_SLOT_HD_TDCS         15U   /* T2: sLORETA-guided 4×1 HD-tDCS (shares CLIN_TACS HW) */
-#define NP_HUB_SLOT_VIBROTACTILE    16U   /* Accessory: mastoid LRA 40Hz ± 0.5Hz pad */
+#define NP_HUB_SLOT_VIBROTACTILE    16U   /* Accessory: 40Hz ± 0.5Hz vibrotactile pad */
 /* BES/tACS and tDCS share one driver (np_mod_stim.c) but are separate slots:
  * the safety MCU gates them on separate enable bits (NP_SAFETY_EN_BES_TACS /
  * NP_SAFETY_EN_TDCS) and they carry different parameter structs. Appended at the

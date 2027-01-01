@@ -8,7 +8,7 @@
  *
  * Which is which comes from the hardware specifications, not from where the 3D scene happened to put things:
  *   - mounts to the headset (drawn on the helmet): visual goggles (snap-on lens mounts), audio cups ("mounts to the headset arms",
- *     NP-HW-AUDIO-001 §3), the TMS coil (the helmet's coil site, NP-HW-TMS-001), the mastoid haptic pad, and the tDCS / tACS
+ *     NP-HW-AUDIO-001 §3), the TMS coil (the helmet's coil site, NP-HW-TMS-001), the haptic pad at the temple, and the tDCS / tACS
  *     electrodes at their 10-20 sites (the electrode pair numbers name sites, np_mod_*_params_t).
  *   - tethered to the hub's accessory port, so not attached to the helmet (own window): the auricular VNS clip (worn on the ear,
  *     NP-HW-VNSCLIP-001), the intranasal Y-probe (NP-HW-NASAL-001 A12.7) and the cervical VNS pads (neck-worn, NP-HW-CVNS-001 A14.4).
@@ -38,7 +38,7 @@ export const ACCESSORIES = Object.freeze([
     fromSession: (s) => !!(s.bes?.active || s.tdcs?.active) },
   { id: 'tmsCoil',        label: 'TMS coil',                mount: MOUNT.HELMET, kind: null,
     fromSession: (s) => !!s.tms?.active },
-  { id: 'hapticPad',      label: 'Mastoid haptic pad',      mount: MOUNT.HELMET, kind: null,
+  { id: 'hapticPad',      label: 'Haptic pad (temple)',     mount: MOUNT.HELMET, kind: null,
     fromSession: (s, demo) => !!(s.haptic?.active || demo?.hapticPad) },
   { id: 'vnsClip',        label: 'Auricular VNS clip',      mount: MOUNT.WINDOW, kind: 'vns',
     fromSession: (s) => !!s.vns?.active },

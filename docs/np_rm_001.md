@@ -46,7 +46,7 @@ Risk management applies to the complete NeurOne device system including:
 - All firmware components ([Safety MCU](GLOSSARY.md#safety-mcu) Class C, [main processor](GLOSSARY.md#main-processor) Class B)
 - iOS/Android application (Class B)
 - Consumables (intranasal sleeves, electrode [hydrogel](GLOSSARY.md#hydrogel) tips, [VNS](GLOSSARY.md#vns) clip pads)
-- Accessories ([zone modules](GLOSSARY.md#zone-module), [cervical VNS](GLOSSARY.md#tcvns) module, mastoid [LRA](GLOSSARY.md#lra) pad)
+- Accessories ([zone modules](GLOSSARY.md#zone-module), [cervical VNS](GLOSSARY.md#tcvns) module, 40 Hz vibrotactile pad)
 - Cloud services (T2 [HIPAA](GLOSSARY.md#hipaa) cloud, [FHIR](GLOSSARY.md#fhir) R4 interface)
 
 Risk management covers the full device lifecycle: concept → design → development → production → post-market → end of life.

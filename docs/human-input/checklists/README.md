@@ -37,6 +37,13 @@ on that list. Hardware engineering has a list of its own: `OI-HWFIT-01`'s entry 
 list, and `OI-CVNS-16` is added, because its brief names Hardware for the drive and no list carried that part. The counts of
 those three lists are taken again. No request changed state.
 
+**Updated 2027-01-01** (`OI-QMS-04`) after the status line of every request was compared with its index row and its entries
+here. Ticked: `OI-PRIV-32` (key), answered 2026-12-20, and `OI-SVC-09`, answered 2026-12-24 (its item stays open). Corrected:
+`OI-SVC-08`, whose Q4 and Q7 the principal answered 2026-12-24; `OI-PRIV-110`, moved to the principal's partly answered
+requests; and `OI-NPPS-CLAMP-01`, whose Q3 is settled. Added: `OI-SVC-03`'s Q4, which was on no list, to Hardware
+engineering. The counts of every list are taken again. The list of every request below stays the one of 2026-12-11, apart
+from the entries that carry a later date.
+
 ## How the lists were built
 
 - **A request is answered** when every question it asks has a recorded ruling, from the principal or from the
@@ -76,15 +83,15 @@ those three lists are taken again. No request changed state.
 
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
-| The principal | 46 | 13 | [principal.md](principal.md) |
+| The principal | 43 | 13 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 30 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
-| Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
-| Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
+| Clinical (clinical reviewer or adviser, Clinical/HFE) | 29 | 4 | [clinical.md](clinical.md) |
+| Regulatory (the regulatory lead or reviewer, and counsel) | 21 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
 | Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
-| Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |
+| Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 18 | 3 | [firmware.md](firmware.md) |
 | The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
-| Electrical engineering | 10 | 1 | [electrical-engineering.md](electrical-engineering.md) |
+| Electrical engineering | 9 | 1 | [electrical-engineering.md](electrical-engineering.md) |
 | Software (including the App Lead) | 6 | 2 | [software.md](software.md) |
 | The cryptography reviewer | 6 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
 | Bench and first-article test owner | 4 | 1 | [bench-and-first-article-owner.md](bench-and-first-article-owner.md) |
@@ -92,9 +99,9 @@ those three lists are taken again. No request changed state.
 | Mechanical and thermal engineering | 4 | 0 | [mechanical-thermal-engineering.md](mechanical-thermal-engineering.md) |
 | Product | 3 | 0 | [product.md](product.md) |
 | The CEO | 2 | 0 | [ceo.md](ceo.md) |
-| Systems engineering | 2 | 0 | [systems-engineering.md](systems-engineering.md) |
+| Systems engineering | 3 | 0 | [systems-engineering.md](systems-engineering.md) |
 | Security | 2 | 0 | [security.md](security.md) |
-| Hardware engineering | 2 | 0 | [hardware-engineering.md](hardware-engineering.md) |
+| Hardware engineering | 3 | 1 | [hardware-engineering.md](hardware-engineering.md) |
 | Manufacturing | 1 | 0 | [manufacturing.md](manufacturing.md) |
 | The [IRB](../../GLOSSARY.md#irb) adviser | 1 | 0 | [irb-adviser.md](irb-adviser.md) |
 | Translators (native-speaker reviewers) | 1 | 0 | [translators.md](translators.md) |
@@ -110,7 +117,7 @@ The snapshot's calls are kept. In the 2026-12-11 refresh an entry moved only whe
 so plainly, and each request the snapshot did not list was placed by its status line: one that opens with `ANSWERED` is
 answered, one that records any answer or ruling is partly answered, and any other is not answered.
 
-**Answered: every question ruled (61).**
+**Answered: every question ruled (63).**
 [`NP-FW-ANON-001`](../np-fw-anon-001-engine-placement.md) (2026-12-11, after the refresh),
 [`NP-QMS-DC-001`](../np-qms-dc-001-revision-assignment.md),
 [`OI-ANALYTICS-03` (pin)](../oi-analytics-03-pin-mechanism.md),
@@ -138,6 +145,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-27` (reset command)](../oi-priv-27-factory-reset-command.md),
 [`OI-PRIV-31`](../oi-priv-31-protocol-freshness.md),
 [`OI-PRIV-32`](../oi-priv-32-firmware-rollback-floor-and-dfu.md),
+[`OI-PRIV-32` (key)](../oi-priv-32-rpmb-key-source.md) (2026-12-20, after the refresh),
 [`OI-PRIV-34`](../oi-priv-34-several-users-one-helmet.md),
 [`OI-PRIV-38`](../oi-priv-38-map3-journal-and-insertion-records.md),
 [`OI-PRIV-40`](../oi-priv-40-impedance-bit-in-fault-latch-status.md),
@@ -168,6 +176,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-SIMFW-05`](../oi-simfw-05-storage-block-device.md),
 [`OI-SIMFW-71`](../oi-simfw-71-secure-channel-design.md) (§15, `OI-SIMFW-72`, answered 2026-12-11),
 [`OI-SVC-07`](../oi-svc-07-module-replacement.md),
+[`OI-SVC-09`](../oi-svc-09-issue-checklist.md) (2026-12-24, after the refresh; the item stays open),
 [`OI-SWCI-10`](../oi-swci-10-build-all-red.md),
 [`OI-SWCI-54`](../oi-swci-54-main-ruleset.md),
 [`OI-UI-KMP-10` (H3)](../oi-ui-kmp-10-wavelength-rules-versioning.md),
@@ -199,7 +208,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-05`](../oi-ui-kmp-05-swift-app-retirement-plan.md),
 [`OI-UI-KMP-11`](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md).
 
-**Not answered (73).**
+**Not answered (71).**
 [`NP-ACC-PRIORITY-001`](../np-acc-priority-001-signoff.md),
 [`OI-ACC-05`](../oi-acc-05-mesh-fouling-measurement.md),
 [`OI-CHARGE-06`](../oi-charge-06-dc-charge-ceiling.md),
@@ -235,7 +244,6 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRES-06`](../oi-pres-06-android-device-run.md),
 [`OI-PRES-07`](../oi-pres-07-ios-device-run.md),
 [`OI-PRIV-25`](../oi-priv-25-safety-mcu-cutoff-log-erasure.md),
-[`OI-PRIV-32` (key)](../oi-priv-32-rpmb-key-source.md),
 [`OI-PRIV-66` (5)](../oi-priv-66-at-rest-rollback.md),
 [`OI-PRIV-70`](../oi-priv-70-tracking-declaration.md),
 [`OI-PRIV-73`](../oi-priv-73-post-quantum-key-exchange.md),
@@ -264,7 +272,6 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-SIMFW-35`](../oi-simfw-35-uncommitted-compaction.md),
 [`OI-SIMFW-41`](../oi-simfw-41-open-ntc.md),
 [`OI-SINK-10`](../oi-sink-10-reloft-thermal.md),
-[`OI-SVC-09`](../oi-svc-09-issue-checklist.md),
 [`OI-SW02-01`](../oi-sw02-01-rpmb-mac-in-the-bootloader.md),
 [`OI-SW03-01` (evidence)](../oi-sw03-01-refusal-independence-table.md),
 [`OI-SW03-01`](../oi-sw03-01-app-safety-class.md),

@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (15)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a [T1](../../GLOSSARY.md#t1) wellness ceiling for [tDCS](../../GLOSSARY.md#tdcs); Q2, does it apply to [T2](../../GLOSSARY.md#t2) [HD-tDCS](../../GLOSSARY.md#hd-tdcs); Q3, should a current-density criterion sit beside it; Q4, how this relates to [IEC 60601-2-10](../../GLOSSARY.md#iec-60601-2-10) and VE-11.
@@ -57,7 +57,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-FWHUB-44`**, a wired network path through a [USB-C](../../GLOSSARY.md#usb-c) Ethernet adapter: [oi-fwhub-44-usb-ethernet-path.md](../oi-fwhub-44-usb-ethernet-path.md). *DRAFT, not sent; recommends Q5 A (GitHub #1407).* Added 2026-12-11, after the snapshot.
   - **Asked of you:** with EE, the isolation point of Q4: a cable joins a worn device with conductive applied parts to a building's network, and Ethernet's isolation is specified by [IEEE 802.3](../../GLOSSARY.md#ieee-8023), not [IEC 60601-1](../../GLOSSARY.md#iec-60601-1).
   - **Lead:** EE and Firmware; the principal (Q5).
-- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+- [x] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *ANSWERED 2026-12-24 by the principal: the recommendations accepted, with three amendments (section 6; GitHub #1326). The item stays open and no procedure is issued.* Added 2026-12-11, after the snapshot.
   - **Asked of you (Legal and Regulatory):** the rows of §2 and §3 that name you.
   - **Lead:** the principal (service owner).
 - [ ] **`OI-ACC-12`** (Q-R1), what regulatory regime the vibrotactile pad tolerability study runs under: [oi-acc-12-study-regulatory-status.md](../oi-acc-12-study-regulatory-status.md). *SENT 2026-12-20 to Regulatory on GitHub #31; the reviewer is not named yet. Recommends Q1 A, Q2 B.* Added 2026-12-20, after the snapshot.
@@ -78,8 +78,8 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-SVC-01`**, the warranty terms, the partner-app record and the Depot's terms: [oi-svc-01-warranty-and-depot-terms.md](../oi-svc-01-warranty-and-depot-terms.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
   - **Left for you (counsel):** each market's statutory minimum warranty for Part A, one pass per market, the same engagement as `OI-PRIV-85`.
   - **Lead:** the principal (service owner).
-- [ ] **`OI-SVC-08`**, what a service partner reports, how fast and through which channel: [oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
-  - **Left for you (counsel):** Q2, Q3, Q4 and Q7 (the principal also answers Q4 and Q7), under the RISK-03 engagement (GitHub #5).
+- [ ] **`OI-SVC-08`**, what a service partner reports, how fast and through which channel: [oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md). *PARTLY ANSWERED 2026-12-10 and 2026-12-24 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Left for you (counsel):** Q2, Q3 and your parts of Q7 (the retention period, liability, and whether the duty is a condition of training), under the RISK-03 engagement (GitHub #5).
   - **Lead:** the principal.
 
 ## Answered, legal view still asked (1)

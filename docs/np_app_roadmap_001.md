@@ -73,7 +73,7 @@ Core iOS app scope (not detailed in this document):
 
 ## 4. Apple Watch Sync App — RETIRED (Rev 9, 2026-10-21)
 
-> **RETIRED.** [The principal](GLOSSARY.md#the-principal) retired the Watch app on 2026-10-21. Nothing below is planned, built or maintained; the text is kept in place so the history of why it was specified is not lost (`CLAUDE.md` §18). The therapeutic 40 Hz vibrotactile channel is the mastoid [LRA](GLOSSARY.md#lra) pad, which never depended on the Watch.
+> **RETIRED.** [The principal](GLOSSARY.md#the-principal) retired the Watch app on 2026-10-21. Nothing below is planned, built or maintained; the text is kept in place so the history of why it was specified is not lost (`CLAUDE.md` §18). The 40 Hz vibrotactile channel is the head-worn vibrotactile pad, at the temple, which never depended on the Watch. *(Corrected 2027-01-01: this called the channel therapeutic and the pad a mastoid [LRA](GLOSSARY.md#lra) pad. The pad left the mastoid and the LRA was retired on 2026-12-08, `NP-ACC-PRIORITY-001` `OI-ACC-13`, `OI-ACC-11`, and the pad carries no outcome claim, `OI-ACC-10`. The sections below keep the old words as history.)*
 
 ### 4.1 Overview
 

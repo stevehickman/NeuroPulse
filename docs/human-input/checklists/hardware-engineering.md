@@ -17,3 +17,8 @@ Not a [controlled document](../../GLOSSARY.md#controlled-document); see [`../REA
 - [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. Moved here 2026-12-26 from the Electrical engineering list.
   - **Asked of you:** (a)(iii), one mapping from the wire's four tile types to part numbers and element sets, and confirm that a tile type always means one element set (option A assumes it); (e), which modules count as available (fitted now, recommended).
   - **Lead:** Software Engineering, with Safety on (f).
+
+## Partly answered: what is left for you (1)
+
+- [ ] **`OI-SVC-03`**, replacing the helmet's storage chip: [oi-svc-03-storage-chip-replacement.md](../oi-svc-03-storage-chip-replacement.md). *PARTLY ANSWERED 2026-12-20 by [the principal](../../GLOSSARY.md#the-principal): Q1 to Q3, as recommended; Q4 DRAFT, not sent (GitHub #1326).* Added 2027-01-01: it was on no list.
+  - **Left for you:** Q4, whether the [eMMC](../../GLOSSARY.md#emmc) is soldered or socketed, and what is opened to reach it. It no longer decides whether a repair shop swaps the chip (Q1: the Depot only), only whether a shop ever could.

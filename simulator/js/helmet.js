@@ -330,7 +330,7 @@ export class HelmetModel {
     this._buildEarCups();
     this._buildHub();
     this._buildOccipitalArch();
-    this._buildMastoidPad();
+    this._buildHapticPad();
     this._buildTMSCoil();
     this._buildStimElectrodes();
   }
@@ -751,12 +751,15 @@ export class HelmetModel {
     }
   }
 
-  _buildMastoidPad() {
-    // 40 Hz vibrotactile mastoid pad (provisional)
+  _buildHapticPad() {
+    // 40 Hz vibrotactile pad (provisional), at the left temple: in front of the ear cup, clear of the goggle arm
+    // (NP-TOOL-SHELL-002 OI-TSHELL2-09: the region is set, the coordinate is not, so this one is for the drawing only).
     const padGroup = new THREE.Group();
-    padGroup.position.set(-SHELL_R * SHELL_SX * 0.92, 0.06, -0.30);
+    padGroup.position.set(-SHELL_R * SHELL_SX * 0.95, 0.20, 0.30);
+    padGroup.rotation.y = 0.29;   // its flat face follows the shell there
 
     const padG = new THREE.CylinderGeometry(0.030, 0.030, 0.010, 24);
+    padG.rotateZ(Math.PI / 2);
     const padM = new THREE.MeshStandardMaterial({
       color: 0x1a2a1a, roughness: 0.7, metalness: 0.1,
       emissive: 0xFFFF44, emissiveIntensity: 0,

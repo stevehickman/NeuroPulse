@@ -6,7 +6,7 @@
 
 **From:** App + Firmware engineering
 
-**To:** [the principal](../GLOSSARY.md#the-principal) (questions 1 to 3). No clinical or regulatory addressee is named; question 1 may need one.
+**To:** [the principal](../GLOSSARY.md#the-principal) (questions 1 and 2). No clinical or regulatory addressee is named; question 1 may need one.
 
 **[Open item](../GLOSSARY.md#open-item):** `OI-NPPS-CLAMP-01` in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001` `REQ-NPPS-33`.
 
@@ -59,6 +59,12 @@ compiles already did not run them. Assumed: no build shipped that compiles witho
 
 ## Question 2: is rounding to the wire's step acceptable, or is it reshaping?
 
+**Narrowed 2026-11-20: PBM frequency is decided** (the principal: "refuse non-whole PBM frequencies"). The compiler refuses a PBM
+frequency that is not a whole number of hertz where the field holds whole hertz, the intranasal and 1170 nm blocks; the
+transcranial tile has carried millihertz since 2026-11-21 (`OI-PBMTILE-01`). **What is still asked:** whether rounding is
+acceptable for the goggles' frequency, the [EMDR](../GLOSSARY.md#emdr) cadence, and the register steps of irradiance, duty, current and level. The
+text below is as first written, and its PBM frequency examples no longer apply.
+
 The descriptor carries PBM and visual frequency as whole Hz in one byte. A frequency of 0.5 Hz, the smallest the
 validator accepts, is written as 1 Hz; 7.83 Hz as 8 Hz. Irradiance, duty, current and level are likewise rounded
 to their register step (1.58 mW/cm² at 403 mW/cm² full scale, 0.5 %, 1 µA, 0.5 [dB](../GLOSSARY.md#db)). The compiler now refuses a
@@ -71,7 +77,11 @@ value that would be written as 0, and nothing else: a rounded value is still sig
 - **C. Widen the field** (as [VNS](../GLOSSARY.md#vns) frequency was widened to 32-bit mHz). Cost: a wire-format change on both ends
   and in the tile firmware's frequency code.
 
-## Question 3: an audio beat the validator accepts and the wire cannot carry
+## Question 3: an audio beat the validator accepts and the wire cannot carry (settled, not asked)
+
+**Settled 2026-11-20 by the principal; no answer is needed.** The field is 32 bits now (option B: `OI-UINT16-01`,
+`NP-FW-HUB-001` §4.6), and the 100 Hz range is no longer enforced (`UC-082`). What refuses a beat is the tone limit,
+carrier plus beat at most 1,000 Hz (`REQ-AUDIO-25`). The text below is as first written.
 
 The validator's range for a binaural beat or isochronic tone ends at 100 Hz (`AUDIO_BEAT_MAX_HZ`, no derivation,
 `UC-082`). The descriptor field is 16 bits of mHz, 65.535 Hz. The compiler used to write 65.535 Hz for anything
@@ -89,5 +99,5 @@ The hub refuses at upload a [cervical VNS](../GLOSSARY.md#tcvns) block that is n
 
 ## What I need back
 
-For each question: the option, a sentence of rationale (CLAUDE.md §18), any condition that would reopen it, and
+For questions 1 and 2: the option, a sentence of rationale (CLAUDE.md §18), any condition that would reopen it, and
 your name, role and the date. For question 1, whether a clinical owner should confirm the list.
