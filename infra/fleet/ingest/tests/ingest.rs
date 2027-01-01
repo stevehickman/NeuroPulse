@@ -310,7 +310,7 @@ fn the_http_path_answers_only_what_it_has_kept() {
     let real = Arc::new(Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap());
     let addr = serve("127.0.0.1:0", real).unwrap();
     let mut later = golden()[0].1.clone();
-    later[4] = 2;
+    later[4] = 3;
     assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &later), 503, "a later format: the phone must keep the record");
     assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &ok), 400, "JSON is not a record");
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "2");
@@ -330,11 +330,13 @@ fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
     let mut short = records[0].1.clone();
     short[6] = 1; // one section: the devices row alone
     let devices_end = 8 + 3 + 1 + (2 + 14) + (2 + 1) + (1 + 3) + (2 + 3) + (1 + 4);
-    short.truncate(devices_end);
+    let length = short.len();
+    short[devices_end..].fill(0);
     assert_eq!(ingest.stage(&token(90), &short, Some(MONTH)), 200, "the control: the devices row alone is a record");
     let mut no_model = short.clone();
     no_model[11] = 4; // four fields: drop device_model
     no_model.drain(12..12 + 2 + 14);
+    no_model.resize(length, 0);
     assert_eq!(ingest.stage(&token(91), &no_model, Some(MONTH)), 400, "a devices row without its required model");
     assert_eq!(ingest.stage(&token(92), &records[0].1[..records[0].1.len() - 1], Some(MONTH)), 400, "a record cut short");
     ingest.flush().unwrap();
@@ -346,10 +348,22 @@ fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
             "SELECT row_to_json(d)::text FROM (SELECT device_model, hw_revision, manufacture_date::text AS manufacture_date, factory_id, \
              record_seq FROM devices WHERE warranty_token = '\\x{t}'::bytea) d"));
         assert_eq!(serde_json::from_str::<Value>(&device).unwrap(), rows["devices"][0], "{name}: the devices row");
-        // Since schema revision I the hub writes the devices row and, since 2026-12-26, accessory_port_auth when the
-        // slots' verdicts are known (REQ-FWHUB-142): a row for every slot, written as the record carried them.
+        // The tables the hub keeps (NP-FW-HUB-001 §6.12), each row written as the record carried it.
         let tables: Vec<&String> = rows.as_object().unwrap().keys().collect();
-        assert!(tables.iter().all(|t| *t == "devices" || *t == "accessory_port_auth"), "{name}: {tables:?}");
+        const KEPT: [&str; 6] = ["devices", "module_inventory", "accessory_port_auth", "irlt_telemetry", "fault_log", "storage_health"];
+        assert!(tables.iter().all(|t| KEPT.contains(&t.as_str())), "{name}: {tables:?}");
+        for (table, columns, order) in [
+            ("module_inventory", "socket_number, module_ref, module_part_type", "socket_number"),
+            ("irlt_telemetry", "regulatory_cleared", "1"),
+            ("fault_log", "fault_seq, fault_type, fault_source, fault_cleared", "fault_seq"),
+            ("storage_health", "pre_eol_info, wear_indicator_slc, eol_block_flag", "1"),
+        ] {
+            let written = one(&mut pg, &format!(
+                "SELECT COALESCE(json_agg(json_strip_nulls(row_to_json(r))), '[]')::text FROM \
+                 (SELECT {columns} FROM {table} WHERE warranty_token = '\\x{t}'::bytea ORDER BY {order}) r"));
+            let want = rows.get(table).cloned().unwrap_or_else(|| json!([]));
+            assert_eq!(serde_json::from_str::<Value>(&written).unwrap(), want, "{name}: {table}");
+        }
         if let Some(want) = rows.get("accessory_port_auth") {
             let got = one(&mut pg, &format!(
                 "SELECT json_agg(json_build_object('accessory_slot', accessory_slot, 'auth_failed', auth_failed) ORDER BY accessory_slot)::text \
@@ -370,11 +384,16 @@ fn a_record_with_every_ports_row_stages_to_the_same_length_and_is_written_at_the
     let ingest = Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap();
     let plain = golden()[0].1.clone();
     let mut ports = plain.clone();
+    let length = ports.len();
+    while ports.last() == Some(&0) {
+        ports.pop(); // the fill (the devices row's last byte, of record_seq 1234, is not 0)
+    }
     ports[6] = 2; // two sections
     ports.extend([10u8, 0, 19]);
     for slot in 0..19u8 {
         ports.extend([2u8, 1, 0, slot, 2, u8::from(slot == 9)]); // accessory_slot, auth_failed (slot 9 failed)
     }
+    ports.resize(length, 0);
     assert_eq!(ingest.stage(&token(1), &plain, Some(MONTH)), 200);
     assert_eq!(ingest.stage(&token(2), &ports, Some(MONTH)), 200);
     let mut pg = c.sql();

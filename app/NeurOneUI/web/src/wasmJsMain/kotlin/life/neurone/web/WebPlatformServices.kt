@@ -74,7 +74,7 @@ class WebPlatformServices(
     override val removalRunsNoCode: Boolean = false
     /** A page has no such switch, and reports no on-screen keyboard. */
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null
-    /** There is no direct move here ([linkTransport]), the one thing that needs the screen on. */
+    /** There is no direct move here ([linkTransport]) and there are no files to overwrite ([migrationFiles]), and nothing else needs the screen on. */
     override val screenKeeper: life.neurone.shared.ScreenKeeper? = null
     override val movesFocusedFieldAboveKeyboard: Boolean = false
 

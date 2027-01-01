@@ -4,8 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 
-// Keeping the screen on while two phones move a person's data and nobody touches either (SWR-MG-10). A phone that locks itself takes the
-// app out of the foreground, and the link to the other phone goes with it. The screens say when, here; the switch is the host's.
+// Keeping a phone's screen on while it works and nobody touches it: while two phones move a person's data (SWR-MG-10), and while one is
+// cleared or erased (SWR-MG-06, SWR-MG-08, SWR-MG-17). A phone that locks itself takes the app out of the foreground: the link to the other
+// phone goes with it, and an overwrite stands still. The screens say when, here; the switch is the host's.
 
 /**
  * The host's switch for keeping the screen from going dark by itself. It does not keep the person from turning it off, nor the app in the

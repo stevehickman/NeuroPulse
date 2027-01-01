@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-EEGNET-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -1664,6 +1664,10 @@ alternation, hemispheric **PBM** targeting and `NP-OPT-PSF-001`'s lateralisation
 "bilateral montages" is electrode-related, and it follows tES. **`SYM-1` and `CONTIG-1` survive
 intact.**
 
+> **2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): both lapse as clamp rules, for another reason. The
+> new design has no cluster clamps, because each module has its own catch. The electrical reasons listed above for
+> `SYM-1` are not reopened here. `OI-EEGNET-01` stays open until Clinical agrees to the soft net.
+
 ### 7.3 Locked decisions touched — was → is → cause
 
 Per `NP-CONV-001` §7. Nothing below is reversed by this document; each is *raised*.
@@ -1801,3 +1805,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-11 | NeurOne Systems Engineering | **§0: P-1 and P-6 replace the one-contact premise, by a was/is note. OI-EEGNET-01 is left to the principal, with one interaction stated: ELEC_REC would be unused under option (a) or (b). OI-EEGNET-19 decided by P-6 (two electrodes, shared shield, one dual-rated, uniform). OI-EEGNET-20 open at 20 contacts (36.0–60.0 N per 6-tile plate). §1.7.2 and §1.7.5 point at P-6.** |
 | 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 14 | 2027-01-01 | NeurOne Systems Engineering | **§7.2.6: `SYM-1` and `CONTIG-1` lapse as clamp rules, because there are no cluster clamps (decision log, 2026-12-30). `OI-EEGNET-01` stays open.** |

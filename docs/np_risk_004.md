@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-004
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -33,6 +33,11 @@
 **Artifacts covered:** **A3** socket + 19-contact array · **A4** cluster controller board (18 off) ·
 **A5** L1 inner-bowl laminate · **A6** outer bowl (stations L2 + L3) and [EMF](GLOSSARY.md#emf) stack · **A7** cluster clamp plate and
 actuator · **A8** hub enclosure · **A9** Hub [PCB](GLOSSARY.md#pcb) Rev C.
+
+> **⚠ 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): the 19 is out of date, because a socket has 20
+> contacts, by `P-6` (`NP-HW-HEXTILE-001` §7.2). This register was scored for the two-bowl shell with cluster clamps. The
+> new design has one shell with a screwed-in socket frame and a catch on each module; the two bowls are the fallback. It is
+> calculated, not built. No risk is re-scored here: every score and control stands until Quality and Safety review it.
 
 ---
 
@@ -404,3 +409,4 @@ All `SH2-DRC-*` items are recorded, with reviewer and evidence, in `NP-REV-SHELL
 | 10 | 2026-12-09 | NeurOne Systems Engineering | **§2: new RISK-SHELL-05, an open hex socket powered during a session (FMEA-G03-02), S3 × P3 = ALARP. New §2.4: the NP-RM-001 §4.4 ALARP justification; controls selected are a hardware all-seated term at each cluster's 24 V switch with the plug asserting SEAT# (NP-DRV-SHELL-002 REQ-SKT-02) and an IFU warning; provisional residual S3 × P1 = ACCEPTABLE, unverified until SH2-DRC-29 passes and Safety confirms it. §3: verification row added.** |
 | 11 | 2026-12-09 | NeurOne Systems Engineering | **§2 RISK-SHELL-05 and §2.4 (4): the gate as built (NP-DRV-SHELL-002 §6.2), its power-up self-test detecting a gate stuck at seated; what the test does not see (one input stuck, a pull-up failed open) stays in the residual. §3: SH2-DRC-30 and SH2-DRC-31 added to the verification row.** |
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 13 | 2027-01-01 | NeurOne Quality | **A note under the artifacts covered: a socket has 20 contacts, and the shell and clamps it was scored for are replaced (decision log, 2026-12-30). No risk is re-scored.** |

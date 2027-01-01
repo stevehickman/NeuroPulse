@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-23
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -351,10 +351,10 @@ The fleet database holds the SHDR (System Health Data Record) every registered h
 
 ### 9.2 Set it up
 
-1. **The database.** Install PostgreSQL. Include `deploy/postgresql.conf` and then `deploy/pgaudit.conf` from the server's `postgresql.conf` (`include '…'`). `pgaudit.conf` sets `shared_preload_libraries = 'pgaudit'`: if the server preloads other libraries, list them all on that one line. Restart the server. Load `ci/shdr/shdr_fleet_schema.sql`, then `infra/fleet/ingest/shdr_batch_writer.sql`, then `deploy/roles.sql`, as `postgres`.
+1. **The database.** Install PostgreSQL. Include `deploy/postgresql.conf` and then `deploy/pgaudit.conf` from the server's `postgresql.conf` (`include '…'`). `pgaudit.conf` sets `shared_preload_libraries = 'pgaudit'`: if the server preloads other libraries, list them all on that one line. Restart the server. Load `ci/shdr/shdr_fleet_schema.sql`, then `infra/fleet/ingest/shdr_batch_writer.sql`, then `deploy/roles.sql`, as `postgres`. `roles.sql` sets `np_prediction_return`'s audit exemption, which only a superuser may.
 2. **The audit role.** Run `deploy/audit.sql` as `postgres`. It makes `np_auditor`, which nobody logs in as and nobody is granted, and gives it the privileges whose use pgaudit logs. Never grant `np_auditor` to a person: it holds every privilege on the SHDR tables.
-3. **People who read.** Each person who reads the fleet database has their own login role, granted `np_shdr_reader`, never a shared one: the audit line names the login. No person has a superuser login: `SELECT rolname FROM pg_roles WHERE rolsuper;` returns `postgres` only, and `pg_hba.conf` admits `postgres` only as `local all postgres peer`.
-4. **The ingest's account.** Create the OS account `np-ingest`, not in the `postgres` group. Mount the encrypted file system at `/var/lib/neurone-fleet-ingest`; create `keys` under it, owned by `np-ingest`, mode `0700`. Use `deploy/ingest.env` for the service's environment, adding the live-token list's file and key (`NP-INFRA-001` §3.3e). Add `pg_hba.conf`'s `local shdr np_ingest peer` and map `np-ingest` to `np_ingest` in `pg_ident.conf`.
+3. **People who read.** Each person who reads the fleet database has their own login role, granted `np_shdr_reader`, never a shared one: the audit line names the login. Each person who handles warranty claims has their own login role granted `np_claims_reader`, which reads `predictions_for_claims` and nothing else. **Never grant one person both:** a claim's handling never reads the fleet tables (`REQ-SHDR-26` (c), (d)). No person has a superuser login: `SELECT rolname FROM pg_roles WHERE rolsuper;` returns `postgres` only, and `pg_hba.conf` admits `postgres` only as `local all postgres peer`.
+4. **The ingest's account.** Create the OS account `np-ingest`, not in the `postgres` group. Mount the encrypted file system at `/var/lib/neurone-fleet-ingest`; create `keys` under it, owned by `np-ingest`, mode `0700`. Use `deploy/ingest.env` for the service's environment, adding the live-token list's file and key (`NP-INFRA-001` §3.3e). Add `pg_hba.conf`'s `local shdr np_ingest,np_prediction_return peer map=np_fleet`, and in `pg_ident.conf` map `np-ingest` to `np_ingest` and to `np_prediction_return` under the map name `np_fleet` (`deploy/roles.sql` shows the lines). No other account may log in as either: `np_prediction_return`'s reads are not audited.
 5. **Backups.** Give every backup of the host `deploy/backup-exclude.txt` as its exclusion list (restic `--exclude-file`, borg `--exclude-from`, rsync `--exclude-from`). A database backup (`pg_basebackup`, `pg_dump`) does not reach the key directory, which is outside the data directory; the database's own backups and [WAL](GLOSSARY.md#wal) archives may be kept, because staging in them is sealed.
 6. **The key directory's audit.** Install `deploy/month-keys.rules` in `/etc/audit/rules.d/` and run `augenrules --load`.
 7. **The audit log.** Forward the PostgreSQL server log and the kernel audit log's `np-month-keys` lines off the host to the Privacy Lead's write-once store. Nobody who runs the database may edit or delete that store.
@@ -371,7 +371,7 @@ Run each as the named account and compare with the expected result. A difference
 | 3 | As `postgres`: the query of `ci/test_fleet_db_deploy.py` L5 (every public table against `has_table_privilege('np_auditor', …)` for `SELECT`, `INSERT`, `UPDATE`, `DELETE`) | No row |
 | 4 | As your own reader login: `SELECT count(*) FROM devices;` then read the server log | One line `<time> [<pid>] <you>@shdr LOG:  AUDIT: OBJECT,…,READ,SELECT,TABLE,public.devices,<not logged>,<not logged>,1`, with no statement text |
 | 5 | Stage one upload through the gateway, then read the server log | No `AUDIT:` line, and no line naming the device |
-| 6 | As `postgres`: `SELECT rolname FROM pg_roles WHERE rolsuper;` | `postgres` |
+| 6 | As `postgres`: `SELECT rolname FROM pg_roles WHERE rolsuper;`, then the query of `ci/test_fleet_db_deploy.py` L6 (every right on the predictions), then `SELECT rolname FROM pg_roles WHERE NOT rolsuper AND pg_has_role(oid, 'np_claims_reader', 'MEMBER') AND pg_has_role(oid, 'np_shdr_reader', 'MEMBER');` | `postgres`; `np_prediction_return` with `SELECT` on `predictions`, `np_claims_reader` and the claims handlers with `SELECT` on `predictions_for_claims`, and nobody else; no row |
 | 7 | As root: `stat -c '%U %a' /var/lib/neurone-fleet-ingest/keys`; `id -nG np-ingest`; `runuser -u postgres -- ls /var/lib/neurone-fleet-ingest/keys` | `np-ingest 700`; no `postgres`; `Permission denied` |
 | 8 | As root: `findmnt -no SOURCE -T /var/lib/neurone-fleet-ingest/keys`, then `lsblk -no TYPE -s <that source>` | `crypt` among the types (or the provider's record that the volume is encrypted) |
 | 9 | As root: `auditctl -l \| grep np-month-keys`; `ls /var/lib/neurone-fleet-ingest/keys`; `ausearch -k np-month-keys -ts recent` | The rule; your `ls` recorded under your login |
@@ -399,8 +399,8 @@ Copy this table into the deployment's change log at setup and after every change
 
 | When | Do |
 |------|----|
-| **After every change to the SHDR schema** | Run `deploy/audit.sql` again, then §9.3 check 3. A grant to all tables reaches only the tables that exist when it runs. |
-| **When a person joins or leaves the readers** | Create or drop their own login role; never share one. |
+| **After every change to the SHDR schema** | Run `deploy/roles.sql` and then `deploy/audit.sql` again, then §9.3 checks 3 and 6. A grant to all tables reaches only the tables that exist when it runs. |
+| **When a person joins or leaves the readers or the claims handlers** | Create or drop their own login role; never share one, and never grant one person both roles (§9.3 check 6). |
 | **When a root holder changes** | The CEO approves the new holder before access is given; record it as in §9.5. |
 | **At least quarterly, and whenever a line below appears** | The Privacy Lead reviews the audit log (`UC-405`). Each of these should never happen and needs a recorded reason: a read of `np_stage` outside a month's batch; a write to the SHDR tables by anyone but `np_ingest`; an `np-month-keys` line; a superuser session. |
 | **When pgaudit or PostgreSQL is upgraded** | §9.3 checks 1 to 5. |
@@ -526,3 +526,4 @@ Copy this table into the deployment's change log at setup and after every change
 | 15 | 2026-12-21 | NeurOne Software Engineering | **§10 (new): the SHDR fleet ingest edge and the ingest service: what a deployment needs, the set-up, five checks (the file check on a Caddy edge, the live probe of the deployed edge and every log on its path, the log retention of any other server, the ingest's start, and the month's batch measured at the deployment's size against `UC-244`), what they cannot show, the record and the maintenance (`OI-FLEET-01` (e), `REQ-SHDR-06` (d)). §1, §8: the chapter listed. Not yet exercised on a deployment.** |
 | 16 | 2026-12-21 | NeurOne Software Engineering | **§10: the log retention is chosen for the deployment with its reason (§10.1), set as `FLEET_LOG_KEEP` (§10.2 step 1) and recorded (§10.5); check 1 expects F1-F7; check 2 also fails on a log line for the probe upload; check 3 asks for no access-log line for an upload and the recorded retention, not 72 hours; a change of retention is recorded and rechecked (§10.6) (`OI-FLEET-01` (f), the user 2026-12-21).** |
 | 17 | 2026-12-23 | NeurOne Software Engineering | **§4: step 1 reads back `log_segment_ms` (3600000) and says how to set it on an older Redpanda volume; step 5 grants `np_check` `SELECT` on `system.mutations` and its pass line adds "left in the batch table False, named in a kept mutation False", with what to do when either is `True`; step 7 now has a pass: the probe ID appears in no kept command (`OI-PRIV-56`, `REQ-SW03-22` (i)).** |
+| 18 | 2027-01-01 | NeurOne Operations | **§9.2, §9.3 check 6, §9.6: the prediction return's login and its pg_hba.conf and pg_ident.conf lines, the claims handlers' role, never granted to a person who also reads the fleet tables, and running roles.sql again after every schema change.** |
