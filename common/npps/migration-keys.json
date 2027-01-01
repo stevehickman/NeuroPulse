@@ -56,7 +56,7 @@
     "np.protocol.signing-key",
     "np.recordings.at-rest-key"
   ],
-  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.backup-key", "np.warranty-owner.bundle-id", "np.warranty-owner.decisions", "np.warranty-owner.known-bundles", "np.warranty-owner.records", "np.warranty-owner.role", "np.warranty-owner.seen-epoch"],
+  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.backup-key", "np.warranty-owner.bundle-id", "np.warranty-owner.decisions", "np.warranty-owner.known-bundles", "np.warranty-owner.records", "np.warranty-owner.role", "np.warranty-owner.schedule", "np.warranty-owner.seen-epoch"],
   "unsorted": [
     "np.consumable.snooze-counts",
     "np.consumable.pending-resets",

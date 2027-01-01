@@ -188,9 +188,10 @@ class OwnerRoleRecordTests {
     // @verifies REQ-SW03-48#f
     // @verifies REQ-SW03-48#g
     // @verifies REQ-SHDR-10#s
+    // @verifies REQ-SHDR-10#u
     @Test
-    fun theNameOfTheHoldersBackupsGoesWithTheKey() {
-        val keys = listOf(EncryptedKeyValueStore.OWNER_BUNDLE_ID_KEY, EncryptedKeyValueStore.OWNER_KNOWN_BUNDLES_KEY)
+    fun theNameAndTheScheduleOfTheHoldersBackupsGoWithTheKey() {
+        val keys = listOf(EncryptedKeyValueStore.OWNER_BUNDLE_ID_KEY, EncryptedKeyValueStore.OWNER_KNOWN_BUNDLES_KEY, EncryptedKeyValueStore.OWNER_SCHEDULE_KEY)
         val r = Rig()
         fun kept() = keys.map { r.kv.getString(it) }
         fun keep() = keys.forEach { r.kv.putString(it, "kept") }
@@ -198,14 +199,14 @@ class OwnerRoleRecordTests {
         keep()
         r.roles.handOver(helmet, clinician, parent, includeBackups = true)
         r.roles.acceptHandOver(helmet, parent)
-        assertEquals(listOf<String?>("kept", "kept"), kept(), "the new holder goes on with the backups that came with the role")
+        assertEquals(keys.map<String, String?> { "kept" }, kept(), "the new holder goes on with the backups that came with the role")
         r.roles.handOver(helmet, parent, clinician)
-        assertEquals(listOf<String?>("kept", "kept"), kept())
+        assertEquals(keys.map<String, String?> { "kept" }, kept())
         r.roles.acceptHandOver(helmet, clinician)
-        assertEquals(listOf(null, null), kept(), "the next backup is the new holder's own")
+        assertEquals(keys.map { null }, kept(), "the next backup is the new holder's own")
         keep()
         r.roles.giveUp(helmet, clinician, FleetUploadStore(r.kv))
-        assertEquals(listOf(null, null), kept())
+        assertEquals(keys.map { null }, kept())
     }
 
     // @verifies REQ-SW03-48#f

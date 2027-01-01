@@ -342,7 +342,7 @@ class AppServices(
 
     /**
      * The run that writes the warranty owner's bundle to a place, and the one that restores it (`REQ-SHDR-10` (s)): apart from every user's
-     * backup, and only while the owner is logged in. The owner's screens call it (`REQ-SHDR-10` (t)); no schedule runs it yet.
+     * backup, and only while the owner is logged in. The owner's screens call it (`REQ-SHDR-10` (t)), and so does [ownerBackupSchedule].
      */
     val ownerBackup = life.neurone.shared.migration.OwnerBackup(
         keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
@@ -354,6 +354,18 @@ class AppServices(
         ownerRoles, ownerRecoveryCode, ownerBackup,
         profiles = { if (openProfile.isKnown) limitsStore.profiles.map { it.id }.toSet() else null },
     )
+
+    /**
+     * The warranty owner's automatic backup (`REQ-SHDR-10` (u)), on a schedule of its own and never part of a user's ([scheduledBackup]):
+     * only while the owner is logged in with their own profile open.
+     */
+    val ownerBackupSchedule = life.neurone.shared.migration.OwnerBackupSchedule(
+        keyValueStore, ownerRecoveryCode, ownerBackup, place = { backupPlace.value },
+        mayRun = { presenceLock?.isUnlocked != false && openProfile.isKnown && ownerHandOver.mayBackUp(openProfile.id) },
+    )
+
+    /** Make the owner's automatic backup if one is due, without holding up what asked. */
+    fun runOwnerBackupIfDue() { scope.launch { ownerBackupSchedule.runIfDue() } }
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
     /**
      * The warranty owner's two general-consent prompts (`REQ-SHDR-12`): built on the owner's store and gate only, never on a
@@ -1033,6 +1045,7 @@ class AppServices(
                 scope.launch {
                     backupFolder?.reload()
                     cloudBackup?.reload()
+                    runOwnerBackupIfDue() // now that the place can be read
                     researchAnalyticsGate.configure()
                     syncLoginItem()
                     syncBackgroundSchedule()
@@ -1061,6 +1074,17 @@ class AppServices(
                 finishRecordingRemovals()
                 kotlinx.coroutines.delay(BACKUP_CHECK_MILLIS)
             }
+        }
+        // The warranty owner's, in a loop of its own: a user's backup that is slow or stuck does not hold it up (`REQ-SHDR-10` (u)).
+        scope.launch {
+            while (true) {
+                ownerBackupSchedule.runIfDue()
+                kotlinx.coroutines.delay(BACKUP_CHECK_MILLIS)
+            }
+        }
+        // The owner's profile opened, or the place became known after the launch looked.
+        scope.launch {
+            kotlinx.coroutines.flow.combine(openProfile.idFlow, backupPlace) { who, at -> who to at?.id }.collect { ownerBackupSchedule.runIfDue() }
         }
         // The connected hub is the helmet whose limits tier applies; none connected means no helmet tier.
         scope.launch {

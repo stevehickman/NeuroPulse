@@ -37,8 +37,8 @@ class OwnerBackupModel(
     private val transfer: FileTransfer?,
     /** True while a new holder of the role owes their first backup, which is made even when it is empty (`REQ-SW03-48` (f)). */
     private val firstOwed: () -> Boolean = { false },
-    /** Told when a backup is made, and for a file not before it is saved. */
-    private val onMade: () -> Unit = {},
+    /** Told when a backup is made and where, with null for a file, and for a file not before it is saved. */
+    private val onMade: (MigrationPlace?) -> Unit = {},
 ) {
     private var file = newFile()
     private val state = MutableStateFlow<OwnerBackupStep>(OwnerBackupStep.Choose)
@@ -66,7 +66,7 @@ class OwnerBackupModel(
         val asked = state.value as? OwnerBackupStep.SaveFile ?: return
         val saved = file?.saveBackup() == true
         // The dialog may answer after the owner has gone on to something else.
-        if (saved) onMade()
+        if (saved) onMade(null)
         if (state.value === asked) state.value = if (saved) OwnerBackupStep.Done(null) else OwnerBackupStep.SaveFile(notSaved = true)
     }
 
@@ -86,7 +86,7 @@ class OwnerBackupModel(
             val done = runs.backUp(to, replaceOther, evenIfEmpty = owed)
             // An empty first backup is refused only where this owner's own stands already: an earlier run wrote it and stopped before saying so.
             val stands = owed && done is OwnerBundleResult.Failed && done.reason == OwnerBackup.NOTHING_TO_BACK_UP
-            if (!toFile && (done is OwnerBundleResult.Done || stands)) { onMade(); OwnerBundleResult.Done("") } else done
+            if (!toFile && (done is OwnerBundleResult.Done || stands)) { onMade(to); OwnerBundleResult.Done("") } else done
         }
         state.value = when {
             ended is OwnerBundleResult.Done -> if (toFile) OwnerBackupStep.SaveFile(notSaved = false) else OwnerBackupStep.Done(to.label)

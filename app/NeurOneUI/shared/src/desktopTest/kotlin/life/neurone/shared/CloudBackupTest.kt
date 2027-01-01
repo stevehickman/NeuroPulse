@@ -40,6 +40,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -222,6 +223,9 @@ class CloudBackupTest {
         assertFalse(place.route.atomicClaim, "no exclusive create is promised, so the core withholds it from a migration")
         assertFalse(place.carriesRecordings)
         assertEquals("cloud-onedrive", place.route.id)
+        val another = a.signIn(CloudService.ONEDRIVE)
+        m.choose(another.id)
+        assertNotEquals(place.id, assertNotNull(m.place.value).id, "another account of the same service is another place (REQ-SHDR-10 (u))")
     }
 
     // @verifies SWR-MG-21#d

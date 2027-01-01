@@ -390,6 +390,12 @@ class EncryptedKeyValueStore(
         /** The random id the owner's bundle is named for, so no other owner's backup is written over it (`REQ-SHDR-10` (s)). The bundle carries it. */
         const val OWNER_BUNDLE_ID_KEY = "np.warranty-owner.bundle-id"
 
+        /**
+         * The owner's automatic backup while it is on: the place it was turned on for, when the last backup was made there, and what stopped
+         * the last run (`REQ-SHDR-10` (u)). Absent while it is off. No bundle carries it, since the place is this device's.
+         */
+        const val OWNER_SCHEDULE_KEY = "np.warranty-owner.schedule"
+
         /** What tells a bundle this device wrote or restored, kept by the core: one it may replace without asking (`REQ-SHDR-10` (s)). */
         const val OWNER_KNOWN_BUNDLES_KEY = "np.warranty-owner.known-bundles"
 
