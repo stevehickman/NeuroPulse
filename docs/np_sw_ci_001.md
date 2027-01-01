@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 94
+**Revision:** 95
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -5488,3 +5488,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 92 | 2026-12-25 | NeurOne Systems Engineering | **Open items: OI-SWCI-58 raised. The impedance sense inputs share PA4 to PA7 with SPI1 and PB0 and PB1 with the BES and tDCS enables, and NP_NTC4 names ADC channel 12 where PB11 is channel 15 (ST DS12232 Rev 5, Table 12). No firmware or pin assignment changed.** |
 | 93 | 2027-01-01 | NeurOne Firmware Engineering | **§5.0.2: the declaration table gains scripts/check-retained-store.ts, run by tooling-ci.yml lfs-caller-rules: nothing outlives a factory reset unless admitted by name (REQ-FWHUB-148).** |
 | 94 | 2026-12-31 | NeurOne Software Engineering | **§5.0.2: the gate table gains `scripts/check-prediction-catalogue.ts` (`tooling-ci.yml` `consumable-triggers`; OI-PRIV-126, SWR-PF-03 (e)).** |
+| 95 | 2027-01-01 | NeurOne Software Engineering | **§6.22.9, after the first traced web-ci dispatch (2026-12-03). That run's comparison step failed because `gh api` refused a job log holding terminal escape sequences. It now passes `--allow-escape-sequences`, falling back without it on an older `gh`, and strips colour codes before parsing. The run's trace held all 2085 tracked files, because its golden check's `git diff -- <path>` refreshed a racily clean index and rehashed every file. `.github/actions/trace-reads` now waits into the next second and runs `git update-index --refresh` before it watches. Self-test 26 → 28 cases, the new tracer case falsified by removing the refresh.** |
