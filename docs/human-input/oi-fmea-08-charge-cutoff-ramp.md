@@ -72,7 +72,7 @@ None of them ramps.
 - **Where it is written.** `CLAUDE.md` §3: tDCS has a "30 s ramp". The hub refuses an authored ramp shorter than
   `NP_TDCS_MIN_RAMP_S` (30 s; `np_shared_constants.h:36-43`, `np_cmd_limits.h:207`, `REQ-FWHUB-78` (b)).
 - **What `DI-SAFE-07` claims.** "30 s ramp up / 30 s ramp down hardware-enforced by safety MCU; not overridable"
-  (`docs/np_dt_001.md:177`). As read, the safety MCU has no ramp or slope code (`firmware/safety_mcu/src/`). The slope
+  (`docs/np_dt_001.md:177`; since 2027-01-01 the row says that this enforcement is required and not built, `OI-FMEA-18`). As read, the safety MCU has no ramp or slope code (`firmware/safety_mcu/src/`). The slope
   check the principal chose on 2026-11-10 (`OI-SIMFW-27` Q6 B) is not built. Its trace row reads "Partial"
   (`docs/np_dt_001.md:414`). As worded it also conflicts with every abrupt cut in §2.2.
 - **What the ramp is for.** The one stated purpose is to prevent "a step from zero to the commanded current"
