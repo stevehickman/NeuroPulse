@@ -110,8 +110,10 @@ the bootloader's build leaves off: built into one archive, it made the bootloade
 (measured 2026-12-31 with GCC 13.2.1), and without the feature the bootloader's image is the size it was. The seal is
 checked against Test Case 16 of McGrew and Viega's [GCM](GLOSSARY.md#gcm) specification (`common/npps-boot/tests/retained.rs`). Unlike the
 bootloader's, **the application's image does hold a panic handler**: the `aes` and `ctr` crates keep bounds checks on
-fixed-size arrays at opt-level "s". No input reaches them, and if one fired the hub would stop, its heartbeat would stop,
-and the safety MCU would cut all stimulation (`CLAUDE.md` §4.2). RUSTSEC-2023-0096 (§6) concerns the in-place detached
+fixed-size arrays at opt-level "s". No input reaches them. If one fired, the handler would spin: in the bring-up, the
+seal's only use today, no task and no heartbeat would then start, so the safety MCU would enable nothing; in a task it
+would hang that task alone and the heartbeat would go on (`OI-FWHUB-83`), which is to be settled before a task uses the
+seal (`OI-FWHUB-65`). RUSTSEC-2023-0096 (§6) concerns the in-place detached
 decryption this code uses, and 0.10.3 is its first patched version.
 
 **The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught

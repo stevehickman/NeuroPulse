@@ -17,8 +17,10 @@
 //!
 //! NO PANIC ON ANY INPUT: every length is checked before a slice is split, and the C entries check every pointer. Unlike the
 //! bootloader's symbols, this leaves the panic handler in the application's image: the `aes` and `ctr` crates index
-//! fixed-size arrays with checks the size-optimised build keeps, though no input reaches them. If one ever did fire, the
-//! handler stops the hub, its heartbeat with it, and the safety MCU cuts all stimulation (`CLAUDE.md` §4.2).
+//! fixed-size arrays with checks the size-optimised build keeps, though no input reaches them. The handler spins. In the
+//! bring-up, where the store is used today, that means no task and no heartbeat ever starts, so the safety MCU enables
+//! nothing. In a task it would hang that task alone and leave the heartbeat running (`OI-FWHUB-83`), which has to be
+//! settled before the transfer secret's commands use the store from one (`OI-FWHUB-65`).
 
 use crate::kdf::{kbkdf_ctr_cmac, Aes128Block, KdfError};
 use crate::module_ref::hub_status;
