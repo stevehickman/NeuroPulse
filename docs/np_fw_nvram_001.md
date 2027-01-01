@@ -351,7 +351,7 @@ and `NP-FW-EMMC-001` §4.
 | # | Store | Medium | Contents | Owned here? |
 |---|---|---|---|---|
 | 1 | Firmware Bank A / B | [eMMC](GLOSSARY.md#emmc), 128 MiB each, raw | Signed firmware images, `"NPFW"` header | **No** — `SW02-M01`, bootloader |
-| 2 | [Safety MCU](GLOSSARY.md#safety-mcu) staging | eMMC, 4 MiB, raw | SW-01 image, delivered onward page-by-page over [SPI](GLOSSARY.md#spi) | **No** |
+| 2 | [Safety MCU](GLOSSARY.md#safety-mcu) staging | eMMC, 3 MiB, raw (4 until `ECR-EMMC-004`) | SW-01 image, delivered onward page-by-page over [SPI](GLOSSARY.md#spi) | **No** |
 | 3 | **Config / Calibration** | eMMC, **16 MiB, LittleFS, AES-256-XTS** | UHDR [Argon2id](GLOSSARY.md#argon2) salt · wrapped UKMD record · SHDR key under SNVS [OTPMK](GLOSSARY.md#otpmk) · device serial · **eMMC session counter** · auth lockout state · bootloader version history · factory calibration · last PD profile · BT/Wi-Fi credentials · [warranty token](GLOSSARY.md#warranty-token) (`NP-FW-EMMC-002` §A) · `fleet_key` (`NP-MOD-ID-001` §4.3) · **the `"NPMP"` module-map blob** | **Yes — the module-map region only** |
 | 4 | SHDR | eMMC, 512 MiB, LittleFS, AES-256-XTS | Fleet telemetry; NeurOne-owned | **No** — `np_log_backend`, `OI-LOG-01..07` |
 | 5 | UHDR | eMMC, 6,903 MiB, LittleFS, AES-256-XTS under the UKMD | User biology; [NeurOne](GLOSSARY.md#neurone) holds no key | **No** — same |
@@ -359,6 +359,7 @@ and `NP-FW-EMMC-001` §4.
 | 7 | SNVS `LPGPR0/1/2` | On-die registers | Boot bank (a warm-reset copy; the durable choice is the banks' commit markers, `OI-NVRAM-32`), OTA attempts, factory-reset-in-progress, anonymisation-in-progress | **No** — and see §3.4, because their retention is weaker than two callers assume |
 | 8 | eMMC [OTP](GLOSSARY.md#otp) / fuses | OTPMK, [HAB](GLOSSARY.md#hab) keys | Root of trust | **No** |
 | 9 | **On-module EEPROM** (`U1`, 128 B) | Inside each tile's tinyAVR | **Map 4**, per `NP-MOD-ID-001` §5 | **No** — but §6 specifies how the hub reads and reconciles it |
+| 10 | **Retained store** | eMMC, 1 MiB, raw, AES-256-GCM under a key only this helmet can make | What a factory reset leaves alone: the [transfer secret](GLOSSARY.md#transfer-secret) (`REQ-FWHUB-145`) | **No** — §3.6 |
 
 > **Rev 38 note (2026-12-04, `OI-RESET-05`, the principal): three items in row 3 are leaving
 > Config.** The device serial, the factory calibration and the SHDR key under the SNVS OTPMK move to a factory region
@@ -977,6 +978,80 @@ run against a per-event cadence inverts: journalling once a second through a 30-
 difference between a comfortable margin and a warranty problem is entirely the decision to rewrite
 14 KB to record a 16-byte fact. Map 3's write granularity is therefore a first-class design
 parameter, not an implementation detail. §4.2.
+
+### 3.6 The retained store: what a factory reset leaves alone — added at Rev {NP-FW-NVRAM-001 to} (`OI-PRIV-127`)
+
+> **Rev {NP-FW-NVRAM-001 to} ({date}) — specified, built and linked into the hub image; it has not run on a helmet.** The user
+> ruled its four open choices on 2026-12-31, each as recommended (`docs/human-input/oi-priv-127-reset-surviving-store.md` §4):
+> a partition of its own (Q1 A), a key only this helmet can make (Q2 K1), a separate record for each value (Q3 R1), and an
+> owner who may start over when a record can no longer be read (Q4 S2). Until the board declares how the [eMMC](GLOSSARY.md#emmc)
+> is connected (`OI-FWHUB-62`) the driver refuses, and every record is unknown.
+
+Config is wiped by R-7 (`NP-FW-EMMC-002` §B.3) and the factory region of `OI-RESET-07` is written once. A value that must
+outlive a reset and still change in the field fits neither. The **[retained store](GLOSSARY.md#retained-store)** is for
+those, and there are two:
+
+| Record | Why a reset keeps it | State |
+|---|---|---|
+| The [transfer secret](GLOSSARY.md#transfer-secret) `e` and its pending successor, 72 bytes (`NP-FW-HUB-001` §6.13 (c), `REQ-FWHUB-145`) | The user's ruling of 2026-12-29, `OI-PRIV-119` Q1 K: without it a buyer of a reset helmet cannot end the seller's registration | In the store's list |
+| The recall certification (`OI-PRIV-106`) | The user's ruling of 2026-12-09: another device must not ask again | **Not in the list.** Its contents are not decided (`OI-PRIV-106` (7)). Whatever they are, they may say which recall and what was done, never who certified it: the next holder of the helmet would hold that too |
+
+**What may be in it.** Only the records named in one list in `np_retained_store.c`, each with one length and one owning
+file. There is no write by address and no spare record. A reset that left anything else would be no reset, so adding a
+record is a decision recorded in this table first. **Nothing about a person is ever in it** (`CLAUDE.md` §5.1): by §3.2's
+test it is a store the helmet's next owner receives. No program can judge what a byte means, so
+`scripts/check-retained-store.ts` does the part that can be checked: it fails when a record, a caller of the store, or a
+header an owner includes is not admitted there by name, with the reason written beside it.
+
+**Whole records, through a power cut.** Each record has two copies, each with a generation and an authentication tag. A
+write replaces the copy that is not the current record first, reads it back, then replaces the other, and succeeds only
+when both read back. A cut at any point leaves the old record or the new one. A read takes the valid copy of the later
+generation and repairs the other. This is `REPLICATED`'s rule (§4.2) without a filesystem under it: two records of under
+256 bytes that change a few times in a helmet's life do not need [littlefs](GLOSSARY.md#littlefs), and a raw slot can be
+torn, which is why the copy being replaced is never the only good one.
+
+**Unknown is not absent** (§3.4.1). A record is absent only when one of its slots was never written and neither was
+unreadable: a finished write leaves no slot blank, so a damaged slot beside a blank one is a first write that was cut
+short. Two damaged copies, a slot the medium cannot read and a key that is not available are all *unknown*. The store
+answers with why, and refuses to write over them.
+
+**Where it is** (`REQ-FWHUB-149`). Partition 8, 1 MiB, raw, between the [safety MCU](GLOSSARY.md#safety-mcu) staging area and Config
+(`NP_RETAINED_LBA_START`; `ECR-EMMC-004`, `NP-FW-EMMC-002` §D.8). It is cut from the end of the staging area, whose image
+is at most that part's 128 KiB of flash, so no other partition moved. A copy is one 512-byte sector, and a record's two
+copies are 512 KiB apart. The build fails if the partition overlaps any other, and the CI rule fails if any file but the
+driver names it, so no reset step can be given it. `np_retained_driver_tests` runs R-5 to R-7a's own code past it.
+**It must not share a hardware write-protection group with the factory region** (`OI-RESET-07`), or locking that region
+would lock this one; the group size is the card's (`OI-EMMC2-03`).
+
+**The [RPMB](GLOSSARY.md#rpmb) was not taken**, because the hub firmware cannot write it: the [bootloader](GLOSSARY.md#bootloader) alone reads and
+raises the rollback floor there (the principal, 2026-12-20, `docs/human-input/oi-priv-32-rpmb-key-source.md` §8) and seals
+its one key before the hand-over (`np_rpmb_key_n6.h`). What it would have added is protection against someone putting an
+older copy back with the card on a bench. That buys little: an older `e` is one the registry has already replaced.
+
+**The key** (`REQ-FWHUB-149`). [AES-256-GCM](GLOSSARY.md#aes-gcm) under `KDF(DHUK; "NeurOne.RETAINED.1")`, derived in the
+[STM32N657](GLOSSARY.md#stm32n657)'s secure [AES](GLOSSARY.md#aes) engine at the level the bootloader leaves the part at, one above its own. The part gives each
+level a different hidden key, so the hub cannot make the RPMB key and the bootloader's level cannot make this one.
+**NeurOne cannot make it either**, unlike Config's (§3.2). The record's header is authenticated with it, and every seal has a
+fresh random nonce. The code is `no_std` [Rust](GLOSSARY.md#rust) in `common/npps-boot` (`CLAUDE.md` §22), and the construction is the
+cryptography reviewer's to confirm (`OI-EMMC2-02`). Two bench checks decide whether the key can be made at all: the level
+(`OI-SEC-06`, `UC-431`) and that the part is closed (`OI-SEC-02`). A wrong answer to either shows as a store that is
+unknown, never as a weaker key.
+
+**A replaced main board makes every record unreadable**, as does a tamper that clears the hidden key (`OI-SEC-05`). That is
+the price of the key, and it is why the owner may start over.
+
+**Starting over** (`REQ-FWHUB-155`). A record both of whose copies were read and refused can be cleared by a command the
+[admin pairing](GLOSSARY.md#admin-pairing) signs, and nothing else can be: not one that reads, one with a good copy left, or one the card or the key
+could not answer for. The hub then treats the next registration as a first one. Because it cannot know whether that is
+the same owner, it first does what a change of hands owes: it empties the module book and renews the
+[warranty token](GLOSSARY.md#warranty-token) (`REQ-FWHUB-146`). An earlier registration, if there was one, stays in the registry until its own date
+or until its owner ends it. The command itself is not built (`NP-FW-HUB-001` §6.13 (c)).
+
+**Verified:** `np_retained_store_tests` cuts power after every byte of each slot write, for a first record, over two good
+copies and over one already damaged, and does the same to a commit of the transfer secret and to starting over.
+`np_retained_driver_tests` runs the same store under its real seal on a model of the card, past a factory reset's own
+steps, and under another processor's key. `np_app_key_tests` runs the key source on a model of the part's registers. The
+hub image is built and linked for the part. **Not verified:** anything on the part itself.
 
 ---
 

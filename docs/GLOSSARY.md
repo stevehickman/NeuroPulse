@@ -2482,6 +2482,12 @@ Forms: `research suggestion portal`, `suggestion portal` · Source: [consent-eng
 
 Forms: `resonance breathing`, `Resonance breathing`, `resonance-frequency breathing`, `Resonance frequency breathing` · Source: [NP-FW-HRV-001 §7](np_fw_hrv_001.md#7-breathing-pacer--resonance-frequency-sweep)
 
+### retained store
+
+**Retained store.** The one store on the helmet that a factory reset leaves alone and firmware can still write. It holds only the records named in its list, none of them about a person.
+
+Forms: `retained store`, `Retained store` · Source: [NP-FW-NVRAM-001 §3.6](np_fw_nvram_001.md)
+
 ### revision fragment
 
 **Revision fragment.** The file `docs/revisions/pending/<slug>.md` that a PR adds instead of writing any revision number: one `## <serial>` section per controlled document it changes, a `## DHF` section, and, where needed, `## LOG`, `## CLAUDE.md`, `## OPEN` and `## INPUT` sections. When the PR merges, the revision numbers, history rows, DHF `Rev` cells, the decision-log entry and the `CLAUDE.md` revision are assigned from it.

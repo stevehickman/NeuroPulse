@@ -432,7 +432,7 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    admin-signed *commit* naming `SHA-256(e′)`; the app reads only the digest of `e′`, and `e` only to transfer. A
    commit that replaces an earlier `e` is the hub's sign of a change of hands. **Ruled 2026-12-29 by the user, each as
    recommended** (`docs/human-input/oi-priv-119-helmet-id-and-transfer-secret.md` §4): **Q1 K**, a factory reset keeps
-   `e`, so it lives in a store outside Config the reset does not touch (`OI-PRIV-127`), and a buyer of a reset helmet
+   `e`, so it lives in a store outside Config the reset does not touch (the [retained store](GLOSSARY.md#retained-store), `NP-FW-NVRAM-001` §3.6), and a buyer of a reset helmet
    who registers removes the earlier owner from the registry; **Q2 D2**, two helmet keys, a recall key certified naming
    the serial and a fleet key certified naming the helmet ID, with no per-serial list in the fleet and no factory log
    pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 [T1](GLOSSARY.md#t1)**, the warranty token stays,
@@ -812,6 +812,12 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > as `EMMC-SHDR-05` says it can, and that consequence is confirmed when the condition is met (`OI-RESET-08`).
 > R-5 to R-12 are not changed by this callout. R-10 waits on the factory region and on the Config store on the
 > target (`OI-RESET-05`).
+
+> **Rev {NP-FW-EMMC-002 to} ({date}): one store is outside the reset, and what it may hold is a list (`OI-PRIV-127`).** The
+> transfer secret of §A.7 (2) survives a reset (the user, 2026-12-29), in the retained store of `NP-FW-NVRAM-001` §3.6: a
+> partition no step from R-5 to R-10 names (§D.8). It holds only the records that section lists, none of them about a
+> person, and `scripts/check-retained-store.ts` fails when one is added without being admitted. R-7a's SANITIZE acts on
+> unmapped blocks, so it leaves the records and purges their superseded copies.
 
 ### B.4 Power-loss resilience
 
@@ -1673,6 +1679,21 @@ user, 2026-12-11), so nothing on the hub uses the Scratch partition for research
 | §16, processor ownership | *Research anonymization engine · [i.MX RT1062](GLOSSARY.md#imx-rt1062) [main processor](GLOSSARY.md#main-processor) · Class B* | *Research anonymisation engine · the app (`common/npps-core`, `NP-SW-001` `SW03-M03`), not the main processor · SW-03 Class B* | `OI-ANON-07` |
 
 §10's other uses (UHDR key rotation staging, [EDF+](GLOSSARY.md#edf) export staging) are not this ECR's.
+
+### D.8 `ECR-EMMC-004`: a partition for what a factory reset leaves alone (added Rev {NP-FW-EMMC-002 to})
+
+**`ECR-EMMC-004`** — raised against `NP-FW-EMMC-001`, a `.docx` and therefore not edited here (`OI-CONV-04`), on the pattern of
+§D.7. The user chose a partition of its own for the retained store on 2026-12-31 (`OI-PRIV-127` Q1 A;
+`NP-FW-NVRAM-001` §3.6). No device has been provisioned with the table, so nothing is re-flashed.
+
+| Clause | Was | Becomes | Decision |
+|---|---|---|---|
+| §4.2 `EMMC-PT-03`, partition 3 | Safety MCU Firmware Staging, 4 MiB | 3 MiB, the same start. The image it stages is at most the [safety MCU](GLOSSARY.md#safety-mcu)'s 128 KiB of flash (`NP-SW-CI-001`) | `OI-PRIV-127` |
+| §4.2 `EMMC-PT-03`, new partition 8 | — | **Retained store**, 1 MiB, at 260 MiB, between partitions 3 and 4; raw sectors; AES-256-GCM under a key only this helmet can make; no hardware write protection, and never in one group with the factory region (`OI-RESET-07`) | `OI-PRIV-127` |
+| §4.2, size check | 1 + 128 + 128 + 4 + 16 + 512 + 6,903 + 500 = 8,192 MiB | 1 + 128 + 128 + 3 + 1 + 16 + 512 + 6,903 + 500 = 8,192 MiB. That the total is larger than an 8 GB card is `OI-FWHUB-63`'s, and the table is re-cut there | `OI-PRIV-127` |
+
+The table's numbers are the partitions' identities, not their order on the card, so Config stays partition 4. The code is
+`firmware/bootloader/include/np_config.h`.
 
 ---
 

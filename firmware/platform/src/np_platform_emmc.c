@@ -24,7 +24,8 @@
  *
  *   - One caller at a time.  The driver keeps its state in file-scope statics
  *     and takes no lock.  The factory reset is its only caller once tasks run;
- *     np_storage_health_hal_read() calls it in bring-up, before any exists.
+ *     np_storage_health_hal_read() and the retained store (np_platform_retained.c)
+ *     call it in bring-up, before any exists.
  *     The session-log backing (np_log_hal_part_*) and the UHDR file seams that
  *     will also use the eMMC still trap.  Before either is built, the driver
  *     needs a lock or a single owning task, or two callers will interleave

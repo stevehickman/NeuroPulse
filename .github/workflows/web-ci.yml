@@ -430,7 +430,8 @@ jobs:
 
       - name: NPPS core (Rust) agrees with the web parser and compiler
         working-directory: .
-        run: cargo test --manifest-path common/Cargo.toml --workspace --locked
+        # npps-boot's `retained` feature is off by default, for the bootloader's sake; its tests need it (REQ-FWHUB-149).
+        run: cargo test --manifest-path common/Cargo.toml --workspace --features neurone-npps-boot/retained --locked
 
       # The C ABI (iOS, Windows) from a real C program against the committed header.
       - name: NPPS core C ABI smoke test

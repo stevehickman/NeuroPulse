@@ -798,6 +798,7 @@ name = "neurone-npps-boot"
 version = "0.1.0"
 dependencies = [
  "aes",
+ "aes-gcm",
  "cipher",
  "cmac",
  "hmac",
