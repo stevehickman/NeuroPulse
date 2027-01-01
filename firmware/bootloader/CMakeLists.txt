@@ -464,7 +464,7 @@ if(NP_BUILD_TESTS)
         OUTPUT ${NP_BL_HOST_RUST_LIB}
         COMMAND ${NP_CARGO_HOST} build --locked --quiet
                     --manifest-path ${NP_BL_HOST_COMMON_DIR}/Cargo.toml
-                    -p neurone-npps-boot --features c-abi --profile bootloader
+                    -p neurone-npps-boot --features c-abi,retained --profile bootloader
                     --target-dir ${NP_BL_HOST_RUST_DIR}
         DEPENDS ${NP_BL_HOST_RUST_SOURCES}
                 ${NP_BL_HOST_COMMON_DIR}/npps-boot/Cargo.toml
@@ -510,5 +510,23 @@ if(NP_BUILD_TESTS)
         ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
     if(UNIX AND NOT APPLE)
         target_link_libraries(np_bootloader_rpmb_key_tests PRIVATE pthread m)
+    endif()
+
+    # REQ-FWHUB-149 (OI-PRIV-127): the same two files as the application builds them,
+    # for its own key at the level the seal leaves.
+    add_executable(np_app_key_tests
+        tests/np_app_key_tests.c
+        src/np_rpmb_key_n6.c
+        src/np_rpmb_key_saes.c
+    )
+    target_compile_definitions(np_app_key_tests PRIVATE NP_RPMB_KEY_HOST_TEST NP_KEY_APPLICATION)
+    add_dependencies(np_app_key_tests np_bootloader_npps_boot_host)
+    target_include_directories(np_app_key_tests PRIVATE include)
+    target_compile_options(np_app_key_tests PRIVATE
+        -std=c11 -Wall -Wextra -Werror -O0 -g)
+    target_link_libraries(np_app_key_tests PRIVATE
+        ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_app_key_tests PRIVATE pthread m)
     endif()
 endif()

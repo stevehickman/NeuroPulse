@@ -211,7 +211,8 @@ add_table(
          'Position-unique modules meant a distinct SKU per helmet location, and the '
          'five-slot count was never derived from the tiling surface.',
          'One universal 40 mm hexagonal module SKU tiling an ~80-socket lattice '
-         '(NP-HEX-ZM-001 Rev 3). Zones are protocol-defined socket sets authored in '
+         '(NP-HEX-ZM-001 Rev 3; replaced 2026-12-30 by one flat 45 mm module and 31 sockets, helmet '
+         'version 2, calculated, not built: decision log, 2026-12-30). Zones are protocol-defined socket sets authored in '
          'protocols/predefined/00-zones.npps, not hardware slots. Total LED count now '
          'scales with how many T1-A tiles a build populates.'],
 
@@ -341,7 +342,10 @@ add_table(
          'flat-to-flat hexagonal module, median curvature R_m = 87 mm, tiling an ~80-socket '
          'lattice recovered from a direct 3D scan of the reference helmet interior. Three T1 '
          'tile types on one mold. Principal directions CLUSTER-1, SYM-1 and CONTIG-1 recorded. '
-         'Companion ISA at docs/np_hex_zm_isa.md; firmware np_module_map delivered.'],
+         'Companion ISA at docs/np_hex_zm_isa.md; firmware np_module_map delivered. REPLACED '
+         '2026-12-30 (decision log, same date; calculated, not built): one rigid flat hexagon, 45 mm '
+         'across flats and 14 mm deep, 31 sockets as helmet version 2 after a trial shell, and a '
+         'catch on each module, so the cluster clamps go.'],
 
         ['Hex-tile electrical / FPC spec',
          'NP-HW-HEXTILE-001 Rev 4 — the electrical and FPC counterpart for T1-A and T1-C; '
@@ -821,16 +825,19 @@ add_para(
 add_table(
     ['Parameter', 'Value', 'Basis'],
     [
-        ['Tile width (flat-to-flat)', '40 mm',
-         'Design point across a 34–46 mm sweep; balances coverage against curvature mismatch.'],
+        ['Tile width (flat-to-flat)', '45 mm since 2026-12-30 (was 40 mm)',
+         'Decision log, 2026-12-30; calculated, not built. The 40 mm was the design point across a '
+         '34–46 mm sweep that assumed a domed face. The area, span and coverage rows below are for '
+         '40 mm.'],
         ['Hex area', '13.86 cm²', 'A = (√3/2)·W².'],
         ['Vertex span / dome depth', '46 mm / 3.1 mm', 'NP-HEX-ZM-001 §3.1.'],
-        ['Module curvature', 'R_m = 87 mm (κ = 0.0115 mm⁻¹)',
-         'Curvature median — symmetrizes worst-case mismatch between temples (~65 mm) and '
+        ['Module curvature', 'Flat since 2026-12-30 (was R_m = 87 mm, κ = 0.0115 mm⁻¹)',
+         'Decision log, 2026-12-30. The 87 mm was the curvature median — symmetrizes worst-case mismatch between temples (~65 mm) and '
          'crown (~130 mm). Worst-case astigmatic Δκ ≈ 0.0039 mm⁻¹, peak mismatch 1.04 mm.'],
         ['Active coverage', '77% (2.5 mm bezel)', 'NP-HEX-ZM-001 §3.1.'],
-        ['Socket count', '~80 (shipped v1 lattice), PROVISIONAL',
-         'Recovered from a direct 3D scan of the reference helmet interior (§3.4). Supersedes '
+        ['Socket count', '31 as helmet version 2, after a trial shell (v1 lattice: ~80, PROVISIONAL)',
+         '31: decision log, 2026-12-30; version 1 is not edited. The ~80 was recovered from a direct '
+         '3D scan of the reference helmet interior (§3.4). Supersedes '
          'the earlier 30-socket skull-area model and 54-socket ellipsoid. Gated on REG-1 and '
          'ACT-1; re-cut by REGEN-1 on 2026-07-20 by explicit principal direction. Socket '
          'numbering is 1-based project-wide (NUMBER-1).'],

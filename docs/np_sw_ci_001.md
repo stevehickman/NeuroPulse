@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 92
+**Revision:** 93
 
-**Date:** 2026-12-25
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -2547,6 +2547,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-consumable-triggers.ts` | `tooling-ci.yml` `consumable-triggers` | Every consumable replacement prompt is [measurement-triggered](GLOSSARY.md#measurement-triggered), and says which measurement (CLAUDE.md §2.3). | `docs/reference/commercial-model.md app/android/** common/core/** firmware/**` |
 | `scripts/check-prediction-catalogue.ts` | `tooling-ci.yml` `consumable-triggers` | Every predicted fault the app shows is a reminder by the [reminder engine](GLOSSARY.md#reminder-engine)'s rules: never safety-critical, carrying a value the helmet measured, and named in every locale (NP-SW-001 §6.3.11, `SWR-PF-03` (e)). | `common/core/** locales/** app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/PredictedFaults.kt` |
 | `scripts/check-lfs-caller-rules.ts` | `tooling-ci.yml` `lfs-caller-rules` | The littlefs caller rules stay true of the code. | `firmware/** scripts/check-lfs-caller-rules.ts` |
+| `scripts/check-retained-store.ts` | `tooling-ci.yml` `lfs-caller-rules` | Nothing outlives a factory reset unless it was admitted by name (`REQ-FWHUB-148`, NP-FW-NVRAM-001 §3.6). | `firmware/** scripts/check-retained-store.ts` |
 | `scripts/check-migration-keys.ts` | `tooling-ci.yml` `migration-keys` | Every key an app stores is sorted for migration, on every platform. | `app/** common/lib/** common/core/** common/cloudauth/** common/npps/migration-keys.json common/npps-core/src/migration_flow.rs scripts/check-migration-keys.ts` |
 | `scripts/check-analytics-track-callers.ts` | `tooling-ci.yml` `analytics-track-callers` | No analytics event is sent before the sealed relay path is built, and no call site names a term of the telemetry policy. | `app/** common/** scripts/check-analytics-track-callers.ts` |
 | `scripts/check-release-pins.ts` | `tooling-ci.yml` `release-pins` | A release build cannot ship with the placeholder fleet certificate pins. | `common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetConfig.kt scripts/check-release-pins.ts` |
@@ -5475,3 +5476,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 90 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22: the provisional choice of silicon revision, X only, is stated.** |
 | 91 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16 and §9.2: the ARM_CM7 port and the Cortex-M7 headers are recorded as removed.** |
 | 92 | 2026-12-25 | NeurOne Systems Engineering | **Open items: OI-SWCI-58 raised. The impedance sense inputs share PA4 to PA7 with SPI1 and PB0 and PB1 with the BES and tDCS enables, and NP_NTC4 names ADC channel 12 where PB11 is channel 15 (ST DS12232 Rev 5, Table 12). No firmware or pin assignment changed.** |
+| 93 | 2027-01-01 | NeurOne Firmware Engineering | **§5.0.2: the declaration table gains scripts/check-retained-store.ts, run by tooling-ci.yml lfs-caller-rules: nothing outlives a factory reset unless admitted by name (REQ-FWHUB-148).** |

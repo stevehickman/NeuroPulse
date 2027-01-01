@@ -4,9 +4,9 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 15
+**Revision:** 16
 
-**Date:** 2026-12-28
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -29,6 +29,14 @@
 **Parent Document:** None
 
 ---
+
+> **⚠ 2026-12-30: the mechanical basis of this document is replaced** ([decision log](status/completed-decisions.md), 2026-12-30).
+> It was written for 40 mm domed modules in ~80 sockets on the inner of two bowls, held by cluster clamps. The new design
+> has one shell with a light socket frame screwed inside; one rigid flat hexagon, 45 mm across flats and 14 mm deep, for
+> every socket; 31 sockets, as helmet version 2
+> after people have worn a trial shell; and a catch on each module. The two bowls are the fallback. All of it is
+> calculated, not built. The networks, the socket count of version 1, the cluster count, and every requirement, check and
+> safety enable below stand as written until this document is revised for the new design.
 
 > **Rev 5 (2026-09-25) — the `SAFE_EN[n]` polarity conflict is resolved (GitHub #437; `NP-RISK-004` §2.2 adopted). No BOM, network, socket or connector change.**
 > `SAFE_EN[n]` stays active-high and keeps its name. The "opposite convention" was the safety-MCU
@@ -156,6 +164,8 @@ universal 40 mm hex tile populating a lattice of **~80 sockets** across the L1 i
 retired document's supersession note states the gap plainly: *"no document yet specifies FPC/cable
 routing, bend radius, or channel geometry for the ~80-socket [hex-tile lattice](GLOSSARY.md#tile-socket)."* This document
 closes that gap.
+
+> **⚠ Replaced 2026-12-30 (decision log, same date): a 45 mm flat module and 31 sockets,** as helmet version 2, after a trial shell.
 
 It also absorbs three residuals that were left explicitly unowned:
 
@@ -920,6 +930,10 @@ hold over a doubly-curved cluster.
 > are open in CAD** (`NP-HW-HEXTILE-001` HT-DRC-22). A 10 + 10 staggered array centred on the tile is
 > symmetric under a 180° rotation, so it would have to take its mis-key asymmetry from the pad
 > pattern or an off-centre array (`NP-HW-HEXTILE-001` §7.1).
+>
+> **⚠ `CURV-1` replaced 2026-12-30 (decision log, same date): the new module and its seat are both flat, so the array's
+> datum is a plane and the sagitta below does not arise.** `REQ-SKT-01` and `SH2-DRC-08` stand as written; whether the
+> curved pair in `SH2-DRC-08` is still the right test piece is decided when this document is revised.
 >
 > **★ `CURV-1` (principal direction, 2026-09-21, `NP-HEX-ZM-001` §3.1) — the array's datum is
 > CURVED, at the module's own compromise radius `R_m ≈ 87 mm`.** The module is a **median-curved**
@@ -1997,3 +2011,4 @@ pass/fail with supporting evidence.
 | 13 | 2026-12-09 | NeurOne Systems Engineering | **§3.2: socket contacts in three free heights. §5.1.6a: NP-HW-HEXTILE-001 §7.3 orders mating by pin height, not pad length. §6.2: the blanking plug inherits the last-to-mate order from the socket's pin heights. §11: SH2-DRC-05a also checks each pin's free height against §7.3's bound (NP-HW-HEXTILE-001 OI-HEXTILE-28).** |
 | 14 | 2026-12-26 | NeurOne Systems Engineering + principal | **OI-HUB-C25 decided (the principal): §5.2 gains conductor 13, PBM_CRANIAL_PERMIT; §3, §4.3, §5.3, §7.1, §7.3 and SH2-DRC-13 follow (13 pins per tail, 234 populated, 260 at 20 positions). SAFE_EN[n]'s source is corrected to the hub (HUB-REQ-C05). §7.1a: the 12 to 11 reduction is closed, not taken. Not re-costed.** |
 | 15 | 2026-12-28 | NeurOne Systems Engineering | **§12: OI-SHELL2-16 raised. The documents bond the outer shield both to the EEG DRL output and to system ground, which are different nets. No requirement or figure changed.** |
+| 16 | 2027-01-01 | NeurOne Hardware Engineering | **A note at the top, §1.1, §5.1.6: the mechanical basis is replaced by a flat 45 mm module and 31 sockets, and the array datum is a plane (decision log, 2026-12-30). `REQ-SKT-01`, `SH2-DRC-08` and the safety enables stand as written.** |

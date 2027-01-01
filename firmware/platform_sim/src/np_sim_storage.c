@@ -11,6 +11,7 @@
 #include "np_lfs_instance.h"
 #include "np_lfs_log_instance.h"
 #include "np_prediction_store.h"
+#include "np_retained_store.h"
 #include "np_sim_bus.h"
 
 #include <errno.h>
@@ -483,4 +484,32 @@ bool np_sim_storage_remount_log(np_sim_store_t which)
     if (lfs_unmount(&l->lfs) != 0) { return false; }
     memset(&l->lfs, 0, sizeof l->lfs);            /* littlefs's RAM state is gone; the file is what is left */
     return log_mount(l);
+}
+
+/* ── The retained store (np_retained_store.h, REQ-FWHUB-148, -149) ────────────── */
+
+/* The twin has none: it holds no registration, and the device's own answer until its eMMC is connected is the same, that
+ * every record is unknown.  So the hub settles nothing at boot, and no transfer secret exists here. */
+np_hub_status_t np_retained_hal_slot_read(np_retained_id_t id, unsigned slot, uint8_t buf[NP_RETAINED_SLOT_LEN])
+{
+    (void)id; (void)slot; (void)buf;
+    return NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_retained_hal_slot_write(np_retained_id_t id, unsigned slot, const uint8_t buf[NP_RETAINED_SLOT_LEN])
+{
+    (void)id; (void)slot; (void)buf;
+    return NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_retained_hal_seal(const uint8_t header[NP_RETAINED_HEADER_LEN], const uint8_t *pt, size_t len, uint8_t *sealed)
+{
+    (void)header; (void)pt; (void)len; (void)sealed;
+    return NP_HUB_ERR_GENERIC;
+}
+
+np_hub_status_t np_retained_hal_open(const uint8_t header[NP_RETAINED_HEADER_LEN], const uint8_t *sealed, size_t len, uint8_t *pt)
+{
+    (void)header; (void)sealed; (void)len; (void)pt;
+    return NP_HUB_ERR_GENERIC;
 }

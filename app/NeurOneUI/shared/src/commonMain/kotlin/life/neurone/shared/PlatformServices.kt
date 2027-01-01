@@ -250,7 +250,7 @@ interface PlatformServices {
 
     /**
      * The host's switch for keeping the screen from going dark by itself, on while a direct move between two phones needs the link
-     * (SWR-MG-10). The phones supply one. Null for a computer and a browser.
+     * (SWR-MG-10) and while a phone is cleared or erased (SWR-MG-06, SWR-MG-17). The phones supply one. Null for a computer and a browser.
      */
     val screenKeeper: ScreenKeeper? get() = null
 

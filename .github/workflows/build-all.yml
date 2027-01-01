@@ -150,10 +150,11 @@ env:
   # 101 → 100: np_bootloader_flexram_tests removed with the i.MX RT1062's memory partition (OI-FWHUB-55).
   # 100 → 101: np_transfer_secret_tests (OI-PRIV-119, REQ-FWHUB-145, REQ-FWHUB-146).
   # 101 → 100: np_token_cmd_tests removed with the new-token command (OI-PRIV-119 Q3 T1; REQ-FWHUB-110, -111 retired).
-  # 100 → 101: np_prediction_store_tests (OI-PRIV-126, REQ-FWHUB-150).
-  NP_TOTAL_TEST_COUNT: '101'
+  # 100 → 103: np_retained_store_tests, np_retained_driver_tests, np_app_key_tests (OI-PRIV-127, REQ-FWHUB-148, -149).
+  # 103 → 104: np_prediction_store_tests (OI-PRIV-126, REQ-FWHUB-150).
+  NP_TOTAL_TEST_COUNT: '104'
   NP_SAFETY_TEST_COUNT: '12'
-  NP_CLASS_B_TEST_COUNT: '89'
+  NP_CLASS_B_TEST_COUNT: '92'
 
 jobs:
   host-tests-all:

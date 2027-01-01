@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -29,6 +29,13 @@
 **Parent Document:** NP-HEX-ZM-001 Rev 6 §5 (two-bowl shell architecture)
 
 ---
+
+> **⚠ 2026-12-30: this document is for the two-bowl shell, which is now the fallback. Do not quote or tool the new shell
+> from it.** [The principal](GLOSSARY.md#the-principal)'s decision ([decision log](status/completed-decisions.md), 2026-12-30) is one shell with a light
+> socket frame screwed inside, in place of two bowls, four latches and a labyrinth seam; the two bowls stay as the
+> fallback if the test piece fails. The new design is calculated, not built, and no tooling specification for it exists
+> yet. The cluster clamps are replaced too, by a catch on each module, so the clamp seats of S2-F09 are not needed in the
+> new design. No feature, requirement or [open item](GLOSSARY.md#open-item) below changes.
 
 > **What this revision is, and what it is not.** It is the successor document `OI-ART-01` asked for.
 > It takes a **new serial**, not Rev 4 of `NP-TOOL-SHELL-001`, because the architecture that document
@@ -80,7 +87,8 @@ longer applies.
 - **Hex-tile module shell:** `NP-TOOL-HEXTILE-001`.
 - **Socket bodies and the 19-contact array (A3):** tooling blocked on `OI-SHELL2-03(b)`, and
   `OI-MMSOCK-12` requires the 19 → 20 contact change before socket tooling. This document lists only
-  where the carrier mould has to receive them.
+  where the carrier mould has to receive them. *(2026-12-30: the 19 is out of date. A socket
+  has 20 contacts, by `P-6`, `NP-HW-HEXTILE-001` §7.2.)*
 - **Cluster clamp plate and over-centre actuator (A7):** `MECH-2`.
 
 ### 1.4 Station names: "L0" does not mean the outer bowl
@@ -514,3 +522,4 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 9 | 2026-12-09 | NeurOne Systems Engineering | **§4.1 and §4.2 (3): FMEA-G03-02's inventory-poll and de-energised-contacts mitigations found not true of the design; only plug retention and stowage hold. §11: OI-TSHELL2-10 narrowed: FMEA-G03-02 re-rated S3 × P3 = ALARP; open for the ALARP analysis (Safety + EE), which weighs a per-socket VLED gate, a plug presence feature, a per-cluster current limit and an IFU warning.** |
 | 10 | 2026-12-09 | NeurOne Systems Engineering | **§4.1 and §4.2 (3): the de-energised-contacts mitigation is replaced by a SEAT#-asserting plug and a hardware all-seated gate at each cluster's 24 V switch (NP-DRV-SHELL-002 REQ-SKT-02); no shell feature follows. §11: OI-TSHELL2-10 closed (the principal); the ALARP analysis is NP-RISK-004 §2.4.** |
 | 11 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 12 | 2027-01-01 | NeurOne Mechanical Engineering | **A note at the top: this specification is for the two-bowl shell, now the fallback, and the new shell must not be quoted from it (decision log, 2026-12-30). §1.3: the 19 contacts are 20. No limit, requirement or status changes.** |

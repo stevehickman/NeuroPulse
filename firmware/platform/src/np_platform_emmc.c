@@ -22,9 +22,11 @@
  *
  * ── Known limits (OI-RESET-01) ──────────────────────────────────────────────
  *
- *   - One caller.  The driver keeps its state in file-scope statics and takes
- *     no lock.  The factory reset is its only caller in the application today:
- *     the session-log backing (np_log_hal_part_*) and the UHDR file seams that
+ *   - One caller at a time.  The driver keeps its state in file-scope statics
+ *     and takes no lock.  The factory reset is its only caller once tasks run;
+ *     np_storage_health_hal_read() and the retained store (np_platform_retained.c)
+ *     call it in bring-up, before any exists.
+ *     The session-log backing (np_log_hal_part_*) and the UHDR file seams that
  *     will also use the eMMC still trap.  Before either is built, the driver
  *     needs a lock or a single owning task, or two callers will interleave
  *     commands on one bus.
@@ -42,6 +44,7 @@
 #include "np_emmc_erase_range.h"
 #include "np_emmc_sanitize.h"
 #include "np_factory_reset.h"
+#include "np_storage_health.h"
 
 /* R-5: the device's erase group, from EXT_CSD as read now. */
 np_reset_status_t np_factory_reset_hal_erase_group_sectors(uint32_t *group_sectors)
@@ -105,4 +108,21 @@ np_reset_status_t np_factory_reset_hal_purge_unmapped(void)
         return NP_RESET_ERR_SANITIZE;
     }
     return NP_RESET_OK;
+}
+
+/* REQ-FWHUB-153: PRE_EOL_INFO and DEVICE_LIFE_TIME_EST_TYP_A (np_storage_health.h gives the byte numbers' source).
+ * Called once, in bring-up, before any task exists. */
+#define EXTCSD_PRE_EOL_INFO              267U
+#define EXTCSD_DEVICE_LIFE_TIME_EST_TYP_A 268U
+
+np_hub_status_t np_storage_health_hal_read(uint8_t *pre_eol_info, uint8_t *life_time_est_a)
+{
+    static uint8_t s_ext_csd[NP_EMMC_EXT_CSD_SIZE];
+
+    if (np_emmc_init() != NP_OK || np_emmc_read_ext_csd(s_ext_csd) != NP_OK) {
+        return NP_HUB_ERR_STORE_IO;
+    }
+    *pre_eol_info    = s_ext_csd[EXTCSD_PRE_EOL_INFO];
+    *life_time_est_a = s_ext_csd[EXTCSD_DEVICE_LIFE_TIME_EST_TYP_A];
+    return NP_HUB_OK;
 }

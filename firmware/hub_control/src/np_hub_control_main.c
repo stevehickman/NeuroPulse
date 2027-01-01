@@ -84,9 +84,14 @@
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
+#include "np_modref_book.h"     /* REQ-FWHUB-143: the module book a predicted fault's module is looked up in */
+#include "np_prediction_resolve.h" /* REQ-FWHUB-150 (e): which module a predicted fault names */
 #include "np_prediction_store.h" /* REQ-FWHUB-150: the fleet's predicted faults (OI-PRIV-126) */
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
+#include "np_transfer_secret.h" /* REQ-FWHUB-146: a hand-over an earlier commit still owes */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
+#include "np_fault_state.h"    /* REQ-FWHUB-151: the faults as latest state, read at bring-up */
+#include "np_storage_health.h" /* REQ-FWHUB-153: the eMMC's own wear verdicts, read once at bring-up */
 #include "np_port_auth.h"      /* REQ-FWHUB-142: the slots' verdicts, read at bring-up */
 #include "FreeRTOS.h"
 #include "task.h"
@@ -658,6 +663,9 @@ void np_hub_control_app_main(void)
     np_log_init(session_count);
     np_log_set_count_commit(np_session_count_commit);
     np_log_set_isr_check(log_in_isr);   /* OI-FWHUB-14 */
+    /* REQ-FWHUB-151: the faults the helmet already knows of, before the first fault below can be noted.  An unreadable
+     * table leaves them unknown, and nothing is written over it. */
+    (void)np_fault_state_boot();
 
     /* REQ-SW02-24 (g) (docs/human-input/oi-priv-32-normal-boot-floor.md, Q2.2
      * (b)): what the bootloader handed over about this image and the rollback
@@ -687,10 +695,17 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-142: each accessory slot's latest authentication verdict, before any driver's detect() can note one.
      * An unreadable record leaves the verdicts unknown, and the fleet record then carries none. */
     (void)np_port_auth_boot();
+    /* REQ-FWHUB-153: before any task exists, because the eMMC driver takes no lock.  Unknown until the board declares
+     * the eMMC's wiring (OI-FWHUB-62). */
+    (void)np_storage_health_boot();
     /* REQ-FWHUB-150: the fleet's predicted faults, from their file on the SHDR partition, before the GATT service can
-     * serve them.  A boot that may not mount SHDR reads nothing.  No module resolver is installed: it needs
-     * common/npps-boot, which this image does not link (np_prediction_resolve.h). */
+     * serve them.  A boot that may not mount SHDR reads nothing, and so has no module to resolve.  The module book is
+     * read first, for the resolver; an unreadable one resolves by the fitted modules' own references alone. */
     (void)np_pred_boot(data_permitted);
+    if (data_permitted) {
+        (void)np_modref_book_boot();
+        np_pred_resolve_install();
+    }
     /* REQ-FWHUB-100: the working-environment record.  No sensor is fitted (OI-NVRAM-24 (a)), so none is bound, and the
      * release gate is shut (OI-NVRAM-24 (f)): the seconds are counted in RAM and nothing reaches Config. */
     np_wenv_init(&NP_WENV_SENSOR_NONE);
@@ -704,6 +719,15 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-103: the physical pairing reset.  The rear toggle's pin is not named (its electrical function is not
      * established, NP-FW-HUB-001 §2.6), so the hub binds a toggle that never has a reading and nothing triggers it. */
     np_pairing_reset_init(&NP_REAR_TOGGLE_NONE);
+
+    /* REQ-FWHUB-145, REQ-FWHUB-146: the transfer secret, and the hand-over a power cut may have left owed.  After
+     * np_log_init() (a new warranty token records the session count) and before the GATT service can serve the token it
+     * replaces.  Not on a boot the reset check refused: the reset it could not finish wipes the same Config records.
+     * Unknown, and nothing is done, until the eMMC is connected (OI-FWHUB-62) or while its key cannot be made. */
+    if (data_permitted) {
+        (void)np_xfer_boot();
+        (void)np_xfer_settle();
+    }
 
     /* REQ-FWHUB-110 (g): the token's lock goes in before the GATT service can serve a read of it. */
     s_wtoken_mutex = xSemaphoreCreateMutex();

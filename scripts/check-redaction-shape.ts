@@ -178,10 +178,15 @@ const NON_WRITERS: { name: string; why: string }[] = [
   { name: "np_shdr_crc32", why: "pure CRC over a record already built" },
   { name: "np_accel_shdr_evaluate", why: "decides whether a record is due; writes nothing" },
   { name: "np_factory_reset_hal_zero_shdr", why: "erases the partition; writes no record" },
+  { name: "np_shdr_mod_type_name", why: "a module type's name for fault_log.fault_type (REQ-FWHUB-152); a constant table" },
+  {
+    name: "np_shdr_inventory_read",
+    why: "reads the module map into rows the fleet record's builder is handed (REQ-FWHUB-154): one row per wired socket, empty or not; writes no record",
+  },
   { name: "np_shdr_seq_load", why: "reads the fleet record's sequence state from Config (REQ-FWHUB-140); writes no record" },
   {
     name: "np_shdr_seq_commit",
-    why: "keeps the last record_seq and the record it was given to, in Config (REQ-FWHUB-140); adds no field to any record",
+    why: "keeps the last record_seq and the digest of the content it was given to, in Config (REQ-FWHUB-140); adds no field to any record",
   },
 ];
 
@@ -349,13 +354,14 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     role: "builder",
     note: "devices {model, hardware revision, manufacture month, factory: the schema's devices row, month-granular (REQ-SHDR-11 (b)); " +
       "and record_seq, the upload order, which counts changes of the record's content (REQ-SHDR-14 (d), OI-PRIV-123 (1))}. " +
-      "Fixed shape: the devices row alone, with no count of use (schema revision J, OI-PRIV-82 Q4; REQ-FWHUB-125..127)",
+      "Then, each only while its source is known: a row per wired socket (module_ref, part type), a verdict per accessory slot, the IRLT build flag, " +
+      "a row per kind of fault, and the storage chip's wear. No count of use (OI-PRIV-82 Q4). Fixed length: filled with zeros, so its length says nothing of what it holds (REQ-FWHUB-125..127, REQ-FWHUB-152)",
   },
   {
     file: "firmware/hub_control/src/np_shdr_record.c",
     fn: "np_shdr_record_build",
     role: "builder",
-    note: "reads no session count and no consumable count; takes the identity and the sequence state from its caller, advances record_seq only when the content changed, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
+    note: "reads no session count and no consumable count; takes the identity, the module inventory and the sequence state from its caller, and the slots' verdicts, the faults and the storage chip's wear from the modules that keep them, advances record_seq only when the content changed, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
   },
   {
     file: "firmware/hub_control/src/np_shdr_seq_store.c",

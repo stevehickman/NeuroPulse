@@ -83,10 +83,17 @@ class StoppedClearLaunchTest {
     /** Whether the key stores can be reached: a computer's credential store may be locked at one moment and not at the next. */
     private var keysCanBeReached = true
 
+    /** The host's switch for the phone's screen, as the app left it. */
+    private var keptOn = false
+    private val keeper = ScreenKeeper { keptOn = it }
+
+    /** Counted up to build every screen again over the same app, as Android does when the phone is turned. */
+    private var built by mutableStateOf(0)
+
     private fun start(computer: Boolean = false, key: SecretKeyStore = secrets, files: FileStore = recording) {
         process = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val host = object : TestHost(
-            stored, migrationPlace = place, migrationFiles = files,
+            stored, migrationPlace = place, migrationFiles = files, screenKeeper = keeper,
             endRunAfterErase = if (computer) ({ closed++ }) else null,
             restartAfterErase = if (computer) null else ({ done -> holder.restart(done) }),
         ) {
@@ -133,7 +140,7 @@ class StoppedClearLaunchTest {
         NPValidationText.use(null)
         setContent {
             words.Read()
-            app?.let { key(it) { NeurOneApp(it) } }
+            app?.let { key(it, built) { NeurOneApp(it) } }
         }
         waitForIdle()
     }
@@ -372,6 +379,43 @@ class StoppedClearLaunchTest {
         recording.ends(well = true)
         waitFor(words[Res.string.migration_clear_done_title])
     }
+
+    /** The app is opened again over what [wipe] left. Its page is there before a run of the app is, and so is the switch it needs. */
+    private fun theScreenIsKeptOnWhileALaunchFinishes(wipe: () -> Unit, failed: StringResource, done: StringResource) = runComposeUiTest {
+        fun assertKeptOn(on: Boolean, why: String) {
+            waitForIdle()
+            assertEquals(on, keptOn, why)
+            built++
+            waitForIdle()
+            assertEquals(on, keptOn, "$why, and the phone is turned")
+        }
+
+        endedInTheMiddleOf(wipe)
+        start()
+        showTheApp()
+        assertNull(holder.current.value)
+        assertKeptOn(true, "the launch overwrites the recording")
+        recording.ends(well = false)
+        waitFor(words[failed])
+        assertKeptOn(false, "it failed")
+
+        press(words[Res.string.migration_restore_try_again])
+        assertTrue(recording.isBeingOverwritten)
+        assertKeptOn(true, "the second try")
+        recording.ends(well = true)
+        waitFor(words[done])
+        assertKeptOn(false, "the app has started")
+    }
+
+    // @verifies SWR-MG-06
+    // @verifies SWR-MG-08
+    @Test fun the_phones_screen_is_kept_on_while_a_launch_finishes_a_clear_and_at_no_other_time() =
+        theScreenIsKeptOnWhileALaunchFinishes(::clear, Res.string.migration_clear_failed_title, Res.string.migration_clear_done_title)
+
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-17#f
+    @Test fun the_phones_screen_is_kept_on_while_a_launch_finishes_an_erase_and_at_no_other_time() =
+        theScreenIsKeptOnWhileALaunchFinishes(::erase, Res.string.settings_erase_phone_failed, Res.string.settings_erase_phone_done_title)
 
     // With no window, for as long as the system gives it.
     // @verifies SWR-MG-08

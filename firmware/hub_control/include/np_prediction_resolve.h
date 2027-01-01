@@ -9,8 +9,9 @@
  * no longer holds may still be fitted (a full book drops its oldest entry), so the fitted modules' own references are
  * compared next; each is derived once and kept until its socket holds another module.  Anything else is unknown.
  *
- * NOT INSTALLED YET.  The reference is Rust, in common/npps-boot, which no hub image links (np_module_ref.h), so no image
- * calls np_pred_resolve_install(); the host test does.
+ * np_hub_control_app_main() installs it, on a boot that may mount SHDR.  It runs where page 0 is selected, in the BLE
+ * host's task, and is the image's only reader of the book and only caller of np_module_ref_of() while tasks run; the
+ * hand-over empties the book before they start (np_xfer_settle()).  A second task that uses either needs a lock.
  */
 
 #ifndef NP_PREDICTION_RESOLVE_H

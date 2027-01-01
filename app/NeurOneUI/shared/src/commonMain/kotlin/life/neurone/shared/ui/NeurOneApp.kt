@@ -59,6 +59,7 @@ import life.neurone.core.setup.SetupFlow
 import life.neurone.core.common.StorageProtection
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
+import life.neurone.shared.KeepScreenOn
 import life.neurone.shared.LocalScreenAwakeGuard
 import life.neurone.shared.LocalScreenCaptureGuard
 import life.neurone.shared.PlatformServices
@@ -108,6 +109,7 @@ fun NeurOneApp(services: AppServices) {
             LocalScreenCaptureGuard provides services.screenCaptureGuard,
             LocalScreenAwakeGuard provides services.screenAwakeGuard,
         ) {
+            KeepScreenOnDuringClearOrErase(services)
             // The hosts draw this edge to edge (the iOS host ignores the safe area, an Android window is edge to edge from targetSdk 35),
             // so the background reaches every edge and the content is kept out of the safe area here, once: the top (status bar,
             // camera) and both sides, where a landscape camera or a vertical system bar can sit and can move when the window changes
@@ -124,6 +126,17 @@ fun NeurOneApp(services: AppServices) {
             }
         }
     }
+}
+
+/**
+ * Keeps a phone's screen on while it is cleared or erased (`SWR-MG-06`, `SWR-MG-17` (f)), from the first step to the last, the waits for the
+ * network included. The two pages do not ask for it themselves, because [PresenceGate] takes them away when it closes, and what they show goes on.
+ */
+@Composable
+private fun KeepScreenOnDuringClearOrErase(services: AppServices) {
+    val clear = services.clearing.model.collectAsState().value?.step?.collectAsState()?.value
+    val erase = services.eraseDevice?.step?.collectAsState()?.value
+    if (clear == ClearStep.Running || erase == EraseStep.Running) KeepScreenOn()
 }
 
 /** The background to every edge of the window, and the content out of its safe area at the top and both sides. */
@@ -148,7 +161,9 @@ fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
     } else {
         holder.stopped?.let { clear ->
             MaterialTheme {
-                Column(Modifier.wholeWindow()) { StoppedClearPage(clear, holder.platform, holder::finish) }
+                CompositionLocalProvider(LocalScreenAwakeGuard provides holder.screenAwakeGuard) {
+                    Column(Modifier.wholeWindow()) { StoppedClearPage(clear, holder.platform, holder::finish) }
+                }
             }
         }
     }

@@ -4,9 +4,9 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 20
+**Revision:** 21
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -60,6 +60,16 @@ Status column: **✅** exists and current · **⚠** exists but architecture-cou
 design · **⛔** blocked, with the blocking item named · **—** not applicable.
 
 ### 2.1 Cranial assembly
+
+> **⚠ 2026-12-30: rows A1 to A7 list the parts of the design before that date**
+> ([decision log](status/completed-decisions.md), 2026-12-30). The new design has one shell with a light socket frame
+> screwed inside; one rigid flat hexagon, 45 mm across flats and 14 mm deep, for every socket; 31 sockets, as helmet
+> version 2 after a trial shell; and a catch on each module in place of the cluster clamps (A7). The
+> two bowls (A5, A6) are the fallback. It is calculated, not built, and the documents that will govern it are not
+> written, so every status below is unchanged.
+>
+> A1 is now one 45 mm mould with a flat face. A3's 19 contacts are out of date for either design: a socket has 20, by
+> `P-6` (`NP-HW-HEXTILE-001` §7.2).
 
 | # | Artifact | Governing spec | Spec maturity | Tooling spec | Risk register | FAI checklist |
 |---|---|---|---|---|---|---|
@@ -329,3 +339,4 @@ worse than one with a stale section.
 | 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 19 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug inherits the last-to-mate order from the socket's spring-pin heights (NP-HW-HEXTILE-001 §7.3, corrected), not from a pad stagger of its own.** |
 | 20 | 2026-12-31 | NeurOne Systems Engineering | **§2.1 and §2.5: T2-D leaves A2, and A28, the 1170 nm laser applicator, is added with no specification, tooling, risk file or FAI checklist yet.** |
+| 21 | 2027-01-01 | NeurOne Systems Engineering | **§2.1: rows A1 to A7 are marked as the parts of the older design; A1 is one 45 mm mould (decision log, 2026-12-30); A3 has 20 contacts. No limit, requirement or status changes.** |

@@ -24,8 +24,9 @@
  * for each MODULE entry, what this helmet knows of the module; then the list as it came.  The fleet names a module only
  * by module_ref, which the hub alone can resolve (REQ-FWHUB-143): to the socket it is fitted in, or to the UID of one
  * not fitted.  The resolution is made when page 0 is selected, so a module moved since the last connection is right.
- * The resolver is a hook (np_pred_set_resolver) because the module book needs common/npps-boot, which no hub image links
- * yet: without one, every module reads as unknown and the app shows none of those entries (SWR-PF-04 (c)).
+ * The resolver is a hook (np_pred_set_resolver; np_prediction_resolve.h is the hub's), so this file needs neither the
+ * module map nor the module book.  Without one, every module reads as unknown and the app shows none of those entries
+ * (SWR-PF-04 (c)).
  *
  * WHERE.  A file of its own on the SHDR partition, so a factory reset clears it (R-6, NP-FW-EMMC-002 §B.3).  The
  * stored form is a CRC-32 of the list and the list.  A boot that may not mount SHDR (np_factory_reset_boot_permits_data)

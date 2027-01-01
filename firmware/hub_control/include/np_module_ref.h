@@ -18,8 +18,8 @@
  * second reference and split its history in the fleet.  A draw that fails, or whose 32 bytes are all one value, is
  * refused and nothing is written.  The key never leaves the helmet and is wiped from the stack after each use.
  *
- * NOT CALLED YET.  The hub writes no module table (NP-FW-HUB-001 §6.12), and no hub image links the Rust library: the
- * host tests link its host build, as the bootloader's do.  No caller holds a lock across a first draw; a second task
+ * ONE CALLER in the image: np_prediction_resolve.c, to match a predicted fault's module.  The hub writes no module table
+ * (NP-FW-HUB-001 §6.12).  No caller holds a lock across a first draw; a second task
  * that asks for a reference needs one (np_warranty_token.h, "Concurrency", is the pattern).
  */
 

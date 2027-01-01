@@ -295,6 +295,14 @@ np_hub_status_t np_xfer_discard(const uint8_t named_pending[NP_XFER_DIGEST_LEN])
     return st;
 }
 
+/* Both steps are idempotent in effect: a book emptied twice is empty, and a token renewed twice still begins an era the
+ * seller's records are not in. */
+static np_hub_status_t hand_over(void)
+{
+    np_hub_status_t st = np_modref_book_clear();
+    return st == NP_HUB_OK ? np_warranty_token_renew() : st;
+}
+
 np_hub_status_t np_xfer_settle(void)
 {
     np_hub_status_t st = ensure_known();
@@ -304,13 +312,7 @@ np_hub_status_t np_xfer_settle(void)
     if ((s_rec[XS_OFF_FLAGS] & NP_XFER_FLAG_HANDOVER) == 0u) {
         return NP_HUB_OK;
     }
-    /* Both steps are idempotent in effect: a book emptied twice is empty, and a token renewed twice still begins an
-     * era the seller's records are not in. */
-    st = np_modref_book_clear();
-    if (st != NP_HUB_OK) {
-        return st;
-    }
-    st = np_warranty_token_renew();
+    st = hand_over();
     if (st != NP_HUB_OK) {
         return st;
     }
@@ -319,5 +321,21 @@ np_hub_status_t np_xfer_settle(void)
     next[XS_OFF_FLAGS] = (uint8_t)(next[XS_OFF_FLAGS] & (uint8_t)~NP_XFER_FLAG_HANDOVER);
     st = write_record(next);
     wipe(next, sizeof next);
+    return st;
+}
+
+np_hub_status_t np_xfer_start_over(void)
+{
+    uint8_t buf[NP_XFER_RECORD_LEN];
+    np_hub_status_t st = np_xfer_hal_store_read(buf, sizeof buf);
+    wipe(buf, sizeof buf);
+    if (st != NP_HUB_ERR_STORE_INTEGRITY) {
+        return (st == NP_HUB_OK || st == NP_HUB_ERR_NOT_PRESENT) ? NP_HUB_ERR_TOKEN_MISMATCH : st;
+    }
+    st = hand_over();
+    if (st == NP_HUB_OK) {
+        st = np_xfer_hal_store_discard();
+    }
+    s_known = false;                    /* whatever happened, the next operation asks the store */
     return st;
 }
