@@ -105,7 +105,8 @@ leave the earlier registration impossible to transfer (checked: `firmware/hub_co
   decides its contents.
 - **Q4 S2.** The owner may start over by a signed command, only when both copies were read and refused. The hub also empties
   the module book and renews the [warranty token](../GLOSSARY.md#warranty-token) then, because it cannot tell whether the next registration is the same
-  owner's. That is this design's addition, for the reason `REQ-FWHUB-146` gives; the ruling does not name it.
+  owner's. The design added that, for the reason `REQ-FWHUB-146` gives; the ruling did not name it, and the user accepted it
+  on 2027-01-01 ("Keep it").
 
 Recorded in `NP-FW-NVRAM-001` §3.6 and `NP-FW-HUB-001` §6.13 (c) (`REQ-FWHUB-148`, `REQ-FWHUB-149`, `REQ-FWHUB-155`);
 `OI-PRIV-127` in `docs/status/pending-decisions.md`.
