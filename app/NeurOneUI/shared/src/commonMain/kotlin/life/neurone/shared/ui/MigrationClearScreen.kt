@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import life.neurone.shared.AppServices
+import life.neurone.shared.KeepScreenOn
 import life.neurone.shared.MigrationPlace
 import life.neurone.shared.PlatformServices
 import life.neurone.shared.migration.ClearStep
@@ -140,6 +141,7 @@ private fun NotCleared(reason: String, onTryAgain: () -> Unit) {
 @Composable
 internal fun StoppedClearPage(clear: StoppedClear, platform: PlatformServices, onTryAgain: () -> Unit) {
     val failed by clear.hasFailed.collectAsState()
+    if (!failed) KeepScreenOn()
     Column(Modifier.fillMaxSize().windowInsetsPadding(bottomInsets(platform)).verticalScroll(rememberScrollState()).padding(24.dp)) {
         if (clear.isErase) {
             val text = eraseTexts(platform)
