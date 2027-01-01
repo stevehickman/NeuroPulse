@@ -135,6 +135,8 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_hub_freertos_hooks.c
     ../hub_control/src/np_module_registry.c
     ../hub_control/src/np_session_log.c
+    ../hub_control/src/np_prediction_store.c     # REQ-FWHUB-150: the GATT table and the hub's boot name it; its file is np_sim_storage.c's
+    ../hub_control/src/np_prediction_resolve.c   # REQ-FWHUB-150 (e): the hub's boot installs it
     ../hub_control/src/np_port_auth.c     # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict
     ../hub_control/src/np_fault_state.c   # REQ-FWHUB-151: the logger notes each fault it writes
     ../hub_control/src/np_storage_health.c   # REQ-FWHUB-153: read at bring-up; the twin has no eMMC to read

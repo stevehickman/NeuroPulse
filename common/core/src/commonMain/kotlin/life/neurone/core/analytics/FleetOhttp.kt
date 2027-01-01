@@ -5,12 +5,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import life.neurone.core.data.hexToBytes
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.platform.secureRandomBytes
 import life.neurone.core.platform.toHex
+import life.neurone.core.prediction.PredictionList
 
 /**
  * The fleet upload as Oblivious HTTP (RFC 9458; `OI-FLEET-01` (1), `REQ-SHDR-07`), so that the server that reads a helmet's
@@ -24,6 +26,7 @@ import life.neurone.core.platform.toHex
 object FleetOhttp {
     const val REQUEST_MEDIA_TYPE = "message/ohttp-req"
     const val RESPONSE_MEDIA_TYPE = "message/ohttp-res"
+    private const val LIST_MEDIA_TYPE = "application/octet-stream"
 
     /**
      * A sealed request. [enc] and the response secret are needed once, for the answer. **The secret is not here**: the
@@ -39,13 +42,23 @@ object FleetOhttp {
         override fun toString(): String = "Sealed(${request.size} bytes, <the secret is in the core>)"
     }
 
-    /** What the gateway said the fleet service answered. */
-    class Answer(val status: Int, val body: ByteArray) {
+    /** What the gateway said the fleet service answered. [contentType] is null when the answer names none. */
+    class Answer(val status: Int, val body: ByteArray, val contentType: String? = null) {
         val accepted: Boolean get() = status in 200..299
 
         /** The fleet service will never take this record: its token's registration is not live (`REQ-SHDR-16`). */
         val notLive: Boolean get() = status == NOT_LIVE_STATUS
+
+        /**
+         * The helmet's predicted faults as the fleet sent them (`NP-PREDICTIONS-V1`; `SWR-PF-01`), or null: only a `200` carries a
+         * list, and one that cannot be read whole is no list. An empty list is a list.
+         */
+        val predictions: ByteArray?
+            get() = body.takeIf { status == 200 && contentType == LIST_MEDIA_TYPE && PredictionList.isWhole(it) }
     }
+
+    /** What an upload came to: what the phone does with its record, and the list the answer carried, if any. */
+    class Settled(val outcome: Outcome, val predictions: ByteArray? = null)
 
     /** What the phone does with the staged record after an upload (`REQ-SHDR-16` (e)). */
     enum class Outcome {
@@ -123,7 +136,8 @@ object FleetOhttp {
                 put("response", response.toHex())
             },
         )
-        return Answer(r["status"]!!.jsonPrimitive.int, r["body"]!!.jsonPrimitive.content.hexToBytes())
+        val type = r["headers"]!!.jsonArray.map { it.jsonArray }.firstOrNull { it[0].jsonPrimitive.content.equals("content-type", ignoreCase = true) }
+        return Answer(r["status"]!!.jsonPrimitive.int, r["body"]!!.jsonPrimitive.content.hexToBytes(), type?.get(1)?.jsonPrimitive?.content)
     }
 
     /**
@@ -139,21 +153,28 @@ object FleetOhttp {
      * service itself can say [Outcome.ACCEPTED] or [Outcome.DROP]: the relay cannot forge either, so a relay that answers
      * 410 itself, or a sealed answer that does not open, keeps the record.
      */
-    fun outcome(sealed: Sealed, relayOk: Boolean, contentType: String?, body: ByteArray?): Outcome {
+    fun outcome(sealed: Sealed, relayOk: Boolean, contentType: String?, body: ByteArray?): Outcome =
+        settle(sealed, relayOk, contentType, body).outcome
+
+    /**
+     * [outcome], with the predicted faults the same answer carried (`SWR-PF-01` (a)). They are read from the opened answer and nowhere
+     * else, so a list the relay or the network wrote is never one.
+     */
+    fun settle(sealed: Sealed, relayOk: Boolean, contentType: String?, body: ByteArray?): Settled {
         if (!relayOk || contentType != RESPONSE_MEDIA_TYPE || body == null) {
             // No answer to open, so nothing will use the secret up: have the core wipe it.
             sealed.close()
-            return Outcome.KEEP
+            return Settled(Outcome.KEEP)
         }
         return try {
             val answer = open(sealed, body)
             when {
-                answer.accepted -> Outcome.ACCEPTED
-                answer.notLive -> Outcome.DROP
-                else -> Outcome.KEEP
+                answer.accepted -> Settled(Outcome.ACCEPTED, answer.predictions)
+                answer.notLive -> Settled(Outcome.DROP)
+                else -> Settled(Outcome.KEEP)
             }
         } catch (e: IllegalArgumentException) {
-            Outcome.KEEP
+            Settled(Outcome.KEEP)
         }
     }
 }

@@ -278,7 +278,8 @@ env:
   # 88 → 89: np_transfer_secret_tests (OI-PRIV-119, REQ-FWHUB-145, REQ-FWHUB-146).
   # 89 → 88: np_token_cmd_tests removed with the new-token command (OI-PRIV-119 Q3 T1; REQ-FWHUB-110, -111 retired).
   # 88 → 91: np_retained_store_tests, np_retained_driver_tests, np_app_key_tests (OI-PRIV-127, REQ-FWHUB-148, -149).
-  NP_CLASS_B_TEST_COUNT: '91'
+  # 91 → 92: np_prediction_store_tests (OI-PRIV-126, REQ-FWHUB-150).
+  NP_CLASS_B_TEST_COUNT: '92'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.

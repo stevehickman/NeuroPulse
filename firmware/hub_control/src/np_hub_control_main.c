@@ -84,6 +84,9 @@
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
+#include "np_modref_book.h"     /* REQ-FWHUB-143: the module book a predicted fault's module is looked up in */
+#include "np_prediction_resolve.h" /* REQ-FWHUB-150 (e): which module a predicted fault names */
+#include "np_prediction_store.h" /* REQ-FWHUB-150: the fleet's predicted faults (OI-PRIV-126) */
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
 #include "np_transfer_secret.h" /* REQ-FWHUB-146: a hand-over an earlier commit still owes */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
@@ -695,6 +698,14 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-153: before any task exists, because the eMMC driver takes no lock.  Unknown until the board declares
      * the eMMC's wiring (OI-FWHUB-62). */
     (void)np_storage_health_boot();
+    /* REQ-FWHUB-150: the fleet's predicted faults, from their file on the SHDR partition, before the GATT service can
+     * serve them.  A boot that may not mount SHDR reads nothing, and so has no module to resolve.  The module book is
+     * read first, for the resolver; an unreadable one resolves by the fitted modules' own references alone. */
+    (void)np_pred_boot(data_permitted);
+    if (data_permitted) {
+        (void)np_modref_book_boot();
+        np_pred_resolve_install();
+    }
     /* REQ-FWHUB-100: the working-environment record.  No sensor is fitted (OI-NVRAM-24 (a)), so none is bound, and the
      * release gate is shut (OI-NVRAM-24 (f)): the seconds are counted in RAM and nothing reaches Config. */
     np_wenv_init(&NP_WENV_SENSOR_NONE);

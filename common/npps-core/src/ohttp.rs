@@ -9,7 +9,9 @@
 //!
 //! Suite, fixed: DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM (`kem_id 0x0020`, `kdf_id 0x0001`, `aead_id 0x0001`,
 //! the RFC's own suite); a key configuration naming any other is refused. The request is a binary HTTP message (RFC 9292,
-//! known-length form), padded with zero bytes to a multiple of [`PAD_TO`] so the length says less.
+//! known-length form), padded with zero bytes to a multiple of [`PAD_TO`] so the length says less. The response is padded the
+//! same way (`REQ-SHDR-27` (d)): the relay sees its length beside the phone's address, and the length would otherwise say how
+//! many faults the fleet predicts for the helmet.
 //!
 //! Entropy comes from the host, as everywhere in this core: an ephemeral key needs 32 bytes, a response needs 16.
 //!
@@ -48,7 +50,7 @@ const KDF_ID: u16 = 0x0001;
 const AEAD_ID: u16 = 0x0001;
 const NK: usize = 16;
 const NN: usize = 12;
-/// A request is padded with zero bytes to a multiple of this (RFC 9292 §3.8 allows trailing zero padding).
+/// A request, and a response, is padded with zero bytes to a multiple of this (RFC 9292 §3.8 allows trailing zero padding).
 pub const PAD_TO: usize = 1024;
 /// The largest request sealed or opened, and the largest signed key list (`ohttp_key_list.rs`; `UC-097`).
 pub(crate) const MAX_MESSAGE: usize = 1 << 20;
@@ -232,9 +234,13 @@ fn encode_request(r: &Request) -> R<Vec<u8>> {
     put_str(&mut m, &encode_fields(&r.headers)?)?;
     put_str(&mut m, &r.body)?;
     put_varint(&mut m, 0)?; // no trailers
-    let padded = m.len().div_ceil(PAD_TO) * PAD_TO;
-    m.resize(padded, 0);
+    pad(&mut m);
     Ok(m)
+}
+
+/// Zero bytes to the next multiple of [`PAD_TO`]. A message already at one is left as it is.
+fn pad(m: &mut Vec<u8>) {
+    m.resize(m.len().div_ceil(PAD_TO) * PAD_TO, 0);
 }
 
 /// A message may end after any whole field once the rest is empty (RFC 9292 §3.8: the sender may leave off what is empty, and the
@@ -261,7 +267,8 @@ fn encode_response(status: u16, headers: &[(String, String)], body: &[u8]) -> R<
     put_varint(&mut m, usize::from(status))?;
     put_str(&mut m, &encode_fields(headers)?)?;
     put_str(&mut m, body)?;
-    put_varint(&mut m, 0)?;
+    put_varint(&mut m, 0)?; // no trailers
+    pad(&mut m);
     Ok(m)
 }
 
@@ -274,7 +281,10 @@ fn decode_response(m: &[u8]) -> R<(u16, Vec<(String, String)>, Vec<u8>)> {
     let headers = if c.0.is_empty() { Vec::new() } else { decode_fields(c.bytes()?)? };
     let body = if c.0.is_empty() { Vec::new() } else { c.bytes()?.to_vec() };
     if !c.0.is_empty() {
-        c.bytes()?;
+        c.bytes()?; // trailers
+    }
+    if c.0.iter().any(|b| *b != 0) {
+        return Err("anything after the trailers must be zero padding".into());
     }
     Ok((status, headers, body))
 }
@@ -530,6 +540,36 @@ mod tests {
             })
             .collect();
         assert_eq!(lengths.len(), 1, "sealed lengths {lengths:?}");
+    }
+
+    // @verifies REQ-SHDR-27#d
+    #[test]
+    fn a_response_is_padded_so_its_length_does_not_say_how_much_it_carries() {
+        let (config, sk) = key();
+        let answer = |body: &[u8]| {
+            let s = sealed(&config, &hex(b"r"));
+            let g = ask("ohttpGatewayOpen", json!({ "keyConfig": config, "privateKey": sk, "request": s["request"] })).unwrap();
+            let r = ask("ohttpGatewaySeal", json!({
+                "enc": g["enc"], "secret": g["secret"], "status": 200, "headers": [["content-type", "application/octet-stream"]],
+                "body": hex(body), "entropy": bytes(16, 3),
+            })).unwrap();
+            let o = ask("ohttpOpen", json!({ "enc": s["enc"], "secret": s["secret"], "response": r["response"] })).unwrap();
+            assert_eq!(o["body"], hex(body), "the padding is not part of the body");
+            assert_eq!(o["headers"], json!([["content-type", "application/octet-stream"]]));
+            r["response"].as_str().unwrap().len() / 2 - NK - 16
+        };
+        assert_eq!(answer(b""), PAD_TO, "the answer with no list");
+        assert_eq!(answer(&[0x41; 6]), PAD_TO, "an empty list");
+        assert_eq!(answer(&[0x41; 900]), PAD_TO);
+        assert_eq!(answer(&[0x41; 1100]), 2 * PAD_TO);
+        // The longest body that still fits one bucket, and one byte more.
+        let edge = (0..PAD_TO).rev().find(|n| encode_response(200, &[], &vec![1; *n]).unwrap().len() == PAD_TO).unwrap();
+        assert_eq!(encode_response(200, &[], &vec![1; edge + 1]).unwrap().len(), 2 * PAD_TO);
+        assert_eq!(decode_response(&encode_response(200, &[], &vec![1; edge]).unwrap()).unwrap().2.len(), edge);
+        // Only zero bytes are padding.
+        let mut m = encode_response(200, &[], b"x").unwrap();
+        *m.last_mut().unwrap() = 1;
+        assert!(decode_response(&m).is_err());
     }
 
     #[test]

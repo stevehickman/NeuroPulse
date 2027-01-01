@@ -296,6 +296,7 @@ private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, 
             onGrant = { app.warrantyAnalyticsGate.grant(hub); fleetOn = app.warrantyAnalyticsGate.isOpen(hub) },
             onRevoke = { app.warrantyAnalyticsGate.revoke(hub); fleetOn = app.warrantyAnalyticsGate.isOpen(hub) },
         )
+        PredictedFaultsSection(app)
 
         Spacer(Modifier.height(24.dp))
         StealthLockSection(

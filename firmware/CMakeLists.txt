@@ -119,6 +119,7 @@
 #                             → np_transfer_secret_tests  (REQ-FWHUB-145, -146 the transfer secret)
 #                             → np_retained_store_tests   (REQ-FWHUB-148 the store a reset leaves alone)
 #                             → np_retained_driver_tests  (REQ-FWHUB-149 its place, its seal, and a reset past it)
+#                             → np_prediction_store_tests (REQ-FWHUB-150 the fleet's predicted faults)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
@@ -660,6 +661,11 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-149 (b), (c): the application's own hardware key, the seal's.
     add_test(NAME np_app_key_tests
         COMMAND np_app_key_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-150: the fleet's predicted faults kept on the helmet (NP-FW-HUB-001 §6.14, OI-PRIV-126).
+    add_test(NAME np_prediction_store_tests
+        COMMAND np_prediction_store_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.

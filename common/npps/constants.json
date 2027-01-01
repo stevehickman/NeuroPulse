@@ -531,6 +531,13 @@
           "int": true,
           "note": "READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask (SWR-SS-07).",
           "hub": true
+        },
+        {
+          "name": "PREDICTED_FAULTS_ID",
+          "value": 37,
+          "int": true,
+          "note": "READ/WRITE, encrypted link only: the faults the fleet predicts for this helmet, as the hub keeps them (NP-HELMET-PREDICTIONS-V1; REQ-FWHUB-150, SWR-PF-02), in pages. Write a page number (2 B little-endian; 0 builds the set anew), then read that page: CRC-32 of the whole set (4 B), its length (2 B), the page number (2 B), all little-endian, then up to PREDICTED_FAULTS_PAGE_BYTES bytes. Any pairing reads it; no GATT write changes the set.",
+          "hub": true
         }
       ]
     },
@@ -673,6 +680,24 @@
           "value": 22,
           "int": true,
           "note": "SESSION_PROGRESS: 1 B state, 1 B active part, 2 B active modality mask, 4 B elapsed ms, 4 B remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1 B ramp percent, 4 B ramp remaining ms (0xFFFFFFFF unknown) (all little-endian)."
+        },
+        {
+          "name": "PREDICTED_FAULTS_LEN",
+          "value": 84,
+          "int": true,
+          "note": "PREDICTED_FAULTS READ: the 8 B page header and at most PREDICTED_FAULTS_PAGE_BYTES bytes. The longest value any characteristic here has (NP_GATT_VALUE_MAX, set by CVNS_FAULT_STATUS), so a page takes the room already there."
+        },
+        {
+          "name": "PREDICTED_FAULTS_PAGE_BYTES",
+          "value": 76,
+          "int": true,
+          "note": "PREDICTED_FAULTS: the bytes of the set one page carries (PREDICTED_FAULTS_LEN less the header)."
+        },
+        {
+          "name": "PREDICTED_FAULTS_SELECT_LEN",
+          "value": 2,
+          "int": true,
+          "note": "PREDICTED_FAULTS WRITE: the page number, little-endian."
         }
       ]
     },
@@ -1082,6 +1107,11 @@
           "name": "SNOOZE_KEY",
           "value": "np.consumable.snooze-counts",
           "note": "Per-consumable reminder snooze counts."
+        },
+        {
+          "name": "PREDICTION_SNOOZE_KEY",
+          "value": "np.prediction.snooze-counts",
+          "note": "How often each predicted fault's reminder was snoozed on this install, per helmet (SWR-PF-03 (a)). Keyed by a salted hash of the helmet and a digest of the part and fault; it holds no list."
         },
         {
           "name": "PARTICIPATION_KEY",

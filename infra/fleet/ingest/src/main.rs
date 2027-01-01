@@ -3,6 +3,8 @@
 //! * `NP_PG_HOST` (default `/var/run/postgresql`, the socket directory), `NP_PG_PORT` (5432), `NP_PG_USER`
 //!   (`np_ingest`), `NP_PG_DB` (`shdr`). The connection is the local socket with peer authentication (`NP-INFRA-001`
 //!   §3.4); the service refuses anything else.
+//! * `NP_PG_PREDICTIONS_USER` (`np_prediction_return`): the role the answer's predicted faults are read under, on a
+//!   connection of its own to the same server (`REQ-SHDR-27`, `NP-INFRA-001` §3.3g). It reads that one table.
 //! * `NP_INGEST_KEY_DIR`: the month keys. Readable by this service only, excluded from every backup.
 //! * `NP_LIVE_TOKENS_FILE` and `NP_LIVE_TOKENS_KEY_HEX`: where the warranty registry's live-token list arrives and the
 //!   registry export key's public half (`NP-INFRA-001` §3.3e (2), `REQ-SHDR-16`). Both are required: without them an
@@ -14,6 +16,7 @@
 
 use neurone_fleet_ingest::pg::PgConfig;
 use neurone_fleet_ingest::live_tokens::LiveTokenGate;
+use neurone_fleet_ingest::predictions::PredictionReader;
 use neurone_fleet_ingest::record::{self, ShdrRecord};
 use neurone_fleet_ingest::{serve, Ingest};
 use std::sync::atomic::Ordering;
@@ -41,8 +44,10 @@ fn main() {
     let key: [u8; 32] = neurone_fleet_ingest::keys::unhex(&key_hex)
         .and_then(|k| k.try_into().ok())
         .unwrap_or_else(|| die("NP_LIVE_TOKENS_KEY_HEX is not 32 bytes of hex"));
+    let returned = PgConfig { user: env("NP_PG_PREDICTIONS_USER", "np_prediction_return"), ..pg.clone() };
+    let predictions = PredictionReader::start(returned, &pg.user).unwrap_or_else(|e| die(&e));
     let ingest = Ingest::start(pg, Box::new(ShdrRecord), &key_dir).unwrap_or_else(|e| die(&e));
-    let ingest = Arc::new(ingest.with_live_tokens(LiveTokenGate::new(list, key)));
+    let ingest = Arc::new(ingest.with_live_tokens(LiveTokenGate::new(list, key)).with_predictions(predictions));
     let listen = env("NP_INGEST_LISTEN", "127.0.0.1:8081");
     let addr = serve(&listen, ingest.clone()).unwrap_or_else(|e| die(&format!("{listen}: {e}")));
     eprintln!(
@@ -56,11 +61,12 @@ fn main() {
         }
         let c = &ingest.counters;
         eprintln!(
-            "staged={} not_live={} refused={} failed={}",
+            "staged={} not_live={} refused={} failed={} no_list={}",
             c.staged.load(Ordering::Relaxed),
             c.not_live.load(Ordering::Relaxed),
             c.refused.load(Ordering::Relaxed),
-            c.failed.load(Ordering::Relaxed)
+            c.failed.load(Ordering::Relaxed),
+            c.no_list.load(Ordering::Relaxed)
         );
         std::thread::sleep(std::time::Duration::from_secs(3600));
     }

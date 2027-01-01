@@ -70,6 +70,7 @@ np_transfer_secret_tests 642  # raised from 596 with REQ-FWHUB-155's case: measu
 np_retained_store_tests 535  # measured 2026-12-31 by scripts/check-host-test-floors.ts --write on a --coverage host-test build of every target (gcc 13.3.0, Ubuntu 24.04, as ubuntu-latest); no CI run yet, since no PR is open
 np_retained_driver_tests 420  # as np_retained_store_tests
 np_app_key_tests 259  # as np_retained_store_tests
+np_prediction_store_tests 597  # measured 2026-12-31 by scripts/check-host-test-floors.ts --class B on a --coverage host-test build (gcc 13.3.0, Ubuntu 24.04, as ubuntu-latest); no CI run yet, since no PR is open. The same run measured the other 88 Class B targets at or above their floors
 np_pairing_table_tests 444
 np_pairing_reset_tests 271
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it

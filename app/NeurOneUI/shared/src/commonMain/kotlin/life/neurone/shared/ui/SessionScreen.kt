@@ -97,6 +97,8 @@ fun SessionScreen(
     /** The phone's own HRV (SDNN, ms) for this session, read-only and for display only; null where the host has none. */
     /** Shown under a finished session: the offer to download its recording (Download), or nothing where the host keeps none. */
     finishedContent: (@Composable () -> Unit)? = null,
+    /** Shown above the offer to choose a protocol while no session runs and a helmet is connected; it never holds a session back. */
+    beforeSession: (@Composable () -> Unit)? = null,
     /** Opens the protocol menu to program a protocol for Autonomous (no phone needed); null hides the offer (first-run setup not finished). */
     onProgramAutonomous: (() -> Unit)? = null,
     /**
@@ -171,6 +173,7 @@ fun SessionScreen(
                     finishedContent()
                     Spacer(Modifier.height(16.dp))
                 }
+                beforeSession?.invoke()
                 Button(onClick = onChooseProtocol, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.session_choose_protocol_button))
                 }

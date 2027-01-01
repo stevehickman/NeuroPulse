@@ -833,6 +833,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::analytics::op(other, req))
                 .or_else(|| crate::ohttp::op(other, req))
                 .or_else(|| crate::ohttp_key_list::op(other, req))
+                .or_else(|| crate::predictions::op(other, req))
                 .or_else(|| crate::held::op(other, req))
                 .or_else(|| crate::mailbox::op(other, req))
                 .or_else(|| crate::sigv4::op(other, req))

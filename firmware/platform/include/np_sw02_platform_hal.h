@@ -206,8 +206,13 @@ extern "C" {
  *
  * 121 → 120 on 2026-12-22 (NP-SW-CI-001 §4.19, REQ-SW02-28):
  * np_fr_hal_warm_reset_flags() is driven (np_platform_warm.c).
+ *
+ * 120 → 122 on 2026-12-31 (NP-FW-HUB-001 REQ-FWHUB-150, OI-PRIV-126):
+ * np_pred_hal_read() and _write(), declared in np_prediction_store.h: the
+ * fleet's predicted faults, a file of their own beside the SHDR log, which the
+ * board's file layer will keep with the log itself (OI-LOG-05..07).
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   120
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   122
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

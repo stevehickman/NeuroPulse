@@ -52,6 +52,10 @@ uint8_t np_safety_spi_get_hardware_version(void) { return 1U; }
 uint8_t np_safety_spi_get_tier(void) { return 1U; }   /* the GATT table serves DEVICE_TIER (OI-HWFIT-01); T1 */
 
 /* CHAR_WINDOW (REQ-FWHUB-99) is in the table this test links; nothing here reads it.  No record: not ended. */
+/* The GATT table names the predicted faults (REQ-FWHUB-150); nothing here reads or writes them. */
+np_hub_status_t np_pred_hal_read(uint8_t *buf, size_t cap, size_t *len_out) { (void)buf; (void)cap; *len_out = 0U; return NP_HUB_ERR_NOT_PRESENT; }
+np_hub_status_t np_pred_hal_write(const uint8_t *buf, size_t len) { (void)buf; (void)len; return NP_HUB_OK; }
+
 np_accel_status_t np_config_read_char_enrolment(np_accel_char_enrolment_t *enr)
 {
     (void)enr;
