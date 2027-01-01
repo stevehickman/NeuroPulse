@@ -53,8 +53,10 @@ class LoopbackRedirectTests {
     fun onlyAnHttpLoopbackAddressWithAPortIsARedirectTheListenerCanReceive() {
         val ok = LoopbackRedirect.parse("http://127.0.0.1:9004")
         assertEquals(9004, ok.port)
-        assertEquals(9004, LoopbackRedirect.parse("http://localhost:9004/cb").port)
-        for (bad in listOf("https://127.0.0.1:9004", "http://127.0.0.1", "http://evil.example:9004", "http://127.0.0.2:9004", "http://127.0.0.1:0", "http://127.0.0.1:70000", "msal://auth")) {
+        assertEquals(9004, LoopbackRedirect.parse("http://127.0.0.1:9004/cb").port)
+        // Not the name localhost (RFC 8252 section 8.3, SWR-MG-25 (a)): the listener binds 127.0.0.1, and the name is the host's to resolve.
+        val names = listOf("http://localhost:9004/cb", "http://LOCALHOST:9004", "http://[::1]:9004")
+        for (bad in names + listOf("https://127.0.0.1:9004", "http://127.0.0.1", "http://evil.example:9004", "http://127.0.0.2:9004", "http://127.0.0.1:0", "http://127.0.0.1:70000", "msal://auth")) {
             assertEquals(CloudAuthProblem.INVALID_INPUT, assertFailsWith<CloudAuthException>(bad) { LoopbackRedirect.parse(bad) }.problem, bad)
         }
     }
@@ -65,7 +67,10 @@ class LoopbackRedirectTests {
         val r = LoopbackRedirect.parse("http://127.0.0.1:9004/cb")
         fun head(line: String, host: String? = "127.0.0.1:9004") = line + "\r\n" + (host?.let { "Host: $it\r\n" } ?: "") + "\r\n"
         assertEquals("http://127.0.0.1:9004/cb?code=c&state=s", r.reply(head("GET /cb?code=c&state=s HTTP/1.1")).address)
-        assertEquals("http://127.0.0.1:9004/cb", r.reply(head("GET /cb HTTP/1.1", "LOCALHOST:9004")).address, "the name localhost is the same place")
+        // The provider sends the browser to the address registered, 127.0.0.1; a request that names localhost was sent there by something else.
+        assertEquals(403, r.reply(head("GET /cb?code=c&state=s HTTP/1.1", "localhost:9004")).status, "the name localhost")
+        assertEquals(403, r.reply(head("GET /cb?code=c&state=s HTTP/1.1", "LOCALHOST:9004")).status, "the name localhost, in capitals")
+        assertNull(r.reply(head("GET /cb?code=c&state=s HTTP/1.1", "localhost:9004")).address)
         assertEquals(404, r.reply(head("GET /favicon.ico HTTP/1.1")).status)
         assertEquals(404, r.reply(head("GET /cb/extra?code=c HTTP/1.1")).status)
         assertEquals(405, r.reply(head("POST /cb HTTP/1.1")).status)
@@ -128,12 +133,14 @@ class LoopbackAuthorizationLauncherTests {
     @Test
     fun anErrorAnswerIsHandedBackForCloudAuthToRefuseAndAnOversizedRequestIsNot() = runBlocking {
         val port = freePort()
-        val redirect = "http://localhost:$port"
+        val redirect = "http://127.0.0.1:$port"
         var oversized = ""
         val launcher = LoopbackAuthorizationLauncher {
             Thread {
-                oversized = exchange(port, "GET /?" + "a".repeat(9000) + " HTTP/1.1\r\nHost: localhost:$port\r\n\r\n").lineSequence().first()
-                get(port, "/?error=access_denied&state=s", host = "localhost:$port")
+                // Exactly the listener's limit (MAX_HEAD, 8192 bytes) with no end of head. The listener reads every byte before it answers 431, so closing
+                // leaves nothing unread: a close with unread bytes is a TCP reset, which can discard the reply before this side reads it.
+                oversized = runCatching { exchange(port, "GET /?" + "a".repeat(8192 - "GET /?".length)).lineSequence().first() }.getOrElse { "no reply: $it" }
+                get(port, "/?error=access_denied&state=s")
             }.start()
         }
         val back = withTimeout(10_000) { launcher.authorize("https://idp.example/auth", redirect) }

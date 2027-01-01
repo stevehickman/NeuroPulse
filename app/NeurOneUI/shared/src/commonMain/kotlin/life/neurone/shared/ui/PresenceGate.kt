@@ -1,11 +1,13 @@
 package life.neurone.shared.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +54,13 @@ fun PresenceGate(services: AppServices, content: @Composable () -> Unit) {
     val foreground by services.platform.appInForeground.collectAsState()
     LaunchedEffect(foreground) { if (foreground) lock.onForeground() else lock.onBackground() }
     val state by lock.state.collectAsState()
-    if (state == PresenceState.UNLOCKED) content() else UnlockScreen(lock)
+    // The unlock screen has no bottom bar, so it keeps clear of the bottom of the safe area, and of the keyboard while the passphrase is
+    // typed, itself (the app's root keeps the rest).
+    if (state == PresenceState.UNLOCKED) {
+        content()
+    } else {
+        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform))) { UnlockScreen(lock) }
+    }
 }
 
 /**

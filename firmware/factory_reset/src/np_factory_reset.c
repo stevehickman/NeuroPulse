@@ -1,7 +1,7 @@
 /* Document: NP-FW-EMMC-002 Rev 1 §B */
 /*
  * NeurOne Device Factory Reset — Implementation
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * 12-step sequence R-1..R-12 per NP-FW-EMMC-002 Rev 1 §B.3.  See
  * np_factory_reset.h for the step list and the power-loss-resume contract.
@@ -39,21 +39,21 @@ static void *np_fr_memset_explicit(void *dst, int ch, size_t len)
 #define memset_explicit np_fr_memset_explicit
 #endif
 
-/* ── SNVS_LPGPR1 flag helpers ─────────────────────────────────────────────── */
+/* ── Warm-reset flag helpers ──────────────────────────────────────────────── */
 
 static void np_fr_set_in_progress(void)
 {
-    NP_FR_SNVS_LPGPR1 |= NP_FR_RESET_IN_PROGRESS;   /* R-3 */
+    NP_FR_WARM_RESET_FLAGS |= NP_FR_RESET_IN_PROGRESS;   /* R-3 */
 }
 
 static void np_fr_clear_in_progress(void)
 {
-    NP_FR_SNVS_LPGPR1 &= ~NP_FR_RESET_IN_PROGRESS;  /* R-11 */
+    NP_FR_WARM_RESET_FLAGS &= ~NP_FR_RESET_IN_PROGRESS;  /* R-11 */
 }
 
 bool np_factory_reset_is_in_progress(void)
 {
-    return (NP_FR_SNVS_LPGPR1 & NP_FR_RESET_IN_PROGRESS) != 0UL;
+    return (NP_FR_WARM_RESET_FLAGS & NP_FR_RESET_IN_PROGRESS) != 0UL;
 }
 
 /* ── Bounded-retry wrapper for HAL operations ─────────────────────────────── */
@@ -169,7 +169,8 @@ static void np_fr_reboot(void)
 #ifdef NPTEST_HOST
     /* Host build: do not reboot the test process. */
 #else
-    /* ARMv7-M Application Interrupt and Reset Control Register (AIRCR).
+    /* Application Interrupt and Reset Control Register (AIRCR), at the same
+     * address and with the same key on ARMv7-M and ARMv8-M.
      * Write VECTKEY (0x05FA) | SYSRESETREQ to request a system reset. */
     volatile uint32_t *const AIRCR = (volatile uint32_t *)0xE000ED0CUL;
     __asm volatile("dsb" ::: "memory");
@@ -246,7 +247,7 @@ np_fr_boot_t np_factory_reset_boot_check(void)
     /* Read the marker FIRST, so Config's state is known whatever the flag
      * says.  Then decide.  Any one of three signs means a reset was running:
      *
-     *   SNVS flag     a warm reset interrupted R-3..R-11
+     *   warm flag     a warm reset interrupted R-3..R-11
      *   PRESENT       a power loss (or any reset) between R-3 and R-7
      *   NO_STORE      a power loss between R-7 and R-10's commit — or a
      *                 Config lost some other way, which is accepted (§3.4.1):

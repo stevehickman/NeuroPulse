@@ -91,7 +91,7 @@ class NppsCoreTests {
         val defs = cases["cases"]!!.jsonObject
         assertTrue(defs.size >= 22)
         for ((name, c) in defs) {
-            val blob = NppsCore.compile(c.jsonObject["def"]!!.jsonObject, options(cases, true))
+            val blob = NppsCore.compile(c.jsonObject["def"]!!.jsonObject, options(cases, true)).descriptor
             assertEquals(c.jsonObject["hex"]!!.jsonPrimitive.content, hex(blob), name)
             assertEquals(golden[name]!!.jsonPrimitive.content, hex(blob), "$name (the file the other runtimes read)")
         }
@@ -119,7 +119,7 @@ class NppsCoreTests {
         val src = File(root, "protocols/predefined/01-gamma-focus.npps").readText()
         val proto = NppsCore.parse(src)["entries"]!!.jsonArray
             .first { it.jsonObject["kind"]!!.jsonPrimitive.content == "single" }.jsonObject["protocol"]!!.jsonObject
-        val blob = NppsCore.compile(proto, options(cases, true))
+        val blob = NppsCore.compile(proto, options(cases, true)).descriptor
         assertEquals(0x50, blob[0].toInt() and 0xFF, "NP_HUB_PROTO_MAGIC low byte")
         assertTrue(blob.size > 128)
         assertTrue(blob.takeLast(64).all { it.toInt() == 0 }, "the signature slot is zeroed for the caller to fill")
@@ -162,7 +162,9 @@ class NppsCoreTests {
         for ((rel, items) in files) for (item in items.jsonArray) {
             n++
             // The frozen web output stated hardware_version: N on every protocol and composite; only a zone does now (SWR-HV-05).
-            assertEquals(item.jsonObject["text"]!!.jsonPrimitive.content.replace(Regex("(?m)^ {4}hardware_version: \\d+\n"), ""), NppsCore.serialize(listOf(item.jsonObject["item"]!!.jsonObject)), rel)
+            // It also stated electrode_area_cm2: N in every tdcs block; the pad area is the hardware profile's now and is never written.
+            assertEquals(item.jsonObject["text"]!!.jsonPrimitive.content.replace(Regex("(?m)^ {4}hardware_version: \\d+\n"), "")
+                .replace(Regex("(?m)^ {8}electrode_area_cm2: [\\d.]+\n"), ""), NppsCore.serialize(listOf(item.jsonObject["item"]!!.jsonObject)), rel)
         }
         assertTrue(n > 100)
     }

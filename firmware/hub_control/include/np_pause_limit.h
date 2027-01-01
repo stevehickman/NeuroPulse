@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the pause time limit (SWR-SS-05)
  * Document: NP-SW-001 §6.3 (SWR-SS-05); NP-FW-NVRAM-001 (Config)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * How long a session may stay paused before the hub ends it.  It is the hardware owner's option, not the wearer's
  * and not the protocol's, and it defaults to NO LIMIT: until the owner sets one, a paused session stays paused until

@@ -294,7 +294,7 @@ fn strip(st: &mut Value, fields: &[&str]) {
 }
 
 fn seal(st: &mut Value, msg: &Value) -> R<Vec<u8>> {
-    let body = msg.to_string().into_bytes();
+    let body = crate::migration::json_text(msg).into_bytes();
     let c = &st["ctx"];
     if c.is_null() {
         return Ok(framed(&body));
@@ -733,7 +733,7 @@ fn serve_next(mut st: Value) -> R<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migration::migration_json;
+    use crate::secret_io::test_support::migration_json;
 
     const CODE: &str = "12345678";
 
@@ -927,6 +927,11 @@ mod tests {
     // @verifies SWR-MG-10
     #[test]
     fn a_serving_phone_answers_only_the_migration_objects_and_the_probe_s() {
+        // The warranty owner's bundle is never served to a person's other phone, nor written by it (`REQ-SHDR-10` (g)).
+        for kind in ["objectGet", "objectPut", "objectCreate", "objectDelete"] {
+            let name = crate::object_route::owner_bundle_name(&"ab".repeat(16)).unwrap();
+            assert!(!allowed(&json!({ "type": kind, "name": name })), "{kind}");
+        }
         let refused = [
             json!({ "type": "objectGet", "name": "secret.db" }),
             json!({ "type": "objectPut", "name": "../np-migration-bundle.npbk", "data": "00" }),

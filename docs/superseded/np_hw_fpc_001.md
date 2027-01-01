@@ -1,18 +1,31 @@
 # 1064nm Smart Zone Module FPC Layout Variant
 
 **Project:** NeurOne
+
 **Document:** NP-HW-FPC-001
+
 **Revision:** E
+
 **Date:** 2026-05-13
+
 **Status:** SUPERSEDED
+
 **Effective Date:** 2026-05-13
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
+
 **References:** NP-HW-FPC-001 Rev D; NP-FW-PBM1064-001 Rev A; NP-TOOL-ZM-SM-001 Rev A; NP-PROC-FPC-1064-001 Rev A
+
 **Related Issues:** GitHub Issue #54
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Supersedes:** NP-HW-FPC-001 Rev D (base module pinout and FPC spec — unchanged)
+
 **Parent Document:** NP-HW-FPC-001 Rev D
 
 ---

@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — Consumable Session Counts (OI-ACC-08, GitHub #381)
  * Document: NP-APP-ROADMAP-001 §5 (CONSUMABLE_STATUS 0x0007);
  *           docs/reference/commercial-model.md §2.3 (the Trigger column)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The producer behind CONSUMABLE_STATUS: one exposure count per consumable,
  * owned by the hub, reset by the app when the wearer replaces the part.

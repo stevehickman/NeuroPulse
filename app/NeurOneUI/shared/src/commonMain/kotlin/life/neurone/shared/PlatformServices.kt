@@ -23,6 +23,9 @@ import life.neurone.shared.ble.BleCentral
  * past it. Keeping it small is the point: every member is a place where behaviour can differ
  * between platforms, so each one has to earn its place. Add a member only when no common
  * implementation exists, and prefer a type from `:core` over a new one here.
+ *
+ * The defaults here are for tests. A host implements [HostPlatformServices], which has none, so it says of every member what it supplies or
+ * that it has nothing to supply (`REQ-SW03-88`).
  */
 interface PlatformServices {
 
@@ -43,9 +46,10 @@ interface PlatformServices {
     val simulatedHub: Boolean get() = false
 
     /**
-     * Signs the session descriptor the hub will run (Ed25519 over its signed region, NP-FW-HUB-001 §4.4). The hub
-     * rejects an unsigned or corrupted protocol, so a host must supply one: the JDK's on the JVM targets, and the common
-     * `Ed25519ProtocolSigner` on iOS and the browser, where no synchronous platform signer exists.
+     * The signer of a run that cannot keep the installation's protocol-signing key: every run on a host with no [secretKeyStore] (the
+     * browser), and a run whose keystore cannot be used. Where the run's storage is sealed, the app signs with the installation's own
+     * key instead (`AppServices.protocolSigner`, `NP-FW-HUB-001` §7.3 item 1). Every host passes `Ed25519ProtocolSigner`, a key drawn
+     * once per process and never kept; the arithmetic is the Rust core's.
      */
     val protocolSigner: ProtocolSigner
 
@@ -83,11 +87,18 @@ interface PlatformServices {
 
     /**
      * An [HttpTransport][life.neurone.core.net.HttpTransport] that refuses any connection to [relayHost] whose leaf public key
-     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`) and, with the
-     * firmware host's name and pins, for the firmware update (`DI-PERF-21`). Null where a
+     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`). Null where a
      * host cannot pin (the browser) or has no fleet upload; the uploader is then not built.
      */
     fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport? = null
+
+    /**
+     * The firmware this app release carries (`REQ-SW03-74`; the user's ruling B, 2026-12-10, `OI-OTA-01`): on Android and iOS, which
+     * are distributed through app stores, a [life.neurone.core.ota.BundledFirmwareSource] over the app's own bundle, so an update
+     * fetches nothing. Null on the desktop and in the browser, whose delivery is not settled; the update screen then says updates are
+     * unavailable, never "up to date".
+     */
+    val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? get() = null
 
     /** Where the hub leaves the SHDR record to upload, or null on a host with no hub USB path. */
     val shdrStaging: life.neurone.core.analytics.ShdrStaging? get() = null
@@ -126,7 +137,8 @@ interface PlatformServices {
     /**
      * Where the key that protects the app's UHDR-class data is kept: the platform's own keystore (SWR-MG-06). Null when the
      * host has no keystore it can destroy a key in. The shared app then keeps its data unencrypted and says the device cannot
-     * clear itself, because a clear that cannot destroy the key would only claim to protect what it leaves readable.
+     * clear itself, because a clear that cannot destroy the key would only claim to protect what it leaves readable. Null can also mean that
+     * the keystore cannot be reached now (a computer's), so a launch that finishes a clear or an erase asks again at each try (`SWR-MG-08`).
      */
     val secretKeyStore: SecretKeyStore? get() = null
 
@@ -184,7 +196,8 @@ interface PlatformServices {
      * The save and open dialogs for a backup that is a file the person carries, or null when the host has none. A host with a
      * [migrationPlace] of its own needs no file; one without (a phone, a browser) supplies this, and the screens then make the
      * backup as a file ([life.neurone.shared.migration.PortableFilePlace]). Composable because Android registers its dialogs
-     * with the composition.
+     * with the composition. The same object for the whole run: a dialog may be answered after the screen that opened it was built again,
+     * and the backup that waits for the answer is the run's ([AppServices.backingUp]).
      */
     @Composable
     fun rememberFileTransfer(): FileTransfer? = null
@@ -202,20 +215,21 @@ interface PlatformServices {
      * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it, or
      * [restartAfterErase], is what offers the person "erase the data on this device" (SWR-MG-17): the erase deletes the files and the
      * stored keys, and the run still holds the old state in memory, so the run must end rather than carry on and write it back. With
-     * it the person is offered a button that closes the app (SWR-MG-17 (c)). Null for a host that cannot end its run: a phone, which
-     * starts afresh in place instead ([restartAfterErase]), and the browser, which has [eraseLocalData]. A phone's data does not go
-     * with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives the app, and removing the app tells no analytics relay and
-     * no cloud provider), so a phone is offered the erase too.
+     * it the person is offered a button that closes the app (SWR-MG-17 (c)), after an erase and after the clear that follows a move
+     * (SWR-MG-06). Null for a host that cannot end its run: a phone, which starts afresh in place instead ([restartAfterErase]), and the
+     * browser, which has [eraseLocalData]. A phone's data does not go with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives
+     * the app, and removing the app tells no analytics relay and no cloud provider), so a phone is offered the erase too.
      */
     val endRunAfterErase: (() -> Unit)? get() = null
 
     /**
      * Drops this run's in-memory state and starts the app afresh in place, for a host that keeps its state on disk and cannot end its own
      * run (the phones: an iOS app is not to quit itself, SWR-MG-17 (d)). The host keeps its services in a [RestartableAppServices] and
-     * passes its `restart` here; the erase calls it as soon as it is done, with what it reported, so the old run never gets the chance
-     * to write its state back, and the fresh run tells the person what the erase did. Used only when [endRunAfterErase] is null.
+     * passes its `restart` here; the erase, or the clear that follows a move (SWR-MG-06), calls it as soon as it is done, with what it
+     * reported, so the old run never gets the chance to write its state back, and the fresh run tells the person what was done. Used only
+     * when [endRunAfterErase] is null.
      */
-    val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? get() = null
+    val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? get() = null
 
     /**
      * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then
@@ -235,6 +249,26 @@ interface PlatformServices {
     val screenCaptureBlocker: ScreenCaptureBlocker? get() = null
 
     /**
+     * The host's switch for keeping the screen from going dark by itself, on while a direct move between two phones needs the link
+     * (SWR-MG-10) and while a phone is cleared or erased (SWR-MG-06, SWR-MG-17). The phones supply one. Null for a computer and a browser.
+     */
+    val screenKeeper: ScreenKeeper? get() = null
+
+    /**
+     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Every host has one. With null the key is typed or
+     * pasted.
+     */
+    val qrScanner: QrScanner? get() = null
+
+    /**
+     * True when the host itself moves the focused text field above the on-screen keyboard. The iOS host does (Compose Multiplatform shifts
+     * the view, `MainViewController`), so the shared screens leave the keyboard out of what they keep clear of, or the field would move
+     * twice. False, the default, where the window only reports the keyboard as an inset and the screens keep clear of it themselves:
+     * Android, whose manifest asks for `adjustResize` so the window does not pan, and a computer or a browser, which report no keyboard.
+     */
+    val movesFocusedFieldAboveKeyboard: Boolean get() = false
+
+    /**
      * An action that asks the operating system for whatever it needs before [bleCentral] may scan
      * (Android's runtime Bluetooth permissions) and then re-reads the adapter state. Composable
      * because Android registers its permission launcher with the composition; a platform with
@@ -250,8 +284,19 @@ interface PlatformServices {
  * [label] names the place for the person, such as the folder; it is shown as given and is never a user's data.
  * [carriesRecordings] is whether the recordings in the UHDR folder may go beside the bundle: a cloud service keeps the bundle only,
  * because every object crosses the store's calls whole, in memory, and a recording is not small (SWR-MG-21).
+ * [id] names the place for the app from one run to the next: a chosen folder as the folder choice keeps it (`np.backup.folder`), else
+ * the label. The recordings a person deleted that a folder backup still holds are kept against it (`REQ-SW03-37` (b)).
+ * [showsWriteTimes] is whether the folder shows when each file was written, because the host cannot set a file's times there
+ * (Android's document-tree folders); the backup screen then says so (`REQ-SW03-29` (f), `OI-BACKUP-02`).
  */
-class MigrationPlace(val label: String, val store: ObjectStore, val route: RouteDescriptor, val carriesRecordings: Boolean = true)
+class MigrationPlace(
+    val label: String,
+    val store: ObjectStore,
+    val route: RouteDescriptor,
+    val carriesRecordings: Boolean = true,
+    val id: String = label,
+    val showsWriteTimes: Boolean = false,
+)
 
 /** The analytics backend until the production vendor is selected and its DPA executed (NP-PRIV-AUDIT-001 HIGH-1). */
 class NoOpAnalyticsBackend : AnalyticsBackend {

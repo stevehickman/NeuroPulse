@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control — Hex-tile identity + element inventory over the socket I2C seam
  * Document: NP-HEX-ZM-001 Rev 9 §4.1 (closes OI-HEXMAP-02)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * ── What this is ─────────────────────────────────────────────────────────────
  *

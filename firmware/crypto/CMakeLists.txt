@@ -2,11 +2,11 @@
 # Document: NP-SW-001 Rev 1 §4.1
 #
 # Static library consumed by:
-#   • firmware/bootloader/  (Cortex-M7 hard-FPU, SW-02 Class B)
+#   • firmware/application/  (Cortex-M55 hard-FPU, SW-02 Class B)
 #   • firmware/safety_mcu/  (Cortex-M0+ soft-float, SW-01 Class C)
 #
 # IMPORTANT: No CPU flags are set here.  The consuming project's CMakeLists
-# sets CPU flags (e.g. -mcpu=cortex-m7 or -mcpu=cortex-m0plus) via its own
+# sets CPU flags (e.g. -mcpu=cortex-m55 or -mcpu=cortex-m0plus) via its own
 # target_compile_options / target_link_options.  This lets the same source
 # compile correctly for both targets and for the host (x86/arm64) test runner.
 #
@@ -58,6 +58,9 @@ if(NP_BUILD_TESTS)
         tests/np_crypto_tests.c
     )
     target_link_libraries(np_crypto_tests PRIVATE np_crypto)
+    # Monocypher's own headers, PRIVATE to np_crypto: the small-order test uses its decoder and its check as the oracle
+    # for np_ed25519_pubkey_is_small_order() and the forged signature (tests/np_ed25519_small_order_vectors.h).
+    target_include_directories(np_crypto_tests PRIVATE vendor/monocypher)
     target_compile_options(np_crypto_tests PRIVATE
         -Wall
         -Wextra

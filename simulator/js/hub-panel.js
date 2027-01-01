@@ -58,7 +58,7 @@ export class HubPanel {
     this._err = el('div', 'safety-note');
     this._boot = this._btn('Boot hub', 'Provision the safety MCU (TEST root key, T1, every contact in contact), then run the hub\'s own boot path and start its five tasks. Test aid, not verification evidence.', () => this._run(HUB_SCRIPTS.boot()));
     this._clock = this._btn('Clock: off', 'While on, virtual time moves one ms per wall ms, in steps of ' + TICK_MS + ' ms.', () => this._toggleClock());
-    this._sign = this._btn('Sign session', 'Plays the session-signature step with the TEST root key: the hub\'s own code never sends it (OI-SIMFW-74).', () => this._run(HUB_SCRIPTS.sign()));
+    this._sign = this._btn('Sign session', 'Sends the session signature again with the TEST root key, as a test aid: the hub\'s own runner sends it at session start (REQ-FWHUB-18).', () => this._run(HUB_SCRIPTS.sign()));
     this._pause = this._btn('Pause', 'The app\'s write to the hub\'s pause characteristic.', () => this._run(HUB_SCRIPTS.pause()));
     this._resume = this._btn('Resume', 'The app\'s write to the hub\'s pause characteristic.', () => this._run(HUB_SCRIPTS.resume()));
     this._stop = this._btn('Stop', 'The app\'s write to the hub\'s stop characteristic.', () => this._run(HUB_SCRIPTS.stop()));

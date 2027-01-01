@@ -3,6 +3,7 @@
  * HOST ONLY; see np_sim_bus.h.
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -39,13 +40,13 @@ const char *np_sim_op_name(np_sim_op_t op)
 }
 
 static bool     g_virtual;
-static uint32_t g_vnow_ms;
+static uint64_t g_vnow_ms;   /* 64 bits, so the timeline never wraps; np_sim_now_ms() is its low 32, as a 32-bit tick is */
 
-static uint32_t real_now_ms(void)
+static uint64_t real_now_ms(void)
 {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return (uint32_t)((uint64_t)t.tv_sec * 1000U + (uint64_t)t.tv_nsec / 1000000U);
+    return (uint64_t)t.tv_sec * 1000U + (uint64_t)t.tv_nsec / 1000000U;
 }
 
 np_sim_kind_t np_sim_op_kind(np_sim_op_t op)
@@ -68,19 +69,27 @@ int np_sim_op_from_name(const char *name)
     return -1;
 }
 
-uint32_t np_sim_now_ms(void) { return g_virtual ? g_vnow_ms : real_now_ms(); }
+uint64_t np_sim_now_ms64(void) { return g_virtual ? g_vnow_ms : real_now_ms(); }
+
+uint32_t np_sim_now_ms(void) { return (uint32_t)np_sim_now_ms64(); }
 
 static np_sim_tick_fn g_tick_hook;
+static np_sim_tick_fn g_clock_watch;
 
 void np_sim_set_tick_hook(np_sim_tick_fn fn) { g_tick_hook = fn; }
+void np_sim_set_clock_watch(np_sim_tick_fn fn) { g_clock_watch = fn; }
 
+/* The watch sees the state as it stands before the clock moves: nothing else runs while it jumps.  With a tick hook, the part it
+ * runs may change that state in any millisecond, so the watch looks again after each one. */
 void np_sim_advance_ms_raw(uint32_t ms)
 {
     if (!g_virtual) { g_virtual = true; g_vnow_ms = real_now_ms(); }
+    if (g_clock_watch != NULL) { g_clock_watch(); }
     if (g_tick_hook == NULL) { g_vnow_ms += ms; return; }
     for (uint32_t i = 0U; i < ms; i++) {
         g_vnow_ms += 1U;
         g_tick_hook();
+        if (g_clock_watch != NULL) { g_clock_watch(); }
     }
 }
 
@@ -96,7 +105,12 @@ void np_sim_advance_ms(uint32_t ms)
     np_sim_advance_ms_raw(ms);
 }
 
-void np_sim_use_real_clock(void) { g_virtual = false; }
+/* Back to the host's clock, and every clock domain back to exact: a scenario that starts here starts with no rate (np_sim_clock.h). */
+void np_sim_use_real_clock(void)
+{
+    g_virtual = false;
+    np_sim_clock_reset();
+}
 
 void np_sim_set_sink(np_sim_sink_fn fn) { g_sink = fn; }
 
@@ -122,7 +136,7 @@ void np_sim_reset(void)
     memset(g_mod, 0, sizeof g_mod);
 }
 
-np_sim_module_t *np_sim_add(np_sim_kind_t kind, uint16_t index, float value)
+static np_sim_module_t *claim(np_sim_kind_t kind, uint16_t index)
 {
     if (index >= NP_SIM_MAX_MODULES || (unsigned)kind >= NP_SIM_KIND_COUNT) { return NULL; }
     np_sim_module_t *m = &g_mod[kind][index];
@@ -131,12 +145,43 @@ np_sim_module_t *np_sim_add(np_sim_kind_t kind, uint16_t index, float value)
     m->kind    = kind;
     m->index   = index;
     m->present = true;
-    if (kind == NP_SIM_KIND_STIM_PAIR) {
-        m->impedance_kohm = value;
-        np_sim_emit("{\"ev\":\"module\",\"id\":\"%s:%u\",\"kind\":\"%s\",\"index\":%u,\"present\":true,"
-                    "\"impedance_kohm\":%.1f}",
-                    np_sim_kind_name(kind), (unsigned)index, np_sim_kind_name(kind), (unsigned)index, (double)value);
-    } else if (kind == NP_SIM_KIND_INTRANASAL || kind == NP_SIM_KIND_VISUAL || kind == NP_SIM_KIND_CVNS) {
+    return m;
+}
+
+np_sim_module_t *np_sim_add_stim_pair(uint16_t index, uint8_t site_a, uint8_t site_b, float impedance_kohm)
+{
+    if (site_a == site_b) { return NULL; }
+    np_sim_module_t *m = claim(NP_SIM_KIND_STIM_PAIR, index);
+    if (m == NULL) { return NULL; }
+    m->stim_site_a = site_a;
+    m->stim_site_b = site_b;
+    m->impedance_kohm = impedance_kohm;
+    np_sim_emit("{\"ev\":\"module\",\"id\":\"%s:%u\",\"kind\":\"%s\",\"index\":%u,\"present\":true,"
+                "\"impedance_kohm\":%.1f,\"sites\":[%u,%u]}",
+                np_sim_kind_name(m->kind), (unsigned)index, np_sim_kind_name(m->kind), (unsigned)index,
+                (double)impedance_kohm, (unsigned)site_a, (unsigned)site_b);
+    return m;
+}
+
+np_sim_module_t *np_sim_find_stim_pair(uint8_t site_a, uint8_t site_b)
+{
+    for (uint16_t i = 0U; i < NP_SIM_MAX_MODULES; i++) {
+        np_sim_module_t *m = &g_mod[NP_SIM_KIND_STIM_PAIR][i];
+        if (m->used && ((m->stim_site_a == site_a && m->stim_site_b == site_b) ||
+                        (m->stim_site_a == site_b && m->stim_site_b == site_a))) {
+            return m;
+        }
+    }
+    return NULL;
+}
+
+np_sim_module_t *np_sim_add(np_sim_kind_t kind, uint16_t index, float value)
+{
+    /* A stimulation pair has two sites as well as an impedance: np_sim_add_stim_pair. */
+    if (kind == NP_SIM_KIND_STIM_PAIR) { return NULL; }
+    np_sim_module_t *m = claim(kind, index);
+    if (m == NULL) { return NULL; }
+    if (kind == NP_SIM_KIND_INTRANASAL || kind == NP_SIM_KIND_VISUAL || kind == NP_SIM_KIND_CVNS) {
         np_sim_emit("{\"ev\":\"module\",\"id\":\"%s:%u\",\"kind\":\"%s\",\"index\":%u,\"present\":true}",
                     np_sim_kind_name(kind), (unsigned)index, np_sim_kind_name(kind), (unsigned)index);
     } else if (kind == NP_SIM_KIND_AUDIO) {

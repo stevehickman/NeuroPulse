@@ -1,11 +1,17 @@
 # Principal decision for review: OI-UI-KMP-11 (GitHub #566), build or adopt for the cloud storage API, and three choices that follow
 
-**Status:** PARTLY ANSWERED 2026-11-11 (Q1, Q2 and Q4 answered by the principal; Q3 open). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-11-11 (Q1, Q2 and Q4 answered by [the principal](../GLOSSARY.md#the-principal); Q3 open). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#566](https://github.com/stevehickman/NeuroPulse/issues/566)
-**From:** NeurOne Software Engineering (`OI-UI-KMP-11` M9 to M12; GitHub #566; `NP-SW-CLOUDSTORE-001` §7)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-UI-KMP-11` M9 to M12; GitHub #566; `NP-SW-CLOUDSTORE-001` §7)
+
 **To:** The principal
+
 **Response needed:** a ruling on each question in section 3, a short rationale, conditions that would reopen it, name, role and date.
+
 **Still needed:** a ruling on Q3 (section 3), as section 4 sets out.
+
 **Why now:** #566 asks for a build-or-adopt decision and cannot close without one. Nothing is blocked today: every cloud place carries the health-data backup only, and no migration runs over one.
 
 ## 1. The questions in one line each
@@ -19,10 +25,10 @@
 
 All of it is in `docs/np_sw_cloudstore_001.md`; section numbers below are that document's.
 
-- **Built:** eight adapters behind six calls (Amazon S3, Azure Blob, Google Cloud Storage, OneDrive, Google Drive, CloudKit, Dropbox, WebDAV), one shared contract suite, sign-in and credential storage, and the screens (§4b, §4c). No new library was added; the one piece of cryptography, AWS Signature Version 4, is in the Rust core (`CLAUDE.md` §22).
+- **Built:** eight adapters behind six calls ([Amazon S3](../GLOSSARY.md#amazon-s3), Azure Blob, [Google Cloud Storage](../GLOSSARY.md#gcs), OneDrive, Google Drive, CloudKit, Dropbox, [WebDAV](../GLOSSARY.md#webdav)), one shared contract suite, sign-in and credential storage, and the screens (§4b, §4c). No new library was added; the one piece of cryptography, [AWS](../GLOSSARY.md#aws) Signature Version 4, is in the [Rust](../GLOSSARY.md#rust) core (`CLAUDE.md` §22).
 - **Direction already given:** on 2026-10-27 the principal directed "build the thin adapters as a reusable library" (§4b). It was acted on. It is not logged in `docs/status/completed-decisions.md`, and §4a still reads "evaluated, not decided".
-- **Evaluated and not adopted (§4a):** Apache OpenDAL and `object_store` (Rust) cover three of the five named providers and give no create-if-absent for OneDrive, Google Drive or CloudKit; jclouds exposes no conditional write and is JVM-only; rclone shows no server-arbitrated create. With a network transport, either Rust library adds a C cryptography library the repository does not have, 134 to 180 crates (the core has 54) and 3.3 to 4.4 MB on a host build; OpenDAL with Azure carried an advisory with no fix when measured (2026-10-27).
-- **Documentation, re-read 2026-11-11 (§7.4):** S3, Azure Blob, Google Cloud Storage and Oracle's native API each document a create-if-absent and strong read-after-write. OneDrive and CloudKit document a create-if-absent form and no consistency. Google Drive has none by name. iCloud Drive keeps both writers' versions, so it cannot claim.
+- **Evaluated and not adopted (§4a):** Apache [OpenDAL](../GLOSSARY.md#opendal) and `object_store` (Rust) cover three of the five named providers and give no create-if-absent for OneDrive, Google Drive or CloudKit; jclouds exposes no conditional write and is JVM-only; rclone shows no server-arbitrated create. With a network transport, either Rust library adds a C cryptography library the repository does not have, 134 to 180 crates (the core has 54) and 3.3 to 4.4 MB on a host build; OpenDAL with Azure carried an advisory with no fix when measured (2026-10-27).
+- **Documentation, re-read 2026-11-11 (§7.4):** S3, Azure Blob, Google Cloud Storage and Oracle's native [API](../GLOSSARY.md#api) each document a create-if-absent and strong read-after-write. OneDrive and CloudKit document a create-if-absent form and no consistency. Google Drive has none by name. iCloud Drive keeps both writers' versions, so it cannot claim.
 - **Not known (§7.6):** how any provider actually behaves. No request has been sent to any provider. Ten documentation points are unverified, among them Azure's refusal status, Oracle's refusal status and whether its S3 compatibility endpoint honours the condition, and CloudKit's behaviour on a first save.
 - **Oracle Cloud Infrastructure has no adapter** (§7.5), although it is one of the five providers named on 2026-10-09.
 
@@ -34,8 +40,8 @@ All of it is in `docs/np_sw_cloudstore_001.md`; section numbers below are that d
 
 | Option | What it means | Cost |
 |--------|---------------|------|
-| **A. Build (recommended).** Record the thin-adapter library as the decision; adopt no storage library | Nothing changes in code. §4a is closed as the evaluation behind the decision. No SOUP record is needed | NeurOne tracks every listed provider's API and sign-in itself; no maintainer is named |
-| B. Adopt OpenDAL's core without a transport for S3, Azure Blob and Google Cloud Storage; keep NeurOne's adapters for the rest | Replaces three working adapters. Needs a platform HTTP transport behind the C ABI (not built), a run on each target, a SOUP record, and an anomaly evaluation at each upgrade of a pre-1.0 library | Engineering time for the transport seam and the device builds; about 2.3 MB on a host build with one service (§4a.5 item 6); the five other stores are unchanged |
+| **A. Build (recommended).** Record the thin-adapter library as the decision; adopt no storage library | Nothing changes in code. §4a is closed as the evaluation behind the decision. No [SOUP](../GLOSSARY.md#soup) record is needed | NeurOne tracks every listed provider's API and sign-in itself; no maintainer is named |
+| B. Adopt OpenDAL's core without a transport for S3, Azure Blob and Google Cloud Storage; keep NeurOne's adapters for the rest | Replaces three working adapters. Needs a platform [HTTP](../GLOSSARY.md#http) transport behind the C [ABI](../GLOSSARY.md#abi) (not built), a run on each target, a SOUP record, and an anomaly evaluation at each upgrade of a pre-1.0 library | Engineering time for the transport seam and the device builds; about 2.3 MB on a host build with one service (§4a.5 item 6); the five other stores are unchanged |
 | C. Leave it undecided | #566 stays open on this point | None now |
 
 The sender recommends A, for the reasons in §7.7: no candidate covers the list, the adapters exist and pass one suite, and adoption's cost is measured while its benefit covers only the three best-documented stores.
@@ -52,7 +58,7 @@ The sender leans to A as the cheap first step and has no basis for choosing betw
 
 **Q3. Promoting a cloud route to carry a migration.**
 
-Proposed rule (§7.8): a route declares an exclusive create only when (a) the provider's own pages document both the create-if-absent and read-after-write, (b) the contract suite has passed against the provider itself, with the claim race run from two separate clients, and the run is recorded with its date, and (c) the change that flips the flag cites both. **Is that the rule? And who opens the test accounts** (AWS, Azure, Google Cloud, Oracle, an Apple developer container, a Microsoft and a Google consumer account) **and registers the OAuth clients** (§4c.13)? The accounts and registrations are the owner's to create; none exists, and no engineering step can stand in for them.
+Proposed rule (§7.8): a route declares an exclusive create only when (a) the provider's own pages document both the create-if-absent and read-after-write, (b) the contract suite has passed against the provider itself, with the claim race run from two separate clients, and the run is recorded with its date, and (c) the change that flips the flag cites both. **Is that the rule? And who opens the test accounts** (AWS, Azure, Google Cloud, Oracle, an Apple developer container, a Microsoft and a Google consumer account) **and registers the [OAuth](../GLOSSARY.md#oauth) clients** (§4c.13)? The accounts and registrations are the owner's to create; none exists, and no engineering step can stand in for them.
 
 **Q4. Google Drive.** *Answered 2026-11-11: option A, for now (section 5).*
 

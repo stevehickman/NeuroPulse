@@ -1,16 +1,22 @@
 // Helmet inventory — what module is actually plugged into each socket.
 //
-// This is the data the configuration UI needs to answer "can this protocol run
-// on THIS helmet, and if not, what is missing where". Firmware already models
-// it (np_module_map.h: socket_id -> { module UID, health, element types }) and
-// caches it in NVRAM, but NO GATT characteristic exposes it yet — the only
-// hardware-facing characteristic is the 5-byte legacy `zoneModuleStatus`, which
-// can describe five anatomical zone modules and nothing finer.
+// This is the data a protocol menu needs to answer "can this protocol run on
+// THIS helmet, and if not, what is missing where". Firmware models it
+// (np_module_map.h: socket_id -> { module UID, health, element types }) and
+// caches it in NVRAM. The hub reports a coarser form over GATT:
+// ZONE_MODULE_STATUS gives, per socket, one of four tile types
+// (np_zone_notify.h np_zn_module_type_t), present and fault, but not the
+// elements the module carries. The Compose app decodes it
+// (NeurOneGattManager.zoneModules), and its protocol menu checks only that each
+// socket of a named PBM zone holds a module (NPProtocolLibrary; NP-SW-001
+// SWR-TC-05 (c)). Nothing maps the four tile types to the part numbers in
+// MODULE_TYPES below.
 //
-// So the inventory arrives through a provider interface. A simulated provider
-// drives the UI today (mirroring the existing device-tier simulator); a real
-// provider drops in unchanged once firmware ships the characteristic. Nothing
-// above this file knows which one it is talking to.
+// Nothing outside this file's own tests and protocolEligibility.ts reads it.
+// The provider interface below served the React web app's helmet configuration
+// screen, which ran it on NPSimulatedInventoryProvider and was retired
+// (OI-UI-KMP-05); no provider reads the helmet. Whether this table and
+// protocolEligibility.ts are kept, ported or replaced is OI-HWFIT-01.
 //
 // Privacy: module UIDs are COMPONENT identifiers, device-linked, SHDR class —
 // the same class as accessory authentication. No user biology passes through
@@ -202,9 +208,10 @@ export interface NPInventoryProvider {
 }
 
 /**
- * Fills sockets from a preset so the UI is exercisable before firmware ships the
- * inventory characteristic. Presets deliberately include partially-populated
- * helmets — partial coverage is the interesting case for the zone picker.
+ * Fills sockets from a preset. It stood in for a helmet in the retired React web
+ * app's zone picker; today only the tests use it. Presets deliberately include
+ * partially-populated helmets — partial coverage is the case `REQ-NPPS-19` and
+ * OI-HWFIT-01 (c) turn on.
  */
 export type NPInventoryPreset =
   | 'none'

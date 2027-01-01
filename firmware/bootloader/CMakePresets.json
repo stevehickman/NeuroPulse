@@ -4,11 +4,11 @@
     {
       "name": "release",
       "displayName": "Release (arm-none-eabi)",
-      "description": "Production bootloader build for i.MX RT1062",
+      "description": "Production bootloader build for STM32N657",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/../../cmake/arm-none-eabi.cmake",
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/../cmake/arm-none-eabi.cmake",
         "CMAKE_BUILD_TYPE": "Release"
       }
     },
@@ -19,7 +19,7 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/debug",
       "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/../../cmake/arm-none-eabi.cmake",
+        "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/../cmake/arm-none-eabi.cmake",
         "CMAKE_BUILD_TYPE": "Debug"
       }
     }

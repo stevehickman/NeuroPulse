@@ -59,7 +59,8 @@ object ProtocolConsentGate {
         }
         is NPProtocolEntry.Limits,
         is NPProtocolEntry.Zone,
-        is NPProtocolEntry.Condition -> false
+        is NPProtocolEntry.Condition,
+        is NPProtocolEntry.PulseShape -> false
     }
 
     /**

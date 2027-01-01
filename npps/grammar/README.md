@@ -1,7 +1,9 @@
 # NPPS PEG Grammar
 
-**Document:** NP-NPPS-GRAM-001 Rev 10  
-**Status:** ACTIVE  
+**Document:** NP-NPPS-GRAM-001 Rev 10
+
+**Status:** ACTIVE
+
 **Date:** 2026-10-13
 
 > **Rev 10 (2026-10-13): `hardware_version` is not a field of a protocol or a composite** (NP-NPPS-REF-001 Rev 30, `SWR-HV-01`; principal direction: it belongs inside a zone block only). The two checks Rev 9 added to `ProtocolBody` and `CompositeBody` are reversed: a body that has a `hardware_version` field is the error. The fixtures `error_no_hardware_version` and `error_composite_no_hardware_version` become `no_hardware_version` and `composite_no_hardware_version`, which are accepted, and every fixture and shipped file loses its `hardware_version` line. `npps-parser.mjs` was regenerated with Peggy 5.1.0 and the diff is the two checks only.

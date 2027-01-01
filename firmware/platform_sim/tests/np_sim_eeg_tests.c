@@ -62,7 +62,7 @@ static void test_init_writes_the_power_on_sequence(void)
     setup();
     run("eeg_init");
     check(result_code_is(0), "init: succeeds");
-    check(reg(1) == 0x96U && reg(2) == 0xD0U && reg(3) == 0xE0U, "init: CONFIG1..3 hold 500 SPS, test signal off, reference buffer on");
+    check(reg(1) == 0x95U && reg(2) == 0xD0U && reg(3) == 0xE0U, "init: CONFIG1..3 hold 500 SPS, internal test source, reference buffer on");
     bool all = true;
     for (unsigned ch = 0; ch < 8U; ch++) { if (reg(5U + ch) != 0x60U) { all = false; } }
     check(all, "init: all eight channels are normal input at PGA 24");
@@ -186,9 +186,9 @@ static void test_default_and_injected_answers_are_marked(void)
 static void test_a_module_answers_only_for_itself(void)
 {
     setup();
-    run("stim_add 0 5.0");                          /* a stimulation pair with the same index 0 */
+    run("stim_add 0 3 5 5.0");                          /* a stimulation pair with the same index 0 */
     run("fail 0 eeg_start -17 1");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(np_sim_find(NP_SIM_KIND_STIM_PAIR, 0)->driven, "isolation: a fault armed on the front end does not touch the pair at index 0");
     run("fail 0 stim_dac_set -17 1");
     run("eeg 0xFF 6 0 0 0");

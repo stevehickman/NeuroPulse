@@ -118,7 +118,26 @@ fn request_zones(req: &Value) -> Result<Option<HashMap<String, Vec<u32>>>, Strin
 ///   compile, REQ-FWHUB-97; absent or null writes zeros, which no hub accepts; any other length is refused)}`.
 /// Returns the descriptor with a zeroed 64-byte signature slot, which the caller signs.
 /// The error is the compiler's refusal message.
+///
+/// The descriptor alone: the goldens, the simulator and the web reference compile through it. The apps compile through
+/// [`compile_report_json`], which returns the compiler's warnings beside the same bytes.
 pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
+    compile_request(request).map(|c| c.blob)
+}
+
+/// [`compile_json`]'s request, compiled, with the compiler's warnings beside the descriptor (`REQ-NPPS-71` (c), (e)):
+/// `{"descriptorHex":"…", "warnings":[{key, args}…]}`, the descriptor's bytes exactly as [`compile_json`] returns them and
+/// the warnings in the order the compiler found them. Every app compiles through this entry, on every binding (JNI, the C
+/// ABI and WebAssembly), so a warning cannot be lost between the compiler and the screen that sends the descriptor. The
+/// error is the compiler's refusal message, as for [`compile_json`].
+pub fn compile_report_json(request: &str) -> Result<String, String> {
+    let compiled = compile_request(request)?;
+    let descriptor: String = compiled.blob.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(json!({"descriptorHex": descriptor, "warnings": compiled.warnings}).to_string())
+}
+
+/// The request both compile entries read, compiled.
+fn compile_request(request: &str) -> Result<crate::compiler::Compiled, String> {
     let req: Value = serde_json::from_str(request).map_err(|e| format!("compile request is not JSON: {e}"))?;
     let zones = request_zones(&req)?;
     let clinician = if req["clinicianSockets"].is_null() { None } else { Some(sockets(&req["clinicianSockets"])?) };
@@ -161,13 +180,14 @@ pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
         hardware_version,
         acknowledged_cautions: &acknowledged,
         upload_challenge,
+        pulse_shapes: Some(&req["pulseShapes"]).filter(|s| s.is_array()),
     };
     // A composite: `{"composite":…, "members":{<protocol name>:<definition>}}` instead of `def` (`OI-NPPS-COMP-01`).
     if req["composite"].is_object() {
         let members = req["members"].as_object().ok_or("a composite compile request needs members")?;
-        return crate::compiler::compile_composite(&req["composite"], members, &opts).map(|c| c.blob);
+        return crate::compiler::compile_composite(&req["composite"], members, &opts);
     }
-    compile_protocol(&req["def"], &opts).map(|c| c.blob)
+    compile_protocol(&req["def"], &opts)
 }
 
 /// Fold several parsed files into one namespace and check its cross-references: `buildNamespace` and
@@ -309,11 +329,31 @@ pub fn serialize_json(request: &str) -> Result<String, String> {
     Ok(texts.join("\n\n"))
 }
 
+/// The hardware profile a validate request is checked against: the one of its `hardwareVersion`, 1 when it names none (the
+/// same default as a compile request, so a protocol validates against the figures it would be compiled with).
+/// The target helmet's hardware version in a validate request: 1 when absent (SWR-HV-07), otherwise a whole number from 1
+/// to 15 (SWR-HV-08). Anything else is a malformed request, not a helmet.
+fn request_version(req: &Value) -> Result<u8, String> {
+    let v = &req["hardwareVersion"];
+    if v.is_null() {
+        return Ok(1);
+    }
+    v.as_u64()
+        .filter(|v| (1..=15).contains(v))
+        .map(|v| v as u8)
+        .ok_or_else(|| format!("validate request: hardwareVersion {v} is not a whole number from 1 to 15 (SWR-HV-08)"))
+}
+
 /// Validate an entry against the resolved limits (`validateEntry` of the web reference).
 /// `request` is `{"entry":{"kind":"single","protocol":…}|{"kind":"composite","composite":…},
 /// "limits":<resolved NPLimitsSet>, "allProtocols":[<entry>…]|null, "zones":{name:[socket…]}|null (optional: check
 /// PBM targets against the namespace), "limitSources":{<modalityProperty>:{<limitField>:tier}}|null (optional),
-/// "pulseShapes":[<parsed pulse shape>…]|null (optional: check a named shape is defined, by the hash it has, and that its ramp fits)}`. Returns
+/// "pulseShapes":[<parsed pulse shape>…]|null (optional: check a named shape is defined, by the hash it has, and that its ramp fits),
+/// "hardwareVersion":n (optional, 1 when absent, as for a compile: the target helmet's version, whose hardware profile gives the
+/// pad areas the charge checks divide by; a version outside 1 to 15 is a malformed request)}`. A version in range that has no
+/// profile is a helmet this build cannot check: the reply is one error issue saying so (`VALIDATE_MSG_NO_HARDWARE_PROFILE`),
+/// `isValid` false and zone `danger`, so a menu shows the protocol as one it may not run, with the reason, rather than
+/// failing or borrowing another version's figures. Returns
 /// `{"issues":[…], "isValid":bool, "hasWarnings":bool, "zone":"safe"|"caution"|"danger", "zones":[…]}`; an issue is
 /// `{severity, modality?, parameterKey, parameterName, actualValueDescription, limitValueDescription,
 /// limitSource, message}` where every text is a plain string or a `{key, args}` message for the caller to
@@ -325,16 +365,26 @@ pub fn validate_json(request: &str) -> Result<String, String> {
     }
     let all: Option<Vec<Value>> = req["allProtocols"].as_array().cloned();
     let limits = if req["limits"].is_null() { json!({}) } else { req["limits"].clone() };
+    let version = request_version(&req)?;
+    let Some(profile) = crate::constants::hardware_profile::for_version(version) else {
+        // Fail closed: nothing about this helmet's pads or emitters is known, so nothing is checked and nothing may run.
+        return Ok(json!({
+            "issues": crate::validate::no_profile_issues(version), "isValid": false, "hasWarnings": false,
+            "zone": "danger", "zones": [],
+        })
+        .to_string());
+    };
     let ctx = crate::validate::Context {
         zones: Some(&req["zones"]).filter(|z| z.is_object()),
         limit_sources: Some(&req["limitSources"]).filter(|z| z.is_object()),
         pulse_shapes: Some(&req["pulseShapes"]).filter(|z| z.is_array()),
+        profile,
     };
     let issues = crate::validate::validate_entry(&req["entry"], &limits, all.as_deref(), &ctx);
     let is_valid = !issues.iter().any(|i| i["severity"] == "error");
     let has_warnings = issues.iter().any(|i| i["severity"] == "warning");
     // The zone model's reading of a single protocol: its worst zone, and every axis behind it.
-    let blocks = if req["entry"]["kind"] == "single" { crate::zones::evaluate(&req["entry"]["protocol"]) } else { Vec::new() };
+    let blocks = if req["entry"]["kind"] == "single" { crate::zones::evaluate(&req["entry"]["protocol"], profile) } else { Vec::new() };
     Ok(json!({
         "issues": issues, "isValid": is_valid, "hasWarnings": has_warnings,
         "zone": crate::zones::protocol_zone(&blocks).name(), "zones": crate::zones::to_json(&blocks),

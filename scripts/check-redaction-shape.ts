@@ -150,6 +150,7 @@ const SINKS: { name: string; why: string }[] = [
   { name: "shdr_u8", why: "np_session_log.c one-byte SHDR append" },
   { name: "np_log_hal_shdr_append", why: "logger HAL: buffer → LittleFS SHDR partition" },
   { name: "np_log_session_start", why: "writes SHDR SESSION_OPEN" },
+  { name: "np_log_backend_count_save", why: "the session count's copy beside the SHDR log (REQ-FWHUB-123)" },
   { name: "np_log_session_end", why: "writes SHDR SESSION_END {session count, firmware version, stopped_early}" },
   { name: "np_log_shdr_fault", why: "SHDR fault_log entry" },
   { name: "np_log_shdr_zone_auth", why: "SHDR accessory authentication record" },
@@ -177,6 +178,11 @@ const NON_WRITERS: { name: string; why: string }[] = [
   { name: "np_shdr_crc32", why: "pure CRC over a record already built" },
   { name: "np_accel_shdr_evaluate", why: "decides whether a record is due; writes nothing" },
   { name: "np_factory_reset_hal_zero_shdr", why: "erases the partition; writes no record" },
+  { name: "np_shdr_seq_load", why: "reads the fleet record's sequence state from Config (REQ-FWHUB-140); writes no record" },
+  {
+    name: "np_shdr_seq_commit",
+    why: "keeps the last record_seq and the record it was given to, in Config (REQ-FWHUB-140); adds no field to any record",
+  },
 ];
 
 type Role =
@@ -202,6 +208,12 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     role: "builder",
     note: "per-session PBM summary, no duration or abort reason (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)); its write is omitted because the socket list is not SHDR-writable as shaped (OI-FWHUB-21, NP-FW-HUB-001)",
   },
+  {
+    file: "firmware/pbm/src/np_pbm_t2_combined.c",
+    fn: "np_pbm_t2_build_shdr_summary",
+    role: "builder",
+    note: "T2 combined summary: the inner 1064 nm summary, the TEC throttle count copied whole at 32 bits (REQ-SW02-22, OI-UINT16-01), the 1170 nm fault flag and the sLORETA flag; no duration or abort reason (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)); its write is omitted (OI-FWHUB-21)",
+  },
   // ── np_session_log.c: the hub logger ──
   {
     file: "firmware/hub_control/src/np_session_log.c",
@@ -219,7 +231,7 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     file: "firmware/hub_control/src/np_session_log.c",
     fn: "np_log_session_start",
     role: "writer",
-    note: "dirty-session marker {tag, session_count} (OI-FMEA-09)",
+    note: "dirty-session marker {tag, session_count} (OI-FMEA-09); the count's copy beside the SHDR log {session_count}; and, only when a save of the count failed, COUNT_UNSAVED {tag, session_count, which save failed} (REQ-FWHUB-123)",
   },
   {
     file: "firmware/hub_control/src/np_session_log.c",
@@ -319,10 +331,37 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     note: "command refusal → np_log_shdr_fault(modality, gate code), no slot (F11 shape)",
   },
   {
+    file: "firmware/hub_control/src/np_image_floor.c",
+    fn: "fault",
+    role: "writer",
+    note: "a boot below the rollback floor, or on a candidate whose trial failed (REQ-SW02-24 (g), (h)) → np_log_shdr_fault(no slot, no module, code 58 or 59), once per boot and condition at bring-up; device condition only (which image runs), written unconditionally on the bootloader's report, nothing about the person (§5.1)",
+  },
+  {
     file: "firmware/hub_control/src/np_session_runner.c",
     fn: "gate_release",
     role: "writer",
     note: "unrestored socket after a hold → np_log_shdr_fault(PBM, code), no slot (F11 shape)",
+  },
+  // ── the SHDR fleet record (NP-FW-HUB-001 §6.12, OI-FLEET-02): the bytes the app uploads unread; no log write ──
+  {
+    file: "firmware/hub_control/src/np_shdr_record.c",
+    fn: "np_shdr_record_encode",
+    role: "builder",
+    note: "devices {model, hardware revision, manufacture month, factory: the schema's devices row, month-granular (REQ-SHDR-11 (b)); " +
+      "and record_seq, the upload order, which counts changes of the record's content (REQ-SHDR-14 (d), OI-PRIV-123 (1))}. " +
+      "Fixed shape: the devices row alone, with no count of use (schema revision J, OI-PRIV-82 Q4; REQ-FWHUB-125..127)",
+  },
+  {
+    file: "firmware/hub_control/src/np_shdr_record.c",
+    fn: "np_shdr_record_build",
+    role: "builder",
+    note: "reads no session count and no consumable count; takes the identity and the sequence state from its caller, advances record_seq only when the content changed, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
+  },
+  {
+    file: "firmware/hub_control/src/np_shdr_seq_store.c",
+    fn: "np_shdr_seq_build_persisted",
+    role: "builder",
+    note: "np_shdr_record_build() over the sequence state kept in Config, committed before the record is handed over (REQ-FWHUB-140); adds no field",
   },
   // ── cervical VNS: since the principal's ruling on OI-PRIV-22 (NP-PRIV-ANALYSIS-004, 2026-11-23) the fault
   //    callback, the re-enable lifecycle and the session summary write nothing to SHDR (REQ-FWHUB-91, REQ-CVNS-15),

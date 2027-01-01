@@ -38,36 +38,50 @@ static void read_final_1170_dose(np_pbm_t2_ctx_t *ctx)
     }
 }
 
+/* The SHDR TEC throttle count holds every count the UHDR record does, so the
+ * copy below never narrows it (OI-UINT16-01: a counter does not saturate
+ * without a reason written beside it).  It was a uint8_t held at 255. */
+_Static_assert(sizeof(((np_t2_combined_shdr_summary_t *)0)->tec_throttle_events) ==
+               sizeof(((np_t2_combined_uhdr_record_t *)0)->throttle_events_1170),
+               "the SHDR TEC throttle count is as wide as the UHDR count it copies");
+
 /* No duration and no abort reason (OI-PRIV-40, NP-PRIV-ANALYSIS-004): session
  * duration is UHDR ("session timestamps and duration", CLAUDE.md §5.1), and the
  * old pattern (full duration on completion, 0 on a fault) disclosed the outcome
- * a second time.  Both stay in the UHDR combined record.  The socket list the
- * inner summary still carries is not SHDR-writable as shaped (OI-FWHUB-21), so
- * the write stays omitted. */
+ * a second time.  Both stay in the UHDR combined record. */
+void np_pbm_t2_build_shdr_summary(const np_pbm_t2_ctx_t         *ctx,
+                                  np_pbm_fault_t                 fault_reason,
+                                  np_t2_combined_shdr_summary_t *out)
+{
+    if (ctx == NULL || out == NULL) { return; }
+
+    memset(out, 0, sizeof(*out));
+
+    /* 1064nm device health (inner session summary). */
+    out->pbm1064_shdr.active_socket_count = ctx->pbm1064.active_socket_count;
+    out->pbm1064_shdr.fault_reason        = (uint8_t)fault_reason;
+    for (uint8_t i = 0; i < ctx->pbm1064.active_socket_count; i++) {
+        out->pbm1064_shdr.sockets[i].socket_id      = ctx->pbm1064.active_socket_id[i];
+        out->pbm1064_shdr.sockets[i].i2c_probe_pass = ctx->pbm1064.drv[i].initialized ? 1U : 0U;
+        /* Per-socket calibration provenance, carried through from the inner
+         * 1064nm session's UID-keyed load (OI-HUB-C06) — not a session-wide
+         * NP_CAL_DEFAULT constant, which would misreport a FACTORY tile. */
+        out->pbm1064_shdr.sockets[i].cal_source     = ctx->pbm1064.active_cal_source[i];
+    }
+
+    /* 1170nm device health (no user biology).  The count is copied whole. */
+    out->tec_throttle_events  = ctx->combined_record.throttle_events_1170;
+    out->laser_fault_flag     = (fault_reason != NP_PBM_FAULT_NONE) ? 1U : 0U;
+    out->sloreta_session_flag = ctx->sloreta_valid ? 1U : 0U;
+}
+
+/* The socket list the inner summary still carries is not SHDR-writable as
+ * shaped (OI-FWHUB-21), so the write stays omitted. */
 static void write_combined_shdr(const np_pbm_t2_ctx_t *ctx,
                                  np_pbm_fault_t fault_reason)
 {
     np_t2_combined_shdr_summary_t shdr;
-    memset(&shdr, 0, sizeof(shdr));
-
-    /* 1064nm device health (inner session summary). */
-    shdr.pbm1064_shdr.active_socket_count = ctx->pbm1064.active_socket_count;
-    shdr.pbm1064_shdr.fault_reason        = (uint8_t)fault_reason;
-    for (uint8_t i = 0; i < ctx->pbm1064.active_socket_count; i++) {
-        shdr.pbm1064_shdr.sockets[i].socket_id      = ctx->pbm1064.active_socket_id[i];
-        shdr.pbm1064_shdr.sockets[i].i2c_probe_pass = ctx->pbm1064.drv[i].initialized ? 1U : 0U;
-        /* Per-socket calibration provenance, carried through from the inner
-         * 1064nm session's UID-keyed load (OI-HUB-C06) — not a session-wide
-         * NP_CAL_DEFAULT constant, which would misreport a FACTORY tile. */
-        shdr.pbm1064_shdr.sockets[i].cal_source     = ctx->pbm1064.active_cal_source[i];
-    }
-
-    /* 1170nm device health (no user biology). */
-    shdr.tec_throttle_events = (uint8_t)(ctx->combined_record.throttle_events_1170
-                                          > 255U ? 255U :
-                                          ctx->combined_record.throttle_events_1170);
-    shdr.laser_fault_flag    = (fault_reason != NP_PBM_FAULT_NONE) ? 1U : 0U;
-    shdr.sloreta_session_flag = ctx->sloreta_valid ? 1U : 0U;
+    np_pbm_t2_build_shdr_summary(ctx, fault_reason, &shdr);
 
     /* SHDR write — stub: real HAL writes to SHDR LittleFS file. */
     (void)shdr;

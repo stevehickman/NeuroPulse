@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the cervical VNS cardiac cutoff's sensitivity (REQ-FWHUB-74, REQ-CVNS-14)
  * Document: NP-FW-HUB-001 §8.4; NP-FW-CVNS-001 §14.8
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B (the cutoff itself is the safety MCU's, Class C)
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B (the cutoff itself is the safety MCU's, Class C)
  *
  * How sensitive the safety MCU makes the cardiac cutoff: a level from 0, the cutoff as validated (REQ-CVNS-09, a change of more
  * than 15 BPM), up to NP_SAFETY_CARDIAC_SENS_MAX. THERE IS NO LEVEL BELOW 0: the hardware owner can make the cutoff fire on a

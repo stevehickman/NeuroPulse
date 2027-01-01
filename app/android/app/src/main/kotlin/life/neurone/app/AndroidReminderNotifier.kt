@@ -9,6 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
 import life.neurone.app.ui.MainActivity
 import life.neurone.shared.ReminderNotifier
 
@@ -69,7 +76,42 @@ class AndroidReminderNotifier(private val context: Context) : ReminderNotifier {
         manager.notify(id.hashCode(), notification)
     }
 
+    /**
+     * WorkManager keeps the request across restarts of the app and of the phone and runs [ScheduledReminderWorker] when it is due, which
+     * shows it as [show] does. The text travels in the request, fixed when it was posted. One request per [id]: posting again replaces it.
+     */
+    override fun schedule(id: String, title: String, subtitle: String, body: String, afterSeconds: Long) {
+        val work = OneTimeWorkRequestBuilder<ScheduledReminderWorker>()
+            .setInitialDelay(afterSeconds.coerceAtLeast(0), TimeUnit.SECONDS)
+            .setInputData(workDataOf(ScheduledReminderWorker.ID to id, ScheduledReminderWorker.TITLE to title, ScheduledReminderWorker.SUBTITLE to subtitle, ScheduledReminderWorker.BODY to body))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK_PREFIX + id, ExistingWorkPolicy.REPLACE, work)
+    }
+
+    override fun cancel(id: String) {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_PREFIX + id)
+        manager.cancel(id.hashCode())
+    }
+
     private companion object {
         const val CHANNEL = "consumable_reminders"
+        const val WORK_PREFIX = "scheduled-reminder-"
+    }
+}
+
+/** Shows a notification [AndroidReminderNotifier.schedule] posted for later, with the text it was posted with. */
+class ScheduledReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val id = inputData.getString(ID) ?: return Result.success()
+        AndroidReminderNotifier(applicationContext)
+            .show(id, inputData.getString(TITLE).orEmpty(), inputData.getString(SUBTITLE).orEmpty(), inputData.getString(BODY).orEmpty())
+        return Result.success()
+    }
+
+    companion object {
+        const val ID = "id"
+        const val TITLE = "title"
+        const val SUBTITLE = "subtitle"
+        const val BODY = "body"
     }
 }

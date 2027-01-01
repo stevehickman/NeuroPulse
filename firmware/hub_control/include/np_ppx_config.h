@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the detector's clinician settings (REQ-FWHUB-71)
  * Document: NP-FW-HUB-001 §8.6; NP-FW-NVRAM-001 (Config)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Two switches, the hardware owner's (as the pause limit is), kept in one replicated Config record:
  *

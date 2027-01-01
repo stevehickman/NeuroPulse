@@ -171,9 +171,13 @@ class OneDriveObjectStore(
         return names
     }
 
-    /** The drive's `quota.remaining` (Microsoft's quota resource); null when the reply has none. */
+    /**
+     * The drive's `quota.remaining` (Microsoft's quota resource); null when the reply has none. Only `quota` is asked for (SWR-MG-30 (c)): the
+     * whole drive resource also carries its `owner`, "the user account that owns the drive" (Graph's drive resource page), with a display name
+     * and an id, and nothing here needs to know who that is. Graph's Get drive page says the call supports `$select` (read 2026-12-10).
+     */
     override suspend fun freeSpace(): Long? {
-        val r = send("GET", "$baseUrl/me/drive")
+        val r = send("GET", "$baseUrl/me/drive?\$select=quota")
         if (r.status != 200) throw CloudStoreException("quota answered ${r.status}", r.status)
         return try {
             Json.parseToJsonElement(r.body.decodeToString()).jsonObject["quota"]?.jsonObject?.get("remaining")?.jsonPrimitive?.longOrNull

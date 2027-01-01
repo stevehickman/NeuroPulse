@@ -10,10 +10,13 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 
 /**
- * Where iOS keeps the EDF+ recordings fetched from the hub: `Documents/UHDR`, which the clear overwrites with the rest of Documents. A file
- * that lands in it, and the folder, are given the protection class `completeUntilFirstUserAuthentication` and left out of iCloud and
- * iTunes backups (`REQ-UHDRFP-01`, as the Swift app's `UHDRFileProtection`). Not `complete`: the automatic backup reads these files in
- * the background while the phone is locked. A class that could not be set is not an error: the download still succeeds.
+ * Where iOS keeps the EDF+ recordings fetched from the hub: `Application Support/UHDR` ([IosAppFolders]), which the Files app and a
+ * computer's file sharing do not show and which the clear overwrites with the rest of Application Support. The app seals each recording at
+ * rest (`REQ-SW03-87`); a file that lands in it, and the folder, are also given the protection class
+ * `completeUntilFirstUserAuthentication` and left out of iCloud and iTunes backups (`REQ-UHDRFP-01`, as the Swift app's
+ * `UHDRFileProtection`). Not `complete`: the automatic backup reads these files in the background while the phone is locked (the principal,
+ * 2026-12-11, `OI-EDF-01` Q3: kept, and revisited with the presence gate). A class that could not be set is not an error: the download
+ * still succeeds.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosUhdrFolder(private val root: String, private val files: NSFileManager = NSFileManager.defaultManager) : UhdrFolder {

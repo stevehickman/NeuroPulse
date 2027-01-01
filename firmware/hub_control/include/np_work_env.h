@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — the working-environment record (REQ-FWHUB-100)
  * Document: NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24; the principal, 2026-11-26 and
  *           2026-11-29); NP-FW-HUB-001 REQ-FWHUB-100
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Time the helmet spends in each 5 °F band of working temperature, as running
  * totals of powered seconds, one record per helmet.  The principal ruled that

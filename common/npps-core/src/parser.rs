@@ -545,8 +545,8 @@ impl Parser {
         // modality's field table does not carry is refused below, never dropped (OI-NPPS-VNS-01 (d)).
         let mut authored: Vec<(String, String, u32)> = Vec::new();
         let tbl = table();
-        // `__intensity` is held outside `raw` so it cannot collide with a real key.
-        let mut intensity: Option<Value> = None;
+        // `__intensity` is held outside `raw` so it cannot collide with a real key, with the line it was written on.
+        let mut intensity: Option<(Value, u32)> = None;
 
         while !self.try_brace() {
             self.skip_newlines();
@@ -607,6 +607,16 @@ impl Parser {
                 _ => {}
             }
 
+            // A hardware design constant is the helmet's, not the protocol's: refused with where it lives now.
+            if let Some(constant) = table().hardware_constant(&key, type_name) {
+                return Err(ParseError::at(
+                    format!(
+                        "{type_name}: '{key}' is not a protocol field. It is a hardware design constant ({constant}), held in the hardware profile of each helmet hardware version (hardware/profiles/hw-v<N>.json) and taken from the profile of the helmet the protocol is compiled for. Remove it (NP-NPPS-REF-001 §4.5)."
+                    ),
+                    key_tok.line,
+                ));
+            }
+
             if let Some((canonical, value)) = self.read_absolute_quantity(type_name, &key, key_tok.line)? {
                 authored.push((canonical.clone(), key.clone(), key_tok.line));
                 raw.insert(canonical, number(value));
@@ -616,7 +626,7 @@ impl Parser {
 
             if key == "intensity" {
                 // Resolved to the modality's own intensity field after the loop, which refuses it where there is none.
-                intensity = Some(self.read_any_value()?);
+                intensity = Some((self.read_any_value()?, key_tok.line));
                 self.skip_newlines();
                 continue;
             }
@@ -635,18 +645,14 @@ impl Parser {
             self.skip_newlines();
         }
 
-        if let Some(v) = intensity {
-            match tbl.intensity_target(type_name) {
-                Some(target) => {
-                    raw.insert(target.to_string(), v);
-                }
-                None => {
-                    return Err(ParseError::at(
-                        format!("{type_name}: 'intensity' is not a field of this modality"),
-                        self.cur().line,
-                    ));
-                }
-            }
+        // `intensity` is checked as an authored key like any other (REQ-NPPS-24): where the modality has no intensity field,
+        // or the alias table names one the modality does not have, it is refused at the line it was written, with the
+        // modality's fields, never dropped. A tms `intensity` was mapped to intensity_milliamps, which tms does not have,
+        // and the block ran at the default intensity_percent_mt.
+        if let Some((v, line)) = intensity {
+            let target = tbl.intensity_target(type_name).unwrap_or("intensity").to_string();
+            authored.push((target.clone(), "intensity".to_string(), line));
+            raw.insert(target, v);
         }
 
         if tbl.modality(type_name).is_none() {
@@ -724,6 +730,13 @@ fn build_params(type_name: &str, raw: &Map<String, Value>, line: u32) -> R<Map<S
         let json_name = f["json"].as_str().unwrap_or("");
         let default_owned = f.get("default").cloned().map(norm);
         let default = default_owned.as_ref();
+        // An enumerated field holds one of its listed values or the block is refused; it is never given its default in
+        // place of a value that was written (REQ-NPPS-49).
+        if let Some(v) = raw.get(key) {
+            if let Some(msg) = table().enum_refusal(type_name, f, v) {
+                return Err(ParseError::at(msg, line));
+            }
+        }
         match f["kind"].as_str().unwrap_or("") {
             "number" => {
                 // A required number is authored, never defaulted. The default stays in the table for the
@@ -771,14 +784,16 @@ fn build_params(type_name: &str, raw: &Map<String, Value>, line: u32) -> R<Map<S
                 }
             }
             "pairs" => {
+                // Each pair is kept as written, its labels as text: a pair that is not two labels, or a label that is not
+                // a site, is the compiler's and the validator's to refuse by name (REQ-NPPS-65). This used to replace a
+                // malformed pair with Fp1-Fp2 and drop every label after the second, so the descriptor carried a montage
+                // nobody wrote.
                 let v = match raw.get(key) {
                     Some(Value::Array(a)) => Value::Array(
                         a.iter()
                             .map(|p| match p {
-                                Value::Array(pa) if pa.len() >= 2 => {
-                                    json!([value_string(&pa[0]), value_string(&pa[1])])
-                                }
-                                _ => json!(["Fp1", "Fp2"]),
+                                Value::Array(pa) => Value::Array(pa.iter().map(|x| Value::String(value_string(x))).collect()),
+                                other => other.clone(),
                             })
                             .collect(),
                     ),

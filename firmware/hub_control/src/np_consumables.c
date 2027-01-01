@@ -1,6 +1,6 @@
 /*
  * NeurOne Hub Control Program — Consumable Session Counts (OI-ACC-08, GitHub #381)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_consumables.h.
  */

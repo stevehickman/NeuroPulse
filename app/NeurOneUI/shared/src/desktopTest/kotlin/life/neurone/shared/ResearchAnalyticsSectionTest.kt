@@ -20,6 +20,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -69,6 +70,24 @@ class ResearchAnalyticsSectionTest {
     fun onAComputer_theRemovalNotice_isNotShown() = runComposeUiTest {
         show(store().also { it.grantResearchAnalytics() }, phone = false)
         assertFalse(removalNoticeShown(), "a computer's removal leaves the ID and its queue in the data folder, and it offers its own erase")
+    }
+
+    // @verifies REQ-SW03-19#h
+    @Test
+    fun onAPhoneThatOffersTheErase_theNoticeNamesIt_andOtherwiseNamesOnlyTheSwitch() {
+        for (erase in listOf(true, false)) runComposeUiTest {
+            var withErase = ""
+            var switchOnly = ""
+            setContent {
+                withErase = stringResource(Res.string.research_analytics_before_removal_or_erase)
+                switchOnly = stringResource(Res.string.research_analytics_before_removal)
+                ResearchAnalyticsSection(store().also { it.grantResearchAnalytics() }, warnBeforeRemoval = true, eraseOffered = erase)
+            }
+            waitForIdle()
+            assertNotEquals(withErase, switchOnly)
+            onNodeWithText(if (erase) withErase else switchOnly).assertExists()
+            onNodeWithText(if (erase) switchOnly else withErase).assertDoesNotExist()
+        }
     }
 
     // @verifies REQ-CONSENT-28#a

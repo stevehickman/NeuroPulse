@@ -1,16 +1,21 @@
 # OI-FWHUB-29 (C): what is a photoparoxysmal response at Oz, for a detector that must halt the goggles in under 200 ms?
 
-**Status:** DRAFT, not sent. **From:** a Claude Code session working for the principal. **To:** Clinical (an epileptologist or a
-**GitHub issue:** [#848](https://github.com/stevehickman/NeuroPulse/issues/848)
+**Status:** SENT 2026-12-23 to Clinical, with Risk and FW Hub / Safety, on GitHub [#848](https://github.com/stevehickman/NeuroPulse/issues/848#issuecomment-7973097336); none of them is named yet. Items 1, 4, 5 and 6 were ruled by [the principal](../GLOSSARY.md#the-principal) (§0); items 2 and 3 and the check against the 2001 paper are not answered.
+
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
+
+**To:** Clinical (an epileptologist or a
 clinical neurophysiologist is the right reader), with Risk and FW Hub / Safety. No addressee is named.
+
+**GitHub issue:** [#848](https://github.com/stevehickman/NeuroPulse/issues/848)
 
 ## 0. Answered by the principal (2026-11-05)
 
-Items 1, 4, 5 and 6 below are ruled; `NP-FW-HUB-001` `REQ-FWHUB-67` to `-71` and `OI-FWHUB-32` hold the rulings. **1:** the clinical definition, a generalised spike-wave or polyspike-wave discharge, stop at first appearance; occipital-only spikes are a clinician's switch, on by default. **4:** with no valid signal it refuses to start and halts a running drive. **5:** a clinician's manual override in configuration, only where validation is less than a clinical study. **6:** recorded photoparoxysmal EEG, synthetic signals, or both; a clinical study may replace the refusal. **Still for Clinical:** item 2 (the rates), item 3 (why 3 to 30 Hz; the literature suggests the range is wider, see `UC-121`) and a check of the criterion against the 2001 paper.
+Items 1, 4, 5 and 6 below are ruled; `NP-FW-HUB-001` `REQ-FWHUB-67` to `-71` and `OI-FWHUB-32` hold the rulings. **1:** the clinical definition, a generalised spike-wave or polyspike-wave discharge, stop at first appearance; occipital-only spikes are a clinician's switch, on by default. **4:** with no valid signal it refuses to start and halts a running drive. **5:** a clinician's manual override in configuration, only where validation is less than a clinical study. **6:** recorded [photoparoxysmal](../GLOSSARY.md#photoparoxysmal-response) [EEG](../GLOSSARY.md#eeg), synthetic signals, or both; a clinical study may replace the refusal. **Still for Clinical:** item 2 (the rates), item 3 (why 3 to 30 Hz; the literature suggests the range is wider, see `UC-121`) and a check of the criterion against the 2001 paper.
 
 ## 1. The question
 
-The principal ruled (2026-11-05) that the Oz photoparoxysmal detector be built (`OI-FWHUB-29`, option C). **Engineering cannot define what the
+The principal ruled (2026-11-05) that the [Oz](../GLOSSARY.md#oz) photoparoxysmal detector be built (`OI-FWHUB-29`, option C). **Engineering cannot define what the
 detector detects.** Until Clinical does, the hub refuses photic driving at 3–30 Hz outright (`REQ-FWHUB-65`) and stays refusing it.
 What is needed:
 
@@ -33,7 +38,7 @@ What is needed:
 
 - **The signal:** the ADS1299 at 500 Hz, 24-bit, 8 channels; the Oz element is the detector's input (`NP-HW-EEGNET-001`, `ISC-64`). The EEG task already
   receives the samples (`np_mod_eeg.c`); it does no Oz analysis today.
-- **The action:** `np_mod_visual_ppx_halt()` already stops the LEDs through the hardware layer, withdraws the visual enable and ends the
+- **The action:** `np_mod_visual_ppx_halt()` already stops the [LEDs](../GLOSSARY.md#led) through the hardware layer, withdraws the visual enable and ends the
   session with `NP_ABORT_EEG_SEIZURE`. The LED cut does not wait for the 200 ms heartbeat. It has no caller.
 - **The budget:** under 200 ms from the response to the LEDs off (`CLAUDE.md` §4.2). The window the criterion needs counts against it, so the
   criterion and the budget must be settled together.

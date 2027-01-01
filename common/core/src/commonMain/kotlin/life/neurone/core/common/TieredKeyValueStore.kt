@@ -107,4 +107,6 @@ class TieredKeyValueStore(
         pending.remove(key)
         inner.remove(key)
     }
+
+    override fun sync() = inner.sync()
 }

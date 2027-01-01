@@ -72,7 +72,7 @@ Intel Macs are not built (retired, `OI-UI-KMP-02`).
 **Local.** `cd app/android && gradle :desktop:packageDmg` on an Apple Silicon Mac.
 
 The DMG is neither Developer-ID-signed nor notarised (installing it: `docs/external-facing/install-guide.md`). Signing and notarisation need an Apple Developer ID and a notary credential **(human supplies: the Apple
-Developer account holder)** and are not set up (`OI-UI-KMP-02`).
+Developer account holder)** and are not set up (`OI-UI-KMP-12`).
 
 ## Windows
 
@@ -106,16 +106,19 @@ gradle :web:wasmJsBrowserDistribution
 
 CI uploads that folder as `neurone-web-wasm-dist` from `android-ci.yml`. Gradle downloads Node and yarn itself on first use,
 so the build host needs network access to GitHub's release assets. **Not run on the machine that wrote this document**
-(that network refused the yarn download); CI's step is marked soft-fail until its first green run is seen, then it is made strict.
+(that network refused the yarn download). CI's step was soft-fail until its first green run was seen; it is strict since 2026-12-08,
+after all 14 runs on `main` that reached it had passed.
 
-This is the shared `:web` build. The React app in `app/web` is a different thing and is **not** what the runbook tests.
+This is the shared `:web` build, the only browser app (the React app that was in `app/web` is retired, OI-UI-KMP-05).
 
 **Hosting requirements (what whoever serves the bundle must provide; Web Bluetooth sets them).**
 
 - **A secure context.** Web Bluetooth exists only on `https://` pages and on `http://localhost` / `http://127.0.0.1`. Opening
   `index.html` from `file://` does not work. For a local check, `python3 -m http.server 8080` in the dist folder and
   `http://localhost:8080`. Anything reachable from another device needs real HTTPS with a certificate the browser trusts
-  **(human supplies the host and certificate)**; `http://<lan-ip>:8080` is not a secure context and has no Bluetooth.
+  **(human supplies the host and certificate)**; `http://<lan-ip>:8080` is not a secure context and has no Bluetooth and no camera.
+- **The camera and Bluetooth left on**, if the host sends a `Permissions-Policy` header: `camera=(self), bluetooth=(self)`. The camera reads a
+  colleague's key code (`REQ-NPPS-44` (j)); without it the key is typed.
 - **A supported browser** is the reader's concern: see the install guide.
 - **`.wasm` served as `application/wasm`.** Python's `http.server`, `serve` and every common host do. A host that serves it
   as `text/plain` fails to compile the module.

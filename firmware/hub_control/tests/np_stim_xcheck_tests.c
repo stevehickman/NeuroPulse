@@ -247,23 +247,129 @@ static void test_channels_and_sessions_are_independent(void)
           "state, not the session's");
 }
 
-static void test_ramp_down_crosses_a_session_boundary(void)
+static void test_no_hold_crosses_a_session_boundary(void)
 {
-    /* The runner waits 5 s at shutdown; the tDCS stop ramp takes 30 s.  A
-     * session started in between must not flag the previous one's ramp. */
+    /* The runner's shutdown withdraws every enable request, so a stop cuts every line at the next heartbeat, and then it
+     * waits NP_RUNNER_SHUTDOWN_MS.  No hold is still in force when the next session starts, so none is carried into it:
+     * a channel still delivering then is flagged from that session's first snapshot.  A running hold used to be
+     * re-anchored at a session start for its full duration again. */
     np_stim_xcheck_clear();
     np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
     (void)observe_n(NP_MOD_TDCS, 2000.0f, 100000U, 3U);   /* old session clock */
-    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U, 30000U);
-    (void)observe_n(NP_MOD_TDCS, 1800.0f, 104000U, 1U);   /* anchors the hold */
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U, 30000U);   /* a pause's ramp-down... */
+    (void)observe_n(NP_MOD_TDCS, 1800.0f, 104000U, 1U);        /* ...anchored */
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);                     /* and the shutdown's stop */
 
-    np_stim_xcheck_reset();                                /* new session, clock 0 */
-    check(observe_n(NP_MOD_TDCS, 1500.0f, 0U, 20U) == 0,
-          "boundary: the previous session's ramp-down is not flagged in the "
-          "next session");
-    check(observe_n(NP_MOD_TDCS, 1500.0f, 31000U, NP_STIM_XCHECK_CONSECUTIVE) == 1,
-          "boundary: the re-anchored hold still ends; a driver still on "
-          "after it is flagged");
+    np_stim_xcheck_reset();                                    /* new session, clock 0 */
+    check(observe_n(NP_MOD_TDCS, 1500.0f, 0U, NP_STIM_XCHECK_CONSECUTIVE) == 1,
+          "boundary: delivery still on when the next session starts is flagged "
+          "from its first snapshot; the stopped session's hold is not carried");
+
+    /* A ramp-down that ended before the shutdown, so no stop cut it: its hold is not carried either. */
+    np_stim_xcheck_clear();
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U, 30000U);
+    (void)observe_n(NP_MOD_TDCS, 1800.0f, 100000U, 1U);
+    np_stim_xcheck_reset();
+    check(observe_n(NP_MOD_TDCS, 1500.0f, 0U, NP_STIM_XCHECK_CONSECUTIVE) == 1,
+          "boundary: nor is a ramp-down's hold carried into the next session");
+}
+
+/* ── A stop: np_stim_xcheck_cut() ────────────────────────────────────────────── */
+
+/* The 1-based index of the observation that raises the flag, observing `delivered_ua` on tDCS at each of the n times, or
+ * 0 if none does.  The index pins where the bound changed: a hold one millisecond longer or shorter moves it. */
+static unsigned flag_index(float delivered_ua, const uint32_t *t, unsigned n)
+{
+    np_telem_record_t r = rec(NP_MOD_TDCS, delivered_ua);
+    for (unsigned i = 0U; i < n; i++) {
+        if (np_stim_xcheck_observe(&r, t[i])) {
+            return i + 1U;
+        }
+    }
+    return 0U;
+}
+
+/* `held` observations at the given times, then NP_STIM_XCHECK_CONSECUTIVE a millisecond apart from `from`. */
+static unsigned times_then_run(uint32_t *t, const uint32_t *held, unsigned n_held, uint32_t from)
+{
+    unsigned n = 0U;
+    for (unsigned i = 0U; i < n_held; i++) { t[n++] = held[i]; }
+    for (unsigned i = 0U; i < NP_STIM_XCHECK_CONSECUTIVE; i++) { t[n++] = from + i; }
+    return n;
+}
+
+static void test_a_stop_holds_the_previous_level_only_until_the_line_is_cut(void)
+{
+    /* The line goes within NP_STIM_XCHECK_CUT_HOLD_MS of the stop, counted from the first observation after it, as a
+     * ramp-down's hold is.  Delivery under the previous level is not an excess until then, and is one from then on. */
+    const uint32_t h = NP_STIM_XCHECK_CUT_HOLD_MS;
+    uint32_t t[2U + NP_STIM_XCHECK_CONSECUTIVE];
+
+    np_stim_xcheck_clear();
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
+    const uint32_t held[] = { 10000U, 10000U + h - 1U };
+    const unsigned n = times_then_run(t, held, 2U, 10000U + h);
+    check(flag_index(1900.0f, t, n) == n,
+          "cut: the previous level bounds delivery for the cut hold from the first observation after the stop, and the "
+          "commanded zero bounds it from the end of that hold");
+
+    /* The hold is a bound, not a pause in the check: above the previous level is an excess at once. */
+    np_stim_xcheck_clear();
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
+    const unsigned m = times_then_run(t, NULL, 0U, 10000U);
+    check(flag_index(just_over(2000U), t, m) == m,
+          "cut: inside the hold, delivery above the previous level is flagged after CONSECUTIVE observations");
+}
+
+static void test_a_stop_during_a_ramp_down_ends_its_hold_at_the_cut(void)
+{
+    const uint32_t h = NP_STIM_XCHECK_CUT_HOLD_MS;
+    uint32_t t[2U + NP_STIM_XCHECK_CONSECUTIVE];
+
+    /* A pause: 2 mA ramping down over 30 s with the enable held, its hold anchored at 1 s.  A stop at 5 s cuts the ramp. */
+    np_stim_xcheck_clear();
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U, 30000U);
+    check(observe_n(NP_MOD_TDCS, 1900.0f, 1000U, 4U) == 0, "cut: the pause's ramp-down holds the previous level (a pause ramps)");
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
+    const uint32_t held[] = { 5000U, 5000U + h - 1U };
+    unsigned n = times_then_run(t, held, 2U, 5000U + h);
+    check(flag_index(1900.0f, t, n) == n,
+          "cut: a stop during a ramp-down ends its hold at the cut, not at the end of the 30 s ramp");
+
+    /* A hold that ends sooner than the cut's keeps its own end: a cut never lengthens a hold. */
+    np_stim_xcheck_clear();
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U, 30000U);
+    (void)observe_n(NP_MOD_TDCS, 1900.0f, 1000U, 1U);          /* anchored: the hold ends at 31 s */
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
+    const uint32_t late[] = { 31000U - 1U };                   /* the cut would run to 31 s - 1 ms + h */
+    n = times_then_run(t, late, 1U, 31000U);
+    check(flag_index(1900.0f, t, n) == n, "cut: a hold ending before the cut's would keeps its own end");
+
+    /* A ramp-down not yet anchored when the stop comes: the cut replaces it. */
+    np_stim_xcheck_clear();
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 2000U, 0U);
+    np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U, 30000U);
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
+    const uint32_t first[] = { 7000U, 7000U + h - 1U };
+    n = times_then_run(t, first, 2U, 7000U + h);
+    check(flag_index(1900.0f, t, n) == n, "cut: a ramp-down's hold not yet anchored is replaced by the cut's");
+}
+
+static void test_a_stop_with_nothing_on_holds_nothing(void)
+{
+    uint32_t t[NP_STIM_XCHECK_CONSECUTIVE];
+    np_stim_xcheck_clear();
+    np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
+    const unsigned n = times_then_run(t, NULL, 0U, 0U);
+    check(flag_index(just_over(0U), t, n) == n, "cut: a stop on a channel commanded to zero holds nothing; current on it is flagged");
+
+    np_stim_xcheck_cut(NP_SAFETY_MAX_CHANNELS);   /* no-op */
+    check(!np_stim_xcheck_latched(NP_SAFETY_MAX_CHANNELS), "cut: an out-of-range channel is ignored, not written");
 }
 
 int main(void)
@@ -278,7 +384,10 @@ int main(void)
     test_readings_that_cannot_be_trusted();
     test_scope();
     test_channels_and_sessions_are_independent();
-    test_ramp_down_crosses_a_session_boundary();
+    test_no_hold_crosses_a_session_boundary();
+    test_a_stop_holds_the_previous_level_only_until_the_line_is_cut();
+    test_a_stop_during_a_ramp_down_ends_its_hold_at_the_cut();
+    test_a_stop_with_nothing_on_holds_nothing();
 
     if (g_failures == 0) {
         printf("\nALL TESTS PASSED\n");

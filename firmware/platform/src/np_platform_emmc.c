@@ -1,13 +1,13 @@
 /*
  * NeurOne SW-02 Platform Layer — the factory reset's eMMC seams (OI-RESET-01)
- * Document: NP-FW-EMMC-002 §B.3 (R-5, R-7a), NP-SW-001 REQ-SW02-13, -17, -18, -19
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * Document: NP-FW-EMMC-002 §B.3 (R-5, R-6, R-7, R-7a), NP-SW-001 REQ-SW02-13, -17, -18, -19, -21
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
+ *
+ * EVERY CALL HERE FAILS until the board declares how the eMMC is connected
+ * (np_board_emmc.h, OI-FWHUB-62): np_emmc_init() refuses.
  *
  * The first SW-02 platform seams that are drivers rather than traps.  They run
- * on the bootloader's eMMC driver (firmware/bootloader/src/np_emmc.c), which
- * the application now links instead of having a second one: one transport,
- * whose sequences are host-tested in np_emmc_proto.h, np_emmc_sanitize.h and
- * np_emmc_erase_range.h, and whose clock is chosen in np_usdhc_clock.h.
+ * on np_emmc_sdmmc.c, which the bootloader links too (NP-SW-CI-001 §4.20).
  *
  * ── What these seams decide ─────────────────────────────────────────────────
  *
@@ -31,14 +31,13 @@
  *   - The card is identified again.  np_emmc_init() sends CMD0, so the
  *     application starts from the idle state rather than trusting the state
  *     the bootloader left, which is correct and costs one identification.
- *   - The waits are cycle-counted spins (np_emmc.c, bus_wait() and
- *     sanitize_wait()), sized for a 600 MHz core.  The application has not
- *     configured its clock (np_platform_clock_init() traps, OI-SWCI-41); on a
- *     slower clock every bound is longer than stated, never shorter.
+ *   - The waits are cycle-counted spins, sized for a 600 MHz core.  On a slower
+ *     clock every bound is longer than stated, never shorter.
  */
 
 #include <stdint.h>
 
+#include "np_config.h"
 #include "np_emmc.h"
 #include "np_emmc_erase_range.h"
 #include "np_emmc_sanitize.h"
@@ -71,6 +70,32 @@ np_reset_status_t np_factory_reset_hal_erase_range(uint32_t lba, uint32_t count)
         return NP_RESET_ERR_SANITIZE;
     }
     return NP_RESET_OK;
+}
+
+/* R-6 and R-7: zeros written over the whole partition, every chunk confirmed
+ * (np_emmc_zero(), REQ-SW02-21; OI-RESET-02, OI-RESET-03).  Writing, not
+ * erasing, is NP-FW-EMMC-002 §B.3's method; the old contents left in
+ * wear-levelled blocks are purged by R-7a's SANITIZE.  R-7 also removes the
+ * R-3 marker, which lives in Config: np_factory_reset.c runs R-7 after R-3's
+ * verify and R-6, and §B.4 covers a loss of power between them. */
+static np_reset_status_t zero_partition(uint32_t lba, uint32_t count)
+{
+    if (np_emmc_init() != NP_OK ||
+        np_emmc_switch_partition(NP_EMMC_USER_AREA) != NP_OK ||
+        np_emmc_zero(lba, count) != NP_OK) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    return NP_RESET_OK;
+}
+
+np_reset_status_t np_factory_reset_hal_zero_shdr(void)
+{
+    return zero_partition(NP_SHDR_LBA_START, NP_SHDR_SIZE_LBA);
+}
+
+np_reset_status_t np_factory_reset_hal_zero_config(void)
+{
+    return zero_partition(NP_CONFIG_LBA_START, NP_CONFIG_SIZE_LBA);
 }
 
 /* R-7a: SANITIZE, never a fallback to a plain erase (REQ-SW02-13). */

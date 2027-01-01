@@ -1,4 +1,8 @@
 {
   "mode": "assign-at-merge",
-  "_comment": "hand: authors write revision numbers (use scripts/renumber-revisions.ts after a merge collides). assign-at-merge: a PR adds one fragment and the assign-revisions workflow writes the numbers. Switched to assign-at-merge on 2026-11-02, after the GitHub App RevNumberFixer and the secrets REVBOT_APP_ID and REVBOT_PRIVATE_KEY existed and no PR was open. Procedure: docs/revisions/README.md. The decision: docs/human-input/np-qms-dc-001-revision-assignment.md."
+  "_comment": "hand: authors write revision numbers (use scripts/renumber-revisions.ts after a merge collides). assign-at-merge: a PR adds one fragment and the assign-revisions workflow writes the numbers. Switched to assign-at-merge on 2026-11-02, after the GitHub App RevNumberFixer and the secrets REVBOT_APP_ID and REVBOT_PRIVATE_KEY existed and no PR was open. Procedure: docs/revisions/README.md. The decision: docs/human-input/np-qms-dc-001-revision-assignment.md.",
+  "notePerRevision": [
+    "NP-NPPS-REF-001"
+  ],
+  "_notePerRevision": "Documents that carry one revision note per revision. check-revision-fragments rule P makes a PR that bumps one add its note as \"> **Rev {SERIAL to} ({date}) — …**\"; check-rev-callouts rule C holds every revision from 2 to the current one to a note. Opt-in, because most documents note only some revisions. Added 2026-12-08 for NP-NPPS-REF-001 (#1266, #1295)."
 }

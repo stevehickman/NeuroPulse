@@ -28,6 +28,8 @@ targets:
         CFBundleName: NeurOne
         CFBundleShortVersionString: "0.1.0"
         NSBluetoothAlwaysUsageDescription: NeurOne uses Bluetooth to communicate with your NeurOne hub in real time.
+        # The camera is opened only when the person taps Scan on a colleague's key code (REQ-NPPS-44).
+        NSCameraUsageDescription: NeurOne uses the camera only to read a colleague's key code when you choose Scan. No picture is kept.
         # Without a launch screen iOS runs the app in a 320x480 compatibility window.
         UILaunchScreen: {}
         # Compose Multiplatform's plist check throws at start-up without this key (it lets the app draw at a high-refresh

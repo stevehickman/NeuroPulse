@@ -141,6 +141,10 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
                 lines.push(format!("channels: {}", p.s("channels")?));
             }
             lines.push(format!("closed_loop: {}", p.b("closedLoopEnabled")?));
+            // Written only when it is not the default, so a protocol that never named a reference reads as it was written.
+            if let Some(r) = params["reference"].as_str().filter(|r| *r != "linked_ear") {
+                lines.push(format!("reference: {r}"));
+            }
             lines
         }
         "bes_tacs" => vec![
@@ -163,7 +167,6 @@ fn modality_fields(kind: &str, params: &Value) -> R<Vec<String>> {
             vec![
                 format!("intensity: {}mA", p.n("intensityMilliamps")?),
                 format!("electrode_pairs: [{pairs}]"),
-                format!("electrode_area_cm2: {}", p.n("electrodeAreaCm2")?),
                 format!("ramp: {}s", p.n("rampSeconds")?),
             ]
         }
@@ -489,6 +492,12 @@ fn pulse_shape(s: &Value) -> R<String> {
     for k in ["description", "author", "source"] {
         if !text(s, k).is_empty() {
             lines.push(format!("{INDENT}{k}: {}", q(text(s, k))));
+        }
+    }
+    // The creator's signature travels with the shape (REQ-NPPS-37); a shape not signed writes neither.
+    for (k, j) in [("creator_key", "creatorKey"), ("signature", "signature")] {
+        if !text(s, j).is_empty() {
+            lines.push(format!("{INDENT}{k}: {}", q(text(s, j))));
         }
     }
     lines.push("}".into());

@@ -14,7 +14,7 @@ import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import life.neurone.core.npps.ffi.npps_compile_json
+import life.neurone.core.npps.ffi.npps_compile_report_json
 import life.neurone.core.npps.ffi.npps_content_hash_json
 import life.neurone.core.npps.ffi.npps_library_json
 import life.neurone.core.npps.ffi.npps_free
@@ -45,7 +45,7 @@ internal class CinteropNppsBackend : CAbiNppsBackend() {
             val length = input.size.convert<ULong>()
             when (entry) {
                 NppsEntry.PARSE -> npps_parse_json(src, length, outPointer.ptr, outLength.ptr)
-                NppsEntry.COMPILE -> npps_compile_json(src, length, outPointer.ptr, outLength.ptr)
+                NppsEntry.COMPILE_REPORT -> npps_compile_report_json(src, length, outPointer.ptr, outLength.ptr)
                 NppsEntry.NAMESPACE -> npps_namespace_json(src, length, outPointer.ptr, outLength.ptr)
                 NppsEntry.SERIALIZE -> npps_serialize_json(src, length, outPointer.ptr, outLength.ptr)
                 NppsEntry.VALIDATE -> npps_validate_json(src, length, outPointer.ptr, outLength.ptr)

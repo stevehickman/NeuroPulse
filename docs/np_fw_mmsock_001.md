@@ -1,18 +1,31 @@
 # Multi-Modality Drive at One Hex-Tile Socket — Design Study
 
 **Project:** NeurOne
+
 **Document:** NP-FW-MMSOCK-001
-**Revision:** 3
-**Date:** 2026-09-26
+
+**Revision:** 9
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware Engineering
+
 **Approved By:** Principal — P-1…P-6 (§7.2) accepted as recommended, 2026-09-23. Class C change C-1 implemented, **pending SW-01 review**
-**References:** CLAUDE.md §3 (modality roster and hard limits), §4.2 (safety architecture), §5 (UHDR/SHDR), §18 (a requirement must be required); `NP-FW-HUB-001` Rev 2 §3.4 (socket dispatch registry), §4.3 (target block), §4.5 (versioning), §5.4 (electrode geometry hand-off), §5.6 (power gate), §7.4 (geometry gates), §10; `NP-HW-HEXTILE-001` Rev 11 §3, §4.5 (T1-B), §7.2 (pinout — pin 17 `ELEC`), §8.4 (D-8), §9.3 (`OI-HEXTILE-09`); `NP-HW-HUB-001` Rev 6 §7.2 (one `NP_SAFETY_EN_PBM_CRANIAL` bit), §7.2.2 (`HUB-REQ-C05`), §7.3; `NP-DRV-SHELL-002` Rev 4 §3.5 (electrode network N4), §6 (tES path interlock), §9.1 (`SH2-DRC-16`), REQ-EMI-03/04/08; `NP-HW-EEGNET-001` Rev 8 §0, §1.9.1 (pod diameter), §5, §5.5 (`REQ-NET-10`); `NP-HEX-ZM-001` Rev 3 §4a (tile taxonomy); `NP-DT-001` Rev 3 §3.2.1 (DI-SAFE-01 / DI-SAFE-01a); `NP-SES-PWR-001` Rev 1; `NP-RISK-003` Rev 1; `NP-NPPS-REF-001` Rev 16; `NP-CONV-001` Rev 8 §4, §5, §7.1; `firmware/hub_control/src/np_socket_dispatch.c`, `include/np_module_map.h`, `include/np_hub_types.h`, `src/np_session_runner.c`; `firmware/safety_mcu/src/np_charge_monitor.c`; `firmware/common/include/np_spi_wire_types.h`; `app/web/src/lib/hubCompiler.ts`; `protocols/predefined/`
+
+**References:** [CLAUDE.md](../CLAUDE.md) §3 (modality roster and hard limits), §4.2 (safety architecture), §5 (UHDR/SHDR), §18 (a requirement must be required); [`NP-FW-HUB-001`](np_fw_hub_001.md) Rev 2 §3.4 (socket dispatch registry), §4.3 (target block), §4.5 (versioning), §5.4 (electrode geometry hand-off), §5.6 (power gate), §7.4 (geometry gates), §10; [`NP-HW-HEXTILE-001`](np_hw_hextile_001.md) Rev 11 §3, §4.5 (T1-B), §7.2 (pinout — pin 17 `ELEC`), §8.4 (D-8), §9.3 (`OI-HEXTILE-09`); [`NP-HW-HUB-001`](np_hw_hub_001.md) Rev 6 §7.2 (one `NP_SAFETY_EN_PBM_CRANIAL` bit), §7.2.2 (`HUB-REQ-C05`), §7.3; [`NP-DRV-SHELL-002`](np_drv_shell_002.md) Rev 4 §3.5 (electrode network N4), §6 (tES path interlock), §9.1 (`SH2-DRC-16`), REQ-EMI-03/04/08; [`NP-HW-EEGNET-001`](np_hw_eegnet_001.md) Rev 8 §0, §1.9.1 (pod diameter), §5, §5.5 (`REQ-NET-10`); [`NP-HEX-ZM-001`](np_hex_zm_001.md) Rev 3 §4a (tile taxonomy); [`NP-DT-001`](np_dt_001.md) Rev 3 §3.2.1 (DI-SAFE-01 / DI-SAFE-01a); [`NP-SES-PWR-001`](np_ses_pwr_001.md) Rev 1; [`NP-RISK-003`](np_risk_003.md) Rev 1; [`NP-NPPS-REF-001`](np_npps_ref_001.md) Rev 16; [`NP-CONV-001`](np_conv_001.md) Rev 8 §4, §5, §7.1; [`firmware/hub_control/src/np_socket_dispatch.c`](../firmware/hub_control/src/np_socket_dispatch.c), `include/np_module_map.h`, `include/np_hub_types.h`, `src/np_session_runner.c`; [`firmware/safety_mcu/src/np_charge_monitor.c`](../firmware/safety_mcu/src/np_charge_monitor.c); [`firmware/common/include/np_spi_wire_types.h`](../firmware/common/include/np_spi_wire_types.h); [`common/lib/hubCompiler.ts`](../common/lib/hubCompiler.ts); `protocols/predefined/`
+
 **Related Issues:** PR #377 (the socket dispatch registry this study builds on; `OI-FWHUB-01`)
+
 **Gate:** N/A — design study; its outputs gate `OI-FWHUB-09`'s successor work and any tES-by-socket wire change
+
 **IEC 62304 Class:** SW-02 Class B for everything this document changes. **It changes no Class C code and no Class C wire format.** §5.3 states the SW-01 (Class C) review that any adoption of §5 would require.
+
 **Supersedes:** None
+
 **Parent Document:** `NP-FW-HUB-001`
 
 ---
@@ -89,8 +102,8 @@
 
 ## 1. Scope
 
-**In scope:** what may be driven concurrently at **one** lattice socket — PBM (T1-A/B/C emitters),
-EEG recording and tES (BES/tACS, tDCS) through a T1-B's dual-rated electrode — and the firmware data
+**In scope:** what may be driven concurrently at **one** lattice socket — [PBM](GLOSSARY.md#pbm) ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)/B/C emitters),
+[EEG](GLOSSARY.md#eeg) recording and [tES](GLOSSARY.md#tes) ([BES](GLOSSARY.md#bes)/tACS, [tDCS](GLOSSARY.md#tdcs)) through a T1-B's dual-rated electrode — and the firmware data
 model, wire format, safety-enable ownership, dose records and power-governor interaction that follow.
 
 **Out of scope, stated so its absence is not read as a finding:**
@@ -98,11 +111,11 @@ model, wire format, safety-enable ownership, dose records and power-governor int
 | Thing | Why | Where it lives |
 |---|---|---|
 | Concurrency *across* sockets — tES on socket A while EEG records on socket B | not a same-socket question; it is the conventional concurrent-tES-EEG artifact problem | `NP-DRV-SHELL-002` §9, `NP-HW-EEGNET-001` §5 |
-| T2 clinical tACS / HD-tDCS through T1-B at density | its geometry is already declared and gated on `NP_SAFETY_CH_CLIN_STIM` (`NP-FW-HUB-001` §5.4); §5.2 notes where it would diverge | `NP-FW-HD-001`, `NP-HW-TACSDRV-001` |
-| T2-D (1170 nm laser), TMS, cervical VNS | not socket-resident, or a separate tile type with no second resource | `NP-HW-TMS-001`, `NP-HW-CVNS-001` |
+| [T2](GLOSSARY.md#t2) clinical [tACS](GLOSSARY.md#tacs) / [HD-tDCS](GLOSSARY.md#hd-tdcs) through T1-B at density | its geometry is already declared and gated on `NP_SAFETY_CH_CLIN_STIM` (`NP-FW-HUB-001` §5.4); §5.2 notes where it would diverge | `NP-FW-HD-001`, `NP-HW-TACSDRV-001` |
+| T2-D (1170 nm laser), [TMS](GLOSSARY.md#tms), [cervical VNS](GLOSSARY.md#tcvns) | not socket-resident, or a separate tile type with no second resource | `NP-HW-TMS-001`, `NP-HW-CVNS-001` |
 | The power governor's design | this document only states what multi-modality adds to its input (§6.3) | `OI-HEXTILE-09`, `OI-FWHUB-09` |
 
-**Boundary rule.** The hub requests; the safety MCU grants (`NP-FW-HUB-001` §1). Nothing proposed here
+**Boundary rule.** The hub requests; the [safety MCU](GLOSSARY.md#safety-mcu) grants (`NP-FW-HUB-001` §1). Nothing proposed here
 substitutes for a Class C control, and every "must not" below is enforced — where it is enforced at all
 — **in addition to** the safety MCU, never instead of it.
 
@@ -113,11 +126,16 @@ substitutes for a Class C control, and every "must not" below is enforced — wh
 Every socket carries the same 19-position interface (`NP-HW-HEXTILE-001` §7.2), because any tile type
 may be inserted in any socket (R-2). Grouped by what can be commanded independently:
 
+> *This section describes the socket as it stood when the study was written. P-6 has since added a
+> twentieth position, `ELEC_REC`, the T1-B's recording-only electrode under the shared `ELEC_SHLD`
+> (`OI-MMSOCK-12`, `NP-HW-HEXTILE-001` §7.2). So the electrode lane is two conductors, and only `ELEC`
+> can stimulate. The verdicts below stand per electrode, as §3.8 found.*
+
 | Resource | Conductors | What drives it | Safety gating | Tile types that use it |
 |---|---|---|---|---|
-| **Optical** — emitter drive | `VLED`/`PGND` (N1), I²C + `SYNC` (N2) | on-module driver, one command per tile (base `cur_a`/`cur_b`, smart `ch_mask`) | per-cluster `SAFE_EN[n]` (Class B hardware) in series with the one `NP_SAFETY_EN_PBM_CRANIAL` bit (Class C) — `NP-HW-HUB-001` §7.2, §7.3 | T1-A, T1-B, T1-C |
-| **Electrode** — pin 17 `ELEC` | **one conductor**, with `ELEC_SHLD` driven from the EEG DRL | the per-cluster N4 analog mux, which routes a socket's `ELEC` **either** to an ADS1299 input **or** to a tES driver channel — *"record/stim path select"* (`NP-DRV-SHELL-002` §3.2 BOM row, §3.5) | tES: the modality's own `NP_SAFETY_EN_*` bit (Class C) plus `SAFE_EN[n]` on the selector (`NP-DRV-SHELL-002` §6, *tES path interlock*); EEG: none — recording delivers nothing | T1-B only |
-| Sense (no command) | `PD1_K`, `PD2_K`, `NTC` (N3), `ALERT#`, `SEAT#` | — | the NTC feeds the 42 °C / 62 °C chain, which cuts **`NP_SAFETY_EN_PBM_CRANIAL` only** (`np_thermal_interlock.c`) | all |
+| **Optical** — emitter drive | `VLED`/`PGND` (N1), [I²C](GLOSSARY.md#i2c) + `SYNC` (N2) | on-module driver, one command per tile (base `cur_a`/`cur_b`, smart `ch_mask`) | per-cluster `SAFE_EN[n]` (Class B hardware) in series with the one `NP_SAFETY_EN_PBM_CRANIAL` bit (Class C) — `NP-HW-HUB-001` §7.2, §7.3 | T1-A, T1-B, T1-C |
+| **Electrode** — pin 17 `ELEC` | **one conductor**, with `ELEC_SHLD` driven from the EEG [DRL](GLOSSARY.md#drl) | the per-cluster N4 analog mux, which routes a socket's `ELEC` **either** to an ADS1299 input **or** to a tES driver channel — *"record/stim path select"* (`NP-DRV-SHELL-002` §3.2 [BOM](GLOSSARY.md#bom) row, §3.5) | tES: the modality's own `NP_SAFETY_EN_*` bit (Class C) plus `SAFE_EN[n]` on the selector (`NP-DRV-SHELL-002` §6, *tES path interlock*); EEG: none — recording delivers nothing | T1-B only |
+| Sense (no command) | `PD1_K`, `PD2_K`, `NTC` (N3), `ALERT#`, `SEAT#` | — | the [NTC](GLOSSARY.md#ntc) feeds the 42 °C / 62 °C chain, which cuts **`NP_SAFETY_EN_PBM_CRANIAL` only** (`np_thermal_interlock.c`) | all |
 
 **Two consequences frame everything after this section.**
 
@@ -134,7 +152,7 @@ may be inserted in any socket (R-2). Grouped by what can be commanded independen
 ## 3. Which combinations — and why (question 1)
 
 Each verdict carries its failure and its trace (CLAUDE.md §18). A verdict marked **recommended** is a
-recommendation to the principal (§7.2), not a decision taken here.
+recommendation to [the principal](GLOSSARY.md#the-principal) (§7.2), not a decision taken here.
 
 ### 3.1 Several PBM wavelengths — supported, no change
 
@@ -147,13 +165,13 @@ tiles, so "two PBM modalities at one socket" can only ever mean two wavelengths 
 ### 3.2 PBM + EEG recording at a T1-B — recommended: **allow**
 
 **This is the combination T1-B was designed for.** `NP-HEX-ZM-001` §4a: T1-B *"keeps base 660/808
-PBM (reduced LED count around the pod) so PBM coverage stays continuous at electrode sites"*. It
+PBM (reduced [LED](GLOSSARY.md#led) count around the pod) so PBM coverage stays continuous at electrode sites"*. It
 is already expressible — PR #377's socket path admits a T1-B's emitters through placement (the power
 gate then refuses them, as it refuses every drive) while EEG records through the fixed EEG slot,
 because the two use different lanes. What was missing is a statement that
 the concurrency is *intended* and what it has to be verified against.
 
-**Hazard search — none found.** EEG recording delivers no energy; PBM's limits (irradiance, duty, the
+**Hazard search — none found.** EEG recording delivers no energy; PBM's limits ([irradiance](GLOSSARY.md#irradiance), duty, the
 42 °C chain) are enforced per tile and are indifferent to whether that tile also records. No entry in
 `NP-RISK-003`, `NP-RISK-004` or `NP-FMEA-001` has a mechanism that the co-location creates.
 
@@ -161,7 +179,7 @@ the concurrency is *intended* and what it has to be verified against.
 
 | Effect | Mechanism | Status |
 |---|---|---|
-| Supply-borne artifact | the tile's own VLED current, pulsed at the therapeutic 2–40 Hz envelope, couples into `ELEC` across ~2–3 mm of laminate rather than the retired 18–22 mm | **Tested for.** `SH2-DRC-16` (*EEG recording, all LEDs at full PWM load, artifact < 5 µVpp*) is exactly this — **provided its setup includes a T1-B driving its own ring.** `NP-DRV-SHELL-002` §9.1 does not say whether it does |
+| Supply-borne artifact | the tile's own VLED current, pulsed at the therapeutic 2–40 Hz envelope, couples into `ELEC` across ~2–3 mm of laminate rather than the retired 18–22 mm | **Tested for.** `SH2-DRC-16` (*EEG recording, all LEDs at full [PWM](GLOSSARY.md#pwm) load, artifact < 5 µVpp*) is exactly this — **provided its setup includes a T1-B driving its own ring.** `NP-DRV-SHELL-002` §9.1 does not say whether it does |
 | Optically-induced electrode artifact | back-scattered light reaching an Ag/AgCl contact produces a light-dependent electrode potential, synchronous with the PBM pulse | **Not tested for anywhere in the document set.** Its size at this geometry is unknown; it is in-band by construction, because the PBM envelope *is* the EEG band (`NP-DRV-SHELL-002` §9.2) |
 
 **Why the second one matters more than its likely size.** The product's primary moat is EEG-adaptive
@@ -183,12 +201,12 @@ work at T1-B sites.
 The task named two candidate hazards. Both are real questions; neither yields a "must not" for the
 **co-drive**.
 
-**(a) Thermal stacking.** IEC 60601-1's 42 °C applies to the applied part whatever heats it. The
+**(a) Thermal stacking.** [IEC 60601-1](GLOSSARY.md#iec-60601-1)'s 42 °C applies to the applied part whatever heats it. The
 question is whether tES adds enough heat at a PBM tile to matter, and the arithmetic says it does not:
 
 | Source at one T1-B | Power | Basis |
 |---|---|---|
-| tES Joule heating at the contact, worst T1 case | **≤ 40 mW** | I²R at 2 mA (tDCS ceiling, CLAUDE.md §3) into **10 kΩ** — an *assumed* upper contact impedance, 2× the VNS contact window's 5 kΩ upper bound (`NP-FW-HUB-001` §8.4); no tES impedance window is specified for T1 |
+| tES Joule heating at the contact, worst [T1](GLOSSARY.md#t1) case | **≤ 40 mW** | I²R at 2 mA (tDCS ceiling, CLAUDE.md §3) into **10 kΩ** — an *assumed* upper [contact impedance](GLOSSARY.md#electrode-impedance), 2× the [VNS](GLOSSARY.md#vns) contact window's 5 kΩ upper bound (`NP-FW-HUB-001` §8.4); no tES impedance window is specified for T1 |
 | LED drive at the same tile | **1.3–25.0 W** electrical | the authored-library range, `NP-SES-PWR-001` §2 / `NP-HW-HEXTILE-001` §9.2 note |
 
 tES is **≤ 3 %** of the *smallest* authored per-tile LED load and ≤ 0.2 % of full drive. The per-tile
@@ -225,8 +243,8 @@ circuits does:
 
 | Failure | Trace |
 |---|---|
-| **The recording is destroyed.** 2 mA into a 0.5–10 kΩ contact is 1–20 V at the electrode; the ADS1299's differential full scale at the gain the EEG path uses (×24) is ±VREF/24 = ±187.5 mV. The input is saturated by 5–100× — there is no recording to keep | ADS1299 datasheet (full-scale range = ±VREF/gain, VREF 4.5 V); CLAUDE.md §3 (2 mA) |
-| **The stimulation current acquires an uncontrolled path.** A stimulating electrode connected to the recording front end exposes the tES current to the ADC's input protection, bias and lead-off networks — a return path that is neither the paired electrode nor anything the charge monitor accounts for | `NP-DRV-SHELL-002` REQ-EMI-08 (a DRL-driven structure — which `ELEC_SHLD` is — may not serve as a tES return); DI-SAFE-01/01a are per-electrode commanded-dose limits that assume the commanded current leaves by the paired electrode |
+| **The recording is destroyed.** 2 mA into a 0.5–10 kΩ contact is 1–20 V at the electrode; the ADS1299's differential full scale at the gain the EEG path uses (×24) is ±[VREF](GLOSSARY.md#vref)/24 = ±187.5 mV. The input is saturated by 5–100× — there is no recording to keep | ADS1299 datasheet (full-scale range = ±VREF/gain, VREF 4.5 V); CLAUDE.md §3 (2 mA) |
+| **The stimulation current acquires an uncontrolled path.** A stimulating electrode connected to the recording front end exposes the tES current to the [ADC](GLOSSARY.md#adc)'s input protection, bias and lead-off networks — a return path that is neither the paired electrode nor anything the charge monitor accounts for | `NP-DRV-SHELL-002` REQ-EMI-08 (a DRL-driven structure — which `ELEC_SHLD` is — may not serve as a tES return); DI-SAFE-01/01a are per-electrode [commanded-dose](GLOSSARY.md#commanded-dose) limits that assume the commanded current leaves by the paired electrode |
 | **The hardware already makes it a selection.** N4 is specified as a *record/stim **select***, not a tee | `NP-DRV-SHELL-002` §3.2 |
 
 **Time-multiplexing on the same electrode within a session — also must not, for DC.** Switching a DC
@@ -246,7 +264,7 @@ expressed and then refused.
 wired to one `ELEC` would express it. It must not be expressed that way, because **neither ceiling can
 see the result:**
 
-- The safety MCU enforces DI-SAFE-01 (DC, per session) and DI-SAFE-01a (charge-balanced, per phase)
+- The safety MCU enforces DI-SAFE-01 (DC, per session) and DI-SAFE-01a ([charge-balanced](GLOSSARY.md#charge-balanced-biphasic), per phase)
   **per channel**, against that channel's commanded current (`np_charge_monitor.c`). The electrode
   receives the **sum**.
 - The sum of a DC channel and a charge-balanced channel is **monophasic and not charge-balanced**.
@@ -256,12 +274,12 @@ see the result:**
 So a superposed waveform on one electrode is a waveform for which **no enforced ceiling is valid**.
 A superposed protocol, if the principal wants one, must be a **single channel whose commanded waveform
 is the superposition**, declared as DC for the purpose of DI-SAFE-01 — which is a Class C question about
-waveform classes, not a routing one (`OI-MMSOCK-04`).
+[waveform classes](GLOSSARY.md#waveform-class), not a routing one (`OI-MMSOCK-04`).
 
 ### 3.6 tES through a T1-B pod at all — **must not, today**
 
 Everything above assumes tES could be commanded at a socket. It cannot (PR #377: tES slot targets name
-10-20 sites through `electrode_pair`, and `REQ-FWHUB-33` refuses them on the socket path). Examining
+[10-20](GLOSSARY.md#10-20-system) sites through `electrode_pair`, and `REQ-FWHUB-33` refuses them on the socket path). Examining
 what it would take found two problems that come *before* any combination.
 
 #### 3.6.1 BES/tACS has no geometry gate — a 24× fail-open
@@ -270,7 +288,7 @@ what it would take found two problems that come *before* any combination.
 |---|---|---|
 | `NP_SAFETY_CH_TDCS` (6) | `np_mod_tdcs_params_t.electrode_area_mcm2`, signed | **yes** — `GEOM_REQ_TDCS` (`OI-CHARGE-04`) |
 | `NP_SAFETY_CH_CLIN_STIM` (13) | implied by HD-tDCS montage code (96 mcm²) | **yes** — `GEOM_REQUIRED` (`OI-CHARGE-03`) |
-| **`NP_SAFETY_CH_BES_TACS` (5)** | **none — `np_mod_bes_tacs_params_t` has no area field** | **no** — the MCU applies `NP_ELECTRODE_AREA_CM2` = **25 cm²** |
+| **`NP_SAFETY_CH_BES_TACS` (5)** | **none — `np_mod_bes_tacs_params_t` has no area field** | **no** — the [MCU](GLOSSARY.md#mcu) applies `NP_ELECTRODE_AREA_CM2` = **25 cm²** |
 
 The 25 cm² fallback is correct for what BES/tACS was: a sponge-pad montage at 10-20 sites. A T1-B pod
 is bounded above by its body diameter — ⌀11.4 mm, contingent on `OI-HEXTILE-05`
@@ -281,7 +299,7 @@ than the body. Enforced against 25 cm², the per-phase ceiling admits **24.5×**
 
 **Not reachable today, and why that is not reassurance.** Nothing routes BES/tACS to a pod: its target
 is a slot and its `electrode_pair` names F3–F4 / P3–P4 / Fz–Pz. But the hardware delivers tES through
-T1-B `ELEC` contacts — N4 is the only electrode network (`NP-DRV-SHELL-002` §3.5) — so the HAL that
+T1-B `ELEC` contacts — N4 is the only electrode network (`NP-DRV-SHELL-002` §3.5) — so the [HAL](GLOSSARY.md#hal) that
 eventually implements `np_mod_stim_hal_dac_set(pair, …)` (`OI-STIM-01`) **must** route to pods, and on
 that day the gap is live whether or not anyone adds a socket target. **`OI-MMSOCK-02`: BES/tACS needs a
 declared area and a fail-closed geometry gate before any HAL routes it to a T1-B electrode.** That is a
@@ -365,7 +383,7 @@ a 30-contact array is ~4.5 % of the tile face (§1.7.2 of that document).
 | **Socket contacts → clamp force** — the binding constraint | each electrode adds `ELEC`, plus `ELEC_SHLD` if shields are per-electrode: 19 → 20–21 contacts at two electrodes, 22–25 at four; plate load 34.2–57.0 N → 36.0–63.0 N (two) or 39.6–75.0 N (four). 34.2–57.0 N is **already** unanswered against one-handed operation (`OI-SHELL2-03(b)`, `RISK-22`) | `NP-HW-EEGNET-001` §1.7.2, `OI-EEGNET-20` |
 | **The socket has no spare positions** | closed at 19 with the two reserved positions dropped; after socket tooling (`OI-SHELL2-09(i)`) the count is permanent at every socket | `NP-DRV-SHELL-002` §5.1.4 |
 | ADC channels | T1 records 8; more electrodes record nothing more without a second ADS1299 | `NP-HW-HUB-001` §5 |
-| **Safety MCU** | a recording-only pad costs it **nothing**. Each independently **stimulating** electrode is a charge-monitor channel, and the 38-byte heartbeat has zero spare bytes — a Class C wire-format change (`NP-HW-HEXTILE-001` §8.4.2) | `NP-HW-HUB-001` §7.2 |
+| **Safety MCU** | a recording-only pad costs it **nothing**. Each independently **stimulating** electrode is a charge-monitor channel, and the 66-byte heartbeat (38 bytes until `OI-UINT16-01` widened it) has zero spare bytes — a Class C wire-format change (`NP-HW-HEXTILE-001` §8.4.2) | `NP-HW-HUB-001` §7.2 |
 | N4 mux width, socket BOM | per-cluster electrode inputs double at two electrodes; +$3–7 per headset at 21 contacts | `NP-DRV-SHELL-002` §3.5, §10.1 |
 
 **Against this document's verdicts:**
@@ -539,7 +557,7 @@ path's BES/tACS to pods (`OI-STIM-01`) makes §3.6.1 live without any wire chang
 
 ### 6.1 UHDR — per-(socket, lane) dose, and the co-occurrence is UHDR
 
-Today UHDR records which **modalities** a session delivered (`mods_active_mask`, one bit per
+Today [UHDR](GLOSSARY.md#uhdr) records which **modalities** a session delivered (`mods_active_mask`, one bit per
 `mod_type`) and nothing per socket — per-socket dose metering does not exist (`OI-FWHUB-10`). A
 multi-modality socket adds one thing to what that item must build:
 
@@ -556,15 +574,15 @@ a tES command the electrode), there is no partially-admitted multi-lane command 
 
 ### 6.2 SHDR — nothing new, deliberately
 
-No SHDR field is proposed. A lane-conflict refusal is logged through the existing path — against
+No [SHDR](GLOSSARY.md#shdr) field is proposed. A lane-conflict refusal is logged through the existing path — against
 `NP_HUB_SLOT_NONE`, with the refusing status as the fault code — and **reuses `NP_HUB_ERR_INVALID_ARG`
-rather than minting a "lane busy" code**. A dedicated code would tell the fleet database that someone
+rather than minting a "lane busy" code**. A dedicated code would tell the [fleet database](GLOSSARY.md#fleet-database) that someone
 attempted recording and stimulation at one site, which is protocol composition about a person, and
 CLAUDE.md §5.1's rule 1 settles that: when in doubt, UHDR. The general refusal code already carries
 `mod_type`, which the slot path already logs; nothing is added.
 
 An electrode wear count — Ag/AgCl degradation under tES current is the mechanism CLAUDE.md §2.3 names
-for VNS clip pads — would be SHDR, keyed by module UID, with no socket and no timestamp. **It is not
+for VNS clip pads — would be SHDR, keyed by module [UID](GLOSSARY.md#uid), with no socket and no timestamp. **It is not
 proposed**: nothing consumes it until tES reaches a pod, and a requirement nothing needs is the thing
 CLAUDE.md §18 forbids.
 
@@ -629,7 +647,7 @@ CLAUDE.md §18 forbids.
 ## 9. Risk
 
 Hazards and dose-integrity risks this study found or touches. **No score in another document's register
-is changed here**; `NP-RISK-003` / `NP-RISK-004` rows are proposed through the open items.
+is changed here**; `NP-RISK-003` / `NP-RISK-004` rows are proposed through the [open items](GLOSSARY.md#open-item).
 
 | ID | Hazard / risk | Sev | Current state | Mitigation | Residual |
 |---|---|---|---|---|---|
@@ -647,17 +665,17 @@ is changed here**; `NP-RISK-003` / `NP-RISK-004` rows are proposed through the o
 | ID | Description | Owner | Blocking |
 |---|---|---|---|
 | ~~**`OI-MMSOCK-01`**~~ | ✅ **CLOSED 2026-09-23 — P-1 accepted:** T1 tES on conventional pads outside the lattice; T1-B stimulates only for tACS where a pod fits the per-phase ceiling. Consequences are `OI-MMSOCK-11` (pad hardware) and `-12` (propagation). *Was:* **Principal — T1 tES delivery electrode.** No T1-B pod (≤ 1.02 cm²) can carry any of the 14 shipped tDCS protocols under DI-SAFE-01: they need 8.0–24.0 cm², 9 of 14 more than a whole 40 mm tile face, and on a pod the MCU cuts each at 77–153 s (§3.6.2). `NP-HEX-ZM-001` §4a's premise that T1-B's dual-rated electrode delivers T1 tES does not survive the arithmetic. Options P-1 (a)–(d), §7.2 | Principal + Systems + Clinical | **Any T1 tES through the lattice; `NP-HEX-ZM-001` §4a; `OI-HEXTILE-05` scoping** |
-| **`OI-MMSOCK-02`** | **IMPLEMENTED 2026-09-23 (P-5) — closes on SW-01 review.** Built as `NP_SESSION_STATUS_GEOM_REQ_BES` + a third gate arm, with the fixed pad constant as the area and **no wire field** (Rev 2 banner explains why); the lattice-electrode area is `OI-MMSOCK-10`'s. *Was:* **BES/tACS has no declared electrode area and no fail-closed geometry gate** (§3.6.1). Take Class C change C-1 (§5.3) and add `electrode_area_mcm2` to `np_mod_bes_tacs_params_t` (wire v4, `REQ-FWHUB-10`). SW-01 review required. Recommended **now**, independent of P-2, because the stim HAL (`OI-STIM-01`) must route to T1-B pods and makes the gap live without any wire change | FW (SW-01 + SW-02) + Safety | **Before `OI-STIM-01` routes any BES/tACS output to a lattice electrode** |
-| **`OI-MMSOCK-03`** | The module inventory carries no electrode **contact area**, so the Class B cross-check of §5.2 item 3 has nothing to compare against. Needs an inventory field (UID-reported, NVRAM blob version bump) once pod geometry is fixed (`OI-HEXTILE-05`) | FW + HW | P-2 |
+| **`OI-MMSOCK-02`** | **IMPLEMENTED 2026-09-23 (P-5) — closes on [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) review.** Built as `NP_SESSION_STATUS_GEOM_REQ_BES` + a third gate arm, with the fixed pad constant as the area and **no wire field** (Rev 2 banner explains why); the lattice-electrode area is `OI-MMSOCK-10`'s. *Was:* **BES/tACS has no declared electrode area and no fail-closed geometry gate** (§3.6.1). Take Class C change C-1 (§5.3) and add `electrode_area_mcm2` to `np_mod_bes_tacs_params_t` (wire v4, `REQ-FWHUB-10`). SW-01 review required. Recommended **now**, independent of P-2, because the stim HAL (`OI-STIM-01`) must route to T1-B pods and makes the gap live without any wire change | FW (SW-01 + SW-02) + Safety | **Before `OI-STIM-01` routes any BES/tACS output to a lattice electrode** |
+| **`OI-MMSOCK-03`** | The module inventory carries no electrode **contact area**, so the Class B cross-check of §5.2 item 3 has nothing to compare against. Needs an inventory field (UID-reported, [NVRAM](GLOSSARY.md#nvram) blob version bump) once pod geometry is fixed (`OI-HEXTILE-05`) | FW + HW | P-2 |
 | **`OI-MMSOCK-04`** | Superposed DC + AC waveforms (oscillating tDCS): if wanted, define them as one channel and decide their waveform class for DI-SAFE-01 (§3.5, C-3) | Principal + Safety | Any superposed-waveform protocol |
 | **`OI-MMSOCK-05`** | **Optically-induced artifact at a co-sited electrode is unmeasured.** Extend `SH2-DRC-16` so its setup includes a T1-B driving its own emitters while recording on its own electrode, and add a closed-loop self-artifact check: with the PBM envelope at *f*, adaptation keyed to the band containing *f* must not move (§3.2) | EE + FW + V&V | Claiming EEG-adaptive closed loop at T1-B sites |
 | **`OI-MMSOCK-06`** | Measure pod-local temperature with tES and PBM co-driven at the worst authored T1-B case, and state the NTC's position relative to the pod (§3.3 (a)) | Thermal + HW | P-4 |
-| **`OI-MMSOCK-07`** | **Route `RISK-MMSOCK-05` to `NP-RISK-003`**: N1 (24 V) to N4 (`ELEC`) insulation on a T1-B tile, with a scalp contact on N4. Needs a creepage/insulation requirement on the T1-B FPC and a hazard score; `NP-HW-HEXTILE-001` §4.5 (T1-B) is the owning layout | Safety + HW | T1-B layout (`OI-HEXTILE-05`; T1-B is out of `NP-HW-HEXTILE-001`'s current scope, §4.5) |
+| **`OI-MMSOCK-07`** | **Route `RISK-MMSOCK-05` to `NP-RISK-003`**: N1 (24 V) to N4 (`ELEC`) insulation on a T1-B tile, with a scalp contact on N4. Needs a creepage/insulation requirement on the T1-B [FPC](GLOSSARY.md#fpc) and a hazard score; `NP-HW-HEXTILE-001` §4.5 (T1-B) is the owning layout | Safety + HW | T1-B layout (`OI-HEXTILE-05`; T1-B is out of `NP-HW-HEXTILE-001`'s current scope, §4.5) |
 | **`OI-MMSOCK-08`** | `.npps` tACS `intensity` — peak or peak-to-peak — is not stated in `NP-NPPS-REF-001`, and it halves or doubles §3.6.2's phase-charge table. It also matters today, for the MCU's per-phase check on pads | FW + App | Correctness of every per-phase figure |
-| **`OI-MMSOCK-09`** | **DECIDED 2026-09-23 (P-6): two electrodes per T1-B, one recording-only, one dual-rated.** Stays open only for (b), the unmeasured artifact at the recording pad; the contact-count change is `OI-MMSOCK-12`. *Was:* **Electrodes per tile, for co-drive rather than density (§3.8, P-6).** Linked to `NP-HW-EEGNET-001` `OI-EEGNET-19` (electrodes per tile) and `OI-EEGNET-20` (socket contact count in the MECH-2 force study), which it adds a second motive to: those items ask for density; this one asks for one recording-only pad beside one dual-rated pad. Two questions the density study does not carry: (a) the recommended split is one dual-rated + one recording-only, which holds the safety-MCU stimulation channel count flat; (b) **the stimulation artifact at a recording pad 20–29 mm from a pad carrying up to 2 mA is unmeasured** — whether it saturates the ADS1299 decides whether the second pad buys anything. Does **not** affect `OI-MMSOCK-01` or `-02` | Systems + ME + EE | **Socket tooling (`OI-SHELL2-09(i)`)** — the contact count is permanent after it |
+| **`OI-MMSOCK-09`** | **DECIDED 2026-09-23 (P-6): two electrodes per T1-B, one recording-only, one dual-rated.** Stays open only for (b), the unmeasured artifact at the recording pad; the contact-count change is `OI-MMSOCK-12`. *Was:* **Electrodes per tile, for co-drive rather than density (§3.8, P-6).** Linked to `NP-HW-EEGNET-001` `OI-EEGNET-19` (electrodes per tile) and `OI-EEGNET-20` (socket contact count in the [MECH-2](GLOSSARY.md#mech-2) force study), which it adds a second motive to: those items ask for density; this one asks for one recording-only pad beside one dual-rated pad. Two questions the density study does not carry: (a) the recommended split is one dual-rated + one recording-only, which holds the safety-MCU stimulation channel count flat; (b) **the stimulation artifact at a recording pad 20–29 mm from a pad carrying up to 2 mA is unmeasured** — whether it saturates the ADS1299 decides whether the second pad buys anything. Does **not** affect `OI-MMSOCK-01` or `-02` | Systems + ME + EE | **Socket tooling (`OI-SHELL2-09(i)`)** — the contact count is permanent after it |
 | **`OI-MMSOCK-10`** | **Build P-2: a tES socket target, scoped by P-1 to tACS on a T1-B's dual-rated pad.** §5.1 option A (two disjoint bitmaps, wire v4, `NP_HUB_PROTO_TARGET_MAX` 16 → 32), **plus the electrode area of the targeted pad** — the first case where BES/tACS runs on something other than the fixed pad, and therefore where an area must travel with the command rather than come from `NP_BES_ELECTRODE_AREA_MCM2`. Needs `OI-MMSOCK-03` (contact area in the inventory) and `OI-HEXTILE-05` (pod geometry). Hub and app only; the Class C gate it needs is already built | FW + App | P-4 in practice; any tACS at a lattice electrode |
-| **`OI-MMSOCK-11`** | **P-1 puts T1 tES on pads outside the lattice, and no such hardware is specified anywhere.** N4 is the only electrode network in the helmet (`NP-DRV-SHELL-002` §3.5) and `NP-ART-001` lists no pad, harness or connection point for T1 tES. Register it as an artifact, decide where the pads connect (hub accessory port, as cervical VNS does, is the precedent), and specify it — the measured pad area it produces is what closes `OI-CHARGE-07`'s BES limb | Systems + ME + EE | **Any T1 tES session on shipping hardware** |
-| **`OI-MMSOCK-12`** | **Propagate P-1 and P-6 to the documents that own them** — not done here, because each is another owner's controlled document: `NP-HEX-ZM-001` §4a (T1-B = one recording electrode + one dual-rated; T1 tES on pads); `NP-HW-EEGNET-001` §0 and `OI-EEGNET-19` (answered: two, one dual-rated); `NP-HW-HEXTILE-001` §7.2 and `NP-DRV-SHELL-002` §5.1.4 (socket 19 → 20 contacts with a shared shield, which is `OI-EEGNET-20`'s force study); `NP-DRV-SHELL-002` §3.5 (per-cluster electrode mux width). **2026-09-23: the socket change lands on both tiers.** T1 tiles carry over to a T1 owner's T2 (`NP-REG-UPG-001` Rev 2 §7.0, `REQ-UPG-03`), so a 20-contact socket on one tier and 19 on the other would strand them. The shared socket tool makes this automatic mechanically. `REQ-UPG-03` makes it binding for the pinout and the inventory protocol | Systems + ME + EE | **Socket tooling (`OI-SHELL2-09(i)`)** |
+| **`OI-MMSOCK-11`** | **P-1 puts T1 tES on pads outside the lattice, and no such hardware is specified anywhere.** N4 is the only electrode network in the helmet (`NP-DRV-SHELL-002` §3.5) and `NP-ART-001` registers the pads and leads as A18, with no specification, and no harness or connection point is chosen. Decide where the pads connect ([hub accessory port](GLOSSARY.md#accessory-port), as cervical VNS does, is the precedent), and specify it — the measured pad area it produces is what closes `OI-CHARGE-07`'s BES limb | Systems + ME + EE | **Any T1 tES session on shipping hardware** |
+| ~~**`OI-MMSOCK-12`**~~ | **✅ CLOSED 2026-12-11: P-1 and P-6 are written into the documents that own them,** for their owners' review: `NP-HEX-ZM-001` §4a (T1-B carries one recording-only and one dual-rated electrode; T1 tES runs on pads); `NP-HW-EEGNET-001` §0, §1.7 and `OI-EEGNET-19` (decided by P-6); `NP-HW-HEXTILE-001` §4.5, §7.1–§7.3, D-5 and `NP-DRV-SHELL-002` §5.1.4 (20 contacts: pin 20 `ELEC_REC`, under the shared `ELEC_SHLD`, numbered so that `SEAT#` stays pin 19); `NP-DRV-SHELL-002` §3.5 (two mux inputs per socket, up to 16; `ELEC_REC` records only and has no tES path). Both tiers (`REQ-UPG-03`). **Two residuals stay open in their own items, not here:** the 20th pad's position (`NP-HW-HEXTILE-001` HT-DRC-22, `NP-DRV-SHELL-002` SH2-DRC-05a, in [CAD](GLOSSARY.md#cad)), and the clamp force at 20 contacts (`NP-HW-EEGNET-001` `OI-EEGNET-20`, `NP-DRV-SHELL-002` `OI-SHELL2-03` (b)). *Was:* **Propagate P-1 and P-6 to the documents that own them** — not done here, because each is another owner's [controlled document](GLOSSARY.md#controlled-document): `NP-HEX-ZM-001` §4a (T1-B = one recording electrode + one dual-rated; T1 tES on pads); `NP-HW-EEGNET-001` §0 and `OI-EEGNET-19` (answered: two, one dual-rated); `NP-HW-HEXTILE-001` §7.2 and `NP-DRV-SHELL-002` §5.1.4 (socket 19 → 20 contacts with a shared shield, which is `OI-EEGNET-20`'s force study); `NP-DRV-SHELL-002` §3.5 (per-cluster electrode mux width). **2026-09-23: the socket change lands on both tiers.** T1 tiles carry over to a T1 owner's T2 (`NP-REG-UPG-001` Rev 2 §7.0, `REQ-UPG-03`), so a 20-contact socket on one tier and 19 on the other would strand them. The shared socket tool makes this automatic mechanically. `REQ-UPG-03` makes it binding for the pinout and the inventory protocol | Systems + ME + EE | **CLOSED** — the residuals still gate socket tooling (`OI-SHELL2-09(i)`) |
 
 ---
 
@@ -706,3 +724,9 @@ P-3 as decided.
 | 3 | 2026-09-26 | NeurOne Firmware Engineering | §5.1 option A's cost list no longer plans `NP_HUB_PROTO_VERSION` 3 → 4. The hub protocol is at 1 until a descriptor ships (`NP-FW-HUB-001` Rev 13 §4.5), so the length change bumps the version only if one has shipped by then |
 | 2 | 2026-09-23 | NeurOne Firmware Engineering | **P-1…P-6 accepted by the principal as recommended; P-5 built.** Class C change C-1 — `NP_SESSION_STATUS_GEOM_REQ_BES` and a third geometry-gate arm — implemented and **pending SW-01 review**, taking the BES area from the fixed pad constant rather than an authored wire field, because `OI-CHARGE-07` makes a fixed part's area a device property and P-1 keeps T1 tES on pads. Building it found the runner sent electrode areas only in sessions with tDCS or HD-tDCS, so a VNS-only session was enforced 50× looser than designed — fixed (`NP-FW-HUB-001` Rev 3). §3.6.1's description of the BES default corrected in the banner, not rewritten. `OI-MMSOCK-01` closed; `-02` implemented; `-09` decided; new `-10` (build the tACS socket target), **`-11` (no T1 tES pad hardware exists)**, `-12` (propagate P-1/P-6 before socket tooling). §11.1 lists the code. |
 | 1 | 2026-09-23 | NeurOne Firmware Engineering | **Initial issue.** Answers which modality combinations may share one hex-tile socket by reducing the socket to two physical lanes — optical and one `ELEC` conductor (§2). **Verdicts:** multi-wavelength PBM supported; PBM + EEG and PBM + tES at a T1-B **recommended allow** (no traced hazard; tES adds ≤ 40 mW against ≥ 1.3 W of LED heat); EEG + tES on one electrode and two electrical channels on one electrode **must not**, each traced (ADS1299 full scale and REQ-EMI-08; per-channel ceilings cannot see a superposition). **Two findings larger than the question:** the BES/tACS channel has **no geometry gate** and would enforce a ≤ 1.02 cm² pod against the 25 cm² default, **24.5× fail-open** (`OI-MMSOCK-02`, Class C change C-1 recommended now); and **no T1-B pod can carry any of the 14 shipped tDCS protocols** under DI-SAFE-01 — 8.0–24.0 cm² needed, 9 of 14 more than a whole tile face (`OI-MMSOCK-01`, principal). Specifies, without building, a per-(socket, lane) record that makes both must-nots unrepresentable, lane-scoped enable ownership, a two-bitmap tES target (wire v4) and a Class B area cross-check; states the SW-01 review scope (C-1…C-4; no enable-word or frame-layout change). No SHDR field added. Code: two test additions and one comment — no behaviour change. Five questions put to the principal (P-1…P-5); eight open items; six risk rows. **Amended within the same unmerged change (2026-09-23):** new §3.8 — more electrodes per tile: it moves §3.4's must-not from the socket to the electrode and resolves §3.5 across electrodes, but fixes neither §3.6 finding (four pods total 4.08 cm² against the library's smallest 8.0 cm²); recommends two electrodes, one dual-rated, if co-sited record-and-stimulate is wanted; P-6 and `OI-MMSOCK-09`, linked to `OI-EEGNET-19`/`-20`. Rev 1 is issued once, describing what merges. |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
+| 6 | 2026-12-11 | NeurOne Systems Engineering | **§10: OI-MMSOCK-12 closed. P-1 and P-6 are written into NP-HEX-ZM-001, NP-HW-EEGNET-001, NP-HW-HEXTILE-001 and NP-DRV-SHELL-002, and the residuals (pad position, clamp force) stay in their own items. §2 notes the twentieth contact.** |
+| 7 | 2026-12-11 | NeurOne Firmware Engineering | **§3.8: the safety heartbeat with zero spare bytes is 66 bytes, not 38 (`OI-UINT16-01` widened it).** |
+| 8 | 2026-12-11 | NeurOne Firmware Engineering | **§10, `OI-MMSOCK-11`: `NP-ART-001` registers the T1 tES pads and leads as A18, with no specification, and no harness or connection point is chosen; the row no longer asks for the registration. Nothing else changes.** |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

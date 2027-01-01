@@ -16,6 +16,8 @@ struct NeurOneUIApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
+                // Every edge, on purpose: the Compose layer draws its background under the bars and keeps its own content out of the
+                // safe area (NeurOneApp.kt, safeAreaInsets), so the layout, including a vertical bar on iPhone Duo, is in the shared code.
                 ComposeHost().ignoresSafeArea()
                 // REQ-SW03-36 (d): an opaque cover over the whole window whenever the scene is not active, so the app-switcher
                 // snapshot shows no screen (AppSwitcherCover.swift says when, and why). Opaque rather than a blur: a blur leaves large

@@ -17,6 +17,7 @@ internal fun migrationText(key: String): StringResource? = when (key) {
         "MIGRATION_ITEM_LAST_PAIRED_HELMET_ID" -> Res.string.migration_item_last_paired_helmet_id
         "MIGRATION_ITEM_LAUNCH_COUNT" -> Res.string.migration_item_launch_count
         "MIGRATION_ITEM_LIMITS_PROFILES" -> Res.string.migration_item_limits_profiles
+        "MIGRATION_ITEM_WARRANTY_OWNER_RECORDS" -> Res.string.migration_item_warranty_owner_records
         "MIGRATION_ITEM_ONBOARDING_FLAGS" -> Res.string.migration_item_onboarding_flags
         "MIGRATION_ITEM_PROTOCOLS" -> Res.string.migration_item_protocols
         "MIGRATION_ITEM_RESEARCH_DEVICE_TOKEN" -> Res.string.migration_item_research_device_token
@@ -47,6 +48,10 @@ internal fun migrationText(key: String): StringResource? = when (key) {
         "MIGRATION_REASON_CODE_SPENT" -> Res.string.migration_reason_code_spent
         "MIGRATION_REASON_NEWER_VERSION" -> Res.string.migration_reason_newer_version
         "MIGRATION_REASON_NOT_AUTHENTICATED" -> Res.string.migration_reason_not_authenticated
+        "MIGRATION_REASON_NOTHING_TO_BACK_UP" -> Res.string.migration_reason_nothing_to_back_up
+        "MIGRATION_REASON_OWNER_BUNDLE_PRESENT" -> Res.string.migration_reason_owner_bundle_present
+        "MIGRATION_REASON_OWNER_RECORDS_PRESENT" -> Res.string.migration_reason_owner_records_present
+        "MIGRATION_REASON_WRONG_KIND" -> Res.string.migration_reason_wrong_kind
         "MIGRATION_REASON_NO_ATOMIC_CLAIM" -> Res.string.migration_reason_no_atomic_claim
         "MIGRATION_REASON_NO_AUTHENTICATED_PAIRING" -> Res.string.migration_reason_no_authenticated_pairing
         "MIGRATION_REASON_NO_BUNDLE" -> Res.string.migration_reason_no_bundle

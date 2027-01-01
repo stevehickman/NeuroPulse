@@ -32,10 +32,10 @@
  *
  * ── Why this is a header of pure functions ──────────────────────────────────
  *
- * np_emmc.c drives USDHC2 registers and cannot run on a host.  The decisions a
+ * The decisions a
  * silent error would hide in are pure, and live here: the CMD6 argument, the
  * support bit, the R1 status decode, and the order and failure handling of the
- * sequence.  np_emmc_sanitize() in np_emmc.c binds the sequence to the real
+ * sequence.  np_emmc_sanitize() in np_emmc_sdmmc.c binds the sequence to the real
  * CMD8 / CMD6 / CMD13 transport; the host tests bind it to a recorder.
  *
  * A SANITIZE that is unsupported, refused, reports an error, or does not finish

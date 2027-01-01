@@ -103,6 +103,18 @@ const SURFACE: Record<string, Reach> = {
   //    under OI-CONSENT-01 are gone with the screen that closed it.
   grantClinicianAccess: { kind: "ui" },
   revokeClinicianAccess: { kind: "ui" },
+  // ── Clinician live view (§6.5, REQ-CONSENT-29; OI-PRIV-95). Reached from the Session tab's view, ClinicianLiveViewScreen.kt,
+  //    which opens a record when it appears and ends it when it has nothing to show or leaves the screen.
+  startClinicianView: { kind: "ui" },
+  endClinicianView: { kind: "ui" },
+  // ── Sealed clinician mailbox, device side (§6.6, REQ-CONSENT-30 to -32; OI-PRIV-100). Built and tested in the store;
+  //    nothing calls it until the server, the clinician's tool and the scan and daily-send screens exist.
+  attachClinicianMailbox: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  clinicianMailboxReplyDelivered: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  sealClinicianMessage: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  openClinicianMessage: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  clinicianMailboxesToClose: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
+  markClinicianMailboxClosed: { kind: "pending", oi: "OI-PRIV-100", note: "no clinician tool makes a code, no server holds queues, and no screen scans or sends yet; the device core is built and tested (ClinicianMailboxTests)" },
 
   // ── Clinician access expansion (§6.1). `expandClinicianAccess` used to be declared here,
   //    `pending` under OI-CONSENT-02: a public tier setter with no caller anywhere. It is not
@@ -150,16 +162,33 @@ const SURFACE: Record<string, Reach> = {
   exportWithdrawals: {
     kind: "ingest",
     via: {
-      android: "common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationItems.kt",
+      android: "common/core/src/commonMain/kotlin/life/neurone/core/profile/ProfileConsentMigrationAdapter.kt",
     },
-    note: "SWR-MG-04: the withdrawal records go into a bundle through the migration item, not a control the user operates",
+    note: "SWR-MG-04: the withdrawal records go into a bundle through the migration item, each person's under their profile (REQ-SW03-47 (a)), not a control the user operates",
   },
   applyWithdrawals: {
     kind: "ingest",
     via: {
-      android: "common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationItems.kt",
+      android: "common/core/src/commonMain/kotlin/life/neurone/core/profile/ProfileConsentMigrationAdapter.kt",
     },
-    note: "SWR-MG-04: a restore applies a later withdrawal through the migration item. It can only switch a grant off; the later-time comparison is the core's (applyWithdrawal)",
+    note: "SWR-MG-04: a restore applies a later withdrawal through the migration item, to the person it is theirs (REQ-SW03-47 (a)). It can only switch a grant off; the later-time comparison is the core's (applyWithdrawal)",
+  },
+  // ── Several people on one install (REQ-SW03-47 (a), OI-PRIV-59).
+  // The question asked at the unlock: whose were the withdrawals made while locked (REQ-SW03-47 (g), the user, 2026-12-13).
+  attributeHeldWithdrawals: {
+    kind: "ui",
+    note: "REQ-SW03-47 (g): the person who unlocks names whose the withdrawals held while locked were; HeldWithdrawalsQuestion calls it from each profile's button",
+  },
+  askLaterAboutHeldWithdrawals: {
+    kind: "ui",
+    note: "REQ-SW03-47 (g): 'not sure' in HeldWithdrawalsQuestion; the withdrawals keep waiting and the next unlock asks again",
+  },
+  personChanged: {
+    kind: "ingest",
+    via: {
+      android: "app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/AppServices.kt",
+    },
+    note: "REQ-SW03-47 (a): another profile was opened, or none, and the store reads that person's consent in place of the last person's. The composition root calls it when the open profile changes and after a restore; it changes no consent, so no control calls it",
   },
   grantResearchAnalytics: {
     kind: "ui",

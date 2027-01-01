@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — session stop (SWR-SS-06, OI-UI-KMP-09 R5)
  * Document: NP-SW-001 §6.3 (SWR-SS-06); NP-SOUP-BTLE-001 §5.3 (the stop is a link write)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * SESSION_STOP (WRITE, 1 byte, 0x01) ends the session at the hub.  The app wrote this characteristic
  * before the hub published it; until now nothing answered, so the only way to end a session was the

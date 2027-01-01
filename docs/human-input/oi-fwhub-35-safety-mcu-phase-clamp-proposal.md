@@ -1,14 +1,19 @@
 # OI-FWHUB-35 (d): the safety MCU's declared-phase clamp. Why it exists, and a proposal to refuse instead
 
-**Status:** DECIDED 2026-11-11 by the principal: option C, removal, with a compile-time check ("On phase clamp: remove
-**GitHub issue:** [#846](https://github.com/stevehickman/NeuroPulse/issues/846)
+**Status:** ANSWERED 2026-11-11 by [the principal](../GLOSSARY.md#the-principal): option C, removal, with a compile-time check ("On phase clamp: remove
 it and add the compile time check"). This replaces the recommendation of option B below. Built in the same change:
 the clamp is removed from `np_charge_monitor.c` and `np_chan_decl.c`, `NP_CHARGE_MAX_PHASE_US` is deleted, and
 `_Static_assert`s prove the arithmetic from the types. **The safety owner's review and the rest of the Class C change
 control are still owed** (`NP-FW-HUB-001` `OI-FWHUB-35` (d)). The text below is kept as the history of the options;
 where it says nothing under `firmware/safety_mcu/` is changed, that was true when it was written. *Was:* DRAFT, not
-sent. **From:** a Claude Code session working for the principal. **To:** the safety MCU's
-owner (SW-01, IEC 62304 Class C). No addressee is named.
+sent.
+
+**GitHub issue:** [#846](https://github.com/stevehickman/NeuroPulse/issues/846)
+
+**From:** a Claude Code session working for the principal.
+
+**To:** the [safety MCU](../GLOSSARY.md#safety-mcu)'s
+owner ([SW-01](../GLOSSARY.md#sw-01-sw-02-sw-03-sw-04), [IEC 62304](../GLOSSARY.md#iec-62304) Class C). No addressee is named.
 
 **This is a proposal. Nothing under `firmware/safety_mcu/` is changed by it, and no safety MCU test or document is
 edited.** The principal asked (2026-11-11): "Have the agent prepare the refusal change as a proposal. Also - why
@@ -21,7 +26,7 @@ withhold the channel instead (option B below), and is 2 s the right figure to ho
 
 ## 2. What the clamp is
 
-A charge-balanced channel (BES/tACS, VNS, cervical VNS, clinical tACS) is checked per phase: the commanded
+A [charge-balanced](../GLOSSARY.md#charge-balanced-biphasic) channel ([BES](../GLOSSARY.md#bes)/tACS, [VNS](../GLOSSARY.md#vns), [cervical VNS](../GLOSSARY.md#tcvns), clinical [tACS](../GLOSSARY.md#tacs)) is checked per phase: the commanded
 current times the phase duration, against 40 µC/cm² times the declared electrode area. The hub declares the phase
 duration in `np_safety_chan_wave_cmd_t.phase_us`, a 32-bit field
 (`firmware/common/include/np_spi_wire_types.h` lines 468 to 475).
@@ -36,7 +41,7 @@ Two places clamp that declaration at `NP_CHARGE_MAX_PHASE_US`:
 **Found in the repository.** The constant's own comment answers both questions
 (`firmware/common/include/np_spi_wire_types.h` lines 453 to 466):
 
-- *What it is for:* "both ends clamp: the hub so the frame it transmits already says what the MCU will conclude,
+- *What it is for:* "both ends clamp: the hub so the frame it transmits already says what the [MCU](../GLOSSARY.md#mcu) will conclude,
   and the MCU because it must not depend on the hub having done so — a corrupt or hostile phase_us would otherwise
   overflow the uint64 per-phase arithmetic."
 - *What it is not:* "this clamps a declaration DOWN, and a shorter declared phase yields a SMALLER computed
@@ -88,7 +93,7 @@ which already grows with phase duration and needs no separate cap on it.
 
 **Recommendation: B.** It is the same rule the hub now follows (refuse, never reshape), it fails closed, and it
 keeps a bound for the arithmetic without ever computing on an altered value. C is defensible on the arithmetic
-alone and is simpler, but it removes the only range check on a field that arrives over SPI. A is what exists and
+alone and is simpler, but it removes the only range check on a field that arrives over [SPI](../GLOSSARY.md#spi). A is what exists and
 is safe only as long as the hub is right, which is the thing a Class C monitor is there not to assume.
 
 ## 5. The refusal option in concrete terms (not applied)
@@ -115,7 +120,7 @@ static bool s_phase_invalid[NP_SAFETY_MAX_CHANNELS];   /* cleared where s_wave_c
     }
 ```
 
-The order inside `set_channel_waveform` matters: today the waveform class is ORed in before the phase is looked
+The order inside `set_channel_waveform` matters: today the [waveform class](../GLOSSARY.md#waveform-class) is ORed in before the phase is looked
 at. In the proposal an out-of-range phase must not leave a class stored with a phase of 0, because
 `charge_per_phase_nc()` returns 0 for a phase of 0 and the channel would then pass. Either the invalid flag is
 tested by the gate as above (which covers it), or the class is not stored either.
@@ -148,8 +153,8 @@ since "no change here may add a bit to a Class C wire format without SW-01 revie
 this one changes Class C behaviour. `NP_CHARGE_MAX_PHASE_US` itself is in the shared header
 `firmware/common/include/np_spi_wire_types.h`, so a change to its value touches both processors.
 
-**Not checked by me:** whether the safety MCU's flash image carries a CRC or a version record that a code change
-must update, what the Class C release procedure requires beyond the CI legs, and whether the FMEA
+**Not checked by me:** whether the safety MCU's flash image carries a [CRC](../GLOSSARY.md#crc) or a version record that a code change
+must update, what the Class C release procedure requires beyond the CI legs, and whether the [FMEA](../GLOSSARY.md#fmea)
 (`NP-FMEA-001`) has a row that cites the clamp. The owner will know; I did not read those.
 
 ## 7. Should 2 s be a hardcode at all?

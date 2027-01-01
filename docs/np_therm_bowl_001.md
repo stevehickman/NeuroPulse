@@ -1,42 +1,55 @@
 # Outer-Bowl Heat Budget After the Layer 4 Deletion — Bowl and Coil Temperature, and the Helmholtz Transfer Function
 
 **Project:** NeurOne
+
 **Document:** NP-THERM-BOWL-001
-**Revision:** 2
-**Date:** 2026-09-23
+
+**Revision:** 4
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — design study; answers `NP-EMC-CAV-001` `OI-EMCCAV-07` (GitHub #403). A resistance-network analysis on the model of record (`NP-THERM-SINK-001`); **asserts no measurement.** `EMF-1` has never run, and every dB figure used here is a design target.
+
 **Effective Date:** —
+
 **Author:** NeurOne Thermal / Systems Engineering
+
 **Approved By:** — (pending design review)
-**References:** CLAUDE.md §4.2 (42 °C / 62 °C interlocks), §4.3 (4-layer passive + active; combined 35–45 dB ELF), §4.5 (T1 peak ~45–50 W, T2 peak ~70–74 W); `docs/reference/hardware-detail.md` §4.3 (D1, D2), §4.5; `NP-EMC-CAV-001` §8.2 (the 0.410 → 0.335 path), §9 item 6, §10 (`OI-EMCCAV-07`); `NP-THERM-COOL-001` Rev 13 (banner, §2 the outward allocation, §4 the via split, `OI-THCOOL-21`); `NP-THERM-SINK-001` Rev 1 (§3.1 the solid-stack decomposition, §4 `SPEC-SINK-01…04`, §5 the refined network, §6 the idle baseline, §8.1 the 31.4 W aggregate); `NP-PWR-THERM-001` §3 (the T1-peak row is not thermally spendable); `NP-HW-HEXTILE-001` §9.1 (6–8 W non-PBM overhead); `NP-PWRSRC-001` §4.4 (the hub heat row); `NP-ENV-OPRANGE-001` §2 (active EMF cancel: −10 / +50 °C, SOFT); `NP-HEX-ZM-001` §5.3.1 (coils on the outer bowl, reasons 2 and 4); `NP-DRV-SHELL-002` §9.5 (`REQ-EMI-05`, `REQ-EMI-11`); `docs/reference/durability-maintenance.md` (fluxgate session-start nulling); `NP-HELMET-GEOM-001` §4 (Helmholtz formers, fixed geometry); IEC 60028 (annealed copper, α₂₀ = 0.00393 /K); `scripts/check-thermal-bowl.ts`; `scripts/check-thermal-sink.ts`
+
+**References:** [CLAUDE.md](../CLAUDE.md) §4.2 (42 °C / 62 °C interlocks), §4.3 (4-layer passive + active; combined 35–45 dB ELF), §4.5 (T1 peak ~45–50 W, T2 peak ~70–74 W); [`docs/reference/hardware-detail.md`](reference/hardware-detail.md) §4.3 (D1, D2), §4.5; [`NP-EMC-CAV-001`](np_emc_cav_001.md) §8.2 (the 0.410 → 0.335 path), §9 item 6, §10 (`OI-EMCCAV-07`); [`NP-THERM-COOL-001`](np_therm_cool_001.md) Rev 13 (banner, §2 the outward allocation, §4 the via split, `OI-THCOOL-21`); [`NP-THERM-SINK-001`](np_therm_sink_001.md) Rev 1 (§3.1 the solid-stack decomposition, §4 `SPEC-SINK-01…04`, §5 the refined network, §6 the idle baseline, §8.1 the 31.4 W aggregate); [`NP-PWR-THERM-001`](np_pwr_therm_001.md) §3 (the T1-peak row is not thermally spendable); [`NP-HW-HEXTILE-001`](np_hw_hextile_001.md) §9.1 (6–8 W non-PBM overhead); [`NP-PWRSRC-001`](np_pwrsrc_001.md) §4.4 (the hub heat row); [`NP-ENV-OPRANGE-001`](np_env_oprange_001.md) §2 (active EMF cancel: −10 / +50 °C, SOFT); [`NP-HEX-ZM-001`](np_hex_zm_001.md) §5.3.1 (coils on the outer bowl, reasons 2 and 4); [`NP-DRV-SHELL-002`](np_drv_shell_002.md) §9.5 (`REQ-EMI-05`, `REQ-EMI-11`); [`docs/reference/durability-maintenance.md`](reference/durability-maintenance.md) (fluxgate session-start nulling); [`NP-HELMET-GEOM-001`](np_helmet_geom_001.md) §4 (Helmholtz formers, fixed geometry); [IEC 60028](https://webstore.iec.ch/en/publication/98) (annealed copper, α₂₀ = 0.00393 /K); [`scripts/check-thermal-bowl.ts`](../scripts/check-thermal-bowl.ts); [`scripts/check-thermal-sink.ts`](../scripts/check-thermal-sink.ts)
+
 **Related Issues:** GitHub #403 (this item); GitHub #391 (the decision, `REQ-CAV-04`); GitHub #407 (`OI-THCOOL-21`, the parallel re-baseline)
+
 **Gate:** No gate. Answers `OI-EMCCAV-07`; raises `OI-THBOWL-01…05`, none BLOCKING.
+
 **IEC 62304 Class:** — (analysis document; no code ships from it)
+
 **Supersedes:** None — new document
+
 **Parent Document:** NP-EMC-CAV-001 §10 (`OI-EMCCAV-07`)
 
 ---
 
 > **⚠ READ FIRST — the one-paragraph version.**
 >
-> `OI-EMCCAV-07` feared that deleting Layer 4 would push heat into the outer bowl, beside the mu-metal
-> and the Helmholtz coils. **On the network of record it does not, measurably:** the BN-boss via
+> `OI-EMCCAV-07` feared that deleting Layer 4 would push heat into the outer bowl, beside the [mu-metal](GLOSSARY.md#mu-metal)
+> and the [Helmholtz coils](GLOSSARY.md#helmholtz-coil). **On the network of record it does not, measurably:** the BN-boss via
 > already lands ~90 % of tile heat on the outer bowl, and it sits **in parallel** with the station,
 > so taking 0.410 → 0.335 moves the bowl by **0.002 K** at equal drive and buys **< 0.01 W** of
 > admissible drive. The bowl's temperature is set by the **external film and the face-42 °C
 > governor**, not by the station. At the CLAUDE.md §4.5 peaks taken literally, the coils reach
-> **44–46 °C (T1) and 53–54 °C (T2)**, but every one of those rows puts the face past 42 °C, so the
+> **44–46 °C ([T1](GLOSSARY.md#t1)) and 53–54 °C ([T2](GLOSSARY.md#t2))**, but every one of those rows puts the face past 42 °C, so the
 > interlocks throttle first. **The steady-state coil maximum the device can actually hold is ~42 °C
-> at +25 °C *and* at +35 °C ambient, and ~43 °C at the +50 °C top of the SOFT envelope** with PBM
+> at +25 °C *and* at +35 °C ambient, and ~43 °C at the +50 °C top of the SOFT envelope** with [PBM](GLOSSARY.md#pbm)
 > blocked. **The real problem is not the deletion. It is that the drift question turns on two things
 > the record never states:** the coil **drive topology**, and the **temperature at which
 > `REQ-EMI-11` calibrates**. Under **voltage-mode** drive, copper moves the gain at 0.39 %/K. One
-> session then drifts **3.9 %**, which caps the feed-forward path at **28 dB**. Calibrated cold and
+> session then drifts **3.9 %**, which caps the feed-forward path at **28 [dB](GLOSSARY.md#db)**. Calibrated cold and
 > used hot across the envelope, it drifts **19.5 %**, a **14 dB** ceiling, below the ~20 dB active share
 > the 35–45 dB target needs. `REQ-EMI-11` recalibrates on insertion changes only, so the cold case
 > can be reached. Under **current-mode** drive the resistance drops out at first order and what
 > remains is **+24 % compliance headroom** and the mu-metal's own temperature coefficient. **Both
-> are raised as open items (`OI-THBOWL-01`, `-02`), not designed.**
+> are raised as [open items](GLOSSARY.md#open-item) (`OI-THBOWL-01`, `-02`), not designed.**
 
 ---
 
@@ -117,10 +130,10 @@ sit on the bowl's **inner** face.
 | T2 peak 70 W | 63.0 | 41.0 | 52.4 | 51.8 | **53.0** | 63.0 / 64.6 |
 | T2 peak 74 W | 67.0 | 43.6 | 53.7 | 53.1 | **54.3** | 65.0 / 66.7 |
 
-**Every row puts the face past 42 °C.** The per-zone NTC throttle and the Path B1 face NTC act first
+**Every row puts the face past 42 °C.** The per-zone [NTC](GLOSSARY.md#ntc) throttle and the Path B1 face NTC act first
 (CLAUDE.md §4.2), so these are **upper bounds the device cannot hold in steady state.** That matches
 `NP-PWR-THERM-001` §3's finding that the T1-peak row is an electrical peak the assembly cannot spend
-thermally. The T2 rows also hold the 1170 nm laser zone's heat, which has its own TEC path
+thermally. The T2 rows also hold the 1170 nm laser zone's heat, which has its own [TEC](GLOSSARY.md#tec) path
 (`OI-PWR-05`), so spreading it uniformly over the lattice is itself an assumption.
 
 ### 3.2 Admissible — what the governor lets the bowl reach
@@ -153,7 +166,7 @@ observations:
 
 ## 4. Coil temperature span, and the resistance change
 
-`NP-ENV-OPRANGE-001` §2 bounds active EMF cancellation on **ambient**, −10 / +50 °C, SOFT. The coil
+`NP-ENV-OPRANGE-001` §2 bounds active [EMF cancellation](GLOSSARY.md#helmholtz-cancellation) on **ambient**, −10 / +50 °C, SOFT. The coil
 runs at ambient **plus** the bowl rise, so the envelope never states what coil temperature it
 tolerates. SPEC-post, steady state (`check-thermal-bowl.ts` §4):
 
@@ -178,7 +191,7 @@ the bowl, charged to the film alone (an upper bound):
 | 2.0 W | 45.4 °C | 1.247 | 1.044 |
 
 **Copper is assumed.** The task and the physics both point to it, but the record names no conductor.
-α₂₀ = 0.00393 /K (IEC 60028, annealed copper). An aluminium winding would move these figures by
+α₂₀ = 0.00393 /K ([IEC 60028](GLOSSARY.md#iec-60028), annealed copper). An aluminium winding would move these figures by
 under 3 %.
 
 ---
@@ -194,7 +207,7 @@ under 3 %.
   Two second-order terms remain that this analysis cannot bound. One is the **mu-metal's permeability
   versus temperature**, which D1 makes part of the transfer function: *"the calibrated quantity… is
   the coil-drive → field transfer function, defined WITH the mu-metal present"*. The other is former
-  expansion, which is below 0.01 %/K for CFRP or PETG and immaterial.
+  expansion, which is below 0.01 %/K for [CFRP](GLOSSARY.md#cfrp) or [PETG](GLOSSARY.md#petg) and immaterial.
 
 ### 5.2 What a gain error costs
 
@@ -203,7 +216,7 @@ The cancellation has two paths, and they are not equally exposed:
 - **A fluxgate-closed feedback loop** sees an actuator gain error divided by its loop gain, so it is
   largely immune.
 - **`REQ-EMI-05`'s feed-forward self-field subtraction** and CLAUDE.md §4.3's *"synchronous Helmholtz
-  subtraction from EEG"* use the **calibrated** transfer directly and take the error in full. The
+  subtraction from [EEG](GLOSSARY.md#eeg)"* use the **calibrated** transfer directly and take the error in full. The
   residual is |ε| of the field being subtracted, so the path's ceiling is **−20 log₁₀|ε|**.
 
 **What that ceiling must clear.** The ceiling must clear the active loop's share of the ELF target.
@@ -243,7 +256,7 @@ makes it a HARD bound, and `NP-ENV-001`'s operating range is not reopened.
    ~17 K at the face ceiling**. The row's −10 / +50 °C therefore implies a **coil** span of about
    −10 to +44 °C, which is stated nowhere.
 2. **`REQ-EMI-11` has no temperature trigger.** It recalibrates on `np_module_map` rebuild, an
-   **insertion change**. The session-start step in `durability-maintenance.md` zeroes fluxgate
+   **insertion change**. The session-start step in `durability-maintenance.md` zeroes [fluxgate](GLOSSARY.md#fluxgate-magnetometer)
    **offset**, not actuator gain. The calibration temperature is therefore whatever the bowl was at
    the last insertion, which can be a cold room months earlier. **The "envelope" row of §5.3 is
    reachable.**
@@ -260,7 +273,7 @@ drive. **The recalibration need is raised** (`OI-THBOWL-02`).
 
 ## 7. What this document does not establish
 
-1. **It measures nothing.** `EMF-1`, `OI-R1-01` (mesh-independent CFD) and `OI-R1-02` (THERM-1b
+1. **It measures nothing.** `EMF-1`, `OI-R1-01` (mesh-independent [CFD](GLOSSARY.md#cfd)) and `OI-R1-02` (THERM-1b
    correlation) are open. Every temperature is a network output; every dB figure is a target.
 2. **Steady state is the bound, not the trajectory.** The bowl's time constant is not computed. Steady
    state is the maximum any session can reach, which is what the drift bound needs. When within a
@@ -281,7 +294,7 @@ drive. **The recalibration need is raised** (`OI-THBOWL-02`).
 |---|---|---|---|
 | **OI-THBOWL-01** | **Specify the Helmholtz coil drive topology (voltage- or current-mode) and the conductor.** Copper's 0.39 %/K enters the `REQ-EMI-11` transfer function at first order under voltage drive (§5.3: ≤ 19.5 % across the envelope) and not at all under current drive, which instead needs **≥ 24 % compliance headroom** over a cold-calibrated I·R. The record states neither the topology nor the conductor, turns or resistance | EE Lead | No, but it decides whether `OI-THBOWL-02` is live |
 | **OI-THBOWL-02** | **`REQ-EMI-11` recalibrates on insertion change only, and `NP-ENV-OPRANGE-001` §2 bounds cancellation on ambient, not coil temperature.** Under voltage drive, calibration at −10 °C and use at the hottest state (§4) caps the feed-forward path (`REQ-EMI-05`, EEG subtraction) at **14.2 dB**, against a ~20 dB mid active share. **A compensation or a temperature trigger may be needed. Raised, not designed.** Options belong to the owner, e.g. a coil-temperature term in the calibration, or a bowl-ΔT recalibration trigger. Measured resistance is also an option, since a current-mode driver already measures it | EE Lead + FW | No, conditional on `OI-THBOWL-01` |
-| **OI-THBOWL-03** | **Bound the mu-metal's permeability versus temperature, and its share of the coil-drive → field transfer** (D1). Under current-mode drive it is likely the dominant residual term. A bench measurement on the `EMF-1` fixture across the §4 span | EMC (`EMF-1`) | No |
+| **OI-THBOWL-03** | **Bound the mu-metal's permeability versus temperature, and its share of the coil-drive → field transfer** (D1). Under current-mode drive it is likely the dominant residual term. A bench measurement on the `EMF-1` fixture across the §4 span | [EMC](GLOSSARY.md#emc) (`EMF-1`) | No |
 | **OI-THBOWL-04** | **Coil self-dissipation is unspecified, and the heat budget books it in the wrong place.** `NP-PWRSRC-001` §4.4 lists "Helmholtz coils" in the **hub** enclosure row, while `NP-HEX-ZM-001` §5.3.1 puts the coils on the **outer bowl**. The drivers may sit in the hub; the coil I²R lands on the bowl. Here it is swept at 0–2 W (+1.2 K per W on the coil) | EE + Thermal | No |
 | **OI-THBOWL-05** | **✅ ANSWERED 2026-09-23 by #407 (`NP-THERM-COOL-001` Rev 16, `NP-THERM-SINK-001` Rev 3).** (a) Agreed. (b) The current path is **0.335** (the decision record's k 0.04 foam); SINK §3.1's k 0.05 foam gives **0.350** on R1's film, and `check-thermal-sink.ts --validate` now asserts the 0.015 is exactly that k difference. (c) Reconciled: `check-thermal-bowl.ts` imports the COOL constants from `scripts/thermal-outward-path.ts` and the SPEC allocations from the sink model's explicit as-was exports; **every figure in this document reproduces unchanged**. **One caveat #407 found and this document inherits:** its "post" cases hold R1's 12 mm exterior, but the binding 3 mm re-loft shrinks the exterior 4.6 % (`SPEC-SINK-01` 1.08 → 1.14 K/W, `NP-THERM-SINK-001` §3a), which warms the skin — so the bowl and coil temperatures here are slight **under**-estimates for the re-lofted design (≈ +0.2 K on the skin at N = 6 on the library floor). Routed with `OI-SINK-10`. *Original text:* **Hand-off to `OI-THCOOL-21` / GitHub #407.** (a) On `NP-THERM-SINK-001`'s via network the deletion moves the bowl **0.002 K** and the admissible drive **< 0.01 W**, so "every capability figure is understated" holds only for the no-via models. (b) The record carries the foam at **0.060** (`NP-THERM-SINK-001` §3.1) and at **0.075** (`NP-THERM-COOL-001` §2), so the post-deletion path reads **0.355** or **0.335**. (c) Reconcile #407's re-baselined constants with `check-thermal-bowl.ts` | Thermal | No |
 
@@ -307,3 +320,5 @@ exactly at its default; `NP-THERM-SINK-001` §8.1's 31.4 W and §6's 31.1 °C id
 |-----|------|--------|--------|
 | 1 | 2026-09-23 | NeurOne Thermal / Systems Engineering | **Initial release, answering `NP-EMC-CAV-001` `OI-EMCCAV-07` (GitHub #403).** Estimates outer-bowl and Helmholtz-coil temperatures after the Layer 4 deletion (`REQ-CAV-04`), at the CLAUDE.md §4.5 T1 and T2 peaks, on the 0.335 path. **(1) The deletion is invisible to the bowl.** The BN-boss via runs parallel to the station between junction and bowl, so the change moves the bowl 0.002 K and the admissible drive by < 0.01 W. **(2) The literal peaks are inadmissible** (face 44–54 °C; coil 44–46 °C T1, 53–54 °C T2). **Under the face-42 °C governor the coil holds ~42 °C at 25 and 35 °C ambient**, and **43.1 °C at the +50 °C SOFT bound** with PBM blocked. **(3) The drift turns on two unstated things**, the coil drive topology and `REQ-EMI-11`'s calibration temperature. Voltage mode gives 3.9 % per session (28.2 dB feed-forward ceiling) and 19.5 % across the envelope (14.2 dB); current mode is first-order immune with +24 % compliance headroom. Raises `OI-THBOWL-01…05`, none blocking. Adds `scripts/check-thermal-bowl.ts` (`CI-Kind: report`, 8 anchors) and an optional C → X override in `scripts/check-thermal-sink.ts` (default unchanged, verified exact). **No requirement created; no locked section modified; no measurement asserted.** |
 | 2 | 2026-09-23 | NeurOne Thermal / Systems Engineering | **`OI-THBOWL-05` answered by `OI-THCOOL-21` (GitHub #407); no figure changes.** `scripts/check-thermal-bowl.ts` reconciled to the shared `scripts/thermal-outward-path.ts` and to `check-thermal-sink.ts`'s explicit as-was exports — its report is byte-identical to Rev 1's. The 0.335 / 0.355 question: the current path is 0.335; SINK's k 0.05 foam gives 0.350 on R1's film (asserted). **Caveat inherited:** the "post" cases hold R1's exterior; the re-loft's 4.6 % smaller exterior makes the bowl and coil figures slight under-estimates (`OI-SINK-10`). |
+| 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

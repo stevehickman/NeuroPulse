@@ -138,7 +138,7 @@ void np_pbm_hal_zone_announce(uint8_t slot_index);
  * They describe Hub PCB Rev B's 5-slot scheme: one DG2788A per zone slot driven
  * by a dedicated GAIN_SEL[0..4] GPIO on the i.MX RT1062 GPIO2 bank.
  *
- * Under Rev 3 there is NO GAIN_SEL signal between the RT1062 and any socket.
+ * Under Rev 3 there is NO GAIN_SEL signal between the main processor and any socket.
  * TIA gain is a pin on the cluster-controller MCU, set per-SAMPLE inside that
  * controller's PD scan loop from the module type it learned via UID inventory
  * (np_module_map) — not latched per slot from a ZONE_ID resistor ladder. One

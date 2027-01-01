@@ -18,8 +18,13 @@ enum class CloudService(val family: AccountFamily, val scope: String?) {
     /** The app folder only, and a refresh token (`offline_access`). A personal Microsoft account. */
     ONEDRIVE(AccountFamily.MICROSOFT, "Files.ReadWrite.AppFolder offline_access"),
 
-    /** Azure Storage's one delegation scope, and a refresh token. Needs a work or school account: a personal account has no Azure subscription. */
-    AZURE_BLOB(AccountFamily.MICROSOFT, "https://storage.azure.com/user_impersonation offline_access"),
+    /**
+     * Azure Storage's one delegation permission, `user_impersonation`, for **one storage account**, and a refresh token. Needs a work or school
+     * account: a personal account has no Azure subscription. The scope names the account, so it has no fixed value here: `CloudAuth.azureScope`
+     * builds it from the name the person gives at sign-in (`SWR-MG-30` (j)). Until 2026-12-11 it was `https://storage.azure.com/user_impersonation`,
+     * whose tokens reach every storage account the person can reach.
+     */
+    AZURE_BLOB(AccountFamily.MICROSOFT, null),
 
     /** CloudKit Web Services. No scope: the container's API token and the person's web authentication token. */
     ICLOUD_CLOUDKIT(AccountFamily.APPLE, null),
@@ -118,7 +123,19 @@ class CloudKitConfig(
     val environment: String = "production",
     val baseUrl: String = "https://api.apple-cloudkit.com",
     val callbackNonceParameter: String? = null,
-)
+) {
+    /**
+     * Whether [baseUrl] is an `https` address (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). Every CloudKit request carries [apiToken] and, once the person
+     * has signed in, their `ckWebAuthToken` in its query, so a base address of any other scheme would send both in the clear. [CloudAuth] treats a
+     * container whose address is not `https` as not set up, as it does a redirect the platform cannot receive: CloudKit is not offered, and its
+     * sign-in, its credentials and its store fail with [CloudAuthProblem.NOT_CONFIGURED] before anything is sent. The build refuses one too.
+     */
+    val baseUrlIsHttps: Boolean get() = baseUrl.startsWith(HTTPS) && baseUrl.length > HTTPS.length
+
+    private companion object {
+        const val HTTPS = "https://"
+    }
+}
 
 /** Why a sign-in step failed, in terms a host can act on (Gap 2 of `docs/np_sw_cloudstore_001.md`). */
 enum class CloudAuthProblem {
@@ -206,7 +223,10 @@ class CloudAccount(
     val id: String,
     val service: CloudService,
     val createdAtEpochSeconds: Long,
-    /** True once the provider refused the stored credential: the person must sign in again ([CloudAuth.signIn] with `replacing`). */
+    /**
+     * True once the provider refused the stored credential, or for an Azure Blob sign-in that names no storage account (one made before
+     * 2026-12-11, `SWR-MG-30` (j)): the person must sign in again ([CloudAuth.signIn] with `replacing`).
+     */
     val needsSignIn: Boolean,
     /**
      * Set only on the account a sign-in or an add **returned**, and only when it took the place of an earlier credential: what was done about
@@ -214,6 +234,8 @@ class CloudAccount(
      * (SWR-MG-30 (d)). Null when nothing was replaced.
      */
     val replaced: Revocation? = null,
+    /** The one storage account an Azure Blob sign-in is for (`SWR-MG-30` (j)); null for every other service. Its name, never a credential. */
+    val storageAccount: String? = null,
 )
 
 /** What signing out did at the provider. */

@@ -119,7 +119,7 @@ suites, not two:
 
 | Platform | Test |
 |---|---|
-| Web | `app/web/src/lib/conditionLink.test.ts` |
+| Web | retired with the React app (`app/web`, OI-UI-KMP-05); the Kotlin suite covers the shared browser app |
 | Apple | retired with the SwiftUI app (`app/ios`, OI-UI-KMP-05); the Kotlin suite covers iOS |
 | Android | `common/core/src/jvmTest/kotlin/life/neurone/core/protocol/ConditionLinkPolicyTests.kt` |
 | Windows | retired with the Windows project (`app/windows`, OI-UI-KMP-05); the Kotlin suite covers the shared desktop app |

@@ -1,28 +1,33 @@
 # OI-UI-KMP-06 — browser run (the shared `:web` build, Web Bluetooth)
 
-**Status:** DRAFT, not sent. **From:** Software (Claude Code session, 2026-11-30). **To:** whoever holds a Chromium browser, and for the hub boxes a hub; unnamed.
+**Status:** DRAFT, not sent.
+
+**From:** Software (Claude Code session, 2026-11-30).
+
+**To:** whoever holds a Chromium browser, and for the hub boxes a hub; unnamed.
+
 **GitHub issue:** [#726](https://github.com/stevehickman/NeuroPulse/issues/726).
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply, with the browser's differences below).
 
-**What is under test.** The shared Compose build compiled to WebAssembly (`app/NeurOneUI/web`), **not** the React app in `app/web`. It has
+**What is under test.** The shared Compose build compiled to [WebAssembly](../GLOSSARY.md#webassembly) (`app/NeurOneUI/web`), **not** the React app that `app/web` held (deleted 2026-12-06, `OI-UI-KMP-05`). It has
 been exercised in headless browsers and against a **mocked** `navigator.bluetooth`; `WebBleCentral` has never talked to a real hub (`OI-UI-KMP-03`).
 
 ## B1. Get the build and serve it
 
-- [ ] **CI artifact:** the latest green `Android CI (Gradle)` run, artifact **`neurone-web-wasm-dist`** (a static folder). If the run has no such artifact,
-      its soft-failing build step warned: that is a finding for the owner, and you build it yourself instead (next box).
+- [ ] **CI artifact:** the latest green `Android CI (Gradle)` run, artifact **`neurone-web-wasm-dist`** (a static folder). The build step is strict, so a green
+      run that reached it has the artifact; a run whose job was skipped (nothing relevant changed) has none, so take an earlier one.
 - [ ] **Or build:** `cd app/android && gradle :web:wasmJsBrowserDistribution`; the folder is `app/NeurOneUI/web/build/dist/wasmJs/productionExecutable/`
       (`index.html`, `neurone-web.js`, `.wasm` files, `neurone-web.css`). Gradle downloads Node and yarn on first use. Build id = the commit (C0).
 - [ ] **Serve on the same computer:** in that folder run `python3 -m http.server 8080` (or `bunx serve .`) and open **`http://localhost:8080`**.
-      `localhost` is a secure context, so Web Bluetooth is available. **Opening `index.html` from `file://` is expected not to work**; do not try to get around it.
+      `localhost` is a secure context, so Web [Bluetooth](../GLOSSARY.md#bluetooth) is available. **Opening `index.html` from `file://` is expected not to work**; do not try to get around it.
 - [ ] **Serve to a phone or another computer** (optional): this needs a real **`https://`** address with a certificate that device trusts
       (**human supplies** the host and certificate; no certificate or tunnel credential goes in the repository). `http://<lan-ip>:8080` is **not** a
       secure context: confirm the app then says Bluetooth is unavailable and does not crash. That is the expected result.
 - [ ] **A supported browser:** Chrome or Edge on desktop, or Chrome on Android. Record the exact version in C0. **Safari, Firefox and any
       browser on iOS have no Web Bluetooth**: open the page in one of them: C1 to C3 must run, the hub boxes must show a plain message that the
       browser cannot talk to the hub, and the page must not break.
-- [ ] **Headers (if you used a real host):** `.wasm` is served as `application/wasm`; the page's own Content-Security-Policy (a `<meta>`) is
+- [ ] **Headers (if you used a real host):** `.wasm` is served as `application/wasm`; the page's own [Content-Security-Policy](../GLOSSARY.md#csp) (a `<meta>`) is
       not weakened by the host; the host sends `frame-ancestors 'none'` (the meta cannot). Open the console: **no CSP violation, no failed
       module load**, only the page's own origin in the network tab. Any request to another origin is a finding.
 
@@ -53,12 +58,12 @@ been exercised in headless browsers and against a **mocked** `navigator.bluetoot
 - [ ] Bluetooth switched off in the OS: the app says so in plain words.
 - [ ] **A site permission blocked** (Chrome's site settings → Bluetooth → Block): the app says the browser blocked it and does not crash.
 - [ ] Then C4 live values, C5 and C6. **Autonomous upload** from the browser: record exactly what the hub answered. **Session download**
-      comes over this link only (no USB-C from a page): record the transport the app names.
+      comes over this link only (no [USB-C](../GLOSSARY.md#usb-c) from a page): record the transport the app names.
 - [ ] Web Bluetooth does not give the page a way to confirm the link is encrypted. Record what the app shows about it, if anything: that is the `CLAUDE.md` §23 question for this transport, to be answered by the owner, not by you.
 
 ## B4. Record
 
-C0 with the browser and version, OS, **how the page was served** (localhost, or a named HTTPS host by kind only), the build id, and the findings table. For a console error, paste the message
+C0 with the browser and version, OS, **how the page was served** (localhost, or a named [HTTPS](../GLOSSARY.md#https) host by kind only), the build id, and the findings table. For a console error, paste the message
 text after reading it for health data (there should be none), never a screenshot of the app's screens.
 
 **Where the user documents are (box C1):** Served beside the page: open `/user-docs/MANIFEST.txt` and `/user-docs/docs/external-facing/install-guide.md` on the same origin.

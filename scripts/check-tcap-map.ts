@@ -49,23 +49,34 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-tcap-map.ts --self-test
  * CI-Scans: NP-HW-TCAP-001 §3's electrode map against the sLORETA and hub firmware tables
- * CI-Scan-Paths: docs/** firmware/** scripts/check-tcap-map.ts
+ * CI-Scan-Paths: docs/np_hw_tcap_001.md firmware/** scripts/check-tcap-map.ts
  */
 
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { tmpdir } from "os";
 
-const rootFlag = process.argv.indexOf("--root");
-const ROOT =
-  rootFlag >= 0 && process.argv[rootFlag + 1]
-    ? resolve(process.argv[rootFlag + 1]!)
-    : join(import.meta.dir, "..");
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const ROOT = resolve(flagValue(process.argv, "--root") ?? join(import.meta.dir, ".."));
 
 const DOC = "docs/np_hw_tcap_001.md";
 const MONTAGE = "firmware/sloreta_hdtdcs/src/np_hd_montage.c";
 const HD_CONFIG = "firmware/sloreta_hdtdcs/include/np_hd_config.h";
 const HUB_TYPES = "firmware/hub_control/include/np_hub_types.h";
+/** Generated from the hardware profiles' CLINICAL_TACS_MAX_CHANNELS (OI-HWPROF-01 (3)): both counts above are this macro. */
+const WIRE = "firmware/common/include/np_app_wire_constants.h";
 
 /** One ring radius, NP-HW-TCAP-001 `REQ-TCAP-03`. */
 const RING_RADIUS_MM = 60;
@@ -151,9 +162,12 @@ function parseMni(src: string): [number, number, number][] | null {
   );
 }
 
-function parseDefine(src: string, name: string): number | null {
-  const m = new RegExp(`^#define\\s+${name}\\s+(\\d+)`, "m").exec(src);
-  return m ? Number(m[1]) : null;
+/** A macro's whole-number value; a macro defined as another macro is followed into `wire`, the generated header. */
+function parseDefine(src: string, name: string, wire = ""): number | null {
+  const m = new RegExp(`^#define\\s+${name}\\s+(\\d+|[A-Z_][A-Z0-9_]*)`, "m").exec(src);
+  if (!m) return null;
+  if (/^\d/.test(m[1])) return Number(m[1]);
+  return parseDefine(wire, m[1]);
 }
 
 // ── The audit ────────────────────────────────────────────────────────────────
@@ -170,6 +184,8 @@ export function audit(root: string): { violations: string[]; scanned: number } {
   } catch (e) {
     return { violations: [`cannot read a required file — ${(e as Error).message}`], scanned: 0 };
   }
+  let wire = "";
+  try { wire = read(root, WIRE); } catch { /* a count defined as a number needs no generated header */ }
 
   const rows = parseDocRows(doc);
   if (rows.length === 0) {
@@ -196,7 +212,7 @@ export function audit(root: string): { violations: string[]; scanned: number } {
     [HD_CONFIG, "NP_HD_DRIVER_CHANNELS"],
     [HUB_TYPES, "NP_CLIN_TACS_CHANNELS"],
   ] as const) {
-    const got = parseDefine(file === HD_CONFIG ? hdConfig : hubTypes, macro);
+    const got = parseDefine(file === HD_CONFIG ? hdConfig : hubTypes, macro, wire);
     if (got === null) v.push(`${file}: ${macro} did not parse`);
     else if (got !== rows.length) {
       v.push(
@@ -319,6 +335,8 @@ if (process.argv.includes("--self-test")) {
     ch?: number[];
     driverChannels?: number;
     clinChannels?: number;
+    /** Define both counts as the generated macro, with this value in np_app_wire_constants.h. */
+    viaWire?: number;
   }): string => {
     const rows =
       opts.rows ??
@@ -333,14 +351,19 @@ if (process.argv.includes("--self-test")) {
       join(root, MONTAGE),
       montageFor(opts.names ?? NAMES, opts.mni ?? MNI, opts.ch ?? NAMES.map((_, i) => i)),
     );
+    const alias = opts.viaWire !== undefined;
     writeFileSync(
       join(root, HD_CONFIG),
-      `#define NP_HD_DRIVER_CHANNELS       ${opts.driverChannels ?? NAMES.length}U\n`,
+      `#define NP_HD_DRIVER_CHANNELS       ${alias ? "NP_CLINICAL_TACS_MAX_CHANNELS" : `${opts.driverChannels ?? NAMES.length}U`}\n`,
     );
     writeFileSync(
       join(root, HUB_TYPES),
-      `#define NP_CLIN_TACS_CHANNELS       ${opts.clinChannels ?? NAMES.length}U\n`,
+      `#define NP_CLIN_TACS_CHANNELS       ${alias ? "NP_CLINICAL_TACS_MAX_CHANNELS" : `${opts.clinChannels ?? NAMES.length}U`}\n`,
     );
+    if (alias) {
+      mkdirSync(join(root, "firmware/common/include"), { recursive: true });
+      writeFileSync(join(root, WIRE), `#define NP_CLINICAL_TACS_MAX_CHANNELS ${opts.viaWire}U\n`);
+    }
     return root;
   };
 
@@ -376,6 +399,8 @@ if (process.argv.includes("--self-test")) {
   expect("a short firmware table is caught", build({ ch: [0, 1, 2], names: ["Fp1", "Fp2", "Cz"] }), "entries;");
   expect("a stale NP_HD_DRIVER_CHANNELS is caught", build({ driverChannels: 16 }), "NP_HD_DRIVER_CHANNELS is 16");
   expect("a stale NP_CLIN_TACS_CHANNELS is caught", build({ clinChannels: 16 }), "NP_CLIN_TACS_CHANNELS is 16");
+  expect("counts defined as the generated macro are followed into it", build({ viaWire: NAMES.length }), null);
+  expect("a generated count that disagrees with §3 is caught", build({ viaWire: 16 }), "NP_HD_DRIVER_CHANNELS is 16");
 
   // C — sharing a channel between two electrodes 56.6 mm apart. Note the map is
   // internally consistent here: firmware agrees with the document exactly, and

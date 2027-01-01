@@ -10,6 +10,7 @@
 
 #include "np_pbm_drive.h"
 #include "np_pbm_hal.h"
+#include "../../common/include/np_float_class.h"   /* np_float_is_finite (OI-SIMFW-31) */
 #include <string.h>
 
 /* ── Internal helpers ───────────────────────────────────────────────────────── */
@@ -266,8 +267,10 @@ uint32_t np_pbm_drive_map_eeg_freq(float     dominant_freq_hz,
                                          uint32_t  current_freq_mhz,
                                          uint8_t  *ticks_off_code)
 {
-    /* The target is the dominant frequency itself.  No EEG band and no code table plays a part. */
-    if (!(dominant_freq_hz > 0.0f) || dominant_freq_hz > 4294967.0f) {
+    /* The target is the dominant frequency itself.  No EEG band and no code table plays a part.  NaN and both
+     * infinities are not a frequency: np_float_is_finite refuses them, because `!(f > 0)` refuses NaN only under IEEE
+     * comparison rules, which this library's -ffast-math suspends (OI-SIMFW-31). */
+    if (!np_float_is_finite(dominant_freq_hz) || !(dominant_freq_hz > 0.0f) || dominant_freq_hz > 4294967.0f) {
         *ticks_off_code = 0;
         return NP_PBM_FREQ_NO_CHANGE;       /* not a frequency */
     }

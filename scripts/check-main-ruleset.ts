@@ -338,7 +338,7 @@ function main(): void {
   if (args[0] === "--live" || args[0] === "--live-from") {
     let ruleset: LiveRuleset, rules: LiveRule[];
     if (args[0] === "--live-from") {
-      if (!args[1] || !args[2]) { console.error("usage: --live-from <ruleset.json> <rules.json>"); process.exit(2); }
+      if (!args[1] || !args[2] || args[1].startsWith("-") || args[2].startsWith("-")) { console.error("usage: --live-from <ruleset.json> <rules.json>"); process.exit(2); }
       ruleset = JSON.parse(readFileSync(args[1], "utf8"));
       rules = JSON.parse(readFileSync(args[2], "utf8"));
     } else {

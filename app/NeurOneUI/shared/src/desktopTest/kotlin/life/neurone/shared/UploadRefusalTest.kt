@@ -61,7 +61,7 @@ class UploadRefusalTest {
         manager.onConnected("hub")
         // The hub has answered its encrypted-only serial read on this link, which the upload waits for (REQ-SW03-31).
         manager.onCharacteristicRead(UUID.fromString(life.neurone.core.protocol.GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32))
-        return ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        return ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
     }
 
     // @verifies SWR-SS-03
@@ -89,18 +89,22 @@ class UploadRefusalTest {
         modalities = listOf(NPProtocolModality(params = NPModalityParams.CervicalVns(NPCervicalVnsParams()))),
     )
 
-    /** An unread cardiac cutoff from an offline session: [version, state, 1 record, 0] + [counter 7, kind 1 (heart-rate change), no sides]. */
-    private val unreadCutoff = byteArrayOf(0x02, 0x00, 0x01, 0x80.toByte(), 0x07, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00)
+    /**
+     * An unread cardiac cutoff from an offline session: [version 3, state, 1 record, valid report] + [a 16-byte session ID, kind 1
+     * (heart-rate change), no sides, 0, 0].
+     */
+    private val unreadCutoff = byteArrayOf(0x03, 0x00, 0x01, 0x80.toByte()) + ByteArray(16) { (7 + 11 * it).toByte() } +
+        byteArrayOf(0x01, 0x00, 0x00, 0x00)
 
     /** Another person on this device has an outstanding cutoff: no records, the outstanding flag set and not this user's. */
-    private val anotherPersonsCutoff = byteArrayOf(0x02, 0x00, 0x00, 0x82.toByte())
+    private val anotherPersonsCutoff = byteArrayOf(0x03, 0x00, 0x00, 0x82.toByte())
 
     private fun connectedManager(central: RecordingCentral, scope: TestScope): Pair<NeurOneGattManager, ProtocolUploader> {
         val manager = NeurOneGattManager(central, scope)
         manager.onDeviceFound("hub")
         manager.onConnected("hub")
         manager.onCharacteristicRead(UUID.fromString(life.neurone.core.protocol.GattUuidStrings.DEVICE_SERIAL_ID), ByteArray(32)) // REQ-SW03-31
-        return manager to ProtocolUploader(manager, signer = Ed25519ProtocolSigner())
+        return manager to ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
     }
 
     // @verifies REQ-SW03-03 DI-SAFE-09 REQ-CVNS-09#f

@@ -135,8 +135,22 @@ export function sessionDose(
 
 // ── Report ───────────────────────────────────────────────────────────────────
 
-const argAmbient = process.argv.indexOf("--ambient");
-const ambientC = argAmbient >= 0 ? Number(process.argv[argAmbient + 1]) : T_AMBIENT_NOMINAL_C;
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const argAmbient = flagValue(process.argv, "--ambient");
+const ambientC = argAmbient !== undefined ? Number(argAmbient) : T_AMBIENT_NOMINAL_C;
+if (!Number.isFinite(ambientC)) { console.error(`--ambient must be a temperature in °C, got ${argAmbient}`); process.exit(2); }
 
 const rows = analyse();
 const fmt = (n: number) => (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(1) : n.toExponential(1));

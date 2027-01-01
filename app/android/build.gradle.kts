@@ -39,16 +39,47 @@ allprojects {
     }
 }
 
+// JUnit 5, once, for every module that runs its tests on it. JUnit ignores a `@Test` function that returns a value (in Kotlin,
+// `fun x() = runBlocking { … }` returns what its last line returns), is private, or is a `suspend` function. Up to 5.12 it said
+// nothing, so two tests never ran while the build was green and scripts/req-trace.ts counted them. Since 5.13 it reports each as a
+// warning when it looks for tests, and the property below makes a warning fail the run. Both halves are here and not in the modules,
+// so a module added later has them, whatever version it or kotlin-test names. SkippedTestGuardTests (:core) fails if either is lost.
+// JUnit 4 (:app) refuses such a class itself. Not JUnit 6: it needs Kotlin 2.2.
+val junitJupiterVersion = "5.14.5"
+val junitPlatformVersion = "1.14.5"
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            when (requested.group) {
+                "org.junit", "org.junit.jupiter" -> useVersion(junitJupiterVersion)
+                "org.junit.platform" -> useVersion(junitPlatformVersion)
+            }
+        }
+    }
+    tasks.withType<Test>().configureEach {
+        systemProperty("junit.platform.discovery.issue.severity.critical", "warning")
+        // The report names the test only in its message, which the console leaves out by default.
+        testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 // The user documents (docs/external-facing and the controlled documents it lists), staged once for every package that ships them:
 // the APK's assets, the desktop installers' resources, the browser bundle and (by its own script phase) the iOS app.
-// scripts/stage-user-docs.ts decides what is included; a draft controlled document is withheld.
+// scripts/stage-user-docs.ts decides what is included: every document the README lists ships, a draft included.
 val userDocsRepoRoot: java.io.File = rootProject.projectDir.parentFile.parentFile
+// The controlled documents the README links as `../np_<name>.md`, read as scripts/stage-user-docs.ts reads them. Only these are
+// inputs: another controlled document is not packaged, so a change to it must not re-stage (NP-SW-CI-001 §6.22.10).
+val userDocsLinked: List<java.io.File> = Regex("""\]\(\.\./(np_[a-z0-9_]+\.md)\)""")
+    .findAll(java.io.File(userDocsRepoRoot, "docs/external-facing/README.md").readText())
+    .map { java.io.File(userDocsRepoRoot, "docs/${it.groupValues[1]}") }
+    .distinct()
+    .toList()
 val userDocsStageDir: Provider<Directory> = layout.buildDirectory.dir("generated/user-docs")
 val stageUserDocs by tasks.registering(Exec::class) {
     group = "build"
     description = "Stages the user documents (docs/external-facing and the controlled user documents) into build/generated/user-docs/user-docs."
     inputs.dir(java.io.File(userDocsRepoRoot, "docs/external-facing")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree(java.io.File(userDocsRepoRoot, "docs")) { include("np_*.md") }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(userDocsLinked).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(java.io.File(userDocsRepoRoot, "scripts/stage-user-docs.ts")).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(userDocsStageDir)
     workingDir = userDocsRepoRoot

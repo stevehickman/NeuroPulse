@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPBESTacsParams
 import life.neurone.core.protocol.NPEEGNeurofeedbackParams
+import life.neurone.core.protocol.NPHardwareLimits
 import life.neurone.core.protocol.NPPBMTarget
 import life.neurone.core.protocol.NPModalityParams
 import life.neurone.core.protocol.NPModalityType
@@ -121,7 +122,7 @@ fun ModalityEditorScreen(
         modalities = modalities.mapIndexed { i, m -> if (i == index) transform(m) else m }
     }
 
-    CompositionLocalProvider(LocalUnreadFields provides unreadFields) {
+    CompositionLocalProvider(LocalUnreadFields provides unreadFields, LocalShapeLibrary provides library) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         refusal?.let { (e, r) ->
             SaveRefusalDialog(library, e, r, onResolved = { refusal = null; onSaved() }, onDismiss = { refusal = null })
@@ -266,12 +267,7 @@ private fun Bes(p: NPBESTacsParams, on: (NPBESTacsParams) -> Unit) {
 @Composable
 private fun Tdcs(p: NPTDCSParams, on: (NPTDCSParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_intensity_ma), p.intensityMilliamps) { on(p.copy(intensityMilliamps = it)) }
-    // OI-CHARGE-04: the pad geometry the 40 µC/cm² ceiling divides by. The pairs below
-    // name 10-20 sites and say nothing about pad size, and the device enforces against
-    // whatever is declared here, so it has to be authored — editable, not a summary line.
-    NumField(stringResource(Res.string.modality_tdcs_electrode_area_label), p.electrodeAreaCm2) { on(p.copy(electrodeAreaCm2 = it)) }
-    Text(stringResource(Res.string.modality_tdcs_electrode_area_help), style = MaterialTheme.typography.bodySmall)
-    Text(stringResource(Res.string.and_modality_ramp_0_s_hardware_enforced, p.rampSeconds), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(Res.string.and_modality_ramp_0_s_minimum_1_s, p.rampSeconds, NPHardwareLimits.TDCS_RAMP_SECONDS), style = MaterialTheme.typography.bodySmall)
     Text(stringResource(Res.string.and_modality_electrode_pairs_0, p.electrodePairs.joinToString("; ") { it.joinToString("–") }), style = MaterialTheme.typography.bodySmall)
 }
 
@@ -281,12 +277,37 @@ private fun Vns(p: NPVNSHRVParams, on: (NPVNSHRVParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_intensity_ma), p.intensityMilliamps) { on(p.copy(intensityMilliamps = it)) }
     EnumDropdown(stringResource(Res.string.and_modality_hrv_protocol), p.hrvProtocol, NPVNSHRVParams.HRVProtocol.entries, { it.rawValue }) { on(p.copy(hrvProtocol = it)) }
     NumField(stringResource(Res.string.and_modality_breathing_rate_breaths_min), p.resonanceBreathingRate) { on(p.copy(resonanceBreathingRate = it)) }
+    OptionalPulseWidth(p.pulseWidthUs) { on(p.copy(pulseWidthUs = it)) }
+}
+
+/** The pulse width the helmet runs when a `vns_hrv` block states none, in µs (`VNS_DEFAULT_PULSE_WIDTH_SECONDS`). */
+internal const val VNS_DEFAULT_PULSE_WIDTH_US: Double = NPHardwareLimits.VNS_DEFAULT_PULSE_WIDTH_SECONDS * 1_000_000.0
+
+/**
+ * The pulse width a `vns_hrv` block holds once its switch is set: none (null, the protocol states no width and the helmet
+ * runs its default) when off, and the helmet's default when switched on, so stating the width changes nothing until it is
+ * edited (`NP-NPPS-REF-001` §4.6 `pulse_width_us`; `OI-NPPS-VNS-01` (c)).
+ */
+internal fun pulseWidthWhenSwitched(on: Boolean): Double? = if (on) VNS_DEFAULT_PULSE_WIDTH_US else null
+
+/**
+ * The auricular pulse width: absent, or a typed width in µs. Absent and a stated width are different protocols, so the
+ * switch is the only way to say "none", as for a tone ([OptionalTone]). The typed width is stored as typed and never held
+ * to a range here: the core's validator refuses one outside 50–500 µs (`VNS_MIN_PULSE_WIDTH_US`, `UC-071`).
+ */
+@Composable
+private fun OptionalPulseWidth(widthUs: Double?, onChange: (Double?) -> Unit) {
+    ToggleRow(stringResource(Res.string.validate_param_pulse_width), widthUs != null) { on -> onChange(pulseWidthWhenSwitched(on)) }
+    if (widthUs != null) NumField(stringResource(Res.string.and_modality_pulse_width_us), widthUs) { onChange(it) }
 }
 
 @Composable
 private fun Audio(p: NPAudioEntrainmentParams, on: (NPAudioEntrainmentParams) -> Unit) {
     OptionalTone(stringResource(Res.string.modality_binaural_beats), stringResource(Res.string.and_modality_binaural_beat_hz), p.binauralBeatsHz, BINAURAL_START_HZ) { on(p.copy(binauralBeatsHz = it)) }
     OptionalTone(stringResource(Res.string.modality_isochronic_tones), stringResource(Res.string.and_modality_isochronic_tone_hz), p.isochronicTonesHz, ISOCHRONIC_START_HZ, mustExceedZero = true) { on(p.copy(isochronicTonesHz = it)) }
+    if (p.isochronicTonesHz != null) {
+        PulseShapePicker(p.shape, p.isochronicTonesHz!!) { name, hash -> on(p.copy(shape = name, shapeHash = hash)) }
+    }
     NumField(stringResource(Res.string.and_modality_volume_db), p.volumeDb) { on(p.copy(volumeDb = it)) }
     ToggleRow(stringResource(Res.string.and_modality_eeg_adaptive), p.eegAdaptive) { on(p.copy(eegAdaptive = it)) }
     ToggleRow(stringResource(Res.string.and_modality_bone_conduction_pacer), p.boneConductionPacer) { on(p.copy(boneConductionPacer = it)) }
@@ -340,7 +361,7 @@ private fun AddModalityButton(onAdd: (NPModalityType) -> Unit) {
 
 /** Reports whether the calling field holds unread text, and stops reporting when the field leaves the screen. */
 @Composable
-private fun ReportUnread(unread: Boolean) {
+internal fun ReportUnread(unread: Boolean) {
     val registry = LocalUnreadFields.current
     val key = remember { Any() }
     DisposableEffect(unread) {
@@ -359,13 +380,14 @@ private fun NumField(label: String, value: Double, mustExceedZero: Boolean = fal
     // A refused value blocks Save at once; the message waits for focus to leave the field, so typing "0." on the way to
     // "0.5" is not flagged mid-edit.
     ReportUnread(unread || refused)
+    val showsError = unread || (refused && left)
     OutlinedTextField(
         value = text,
         onValueChange = { raw ->
             text = numberText(text, raw)
             typedDouble(text)?.let(onChange)
         },
-        isError = unread || (refused && left),
+        isError = showsError,
         supportingText = when {
             unread -> { { Text(stringResource(Res.string.validate_msg_general_required_parameter, label)) } }
             refused && left -> { { Text(stringResource(Res.string.validate_msg_audio_entrainment_isochronictoneshz_2, text, "0")) } }
@@ -373,7 +395,7 @@ private fun NumField(label: String, value: Double, mustExceedZero: Boolean = fal
         },
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).onFocusChanged {
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).bringErrorIntoView(showsError).onFocusChanged {
             if (focused && !it.isFocused) left = true
             focused = it.isFocused
         },
@@ -395,7 +417,7 @@ private fun IntField(label: String, value: Int, onChange: (Int) -> Unit) {
         supportingText = if (unread) { { Text(stringResource(Res.string.validate_msg_general_required_parameter, label)) } } else null,
         label = { Text(label) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).bringErrorIntoView(unread),
     )
 }
 

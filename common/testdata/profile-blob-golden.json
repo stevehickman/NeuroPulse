@@ -1,0 +1,17 @@
+{
+  "_comment": "Profile blob vectors (NP-FW-HUB-001 4.9.1; NP-FW-EMMC-002 C.8.9; REQ-EMMC2-11 (c)). Made by common/npps-core/tests/profile_blob.rs (NPPS_REGEN_PROFILE_GOLDEN=1); read by firmware/hub_control/tests/np_profile_cmd_tests.c. TEST values only. `open` must equal the hub test's own well-formed open of `profile_id` with `credential`; `close` is ACCEPTED with or without a profile open.",
+  "challenge": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecf",
+  "credential": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+  "profile_id": "d0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+  "serial": "303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f",
+  "vectors": {
+    "close": {
+      "hex": "5548504e01000200303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4fc0c1c2c3c4c5c6c7c8c9cacbcccdcecf000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "status": "ACCEPTED"
+    },
+    "open": {
+      "hex": "5548504e01000100303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4fc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+      "status": "BYTES"
+    }
+  }
+}

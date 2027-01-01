@@ -33,6 +33,7 @@
 #ifndef NP_CRYPTO_H
 #define NP_CRYPTO_H
 
+#include <stdbool.h>
 #include <stdint.h>
 #include "../../common/include/np_shared_constants.h"
 
@@ -109,7 +110,8 @@ uint32_t np_crc32(const uint8_t *data, uint32_t len);
  *
  * Returns:
  *   0    — signature valid
- *  -1    — signature invalid or inputs out of range
+ *  -1    — signature invalid, inputs out of range, or a public key of small
+ *          order (np_ed25519_pubkey_is_small_order), whatever the signature
  *
  * Constant-time: the final comparison uses ct_memcmp; no branch on secret.
  * Public-key operations are variable-time (standard for Ed25519 verify).
@@ -117,5 +119,36 @@ uint32_t np_crc32(const uint8_t *data, uint32_t len);
 int np_ed25519_verify(const uint8_t *pubkey,
                        const uint8_t *msg, uint32_t msg_len,
                        const uint8_t *sig);
+
+/*
+ * True when `pubkey` encodes an Ed25519 point of small order: one of the eight
+ * points of order dividing 8, in any of the fourteen encodings Monocypher's
+ * decoder accepts.  The all-zero key is one.
+ *
+ * Why they are refused: crypto_ed25519_check() verifies the cofactored
+ * equation [8](S*B - h*A - R) = 0 (Monocypher 4.0.2,
+ * crypto_eddsa_check_equation).  When A has order dividing 8, [8]*h*A is the
+ * identity whatever h is, so R = S*B is a valid signature of every message
+ * under A: anyone can sign anything, with no secret.  No key made from a
+ * secret scalar (RFC 8032 §5.1.5) is of small order.  np_ed25519_verify()
+ * refuses them, and so do the hub's protocol verifier and pairing table
+ * (NP-FW-HUB-001 REQ-FWHUB-76 (b), REQ-FWHUB-94 (f)).
+ *
+ * Which encodings: the eight points have five y values (1, the identity;
+ * p - 1, order 2; 0, the two points of order 4; and the two of order 8).
+ * The decoder reads y from the low 255 bits without requiring y < p, and
+ * reads bit 255 as the sign of x without refusing a sign on x = 0, so it
+ * also accepts 0 and 1 as p and p + 1, each with either sign bit: seven
+ * 255-bit values, fourteen encodings, and no other 32 bytes decode to one of
+ * the eight points.  The seven are libsodium's has_small_order() list and the
+ * bootloader's (np_signature_key_is_small_order; the bootloader keeps its own
+ * copy because it does not link this library).
+ *
+ * Not refused: a key of mixed order (forging under one still needs the
+ * discrete logarithm of its order-L part), and 32 bytes that decode to no
+ * point (every signature fails under them).  Every entry is compared in full;
+ * the key is public, so its timing is not a secret either way.
+ */
+bool np_ed25519_pubkey_is_small_order(const uint8_t pubkey[NP_ED25519_PUBKEY_SIZE]);
 
 #endif /* NP_CRYPTO_H */

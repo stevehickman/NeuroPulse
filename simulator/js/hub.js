@@ -28,9 +28,11 @@ export const TICK_MS = 250;
 const fw = (cmd, rest = {}) => ({ type: 'FW_COMMAND', cmd, ...rest });
 
 export const HUB_SCRIPTS = Object.freeze({
-  /** A powered-on helmet: the safety MCU provisioned (the TEST root key, a T1 record) with every contact in contact, then the hub's own boot. */
+  /** A powered-on helmet: the safety MCU provisioned (a T1 record, and as its root the TEST protocol key, seed 0xC0, so it accepts the
+   *  signature the hub hands it at session start; how the real keys relate is OI-FWHUB-48 part 3) with every contact in contact, then
+   *  the hub's own boot. */
   boot: (mode = 'admit') => [
-    fw('safety_attach', { seed: 7, tier: 1, uid: 9, hw_version: 1 }),
+    fw('safety_attach', { seed: 0xC0, tier: 1, uid: 9, hw_version: 1 }),
     fw('safety_imp', { channel: 0, ohm: 5000 }), fw('safety_imp', { channel: 1, ohm: 5000 }),
     fw('safety_imp', { channel: 2, ohm: 5000 }), fw('safety_imp', { channel: 3, ohm: 5000 }),
     fw('hub_boot', { mode }),
@@ -41,7 +43,7 @@ export const HUB_SCRIPTS = Object.freeze({
   pause:  () => [fw('gatt_write', { id: GATT.pause, hex: WRITE.pause })],
   resume: () => [fw('gatt_write', { id: GATT.pause, hex: WRITE.resume })],
   stop:   () => [fw('gatt_write', { id: GATT.stop, hex: WRITE.stop })],
-  /** The session signature step, which the hub's own code never sends (OI-SIMFW-74): the test aid plays it with the TEST root key. */
+  /** The session signature again, as a test aid with the TEST root key: the hub's own runner sends it at session start (REQ-FWHUB-18). */
   sign: () => [fw('safety_sig', { which: 'good' })],
 });
 

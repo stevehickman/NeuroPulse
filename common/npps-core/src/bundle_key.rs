@@ -259,7 +259,7 @@ pub fn op(name: &str, req: &Value) -> Option<R<Value>> {
             Ok(match derive_key(&secret, &req["kdf"]) {
                 Ok(k) => match keep {
                     Some(purpose) => json!({ "ok": true, "key": crate::secret_io::keep(purpose, k)? }),
-                    None => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k) }),
+                    None => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k)? }),
                 },
                 Err(reason) => json!({ "ok": false, "reason": reason }),
             })
@@ -268,7 +268,7 @@ pub fn op(name: &str, req: &Value) -> Option<R<Value>> {
             let seed = crate::secret_io::secret(req, "seed", &[])?;
             let salt = unhex(req["salt"].as_str().ok_or("salt is required")?, "salt")?;
             Ok(match derive_uhdr_key(&seed, &salt) {
-                Ok(k) => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k) }),
+                Ok(k) => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k)? }),
                 Err(reason) => json!({ "ok": false, "reason": reason }),
             })
         })(),
@@ -277,14 +277,14 @@ pub fn op(name: &str, req: &Value) -> Option<R<Value>> {
             let b = crate::secret_io::secret(req, "bytes", &[])?;
             Ok(json!({ "code": encode_recovery_code(&b)? }))
         })(),
-        "parseRecoveryCode" => Ok(match crate::secret_io::secret_text(req, "code", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "malformed".to_string() }).and_then(|c| parse_recovery_code(&c).map_err(String::from)) {
-            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b) }),
+        "parseRecoveryCode" => (|| Ok(match crate::secret_io::secret_text(req, "code", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "malformed".to_string() }).and_then(|c| parse_recovery_code(&c).map_err(String::from)) {
+            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b)? }),
             Err(reason) => json!({ "ok": false, "reason": reason }),
-        }),
-        "passphraseSecret" => Ok(match crate::secret_io::secret_text(req, "passphrase", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "too_short".to_string() }).and_then(|p| passphrase_secret(&p).map_err(String::from)) {
-            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b), "minChars": PASSPHRASE_MIN_CHARS }),
+        }))(),
+        "passphraseSecret" => (|| Ok(match crate::secret_io::secret_text(req, "passphrase", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "too_short".to_string() }).and_then(|p| passphrase_secret(&p).map_err(String::from)) {
+            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b)?, "minChars": PASSPHRASE_MIN_CHARS }),
             Err(reason) => json!({ "ok": false, "reason": reason, "minChars": PASSPHRASE_MIN_CHARS }),
-        }),
+        }))(),
         _ => return None,
     })
 }

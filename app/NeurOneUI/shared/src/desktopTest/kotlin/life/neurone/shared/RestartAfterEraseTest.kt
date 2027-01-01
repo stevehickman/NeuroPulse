@@ -45,12 +45,12 @@ class RestartAfterEraseTest {
     @Test fun a_restart_cancels_every_coroutine_of_the_old_run_before_it_builds_the_new_one() {
         val scopes = mutableListOf<CoroutineScope>()
         var oldActiveWhenBuilt: Boolean? = null
-        val holder = RestartableAppServices(parent) { scope ->
+        val holder = RestartableAppServices(parent, platform) { scope ->
             scopes.lastOrNull()?.let { oldActiveWhenBuilt = it.isActive }
             scopes += scope
             AppServices(platform, scope)
         }
-        val first = holder.current.value
+        val first = holder.current.value!!
         val stillRunning = first.scope.launch { awaitCancellation() }
         assertTrue(stillRunning.isActive)
 
@@ -59,7 +59,7 @@ class RestartAfterEraseTest {
         assertFalse(stillRunning.isActive, "a coroutine of the dropped run is cancelled")
         assertFalse(first.scope.isActive)
         assertEquals(false, oldActiveWhenBuilt, "the old run had stopped when the new one was built")
-        val second = holder.current.value
+        val second = holder.current.value!!
         assertNotSame(first, second, "the screens get a new composition root")
         assertSame(platform, second.platform, "built from the same platform, whose stores read what the erase left")
         assertTrue(second.scope.isActive)
@@ -68,7 +68,7 @@ class RestartAfterEraseTest {
 
     // @verifies SWR-MG-17#d
     @Test fun the_new_run_holds_what_the_erase_reported_until_the_person_has_read_it() {
-        val holder = RestartableAppServices(parent) { scope -> AppServices(platform, scope) }
+        val holder = RestartableAppServices(parent, platform)
         assertNull(holder.lastErase.value, "a run nobody erased says nothing")
         val done = EraseStep.Done(keyKept = true, analyticsIdsNotErased = 1, cloudAccessMayRemain = true)
         holder.restart(done)
@@ -87,7 +87,7 @@ class RestartAfterEraseTest {
     // The screen that made the erase went with the old run, so the fresh one says it finished and what it could not do.
     // @verifies SWR-MG-17#d
     @Test fun after_a_restart_the_app_says_the_erase_finished_and_what_it_could_not_do_until_dismissed() = runComposeUiTest {
-        val holder = RestartableAppServices(parent) { scope -> AppServices(platform, scope) }
+        val holder = RestartableAppServices(parent, platform)
         setContent {
             strings = used.associateWith { stringResource(it) }
             NeurOneApp(holder)
@@ -111,7 +111,7 @@ class RestartAfterEraseTest {
 
     // @verifies SWR-MG-17#d
     @Test fun an_erase_that_left_nothing_behind_says_only_that_it_finished() = runComposeUiTest {
-        val holder = RestartableAppServices(parent) { scope -> AppServices(platform, scope) }
+        val holder = RestartableAppServices(parent, platform)
         setContent {
             strings = used.associateWith { stringResource(it) }
             NeurOneApp(holder)

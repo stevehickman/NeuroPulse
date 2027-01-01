@@ -4,6 +4,7 @@
  */
 
 #include "np_hrv_pacer.h"
+#include "../../common/include/np_float_class.h"   /* np_float_is_finite (OI-SIMFW-31) */
 #include <string.h>
 
 /* ── Helpers ─────────────────────────────────────────────────────────────────── */
@@ -51,11 +52,16 @@ void np_hrv_pacer_init(np_pacer_state_t  *pacer,
     memset(pacer, 0, sizeof(*pacer));
     s_phase_cb = phase_cb;
 
-    if (personalised_rate_bpm >= NP_PACER_RATE_MIN_BPM &&
+    /* A rate outside the pacer's range is not used, and neither is NaN or an infinity: np_float_is_finite refuses
+     * those, because a range check refuses NaN only under IEEE comparison rules, which this library's -ffast-math
+     * suspends (OI-SIMFW-31). */
+    if (np_float_is_finite(personalised_rate_bpm) &&
+        personalised_rate_bpm >= NP_PACER_RATE_MIN_BPM &&
         personalised_rate_bpm <= NP_PACER_RATE_MAX_BPM) {
         pacer->target_rate_bpm = personalised_rate_bpm;
         pacer->personalized    = true;
-    } else if (rate_bpm >= NP_PACER_RATE_MIN_BPM &&
+    } else if (np_float_is_finite(rate_bpm) &&
+               rate_bpm >= NP_PACER_RATE_MIN_BPM &&
                rate_bpm <= NP_PACER_RATE_MAX_BPM) {
         pacer->target_rate_bpm = rate_bpm;
         pacer->personalized    = false;

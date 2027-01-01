@@ -27,8 +27,10 @@ class SecretEntryPointTests {
         val seed = ByteArray(32) { 7 }
         val r = NppsCore.migrationSecret(buildJsonObject { put("op", "deriveUhdrKey"); put("seed", NppsCore.secretRef(0)); put("salt", "09".repeat(32)) }, listOf(seed))
         assertEquals(NppsCore.secretRef(0), r.answer["key"])
-        val byHex = NppsCore.migration(buildJsonObject { put("op", "deriveUhdrKey"); put("seed", "07".repeat(32)); put("salt", "09".repeat(32)) })
-        assertEquals(byHex["key"]!!.jsonPrimitive.content, hex(NppsCore.secretAt(r, "key")!!))
+        // The same seed derives the same key; the seed as hex text is refused (SWR-MG-32 (h)).
+        val again = NppsCore.migrationSecret(buildJsonObject { put("op", "deriveUhdrKey"); put("seed", NppsCore.secretRef(0)); put("salt", "09".repeat(32)) }, listOf(seed))
+        assertEquals(hex(NppsCore.secretAt(again, "key")!!), hex(NppsCore.secretAt(r, "key")!!))
+        assertFailsWith<IllegalArgumentException> { NppsCore.migration(buildJsonObject { put("op", "deriveUhdrKey"); put("seed", "07".repeat(32)); put("salt", "09".repeat(32)) }) }
         r.clear()
         assertContentEquals(ByteArray(64), r.secrets[0])
         // Two secrets, in the order the request names them, and none given is a refusal with the core's message.
@@ -55,7 +57,8 @@ class SecretEntryPointTests {
         val seal = { k: kotlinx.serialization.json.JsonElement ->
             NppsCore.migration(buildJsonObject { put("op", "sealValue"); put("key", k); put("nonce", "a0".repeat(12)); put("name", "np.n"); put("value", "history") })
         }
-        assertEquals(seal(kotlinx.serialization.json.JsonPrimitive(hex(key))), seal(handle))
+        val byBytes = NppsCore.migrationSecret(buildJsonObject { put("op", "sealValue"); put("key", NppsCore.secretRef(0)); put("nonce", "a0".repeat(12)); put("name", "np.n"); put("value", "history") }, listOf(key)).answer
+        assertEquals(byBytes, seal(handle))
         assertEquals("true", NppsCore.migration(buildJsonObject { put("op", "keyRelease"); put("key", handle) })["released"]!!.jsonPrimitive.content)
         assertEquals("unknown_key", assertFailsWith<IllegalArgumentException> { seal(handle) }.message)
     }

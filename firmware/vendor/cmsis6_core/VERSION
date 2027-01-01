@@ -1,0 +1,94 @@
+# ARM CMSIS-Core(M) from CMSIS 6 (Cortex-M55 subset) SOUP Record — IEC 62304 §8.1.2
+
+Component:   ARM CMSIS-Core(M)  (CMSIS 6 "Core" component, Cortex-M55 subset)
+Version:     CMSIS-Core(M) 6.1, as released in the CMSIS_6 6.2.0 pack
+             (cmsis_version.h: __CM_CMSIS_VERSION_MAIN 6, __CM_CMSIS_VERSION_SUB 1)
+Source:      https://github.com/ARM-software/CMSIS_6/tree/v6.2.0
+Tag:         v6.2.0  (tag object b999e39d, commit 6f0a58d0)
+License:     Apache-2.0  (SPDX-License-Identifier in every vendored header;
+                          full text in LICENSE, copied from the same tag)
+SW item:     SW-02 (main processor)
+IEC 62304:   Class B
+Vendored:    2026-12-22
+SOUP record: NP-SW-001 §9.4
+Vendoring decision: NP-SW-CI-001 §9.  Main-processor change to the ST STM32N657
+             (Cortex-M55): the principal, 2026-12-22.
+
+Why a second CMSIS-Core directory, and not new files in firmware/vendor/cmsis_core/.
+firmware/vendor/cmsis_core/ is CMSIS_5 5.9.0 and carries SW-01's Class C subset
+with its §7.1.2 evaluation (NP-SOUP-CMSIS-001).  ST pairs the STM32N6 device layer
+(firmware/vendor/stm32n6/, v1.4.0) with CMSIS 6.2.0 (STM32CubeN6 v1.4.0 release
+notes, "CMSIS V6.2.0"), and CMSIS 6 restructured the core: core_cm55.h includes
+m-profile/*.h, which do not exist in CMSIS_5.  Putting CMSIS 6 files in the CMSIS 5
+directory would mean either moving SW-01 to a CMSIS release its anomaly evaluation
+does not cover, or two releases' cmsis_compiler.h/cmsis_gcc.h/cmsis_version.h in
+one directory under one name each — the same header name meaning two things
+depending on which include path wins.  Two directories, two releases, two records
+keeps each subset's provenance exact and leaves SW-01's untouched.  The two are
+never on one include path: SW-01 builds as a separate CMake project.
+
+Files vendored (byte-exact from CMSIS/Core/Include/ at tag v6.2.0):
+  Include/core_cm55.h                — Cortex-M55 core peripheral access layer
+  Include/cmsis_version.h            — CMSIS-Core(M) version macros
+  Include/cmsis_compiler.h           — compiler-family dispatch
+  Include/cmsis_gcc.h                — GCC intrinsics (profile dispatch)
+  Include/m-profile/cmsis_gcc_m.h    — GCC intrinsics, M-profile
+  Include/m-profile/armv8m_mpu.h     — ARMv8-M MPU helpers
+  Include/m-profile/armv8m_pmu.h     — ARMv8.1-M PMU helpers
+  Include/m-profile/armv7m_cachel1.h — L1 cache maintenance helpers
+  LICENSE                            — Apache-2.0, repository root of the tag
+
+Byte-exactness was verified by two independent downloads — the codeload tarball
+of the tag and the per-file raw.githubusercontent.com URLs at the tag — and a
+byte comparison (`cmp`) of every file: all identical.  SHA-256:
+  91b3f00ea1b9f7c0ef64f9763901476792aa3244119dcf46d40777788b313ad9  Include/core_cm55.h
+  3b9195c5373a2a4dbfd968b083b3d7f5f446f9ec2e126f75928ac1ff4356b91e  Include/cmsis_version.h
+  8932e7ac5c9a13b199c64f25b3dc67ebf0a877b33dbcf434d4e1b78e625f57c5  Include/cmsis_compiler.h
+  8fd513058bc3d10f1b3929c648023964dd32f375d5be39ad31a13e2038763405  Include/cmsis_gcc.h
+  83162eb508727a5e4b35abe9d65e76849ac9b48ad4fcb3957bf409bb0e1dcec2  Include/m-profile/cmsis_gcc_m.h
+  2a609542eb3d072eb9f588cd4516349b10b636d633d4439870cfe409a84835d2  Include/m-profile/armv8m_mpu.h
+  1323587da9fea03c96a685a9cf60c576b4d0532b3339501401332ff8a6c58e32  Include/m-profile/armv8m_pmu.h
+  f7905d3e336feccda0647f214e791b424c5f92e788f1303e587cebca729b6dc3  Include/m-profile/armv7m_cachel1.h
+  b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1  LICENSE
+(LICENSE is byte-identical to firmware/vendor/cmsis_core/LICENSE.txt: same
+Apache-2.0 text, same SHA-256.)
+
+Why each file is here — none is aspirational.  Each was established by deletion
+against a compile of firmware/vendor/stm32n6/Source/Templates/system_stm32n6xx_s.c
+(arm-none-eabi-gcc 13.2.1, -mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse
+-DSTM32N657xx): removing any one of the eight headers fails the compile.
+  core_cm55.h         included unconditionally by stm32n657xx.h line 281.
+  cmsis_version.h     included by core_cm55.h line 63.
+  cmsis_compiler.h    included by core_cm55.h line 201.
+  cmsis_gcc.h         selected by cmsis_compiler.h line 52 for __GNUC__ builds.
+  cmsis_gcc_m.h       included by cmsis_gcc.h line 1001 for M-profile targets.
+  armv8m_mpu.h        included by core_cm55.h line 4462 because stm32n657xx.h
+                      sets __MPU_PRESENT 1U.  A transitive requirement of the
+                      device header, not a feature choice.
+  armv8m_pmu.h        included by core_cm55.h line 4470 because stm32n657xx.h
+                      sets __PMU_PRESENT 1U.
+  armv7m_cachel1.h    included by core_cm55.h line 4605 because stm32n657xx.h
+                      sets __ICACHE_PRESENT and __DCACHE_PRESENT 1U.
+
+Intentionally NOT vendored:
+  Core/Include/core_*.h for every other core, a-profile/**, r-profile/**
+                      other cores and profiles; SW-02 is Cortex-M55.
+  m-profile/armv81m_pac.h
+                      PACBTI helpers; core_cm55.h does not include it and the
+                      compile above does not need it.
+  cmsis_armclang*.h, cmsis_clang*.h, cmsis_tiarmclang*.h, cmsis_iccarm*.h,
+  cmsis_ccs.h, cmsis_csm.h
+                      other compiler families, named by #elif branches of
+                      cmsis_compiler.h a __GNUC__ build never takes.
+  tz_context.h        TrustZone RTOS context management.  SW-02 runs in one
+                      security state and its FreeRTOS port is ARM_CM55_NTZ.
+  CMSIS/Driver/**, CMSIS/RTOS2/**, Documentation/**, the pack descriptor
+                      not referenced by this repository.
+
+Class B.  These files are compiled into SW-02 alone, so NP-SW-CI-001 §9.3
+obligation 5 (the §7.1.2 evaluation) does not attach.  That is a reachability
+claim: firmware/safety_mcu/ (SW-01) is a separate CMake project whose include
+path names firmware/vendor/cmsis_core/, never this directory.  If that ever stops
+being true, obligation 5 applies and this record is incomplete until the
+evaluation exists.  Moving the pinned tag is a reviewable commit: re-verify byte
+exactness, the SHA-256 list and the line numbers above.

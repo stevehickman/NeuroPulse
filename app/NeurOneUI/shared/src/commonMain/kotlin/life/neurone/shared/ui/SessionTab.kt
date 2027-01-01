@@ -54,6 +54,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     val unreadCervicalFaults by gatt.unacknowledgedCervicalFaults.collectAsState()
     val cardiacWarningAcknowledged by gatt.cardiacWarningAcknowledged.collectAsState()
     val pairingRequired by gatt.pairingRequired.collectAsState()
+    val adapterState by gatt.adapterState.collectAsState()
+    val compileWarnings by services.compileWarnings.collectAsState()
 
     val edf = services.edfDownload
     val fileTransfer = services.platform.rememberFileTransfer()
@@ -65,11 +67,19 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
 
     // A cervical protocol held back until the wearer confirms the selected profile is theirs.
     var awaitingDifferentPerson by remember { mutableStateOf<NPProtocolEntry.Single?>(null) }
+    // The modalities a protocol was refused for, for want of treatment consent (SWR-TC-04): explained, then the consent screen.
+    var consentNeeded by remember { mutableStateOf<List<life.neurone.core.protocol.NPModalityType>?>(null) }
+    var consentScreenFor by remember { mutableStateOf<List<life.neurone.core.protocol.NPModalityType>?>(null) }
     // A protocol held back until its author acknowledges each zone-model caution (docs/reference/safety-zones.md).
     var awaitingCautions by remember { mutableStateOf<Pair<NPProtocolEntry.Single, List<NPZoneCaution>>?>(null) }
 
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
+
+    // The in-room clinician live view (REQ-CONSENT-29): the grant it follows, and whether the person is choosing one.
+    var clinicianViewGrant by remember { mutableStateOf<String?>(null) }
+    var choosingClinician by remember { mutableStateOf(false) }
+    val liveViewGrants = grantsForLiveView(services.consentStore)
 
     // Autonomous: the next protocol chosen is programmed for use without a phone (`programAutonomous` in the retired SwiftUI app, OI-UI-KMP-05).
     var programMode by remember { mutableStateOf(false) }
@@ -98,6 +108,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             }
         }
         val programming = programMode
+        val sender = services.openProfile.id
         // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
         // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
         scope.launch {
@@ -120,6 +131,13 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 awaitingDifferentPerson = entry
                 return@launch
             }
+            // Refused, not run in part (SWR-TC-04): say which modalities lack consent and offer the consent screen at them.
+            if (result is ProtocolUploader.Result.TreatmentConsentRequired) {
+                consentNeeded = result.modalities
+                showMenu = false
+                programMode = false
+                return@launch
+            }
             val message = when (result) {
                 is ProtocolUploader.Result.Success -> sentToHub
                 is ProtocolUploader.Result.Failure -> result.message
@@ -127,41 +145,55 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 is ProtocolUploader.Result.LinkNotEncrypted -> linkNotEncrypted
                 is ProtocolUploader.Result.DifferentPersonConfirmationRequired -> differentPersonBody
                 is ProtocolUploader.Result.ChallengeUnavailable -> challengeUnavailable
+                // Handled above, with its own dialog.
+                is ProtocolUploader.Result.TreatmentConsentRequired -> ""
             }
             // SWR-UP-01/-02: the upload is not over when the last chunk is written. The helmet's report decides whether it
             // holds the protocol, and the library marks the family used for a confirmed or an unknown outcome, never for a
             // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
-            // marks nothing.
+            // marks nothing. The recorder waits for that report, because this screen may be gone before it comes.
             if (result is ProtocolUploader.Result.Success) {
-                scope.launch {
-                    val verdict = uploader.verify(result.sentHash)
-                    services.protocolLibrary.recordUploadResult(
-                        entry, result.sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal,
-                    )
-                    // The "sent" message above was true when it was shown; this says what the helmet then decided, whatever its
-                    // reason. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3).
-                    // A final answer for other bytes says nothing about this upload: the helmet may hold something else.
-                    // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
-                    // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
-                    val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
-                    // Autonomous says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the flow of the retired SwiftUI app did): every
-                    // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
-                    if (programming) {
-                        snackbar.showSnackbar(
-                            when (val outcome = ProgrammingOutcome.of(cause)) {
-                                is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
-                                ProgrammingOutcome.Stored -> storedOnHub
-                            },
-                        )
-                    } else {
-                        cause?.let { snackbar.showSnackbar(refusalText.getValue(it)) }
-                    }
-                }
+                services.showCompileWarnings(sender, result.warnings)
+                services.uploadRecorder.follow(entry, result.sentHash, result.upload, autonomous = programming, sender)
             }
             showMenu = false
             programMode = false
             if (!(programming && result is ProtocolUploader.Result.Success)) snackbar.showSnackbar(message)
         }
+    }
+
+    // What the helmet decided, once it is known and this tab is open (SWR-UP-02, SWR-HV-08): a refusal, or for Autonomous that the protocol is
+    // stored. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3). Said again if the screen goes before the message has had its time.
+    val uploadNotice by services.uploadRecorder.notice.collectAsState()
+    val uploadWords = when (val outcome = uploadNotice?.outcome) {
+        null -> ""
+        is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
+        ProgrammingOutcome.Stored -> storedOnHub
+    }
+    LaunchedEffect(uploadNotice, uploadWords) {
+        val notice = uploadNotice ?: return@LaunchedEffect
+        // A browser builds a screen before it has loaded the words. This runs again when it has them.
+        if (uploadWords.isEmpty()) return@LaunchedEffect
+        snackbar.showSnackbar(uploadWords)
+        services.uploadRecorder.told(notice)
+    }
+
+    consentNeeded?.let { missing ->
+        val names = missing.map { stringResource(modalityNameRes(it)) }.joinToString(", ")
+        AlertDialog(
+            onDismissRequest = { consentNeeded = null },
+            title = { Text(stringResource(Res.string.treatment_consent_needed_title)) },
+            text = { Text(stringResource(Res.string.treatment_consent_needed_body, names)) },
+            confirmButton = {
+                TextButton(onClick = { consentNeeded = null; consentScreenFor = missing }) {
+                    Text(stringResource(Res.string.treatment_consent_review))
+                }
+            },
+            dismissButton = { TextButton(onClick = { consentNeeded = null }) { Text(stringResource(Res.string.common_cancel)) } },
+        )
+    }
+    consentScreenFor?.let { focus ->
+        TreatmentConsentDialog(store = services.treatmentConsentStore, focus = focus, onDone = { consentScreenFor = null })
     }
 
     awaitingCautions?.let { (held, cautions) ->
@@ -198,12 +230,32 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         )
     }
 
-    if (showMenu) {
+    if (choosingClinician) {
+        ClinicianGrantChooser(
+            grants = liveViewGrants,
+            onChoose = { choosingClinician = false; clinicianViewGrant = it },
+            onCancel = { choosingClinician = false },
+        )
+    }
+
+    val viewGrant = clinicianViewGrant
+    if (viewGrant != null && !showMenu) {
+        ClinicianLiveViewHost(
+            store = services.consentStore,
+            grantId = viewGrant,
+            connected = connectionState == life.neurone.shared.ble.ConnectionState.CONNECTED,
+            session = session,
+            progress = progress,
+            onClose = { clinicianViewGrant = null },
+            modifier = modifier,
+        )
+    } else if (showMenu) {
         ProtocolMenuScreen(
             library = services.protocolLibrary,
             consentGranted = consentGranted,
             eegUnavailableMessage = eegMessage,
             limits = services.limitsStore.resolvedLimits,
+            unconsented = services.treatmentConsentStore::missing,
             onSelect = { entry -> uploadAndReport(entry) },
             editRequest = editRequest,
             onEditRequestHandled = { editRequest = null },
@@ -217,6 +269,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         SessionScreen(
             connectionState = connectionState,
             pairingRequired = pairingRequired,
+            bluetoothNotAllowed = adapterState == life.neurone.shared.ble.AdapterState.UNAUTHORIZED,
             onForgetHub = if (canForgetHub) ({ gatt.forgetHub(); hubForgotten++ }) else null,
             session = session,
             finishedContent = if (edf != null && shouldShowSessionDownload(session.status, session.epoch)) {
@@ -240,6 +293,13 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             cardiacWarningAcknowledged = cardiacWarningAcknowledged,
             onAcknowledgeCardiacWarning = { gatt.acknowledgeCardiacWarning() },
             onConfirmCervicalResume = { gatt.sendCervicalReenableConfirm() },
+            onShowClinician = when (liveViewGrants.size) {
+                0 -> null
+                1 -> ({ clinicianViewGrant = liveViewGrants.single().id })
+                else -> ({ choosingClinician = true })
+            },
+            compileWarnings = compileWarnings,
+            onDismissCompileWarnings = services::dismissCompileWarnings,
         )
     }
 }

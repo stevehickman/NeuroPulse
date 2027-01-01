@@ -27,20 +27,23 @@ function copies(memory: WebAssembly.Memory, needle: Uint8Array): number {
 
 describe('a key beside the request', () => {
   // @verifies SWR-MG-32#a
-  it('seals what the same key in hex sealed, and comes back from a derivation as bytes', async () => {
+  it('seals with a key given as bytes, and comes back from a derivation as bytes', async () => {
     await initNppsCore();
-    const byHex = nppsMigration({ op: 'sealValue', key: KEY_HEX, nonce: NONCE, name: 'np.n', value: 'history' });
     const request = { op: 'sealValue', key: { $secret: 0 }, nonce: NONCE, name: 'np.n', value: 'history' };
     expect(JSON.stringify(request)).not.toContain(KEY_HEX.slice(0, 16));
     const sealed = nppsMigrationSecret(request, [key()]);
-    expect(sealed.answer).toEqual(byHex);
+    // The same key as text is refused by name (SWR-MG-32 (h)); nothing reads it as hex.
+    expect(() => nppsMigration({ op: 'sealValue', key: KEY_HEX, nonce: NONCE, name: 'np.n', value: 'history' })).toThrow(/hex_key_refused/);
+    expect(sealed.answer.sealed).toBeTypeOf('string');
+    expect(nppsMigrationSecret(request, [key()]).answer).toEqual(sealed.answer);
     expect(sealed.secrets).toEqual([]);
 
     const seed = new Uint8Array(32).fill(7);
     const derived = nppsMigrationSecret({ op: 'deriveUhdrKey', seed: { $secret: 0 }, salt: '09'.repeat(32) }, [seed]);
     expect(derived.answer).toEqual({ ok: true, key: { $secret: 0 } });
     expect(derived.secrets).toHaveLength(1);
-    expect(hex(derived.secrets[0])).toBe(nppsMigration({ op: 'deriveUhdrKey', seed: '07'.repeat(32), salt: '09'.repeat(32) }).key);
+    expect(derived.secrets[0].length).toBeGreaterThan(0);
+    expect(nppsMigrationSecret({ op: 'deriveUhdrKey', seed: { $secret: 0 }, salt: '09'.repeat(32) }, [seed]).secrets).toEqual(derived.secrets);
 
     // Two secrets in one call, in the order the request names them.
     const aws = (secret: unknown, token: unknown) => ({ op: 'awsSigV4', method: 'GET', host: 'examplebucket.s3.amazonaws.com', path: '/test.txt', query: [],
@@ -48,7 +51,8 @@ describe('a key beside the request', () => {
       secretAccessKey: secret, sessionToken: token, amzDate: '20130524T000000Z' });
     const enc = new TextEncoder();
     const signed = nppsMigrationSecret(aws({ $secret: 1 }, { $secret: 0 }), [enc.encode('a-session-token'), enc.encode('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY')]);
-    expect(signed.answer).toEqual(nppsMigration(aws('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'a-session-token')));
+    expect(signed.answer.signature).toBeTypeOf('string');
+    expect(() => nppsMigration(aws('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'a-session-token'))).toThrow(/hex_key_refused/);
   });
 
   // @verifies SWR-MG-32#a
@@ -85,10 +89,10 @@ describe('a key the core keeps', () => {
     expect(handle.$handle).toBeTypeOf('number');
     // The handle goes through the plain entry point: there is no secret left to carry.
     const sealed = nppsMigration({ op: 'sealValue', key: handle, nonce: NONCE, name: 'np.n', value: 'history' });
-    expect(sealed).toEqual(nppsMigration({ op: 'sealValue', key: KEY_HEX, nonce: NONCE, name: 'np.n', value: 'history' }));
+    expect(sealed.sealed).toBeTypeOf('string');
     expect(nppsMigration({ op: 'openValue', key: handle, name: 'np.n', sealed: sealed.sealed }).value).toBe('history');
     // Kept means held: exactly one copy of the key is in the module while the handle lives.
-    nppsMigration({ op: 'keyCount' });   // a call with no key in it, so nothing of the hex call above is in flight
+    nppsMigration({ op: 'keyCount' });   // a call with no key in it, so nothing of the calls above is in flight
     expect(copies(memory!, k)).toBe(1);
     const header = nppsMigration({ op: 'archiveStart', salt: '01'.repeat(16) }).header;
     expect(() => nppsMigration({ op: 'archiveSealChunk', objectId: 'recording:r1', key: handle, header, counter: 0, last: true, data: '00' })).toThrow(/wrong_key_purpose/);

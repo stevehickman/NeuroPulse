@@ -34,7 +34,8 @@ val syncLocales by tasks.registering(Exec::class) {
 
 // ── The validator's message table ────────────────────────────────────────────
 // Compose Multiplatform 1.7 cannot enumerate its string resources, and the validator's messages are looked up by
-// key at run time (NPValidationText), so the table of those keys is generated from locales/en.json.
+// key at run time (NPValidationText), so the table of those keys is generated from locales/en.json: the messages, and the
+// names a message carries as keys of their own (a modality's, and a dose axis's).
 val generatedValidationDir = layout.buildDirectory.dir("generated/validation/commonMain/kotlin")
 val generateValidationStrings by tasks.registering {
     description = "Writes ValidationStrings.kt: validator locale keys to their Compose resources."
@@ -43,7 +44,7 @@ val generateValidationStrings by tasks.registering {
     inputs.file(enJson)
     outputs.dir(generatedValidationDir)
     doLast {
-        val keys = Regex("\"((?:VALIDATE_|SOCKET_ERR)[A-Z0-9_]*)\"\\s*:").findAll(enJson.readText()).map { it.groupValues[1] }.toSortedSet()
+        val keys = Regex("\"((?:VALIDATE_|SOCKET_ERR|ZONE_AXIS_)[A-Z0-9_]*|MODALITY_[A-Z0-9_]+_NAME)\"\\s*:").findAll(enJson.readText()).map { it.groupValues[1] }.toSortedSet()
         val out = generatedValidationDir.get().asFile.resolve("life/neurone/shared/ui/ValidationStrings.kt")
         out.parentFile.mkdirs()
         out.writeText(buildString {
@@ -98,11 +99,17 @@ val cloudAuthConfigSource: String = run {
     val ckCallback = cloudAuthInput("cloudAuth.cloudKit.signInCallbackUri", "CLOUDAUTH_CLOUDKIT_SIGN_IN_CALLBACK_URI")
     val ckEnvironment = cloudAuthInput("cloudAuth.cloudKit.environment", "CLOUDAUTH_CLOUDKIT_ENVIRONMENT")
     val ckBase = cloudAuthInput("cloudAuth.cloudKit.baseUrl", "CLOUDAUTH_CLOUDKIT_BASE_URL")
-    if (gSecret != null && gRedirect != null && !Regex("^http://(127\\.0\\.0\\.1|localhost):[0-9]{1,5}(/.*)?$", RegexOption.IGNORE_CASE).matches(gRedirect)) {
+    // The literal loopback address only, as RedirectRules.isLoopback reads it: never localhost (SWR-MG-25 (a), RFC 8252 section 8.3).
+    if (gSecret != null && gRedirect != null && !Regex("^http://127\\.0\\.0\\.1:[0-9]{1,5}(/.*)?$").matches(gRedirect)) {
         throw GradleException(
             "cloudAuth.google.clientSecret is set beside a redirect that is not http://127.0.0.1:<port>. Google issues that value with a " +
                 "Desktop app client only; an Android or iOS client has none. Remove it from this build (SWR-MG-19 (m)).",
         )
+    }
+    // Every CloudKit request carries the container's API token and the person's web token in its query, so the address is https or the build
+    // stops (SWR-MG-30 (h)). CloudKitConfig.baseUrlIsHttps refuses the same at run time.
+    if (ckBase != null && !(ckBase.startsWith("https://") && ckBase.length > "https://".length)) {
+        throw GradleException("cloudAuth.cloudKit.baseUrl is not an https address. Every CloudKit request carries the API token and the person's web token in its query (SWR-MG-30 (h)).")
     }
     fun arg(name: String, value: String?) = if (value != null) "$name = ${kotlinLiteral(value)}" else null
     val google = if (gId != null && gRedirect != null) {
@@ -143,6 +150,34 @@ val generateCloudAuthConfig by tasks.registering {
         val out = generatedCloudAuthDir.get().asFile.resolve("life/neurone/shared/CloudAuthBuildConfig.kt")
         out.parentFile.mkdirs()
         out.writeText(cloudAuthConfigSource)
+    }
+}
+
+// ── The reference pinning certificates, compiled into the iOS tests (REQ-SHDR-04) ─────────────────────────────────────────
+// The JVM pinning checks (common/cloudstore PinnedTransportChecks) read app/NeurOneShared/TestData/tls-pin-cases.json from
+// disk; a test on the iOS simulator cannot reach the repository, so the same file is compiled into iosTest as a string (as
+// :core does with its goldens). The file itself stays the one committed copy.
+val tlsPinCasesJson = File(repoRoot, "app/NeurOneShared/TestData/tls-pin-cases.json")
+val generatedTlsPinCasesDir = layout.buildDirectory.dir("generated/tlsPinCases/iosTest/kotlin")
+val generateTlsPinCases by tasks.registering {
+    description = "Writes TlsPinCases.kt for iosTest from app/NeurOneShared/TestData/tls-pin-cases.json."
+    group = "build"
+    inputs.file(tlsPinCasesJson).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(generatedTlsPinCasesDir)
+    doLast {
+        val text = tlsPinCasesJson.readText()
+        // A raw string literal: the generated file is ASCII JSON of PEM and base64, which holds neither of these.
+        check('$' !in text && "\"\"\"" !in text) { "tls-pin-cases.json cannot be written as a Kotlin raw string" }
+        val out = generatedTlsPinCasesDir.get().asFile.resolve("life/neurone/shared/TlsPinCases.kt")
+        out.parentFile.mkdirs()
+        out.writeText(buildString {
+            appendLine("// GENERATED by :shared generateTlsPinCases from app/NeurOneShared/TestData/tls-pin-cases.json — do not edit, do not commit.")
+            appendLine("package life.neurone.shared")
+            appendLine()
+            appendLine("internal object TlsPinCases {")
+            appendLine("    val json: String = \"\"\"" + text + "\"\"\"")
+            appendLine("}")
+        })
     }
 }
 
@@ -201,6 +236,9 @@ kotlin {
         matching { it.name == "socketsMain" }.configureEach {
             dependencies { implementation("io.ktor:ktor-network:3.0.3") }
         }
+        matching { it.name == "iosTest" }.configureEach {
+            kotlin.srcDir(generateTlsPinCases.map { generatedTlsPinCasesDir.get() })
+        }
         val desktopTest by getting {
             dependencies {
                 // Headless UI tests of the shared screens run on the JVM; the same composables run on every target.
@@ -225,6 +263,22 @@ tasks.withType<Test>().configureEach { useJUnitPlatform() }
 tasks.matching { it.name == "desktopTest" }.configureEach {
     dependsOn(project(":core").tasks.named("buildNppsCoreHost"))
     (this as Test).systemProperty("java.library.path", File(repoRoot, "common/target/release").absolutePath)
+}
+
+// IosPinningTest (REQ-SHDR-04) evaluates certificate trust for real, with SecTrustEvaluateWithError. In a test binary spawned
+// standalone (`simctl spawn --standalone`, the Kotlin plugin's default) that evaluation fails for every chain, though the same
+// binary passes on a booted simulator. So the simulator tests run on a booted one: the device -PiosSimulatorDevice names
+// (kotlin-ios-ci.yml boots it first and passes its UDID), or else the device the plugin picks, booted here if it is not
+// already. A simulator this boots is left running, as Xcode leaves one.
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    providers.gradleProperty("iosSimulatorDevice").orNull?.let { device.set(it) }
+    device.finalizeValueOnRead()
+    standalone.set(false)
+    val simulator = device
+    doFirst {
+        val exit = ProcessBuilder("xcrun", "simctl", "bootstatus", simulator.get(), "-b").inheritIO().start().waitFor()
+        check(exit == 0) { "could not boot the simulator ${simulator.get()} (xcrun simctl bootstatus exited $exit)" }
+    }
 }
 
 compose.resources {

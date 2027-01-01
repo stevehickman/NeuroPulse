@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From Android 15 the window is edge to edge (targetSdk 35), so the status bar is transparent over the shared UI's light
+         background, and its icons, light unless asked otherwise, are asked for dark here.
+
+         Dark is right only while the shared UI is light only: NeurOneApp's MaterialTheme takes the default light colour scheme,
+         whatever the system's dark mode. If the UI gains a dark appearance, these icons must follow it.
+
+         The navigation bar needs nothing: Android 15 paints three-button navigation in the window background's colour and darkens
+         its icons, and the gesture handle, when that colour is light (DecorView.setWindowBackground). -->
+    <style name="Theme.NeurOne" parent="Base.Theme.NeurOne">
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

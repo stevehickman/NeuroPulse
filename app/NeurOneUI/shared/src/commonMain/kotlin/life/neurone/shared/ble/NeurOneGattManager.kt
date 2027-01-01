@@ -7,7 +7,6 @@ import life.neurone.core.common.KeyValueStore
 import life.neurone.core.consumable.ConsumableResetQueue
 import life.neurone.core.models.ActiveUserTag
 import life.neurone.core.protocol.ProfileTagState
-import life.neurone.core.models.CervicalFaultLedger
 import life.neurone.core.models.CervicalFaultRecord
 import life.neurone.core.models.CervicalFaultStatus
 import life.neurone.core.models.CardiacSensitivity
@@ -62,10 +61,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 class NeurOneGattManager(
     private val central: BleCentral,
     private val scope: CoroutineScope,
-    /** Holds the per-user offline-fault acknowledgement point (CervicalFaultLedger). */
+    /** Holds each person's offline-fault ledger (CervicalFaultLedger): their session numbers and the faults they have read. */
     private val ledgerStore: KeyValueStore = InMemoryKeyValueStore(),
-    /** The presence lock when the host gates UHDR: the acknowledgement points and the queued consumable resets are sealed (`OI-PRIV-19`). Null on a host with no gate. */
+    /** The presence lock when the host gates UHDR: the fault ledgers and the queued consumable resets are sealed (`OI-PRIV-19`). Null on a host with no gate. */
     presenceLock: life.neurone.core.common.PresenceLock? = null,
+    /** The held-change record of a gated host (`REQ-PRES-12` (a)): a reset or an acknowledgement made while locked survives the process. */
+    heldChanges: life.neurone.core.common.HeldChanges? = null,
 ) : BleCentralListener, life.neurone.shared.ota.OtaLink, life.neurone.shared.setup.SetupLink {
 
     private val _connectionState = MutableStateFlow(ConnectionState.DISCONNECTED)
@@ -314,6 +315,10 @@ class NeurOneGattManager(
     private val _bluetoothUnavailable = MutableStateFlow(false)
     val bluetoothUnavailable: StateFlow<Boolean> = _bluetoothUnavailable
 
+    /** The radio's state as the central last reported it, so the screen can say why there is no link (`REQ-SW03-46` (b)). */
+    private val _adapterState = MutableStateFlow(AdapterState.UNKNOWN)
+    val adapterState: StateFlow<AdapterState> = _adapterState
+
     private val _allCharacteristicsResolved = MutableStateFlow(false)
     val allCharacteristicsResolved: StateFlow<Boolean> = _allCharacteristicsResolved
 
@@ -356,11 +361,25 @@ class NeurOneGattManager(
     val encryptedReadShown: StateFlow<Boolean> = _encryptedReadShown
 
     /**
-     * True when the link refused a write of the protocol upload since the last upload began ([beginProtocolUpload]):
-     * the helmet does not hold what was sent. Cleared when the next upload begins and when the link drops.
+     * One protocol upload ([beginProtocolUpload]): the link it goes out on and the serial of the helmet at the other end, so that
+     * a helmet the app joins later can be told from the one that was sent the protocol ([linkedToHelmetOf]). It is kept in
+     * memory only and never logged: the serial identifies the helmet (CLAUDE.md §5.1).
      */
-    private val _uploadWriteRefused = MutableStateFlow(false)
-    val uploadWriteRefused: StateFlow<Boolean> = _uploadWriteRefused
+    class Upload internal constructor(internal val link: Any?, internal val serial: ByteArray?) {
+        /**
+         * True once the link has refused a write of this upload: the helmet does not hold what was sent. A link that drops
+         * takes the refusal back, unless another upload has begun since: a link that goes down fails the write it is
+         * carrying, and the helmet may have taken that one.
+         */
+        var writeRefused: Boolean = false
+            internal set
+    }
+
+    /** The upload last begun on this link, or null. */
+    private var upload: Upload? = null
+
+    /** The link that is up, or null. Each is an object of its own, so that an upload can tell its link from a later one. */
+    private var link: Any? = null
 
     /** Every write the link refused, by characteristic, for a screen or a test to act on. Nothing is replayed. */
     private val _writeRefusals = MutableSharedFlow<UUID>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -375,6 +394,28 @@ class NeurOneGattManager(
         central.forgetHub()
         applyDisconnection()
         if (central.adapterState == AdapterState.ON) startScanning()
+    }
+
+    /**
+     * Drops the link for good: this manager hears of no helmet again. For a run that is over once its data was cleared (SWR-MG-06): it would
+     * hold on to a helmet that the next run, or the new phone, is to use.
+     */
+    fun letGo() {
+        central.setListener(NoListener)
+        reconnectJob?.cancel()
+        central.stopScan()
+        central.disconnect()
+        applyDisconnection()
+    }
+
+    private object NoListener : BleCentralListener {
+        override fun onAdapterStateChanged(state: AdapterState) {}
+        override fun onDeviceFound(deviceId: String) {}
+        override fun onConnected(deviceId: String) {}
+        override fun onDisconnected(deviceId: String) {}
+        override fun onCharacteristicsDiscovered(characteristics: Set<UUID>) {}
+        override fun onCharacteristicChanged(uuid: UUID, value: ByteArray) {}
+        override fun onCharacteristicRead(uuid: UUID, value: ByteArray) {}
     }
 
     private val zoneFrameAssembler = ZoneModuleFrameAssembler()
@@ -460,12 +501,15 @@ class NeurOneGattManager(
     private var consumableCharPresent = false
 
     /** Replacements not yet written to the hub (OI-ACC-08); persisted, flushed at connect. */
-    private val consumableResets = ConsumableResetQueue(ledgerStore, presenceLock, onUnlocked = { flushConsumableResets() })
+    private val consumableResets = ConsumableResetQueue(ledgerStore, presenceLock, onUnlocked = { flushConsumableResets() }, heldChanges = heldChanges)
 
-    /** One sealed value for every person's acknowledgement point; the cardiac faults are re-read against it when the lock opens. */
-    private val faultLedgers = life.neurone.core.models.CervicalFaultLedgerStore(ledgerStore, presenceLock) {
-        _cervicalFaultStatus.value?.let { _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(it.records) }
+    /** One sealed value for every person's fault ledger; the cardiac faults are re-read against it when the lock opens. */
+    private val faultLedgers = life.neurone.core.models.CervicalFaultLedgerStore(ledgerStore, presenceLock, heldChanges = heldChanges) {
+        rereadCervicalFaults()
     }
+
+    /** Remove the per-person keys an earlier build left in the clear, for [legacyTags]: each held a device count, which names no session now (`OI-PRIV-19` (3), `OI-PRIV-41` Q1). */
+    fun migrateLegacyFaultLedgers(legacyTags: Collection<Long>) = faultLedgers.migrateLegacy(legacyTags)
 
     /** The person using the device: the active individual profile and how it is named to a helmet (`REQ-FAULTMSG-01`). */
     data class ActiveUser(val profileId: String, val tagState: ProfileTagState)
@@ -499,10 +543,29 @@ class NeurOneGattManager(
             field = value
             sendActiveUserTag()
             // Offline faults are the active user's; re-read them against this user's ledger.
-            _cervicalFaultStatus.value?.let {
-                _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(it.records)
-            }
+            rereadCervicalFaults()
         }
+
+    /** The profile whose tag [activeUserTag] is: set with the tag, cleared with it. */
+    private var namedProfileId: String? = null
+
+    /**
+     * Whose fault ledger the helmet's records are read against: the person whose tag is named on this link, by profile, so one
+     * person's numbering and reading follow them across helmets (`REQ-SW03-83`; `OI-PRIV-41` Q1). Null, the unnamed ledger,
+     * while no tag is named: the helmet's records are then whoever it last knew. A tag named without a profile (as the ledger
+     * tests name one) stands for its own person.
+     */
+    private val ledgerPerson: String?
+        get() {
+            val tag = activeUserTag ?: return null
+            return namedProfileId ?: "tag:$tag"
+        }
+
+    private fun rereadCervicalFaults() {
+        _cervicalFaultStatus.value?.let {
+            _unacknowledgedCervicalFaults.value = faultLedgers.ledgerFor(ledgerPerson).unacknowledged(it.records)
+        }
+    }
 
     /**
      * Work out the tag to name to this helmet ([ActiveUserTag.choose]) and name it if it changed. Run when the person, the
@@ -524,6 +587,7 @@ class NeurOneGattManager(
                 tag = ActiveUserTag.legacy(user.profileId) ?: return
             }
         }
+        namedProfileId = user.profileId
         activeUserTag = tag
     }
 
@@ -537,6 +601,7 @@ class NeurOneGattManager(
     // ── BleCentralListener ───────────────────────────────────────────────
 
     override fun onAdapterStateChanged(state: AdapterState) {
+        _adapterState.value = state
         when (state) {
             AdapterState.ON -> {
                 _bluetoothUnavailable.value = false
@@ -558,7 +623,11 @@ class NeurOneGattManager(
     }
 
     override fun onConnected(deviceId: String) {
+        // One link at a time. Android closes the last one without reporting it gone when another helmet is joined in its place, and what that
+        // one's helmet gave, its serial above all, is not this one's.
+        if (link != null) applyDisconnection()
         _connectionState.value = ConnectionState.CONNECTED
+        link = Any()
         _hubIdentifier.value = deviceId
         central.discoverCharacteristics(UUID.fromString(GattUuidStrings.SERVICE_ID), DISCOVERY_IDS)
     }
@@ -801,7 +870,7 @@ class NeurOneGattManager(
         if (_connectionState.value != ConnectionState.CONNECTED) return
         _writeRefusals.tryEmit(uuid)
         if (uuid != UUID.fromString(GattUuidStrings.PROTOCOL_UPLOAD_ID)) return
-        _uploadWriteRefused.value = true
+        upload?.writeRefused = true
         if (serialRetryJob?.isActive != true) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
     }
 
@@ -832,9 +901,18 @@ class NeurOneGattManager(
         if (_connectionState.value == ConnectionState.CONNECTED && serialRetryJob?.isActive != true) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
     }
 
-    /** A new upload starts: a refusal recorded for the last one says nothing about this one. */
-    fun beginProtocolUpload() {
-        _uploadWriteRefused.value = false
+    /** A new upload starts on this link. A write the link refuses from here on is of this upload and not of the one before. */
+    fun beginProtocolUpload(): Upload = Upload(link, deviceSerial).also { upload = it }
+
+    /**
+     * Whether the app is linked now to the helmet that [sent] went to: the link has not dropped since, or the helmet on this one
+     * has given the same serial. A helmet with no serial of its own reads as all zeros (`REQ-FWHUB-90` (b)), as any other such
+     * helmet does, so that shows nothing.
+     */
+    fun linkedToHelmetOf(sent: Upload): Boolean {
+        if (sent.link === link) return true
+        val serial = sent.serial ?: return false
+        return serial.any { it != 0.toByte() } && serial.contentEquals(deviceSerial)
     }
 
     /**
@@ -914,19 +992,24 @@ class NeurOneGattManager(
         _socketMap.value = _socketMap.value.applying(complete)
     }
 
-    /** Decodes CVNS_FAULT_STATUS; a malformed frame changes nothing. */
+    /**
+     * Decodes CVNS_FAULT_STATUS; a malformed frame changes nothing. Each session the frame names that this person's ledger does
+     * not hold is given the person's next number as it reaches the app (`REQ-SW03-83` (a)).
+     */
     fun applyCervicalFaultStatus(value: ByteArray) {
         val status = GattParser.parseCervicalFaultStatus(value) ?: return
         _cervicalFaultStatus.value = status
-        _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(status.records)
+        // Numbered only while a person is named: the records are then that person's, not whoever the helmet last knew.
+        if (activeUserTag != null) faultLedgers.number(ledgerPerson, status.records)
+        rereadCervicalFaults()
         // A valid "nothing outstanding" is what lets a profile leave its old tag (REQ-FAULTMSG-01 (c)).
         recomputeActiveUserTag()
     }
 
-    /** The wearer has read the offline-fault summary. Moves this user's ledger past these records. */
+    /** The wearer has read the offline-fault summary. Marks these faults read in this user's ledger. */
     fun acknowledgeCervicalFaults() {
         val records = _cervicalFaultStatus.value?.records ?: return
-        cervicalFaultLedger = cervicalFaultLedger.acknowledge(records)
+        faultLedgers.acknowledge(ledgerPerson, records)
         _unacknowledgedCervicalFaults.value = emptyList()
     }
 
@@ -935,7 +1018,7 @@ class NeurOneGattManager(
      * refuses a protocol containing cervical VNS.
      */
     val cervicalRestartBlocked: Boolean
-        get() = _cervicalFaultStatus.value?.let { cervicalFaultLedger.blocksCervicalRestart(it.records) } ?: false
+        get() = _cervicalFaultStatus.value?.let { faultLedgers.ledgerFor(ledgerPerson).blocksCervicalRestart(it.records) } ?: false
 
     /** Someone other than the active user has an outstanding cardiac cutoff. */
     val cervicalOutstandingForAnotherUser: Boolean
@@ -975,10 +1058,6 @@ class NeurOneGattManager(
         consumableResets.drain { central.write(UUID.fromString(GattUuidStrings.CONSUMABLE_STATUS_ID), it) }
     }
 
-    private var cervicalFaultLedger: CervicalFaultLedger
-        get() = faultLedgers.ledgerFor(activeUserTag)
-        set(value) = faultLedgers.set(activeUserTag, value)
-
     private fun sendActiveUserTag() {
         val tag = activeUserTag ?: return
         if (!activeUserCharPresent || _connectionState.value != ConnectionState.CONNECTED) return
@@ -1000,7 +1079,9 @@ class NeurOneGattManager(
         serialRetryJob?.cancel()
         _pairingRequired.value = false
         _encryptedReadShown.value = false // the next link shows it again, or is not written to
-        _uploadWriteRefused.value = false
+        upload?.writeRefused = false
+        upload = null
+        link = null
         _connectionState.value = ConnectionState.DISCONNECTED
         _allCharacteristicsResolved.value = false
         _session.value = SessionState.EMPTY   // clear stale UHDR display state
@@ -1039,6 +1120,7 @@ class NeurOneGattManager(
         _hubIdentifier.value = null
         deviceSerial = null
         activeUserTag = null   // the next link may be another helmet, with another tag
+        namedProfileId = null
         _cervicalPadAlert.value = null
         _cervicalFaultStatus.value = null
         _unacknowledgedCervicalFaults.value = emptyList()

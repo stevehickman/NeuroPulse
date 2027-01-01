@@ -67,12 +67,12 @@ static int required_emitters(np_hub_mod_type_t t, const uint8_t *params,
     } else {
         const np_mod_pbm_smart_params_t *p =
             (const np_mod_pbm_smart_params_t *)(const void *)params;
-        if ((p->ch_mask & (uint8_t)~0x07U) != 0U) {
+        if ((p->ch_mask & (uint8_t)~NP_PBM_CH_ALL) != 0U) {
             return -1;
         }
-        if ((p->ch_mask & 0x01U) != 0U) { out[n++] = NP_ELEM_LED_660;  }
-        if ((p->ch_mask & 0x02U) != 0U) { out[n++] = NP_ELEM_LED_808;  }
-        if ((p->ch_mask & 0x04U) != 0U) { out[n++] = NP_ELEM_LED_1064; }
+        if ((p->ch_mask & NP_PBM_CH_660) != 0U) { out[n++] = NP_ELEM_LED_660;  }
+        if ((p->ch_mask & NP_PBM_CH_808) != 0U) { out[n++] = NP_ELEM_LED_808;  }
+        if ((p->ch_mask & NP_PBM_CH_1064) != 0U) { out[n++] = NP_ELEM_LED_1064; }
     }
     return n;
 }

@@ -1,0 +1,24 @@
+{
+  // Type-checks the shared TypeScript (common/lib, common/types) and the tests that run from the repository root
+  // (`vitest.config.mts`), plus the simulator runtime library its test covers. `noEmit`: nothing is compiled; the
+  // tests run under vitest and the scripts under bun. scripts/ has its own config (tsconfig.scripts.json).
+  // Run from the repository root: `bun run typecheck`.
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["node"]
+  },
+  "include": ["lib", "types", "../simulator/src"]
+}

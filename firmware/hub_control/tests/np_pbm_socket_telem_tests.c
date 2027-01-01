@@ -51,6 +51,15 @@
 static unsigned g_mu_faults;
 void np_mu_note_fault(uint8_t slot, uint8_t mod_type, uint8_t code) { (void)slot; (void)mod_type; (void)code; g_mu_faults++; }
 
+/* REQ-FWHUB-121: the logger names each UHDR session from the TRNG.  Any fresh, varied draw serves these tests. */
+np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
+{
+    static uint32_t n;
+    n++;
+    for (size_t i = 0U; i < len; i++) { buf[i] = (uint8_t)(0x3CU + (uint8_t)i + (uint8_t)(n << 4)); }
+    return NP_HUB_OK;
+}
+
 static int g_failures = 0;
 
 static void check(int cond, const char *name)

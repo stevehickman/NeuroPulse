@@ -1,9 +1,13 @@
 # Owner request: OI-RISK2-07 (verification owed by the first safety-MCU update path)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#467](https://github.com/stevehickman/NeuroPulse/issues/467)
-**From:** NeurOne Quality (`NP-RISK-002` §4.3.3 hazard 25-b, §6 `OI-RISK2-07`)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Quality (`NP-RISK-002` §4.3.3 hazard 25-b, §6 `OI-RISK2-07`)
+
 **To:** Quality and Firmware owners (the item's owner column reads "Quality + FW"). No names are assigned.
+
 **Response needed:** the confirmations and choices in section 4, plus names and a date.
 **This is not a question about a present defect.** Nothing is wrong today. The item exists so the obligation does not get lost.
 
@@ -13,7 +17,7 @@
 > persisted per-user cardiac cutoff) survive the update.
 
 Hazard 25-b: *a future update path erases pages 62–63 and silently clears every outstanding cutoff.*
-Rated S5 × P1 = ALARP. The cutoff is the cardiac lockout for cervical VNS. If an update erased it, a
+Rated S5 × P1 = [ALARP](../GLOSSARY.md#alarp). The cutoff is the cardiac lockout for [cervical VNS](../GLOSSARY.md#tcvns). If an update erased it, a
 person who had a cardiac event could be stimulated again with no app confirmation and no repeat
 impedance check, which is exactly the failure Rev 6 closed.
 
@@ -24,10 +28,10 @@ The item moved here from `OI-RISK2-05` when that closed on 2026-09-25, so it was
 
 | Item | State |
 |------|-------|
-| Update path for the safety MCU | **None.** The item says so, and I found no code or document that builds one. |
+| Update path for the [safety MCU](../GLOSSARY.md#safety-mcu) | **None.** The item says so, and I found no code or document that builds one. |
 | Reserved region | `NVST` at `0x0801F000`, 4 KB, flash pages 62–63, in `firmware/safety_mcu/startup/stm32g071_flash.ld` and `NP_NV_FIRST_PAGE` in `np_safety_config.h` |
 | Design rule | `NP-FW-CVNS-001` §5.4.1: "a future safety-MCU update path must never erase them" |
-| Related policy | `NP-REG-UPG-001` §7.7: "the safety MCU is never updated by automated OTA"; a key rotation is a **user-confirmed safety-image update**. Custody and key list are `OI-UPG-08`. |
+| Related policy | `NP-REG-UPG-001` §7.7: "the safety MCU is never updated by automated [OTA](../GLOSSARY.md#ota)"; a key rotation is a **user-confirmed safety-image update**. Custody and key list are `OI-UPG-08`. |
 | Existing test | `firmware/safety_mcu/tests/np_nv_state_tests.c` tests the log, not an update. |
 
 **The control is a linker reservation plus a rule in a document.** Neither stops a future tool from
@@ -53,7 +57,7 @@ This is a proposal for you to correct, not a requirement. Nothing requires it un
 1. **Confirm the obligation stands** as worded, or say what changes it. In particular: is
    "survive the update" enough, or should it also say "survive a **downgrade**" and "survive a key
    rotation"?
-2. **Where does it bind?** Name the change that triggers it: a bootloader, an SWD/factory programming
+2. **Where does it bind?** Name the change that triggers it: a bootloader, an [SWD](../GLOSSARY.md#swd)/factory programming
    step, a field update, or the user-confirmed key-rotation update in `NP-REG-UPG-001` §7.7. Is the
    factory programming step (which today has to write the tier record) a "path" for this purpose?
 3. **Who carries the test?** The item says "whichever change adds the path". Confirm that the author

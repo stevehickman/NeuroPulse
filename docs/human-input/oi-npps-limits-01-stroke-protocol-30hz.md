@@ -1,18 +1,25 @@
 # Clinical question for review: OI-NPPS-LIMITS-01, the shipped stroke protocol authors 30 Hz
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#554](https://github.com/stevehickman/NeuroPulse/issues/554)
-**From:** NeurOne Software (`OI-NPPS-LIMITS-01` in `docs/status/pending-decisions.md`)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software (`OI-NPPS-LIMITS-01` in `docs/status/pending-decisions.md`)
+
 **To:** Clinical reviewer (name to be assigned; the item's owner column reads "Clinical")
+
 **Response needed:** a ruling (A, B or C below) with rationale, the reviewer's name and role, and the date.
+
 **Sender's recommendation:** option A (principal's preference, 2026-10-29), on the principle that protocols are based on literature evidence. It is a recommendation, not a ruling: the reviewer is asked to confirm, change or reject it, and nothing in the repository acts on it until a ruling is recorded.
-**Update 2026-10-29:** `OI-VNSCLIP-08` was decided by the principal (the 25 Hz ceiling is an equivalence bound, to be removed). This question is **not** answered by that: the protocol still cites an implanted-device trial (Dawson 2021) for an auricular parameter. Option C below no longer depends on the ceiling, and B no longer has a ceiling to wait for.
+
+**Update 2026-10-29:** `OI-VNSCLIP-08` was decided by [the principal](../GLOSSARY.md#the-principal) (the 25 Hz ceiling is an equivalence bound, to be removed). This question is **not** answered by that: the protocol still cites an implanted-device trial (Dawson 2021) for an auricular parameter. Option C below no longer depends on the ceiling, and B no longer has a ceiling to wait for.
+
 **Depends on (superseded, see update):** `OI-VNSCLIP-08` (`oi-vnsclip-08-frequency-ceiling.md`). Evidence on the 25 Hz ceiling is there and is not repeated here. Option C below is only available if that item rules the ceiling an equivalence bound.
 
 ## 1. The question
 
-The shipped protocol `clinical-21-vns-stroke-rehab.npps`, "taVNS — Stroke Motor Rehab (paired)", authors
-`frequency: 30Hz` on the auricular VNS block. The hardware limit is 25 Hz, so the protocol cannot run.
+The shipped protocol `clinical-21-vns-stroke-rehab.npps`, "[taVNS](../GLOSSARY.md#tavns) — Stroke Motor Rehab (paired)", authors
+`frequency: 30Hz` on the auricular VNS block. The 25 Hz hardware limit that stopped it running was removed on 2026-10-29 (`OI-VNSCLIP-08`); what remains is its evidence (§2).
 What should the protocol be?
 
 ## 2. Why we are asking
@@ -46,14 +53,12 @@ support makes the check pass and the document wrong.
 follow the cited study too (trains or movement-paired bursts, not continuous 30 Hz), and the
 description and citation change; the reviewer must say which study the protocol should follow.
 
-**B. Keep 30 Hz and withdraw the protocol from the shipped library** until the ceiling is revisited.
-Cost: no stroke protocol ships; the waiver goes; the protocol returns only after `OI-VNSCLIP-08` is
-ruled and a replacement is authored.
+**B. Keep 30 Hz and withdraw the protocol from the shipped library** until a replacement is authored.
+Cost: no stroke protocol ships until then.
 
 **C. Establish that 25 Hz is therapeutically adequate here and keep the protocol at 25 Hz**, recording
 that as the reason for the change. Cost: a clinical statement the reviewer must be willing to stand
-behind, with evidence that goes beyond "the studies mostly used 20–25 Hz." If the ceiling is later
-found to be an equivalence bound and moved, this option's premise changes.
+behind, with evidence that goes beyond "the studies mostly used 20–25 Hz."
 
 If the reviewer prefers to wait for the `OI-VNSCLIP-08` ruling before choosing, say so; B is the holding
 position.
@@ -69,5 +74,5 @@ position.
 ## 6. What happens next
 
 The ruling is recorded in `docs/status/pending-decisions.md` (`OI-NPPS-LIMITS-01`), logged in
-`docs/status/completed-decisions.md`, and the protocol file, its citation and the test waiver are
+`docs/status/completed-decisions.md`, and the protocol file and its citation are
 changed to match. Nothing in the repository acts as if an answer has been given.

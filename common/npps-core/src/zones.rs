@@ -14,6 +14,7 @@
 //! behind it, and it is held in `common/npps/constants.json` so it can move without a code change. **The app-side zone
 //! is advisory to the safety MCU, never a substitute**: a caution boundary is always below a boundary the MCU enforces.
 
+use crate::constants::hardware_profile::HardwareProfile;
 use crate::constants::{hardware_limits as hw, safety_zones as z, validation as threshold};
 use serde_json::Value;
 
@@ -117,17 +118,17 @@ struct Dose {
 }
 
 /// A sinusoid delivers 2/π of a rectangular phase of the same duration and peak, as the safety MCU assumes.
-fn dose(kind: &str, p: &Value, interval: &Value) -> Option<Dose> {
+fn dose(kind: &str, p: &Value, interval: &Value, profile: &HardwareProfile) -> Option<Dose> {
     let i = num(p, "intensityMilliamps");
     let f = num(p, "frequencyHz");
     let d = duty(interval);
     let (area, width) = match kind {
-        "bes_tacs" | "clinical_tacs" => (hw::BES_ELECTRODE_AREA_CM2, None),
+        "bes_tacs" | "clinical_tacs" => (profile.TES_PAD_AREA_CM2, None),
         "vns_hrv" => {
             let w = p["pulseWidthUs"].as_f64().filter(|w| w.is_finite() && *w > 0.0).map_or(hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS, |us| us * 1e-6);
-            (hw::VNS_ELECTRODE_AREA_CM2, Some(w))
+            (profile.VNS_ELECTRODE_AREA_CM2, Some(w))
         }
-        "cervical_vns" => (hw::CERVICAL_VNS_ELECTRODE_AREA_CM2, Some(hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS)),
+        "cervical_vns" => (profile.CERVICAL_VNS_ELECTRODE_AREA_CM2, Some(hw::VNS_DEFAULT_PULSE_WIDTH_SECONDS)),
         _ => return None,
     };
     if !(i.is_finite() && i > 0.0 && f.is_finite() && f > 0.0 && area > 0.0) {
@@ -154,9 +155,9 @@ fn dose(kind: &str, p: &Value, interval: &Value) -> Option<Dose> {
     })
 }
 
-fn axes_of(kind: &str, p: &Value, interval: &Value, session_seconds: Option<f64>) -> Vec<Axis> {
+fn axes_of(kind: &str, p: &Value, interval: &Value, session_seconds: Option<f64>, profile: &HardwareProfile) -> Vec<Axis> {
     let mut axes = Vec::new();
-    if let Some(d) = dose(kind, p, interval) {
+    if let Some(d) = dose(kind, p, interval, profile) {
         let density = d.q_uc / d.area_cm2;
         axes.push(Axis {
             id: "phaseChargeDensity",
@@ -198,7 +199,8 @@ fn axes_of(kind: &str, p: &Value, interval: &Value, session_seconds: Option<f64>
         });
     }
     if kind == "tdcs" {
-        let (i, area) = (num(p, "intensityMilliamps"), num(p, "electrodeAreaCm2"));
+        // Per electrode, on the pad the helmet ships with: the hardware profile's area, never one the protocol states.
+        let (i, area) = (num(p, "intensityMilliamps"), profile.TES_PAD_AREA_CM2);
         if let (true, true, Some(t)) = (i.is_finite() && i > 0.0, area.is_finite() && area > 0.0, session_seconds.filter(|t| *t > 0.0)) {
             axes.push(Axis {
                 id: "sessionChargeDensity",
@@ -216,7 +218,7 @@ fn axes_of(kind: &str, p: &Value, interval: &Value, session_seconds: Option<f64>
 
 /// Every enabled block of a protocol, with its axes. A block that drives no electrode, or lacks what an axis needs, has
 /// none: the validator reports a missing parameter separately.
-pub fn evaluate(def: &Value) -> Vec<Block> {
+pub fn evaluate(def: &Value, profile: &HardwareProfile) -> Vec<Block> {
     let session_seconds = if def["timingMode"]["type"] == "duration" { def["timingMode"]["seconds"].as_f64() } else { None };
     let mut blocks: Vec<Block> = def["modalities"]
         .as_array()
@@ -226,7 +228,7 @@ pub fn evaluate(def: &Value) -> Vec<Block> {
                 .filter(|(_, m)| m["enabled"] != false)
                 .map(|(index, m)| {
                     let kind = m["type"].as_str().unwrap_or("").to_string();
-                    Block { index, axes: axes_of(&kind, &m["params"], &m["interval"], session_seconds), kind }
+                    Block { index, axes: axes_of(&kind, &m["params"], &m["interval"], session_seconds, profile), kind }
                 })
                 .collect()
         })

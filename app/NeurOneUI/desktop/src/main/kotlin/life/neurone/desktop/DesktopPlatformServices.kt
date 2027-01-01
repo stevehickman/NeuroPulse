@@ -10,10 +10,12 @@ import life.neurone.core.migration.FileStore
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.core.session.ProtocolSigner
 import life.neurone.shared.NoOpAnalyticsBackend
-import life.neurone.shared.PlatformServices
+import life.neurone.shared.HostPlatformServices
+import life.neurone.shared.PictureQrScanner
 import life.neurone.shared.ble.BleCentral
 import java.io.File
 import java.util.Properties
+import kotlin.reflect.KProperty
 
 /**
  * The macOS / Windows / Linux half of the cross-platform seam.
@@ -33,31 +35,56 @@ class DesktopPlatformServices(
     override val analyticsConfig: life.neurone.core.analytics.AnalyticsConfig? = desktopAnalyticsConfig(),
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = DesktopBrowser.launcher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.DESKTOP,
-) : PlatformServices {
+) : HostPlatformServices {
 
-    /** The JDK client with the relay's SPKI pins (REQ-SHDR-04). */
+    // What this host has not, and why (HostPlatformServices).
+    /** The hub is a real one. */
+    override val simulatedHub: Boolean = false
+    /** How firmware reaches a computer is not settled (`OI-OTA-01`); the update screen says that updates are unavailable. */
+    override val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? = null
+    /** The person chooses the folder ([folderPlaces]). */
+    override val migrationPlace: life.neurone.shared.MigrationPlace? = null
+    /** The app makes the backup itself, from the tray, and [loginItem] starts it. */
+    override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler? = null
+    /** State is kept on disk; the erase is [endRunAfterErase]'s. */
+    override val holdsStateInMemoryOnly: Boolean = false
+    override val eraseLocalData: (() -> Unit)? = null
+    /** The app ends instead ([endRunAfterErase]). */
+    override val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? = null
+    /** Removing the app leaves its data folder. */
+    override val removalRunsNoCode: Boolean = false
+    /** A computer has no such switch that this host can reach, and no on-screen keyboard to clear. */
+    override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null
+    /** A computer's display going dark does not take the app out of the foreground, as a phone's does. Nothing here keeps it from sleeping. */
+    override val screenKeeper: life.neurone.shared.ScreenKeeper? = null
+    override val movesFocusedFieldAboveKeyboard: Boolean = false
+
+    /** The JDK client with the relay's SPKI pins, `https` only (REQ-SHDR-04). */
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
-        JdkHttpTransport(pinnedHttpClient(pins))
+        pinnedFleetTransport(pins)
 
     /** Where the hub's SHDR record waits, one file per helmet, beside the app's data (REQ-SHDR-01, REQ-SHDR-08 (f)). */
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging =
         life.neurone.core.analytics.FileShdrStaging(desktopDataDirectory)
 
-    /** The system credential store, if it proves it can keep and remove a secret; otherwise none (SWR-MG-06). */
-    override val secretKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create() }
+    /** The system credential store, if it proves it can keep and remove a secret; otherwise none (SWR-MG-06), until it does. */
+    override val secretKeyStore: SecretKeyStore? by UntilFound { DesktopSecretKeyStore.create() }
 
     /** The warranty owner's own key (`REQ-SHDR-10` (e), `OI-PRIV-63`): another credential-store entry, which a user's clear leaves. */
-    override val ownerKeyStore: SecretKeyStore? by lazy { DesktopSecretKeyStore.create(service = DesktopSecretKeyStore.OWNER_SERVICE) }
+    override val ownerKeyStore: SecretKeyStore? by UntilFound { DesktopSecretKeyStore.create(service = DesktopSecretKeyStore.OWNER_SERVICE) }
 
     /**
      * The presence gate by a passphrase, on every desktop system until the native presence call exists (`NP-APP-PRESENCE-001` §6,
      * increment 6, `OI-PRES-03`): macOS and Windows keep it until a native presence call is wanted, Linux has none to bind to. Its record is
      * kept outside the sealed tiers because it is read before anyone is present, and sealed under the system credential store's key, so a
-     * copied data folder alone cannot be guessed at offline (`REQ-PRES-10`). Dark: null until installs that already hold sealed UHDR can be
-     * moved to it (`REQ-PRES-07`). The window's focus is its foreground signal ([setWindowFocused]), so the lock also asks after the background timeout.
+     * copied data folder alone cannot be guessed at offline (`REQ-PRES-10`). Dark: null until [OFFER_PRESENCE_GATE] is set, after the
+     * installed app's device runs. The window's focus is its foreground signal ([setWindowFocused]), so the lock also asks after the background timeout.
      */
     override val gatedKeyStore: life.neurone.core.common.GatedSecretKeyStore? =
         if (OFFER_PRESENCE_GATE) life.neurone.core.common.PassphraseGatedSecretKeyStore(keyValueStore, { secretKeyStore }) else null
+
+    /** The computer's camera, for reading a colleague's key code (`REQ-NPPS-44`); opened only while the scan view is on screen. */
+    override val qrScanner: life.neurone.shared.QrScanner? = PictureQrScanner { DesktopCamera() }
 
     private val foreground = kotlinx.coroutines.flow.MutableStateFlow(true)
 
@@ -116,6 +143,13 @@ class DesktopPlatformServices(
     override fun rememberBleConnectAction(): () -> Unit = { bleCentral.refresh() }
 }
 
+/** As `lazy`, but a null is not kept: what was not there is looked for again each time it is asked for, until it is found. */
+internal class UntilFound<T : Any>(private val find: () -> T?) {
+    private var found: T? = null
+
+    @Synchronized operator fun getValue(owner: Any?, property: KProperty<*>): T? = found ?: find().also { found = it }
+}
+
 /**
  * The per-user application-data directory of the operating system the app is running on. Windows uses the per-machine `LOCALAPPDATA`,
  * not the roaming `APPDATA`: the data key is held in a per-machine credential store, so a data file that roamed would reach a machine
@@ -157,6 +191,9 @@ fun moveLegacyDataDirectory(legacy: File?, current: File) {
 
 internal const val KEY_VALUE_FILE = "np-app.properties"
 
+/** What a key-value file that cannot be read is put aside as. */
+internal const val UNREADABLE_FILE_PREFIX = "unreadable-"
+
 /** The data folder for this run, with anything an earlier release left elsewhere moved into it first. */
 val desktopDataDirectory: File by lazy { appDataDirectory().also { moveLegacyDataDirectory(legacyAppDataDirectory(), it) } }
 
@@ -176,7 +213,17 @@ class FileKeyValueStore(
         if (file.exists()) {
             // A file an earlier release wrote is brought under the protection now, not at the next save.
             protection.prepare(file)
-            file.inputStream().use { properties.load(it) }
+            try {
+                file.inputStream().use { properties.load(it) }
+            } catch (ignored: IllegalArgumentException) {
+                // Not as this store writes it: the app was ended as a clear or an erase overwrote this file, the last one it takes (SWR-MG-08), or
+                // the disk is failing. Left where it is, it would keep the app from ever starting again. The next clear or erase takes it, under a
+                // name that comes before this file's.
+                properties.clear()
+                java.nio.file.Files.move(
+                    file.toPath(), File(file.parentFile, UNREADABLE_FILE_PREFIX + file.name).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
         }
     }
 
@@ -205,10 +252,21 @@ class FileKeyValueStore(
     @Synchronized override fun remove(key: String) {
         properties.remove(key); persist()
     }
+
+    /** Written again, in case an earlier write failed and only the memory has it, and then forced to the disk with its new name. */
+    @Synchronized override fun sync() {
+        persist()
+        java.nio.channels.FileChannel.open(file.toPath(), java.nio.file.StandardOpenOption.WRITE).use { it.force(true) }
+    }
 }
 
 /** The folder `backups` inside the data folder, which is where a backup goes until another is chosen. */
 internal const val BACKUP_FOLDER = "backups"
 
-/** Whether the desktop app offers the presence gate (`NP-APP-PRESENCE-001`); false until `REQ-PRES-07` is built. */
+/**
+ * Whether the desktop app offers the presence gate (`NP-APP-PRESENCE-001`). False until the passphrase gate has run in the installed app
+ * on each desktop system and passed (the presence-gate boxes of the device runs, `OI-UI-KMP-06`,
+ * `docs/external-facing/oi-ui-kmp-06-device-run-macos.md` and `-windows.md`): what the gate needs from the shared code is built
+ * (`REQ-PRES-07`; `OI-PRIV-19` and `OI-PRIV-62` closed). Set true in its own change once those boxes pass.
+ */
 private const val OFFER_PRESENCE_GATE = false

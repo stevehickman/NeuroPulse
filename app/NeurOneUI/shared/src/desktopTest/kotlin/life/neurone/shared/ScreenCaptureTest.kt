@@ -31,15 +31,15 @@ import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.core.session.SessionHistoryStore
 import life.neurone.shared.ble.UnavailableBleCentral
+import life.neurone.shared.migration.LinkReceiveModel
 import life.neurone.shared.migration.MemoryObjectStore
+import life.neurone.shared.migration.SendPhase
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.ConsentDashboardScreen
 import life.neurone.shared.ui.ConsentOnboardingScreen
 import life.neurone.shared.ui.HistoryScreen
-import life.neurone.shared.ui.MigrationBackupScreen
 import life.neurone.shared.ui.MigrationLinkReceiveScreen
 import life.neurone.shared.ui.MigrationLinkSendScreen
-import life.neurone.shared.ui.MigrationRestoreScreen
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.OnboardingKeys
 import life.neurone.shared.ui.RECOVERY_CODE_TAG
@@ -103,11 +103,12 @@ class ScreenCaptureTest {
     @Test
     fun eachScreenThatShowsTheCodeABackupConsentOrTheHistoryHoldsTheWindowOutOfCaptureWhileItIsOnShow() = runComposeUiTest {
         val app = services(place = MigrationPlace("test place", MemoryObjectStore(), ObjectStoreRoute("local-folder", atomicClaim = true)))
+        val receiving = LinkReceiveModel(transport = null, app.installStore)
         val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
-            "backup" to { MigrationBackupScreen(app, onDone = {}) },
-            "restore" to { MigrationRestoreScreen(app, onDone = {}) },
-            "move: send" to { MigrationLinkSendScreen(app, onDone = {}) },
-            "move: receive" to { MigrationLinkReceiveScreen(app, onDone = {}) },
+            "backup" to { BackupPage(app) },
+            "restore" to { RestorePage(app) },
+            "move: send" to { MigrationLinkSendScreen(app, SendPhase.Clear, onDone = {}) },
+            "move: receive" to { MigrationLinkReceiveScreen(app, receiving, onDone = {}) },
             "research consent" to { ConsentOnboardingScreen(app.consentStore, onComplete = {}) },
             "privacy dashboard" to { ConsentDashboardScreen(app) },
             "history" to { HistoryScreen(SessionHistoryStore(InMemoryKeyValueStore())) },
@@ -133,7 +134,7 @@ class ScreenCaptureTest {
     @Test
     fun theAppHandsTheHostsSwitchToItsScreens() = runComposeUiTest {
         // Past the age gate and the biometric release, the app opens on the research-consent screen, which holds the window.
-        val kv = InMemoryKeyValueStore().apply {
+        val kv = InMemoryKeyValueStore().forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_SHOWN, true)
         }
@@ -156,7 +157,7 @@ class ScreenCaptureTest {
         setContent {
             strings = used.associateWith { stringResource(it) }
             Column {
-                MigrationBackupScreen(app, onDone = {})
+                BackupPage(app)
                 // The control: the same check finds a text that is selectable.
                 SelectionContainer { Text("control", Modifier.testTag("control")) }
             }

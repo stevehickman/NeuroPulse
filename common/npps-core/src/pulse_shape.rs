@@ -11,6 +11,63 @@
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::sync::OnceLock;
+
+/// The shipped library, read from the one file that defines it (`protocols/predefined/00-pulse-shapes.npps`). The core
+/// resolves a shape a protocol names from this file when the caller supplies none of that name, so a protocol that names one
+/// of the shipped shapes compiles with no help from the app (`OI-AUDIOHW-19`).
+const SHIPPED_SOURCE: &str = include_str!("../../../protocols/predefined/00-pulse-shapes.npps");
+
+/// The shipped shapes, as the parser gives them.
+pub fn shipped() -> &'static [Value] {
+    static SHIPPED: OnceLock<Vec<Value>> = OnceLock::new();
+    SHIPPED.get_or_init(|| crate::parser::parse_file(SHIPPED_SOURCE).expect("the shipped pulse shape library parses").pulse_shapes)
+}
+
+/// The shape a protocol names: one the caller supplied, else a shipped one. `supplied` is a JSON array of parsed shapes.
+pub fn resolve(name: &str, supplied: Option<&Value>) -> Option<Value> {
+    supplied
+        .and_then(Value::as_array)
+        .and_then(|a| a.iter().find(|s| s["name"].as_str() == Some(name)))
+        .or_else(|| shipped().iter().find(|s| s["name"].as_str() == Some(name)))
+        .cloned()
+}
+
+/// A shape as the hub's audio command carries it (`np_mod_audio_params_t.shape_*`, NP-FW-HUB-001 §4.6).
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct Wire {
+    /// Parts per million of the period the pulse is on: 1 to 1,000,000.
+    pub duty_ppm: u32,
+    /// 1 raised cosine, 2 linear.
+    pub curve: u8,
+    /// 0: `ramp` is microseconds. 1: it is parts per million of the period.
+    pub ramp_unit: u8,
+    pub ramp: u32,
+}
+
+/// The wire form of a shape that can be rendered. A figure the wire cannot carry exactly is refused, never rounded to one it can.
+pub fn wire(shape: &Value) -> Result<Wire, String> {
+    let p = problems(shape);
+    if !p.is_empty() {
+        return Err(p.join("; "));
+    }
+    let exact = |x: f64, scale: f64, what: &str| -> Result<u32, String> {
+        let v = x * scale;
+        let r = v.round();
+        if (v - r).abs() > 1e-6 || r < 0.0 || r > u32::MAX as f64 {
+            return Err(format!("the {what} of pulse shape {} cannot be carried exactly on the wire", shape["name"].as_str().unwrap_or("")));
+        }
+        Ok(r as u32)
+    };
+    let duty_ppm = exact(shape["dutyPercent"].as_f64().unwrap_or(0.0), 10_000.0, "duty")?;
+    let (ramp_unit, ramp) = match (shape["rampMs"].as_f64(), shape["rampPercent"].as_f64()) {
+        (Some(ms), _) => (0u8, exact(ms, 1_000.0, "ramp")?),
+        (_, Some(pct)) => (1u8, exact(pct, 10_000.0, "ramp")?),
+        _ => (0u8, 0u32),
+    };
+    let curve = if shape["curve"].as_str() == Some(CURVE_LINEAR) { 2u8 } else { 1u8 };
+    Ok(Wire { duty_ppm, curve, ramp_unit, ramp })
+}
 
 /// The curve an edge follows from 0 to full level: a raised cosine, or a straight line. Their choice has no derivation (`UC-228`).
 pub const CURVE_RAISED_COSINE: &str = "raised_cosine";
@@ -93,6 +150,46 @@ pub fn ramp_fits(shape: &Value, rate_hz: f64) -> bool {
     ramp_ms / 1000.0 * rate_hz <= duty / 100.0 * 0.5 + 1e-12
 }
 
+/// The envelope of a shape at a position in its period: 0 off, 1 full level. The same curve the hub's synthesis renders
+/// (`np_audio_synth.c`, `REQ-AUDIO-30`): it is on for the first `duty` of the period, each edge takes `ramp`, and an edge
+/// follows a raised cosine or a straight line. `t` is a fraction of the period in [0, 1); `rate_hz` is the pulse rate, which a
+/// ramp in milliseconds needs and a ramp in percent does not.
+pub fn envelope(shape: &Value, rate_hz: f64, t: f64) -> f64 {
+    let duty = shape["dutyPercent"].as_f64().unwrap_or(0.0) / 100.0;
+    let ramp = match (shape["rampPercent"].as_f64(), shape["rampMs"].as_f64()) {
+        (Some(p), _) => p / 100.0,
+        (_, Some(ms)) => ms / 1000.0 * rate_hz,
+        _ => 0.0,
+    };
+    if !(0.0..duty).contains(&t) {
+        return 0.0;
+    }
+    let mut x = 1.0f64;
+    if ramp > 0.0 {
+        x = (t / ramp).min((duty - t) / ramp).min(1.0);
+    }
+    if shape["curve"].as_str() == Some(CURVE_LINEAR) {
+        x
+    } else {
+        0.5 - 0.5 * (std::f64::consts::PI * x).cos()
+    }
+}
+
+/// `points` samples of the envelope over one period, for a preview: the pulse the carrier is gated by. 2 to 4,096 points.
+pub fn preview(shape: &Value, rate_hz: f64, points: usize) -> Result<Vec<f64>, String> {
+    let p = problems(shape);
+    if !p.is_empty() {
+        return Err(p.join("; "));
+    }
+    if !(2..=4096).contains(&points) {
+        return Err("a preview has 2 to 4096 points".to_string());
+    }
+    if !(rate_hz.is_finite() && rate_hz > 0.0) {
+        return Err("a preview needs a pulse rate above 0 Hz".to_string());
+    }
+    Ok((0..points).map(|i| envelope(shape, rate_hz, i as f64 / points as f64)).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,6 +223,26 @@ mod tests {
         assert_ne!(content_hash(&shape(50.0, 2.001)).unwrap(), a);
         assert_ne!(content_hash(&shape(50.1, 2.0)).unwrap(), a);
         assert!(content_hash(&shape(0.0, 2.0)).is_err(), "a shape that cannot be rendered has no identity");
+    }
+
+    // @verifies REQ-NPPS-38#e
+    #[test]
+    fn the_preview_gives_the_three_shipped_waveforms() {
+        let by = |name: &str| shipped().iter().find(|s| s["name"] == name).unwrap().clone();
+        // Sine wave: (1 - cos 2 pi t) / 2.
+        let sine = preview(&by("Sine wave"), 40.0, 400).unwrap();
+        assert!((sine[100] - 0.5).abs() < 1e-9 && (sine[200] - 1.0).abs() < 1e-9 && (sine[300] - 0.5).abs() < 1e-9 && sine[0].abs() < 1e-9);
+        // Triangle wave: straight lines, 0.5 at a quarter of the period and 1 at half; a raised cosine would be 0.5 there too, so a fifth.
+        let tri = preview(&by("Triangle wave"), 40.0, 500).unwrap();
+        assert!((tri[100] - 0.4).abs() < 1e-9 && (tri[250] - 1.0).abs() < 1e-9, "a straight line is 0.4 a fifth of the way");
+        // Square wave: fully on for the first half, fully off for the second.
+        let sq = preview(&by("Square wave"), 40.0, 100).unwrap();
+        assert!(sq[..50].iter().all(|v| (*v - 1.0).abs() < 1e-9) && sq[50..].iter().all(|v| v.abs() < 1e-9));
+        // A ramp in milliseconds follows the rate: 2 ms is a tenth of a 20 ms period at 50 Hz.
+        let ms = json!({ "dutyPercent": 50, "rampMs": 2, "curve": "linear" });
+        let p = preview(&ms, 50.0, 200).unwrap();
+        assert!((p[10] - 0.5).abs() < 1e-9, "halfway up a 2 ms ramp");
+        assert!(preview(&ms, 0.0, 10).is_err() && preview(&ms, 50.0, 1).is_err() && preview(&json!({}), 50.0, 10).is_err());
     }
 
     // @verifies REQ-NPPS-36#e

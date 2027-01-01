@@ -2,9 +2,9 @@
  * np_reset_marker.h — the durable factory-reset marker in the Config partition
  * Document: NP-FW-NVRAM-001 Rev 3 §3.4.1 (option A, principal decision
  *           2026-09-26; OI-NVRAM-05), NP-FW-EMMC-002 Rev 4 §B.3–§B.4
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
- * The headset has no VBAT rail, so SNVS_LPGPR1's reset_in_progress flag is
+ * The headset has no VBAT rail, so the warm-reset word's reset_in_progress flag is
  * cleared by exactly the event it was meant to detect: a power loss mid-reset.
  * This module is the flag's durable replacement for that case.  It keeps the
  * evidence that a reset started in the Config partition itself:

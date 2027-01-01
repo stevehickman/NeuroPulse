@@ -293,7 +293,11 @@ static void dfu_handle_setup(const usb_setup_t *setup)
             status_resp.bState = DFU_STATE_DNLOAD_IDLE;
         } else if (s_dfu.state == DFU_STATE_MANIFEST_SYNC) {
             /* Perform verification + write */
-            np_status_t vret = np_ota_verify_scratch();
+            /* The bootloader's own checks (REQ-SW02-15): act on a pending    */
+            /* confirmation first (staging would overwrite it), then admit    */
+            /* against the floor read from the RPMB, not the hand-over copy.  */
+            (void)np_ota_bl_settle_confirmation();
+            np_status_t vret = np_ota_bl_verify_scratch();
             if (vret != NP_OK) {
                 s_dfu.status = DFU_STATUS_errFIRMWARE;
                 s_dfu.state  = DFU_STATE_ERROR;
@@ -301,6 +305,10 @@ static void dfu_handle_setup(const usb_setup_t *setup)
                 /* Write verified image to the target bank */
                 np_bank_t target = np_boot_selector_other_bank(np_boot_selector_get_bank());
                 np_status_t wret = np_ota_write_bank(target);
+                /* Arm the SNVS swap flag. It is refused while a confirmation */
+                /* the settle above could not act on (a raise that failed)    */
+                /* is still pending; that is reported, not silently dropped.  */
+                if (wret == NP_OK) wret = np_ota_stage_swap(target);
                 if (wret != NP_OK) {
                     s_dfu.status = DFU_STATUS_errWRITE;
                     s_dfu.state  = DFU_STATE_ERROR;
@@ -309,8 +317,6 @@ static void dfu_handle_setup(const usb_setup_t *setup)
                     s_dfu.written  = true;
                     s_dfu.status   = DFU_STATUS_OK;
                     s_dfu.state    = DFU_STATE_MANIFEST;
-                    /* Arm the SNVS swap flag */
-                    np_ota_stage_swap(target);
                 }
             }
             status_resp.bStatus = s_dfu.status;

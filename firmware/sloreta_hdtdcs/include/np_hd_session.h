@@ -65,7 +65,7 @@ void np_hd_session_push_eeg(np_hd_session_t *sess,
 /* ── Stage 2: sLORETA computation ───────────────────────────────────────────── */
 
 /*
- * Trigger source map computation.  Blocks for up to ~100 ms on Cortex-M7.
+ * Trigger source map computation.  Blocks for up to ~100 ms (a Cortex-M7 estimate).
  * Transitions session to STAGE_SLORETA on entry, to STAGE_MONTAGE on success.
  * Must be called after EEG acquisition completes (NP_HD_SLORETA_EPOCHS epochs).
  */

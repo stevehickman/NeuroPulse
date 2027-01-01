@@ -2,7 +2,7 @@
   "AGE_GATE_DECLARATION": {
     "legal_review_required": true
   },
-  "AGE_GATE_UNDER_16": {
+  "AGE_GATE_UNDER_MINIMUM": {
     "legal_review_required": true
   },
   "AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS": {
@@ -59,6 +59,33 @@
   "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
     "legal_review_required": true
   },
+  "EEG_RECORDINGS_BACKUP_CLEAR": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_LOCKED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_IN_USE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_REACHED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVE_ALL_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_TITLE": {
+    "legal_review_required": true
+  },
   "EEG_RECORDINGS_DELETED": {
     "legal_review_required": true
   },
@@ -92,6 +119,10 @@
   "EEG_REVOKED_TITLE": {
     "legal_review_required": true
   },
+  "GENERAL_CONSENT_BASELINE": {
+    "legal_review_required": true
+  },
+  "MIGRATION_ITEM_WARRANTY_OWNER_RECORDS": "The warranty owner's choices for each helmet: the fleet reports answer, the protocols and pulse shapes the owner does not offer, and whether the lights may be turned off",
   "MODALITY_AUDIO_ENTRAINMENT_NAME": {
     "translate": false
   },
@@ -157,6 +188,9 @@
   "RESEARCH_ANALYTICS_BEFORE_REMOVAL": {
     "legal_review_required": true
   },
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL_OR_ERASE": {
+    "legal_review_required": true
+  },
   "RESEARCH_ANALYTICS_CONSENT_BODY": {
     "legal_review_required": true
   },
@@ -166,10 +200,79 @@
   "RESEARCH_ANALYTICS_CONSENT_TITLE": {
     "legal_review_required": true
   },
+  "SALT_CARD_ISSUE_CONSENT": {
+    "legal_review_required": true
+  },
   "SETUP_INSTR_SAFETY": {
     "legal_review_required": true
   },
   "SETUP_TITLE_SAFETY": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ALL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ALL_HINT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_GENERAL_ISSUES": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_INTRO": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_AUDIO_ENTRAINMENT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_BES_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CERVICAL_VNS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CLINICAL_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_EEG_NEUROFEEDBACK": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_HD_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_DEEP_1170NM": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_INTRANASAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_TRANSCRANIAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_QEEG_21CH": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TMS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VIBROTACTILE_40HZ": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VISUAL_STIMULATION": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VNS_HRV": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_NEEDED_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_NOTICE_BODY": {
     "legal_review_required": true
   }
 }

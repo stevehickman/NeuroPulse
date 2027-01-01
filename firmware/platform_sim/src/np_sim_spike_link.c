@@ -14,7 +14,7 @@
  *   power governor   the production one (refuses every load); see np_pbm_power_admit below
  */
 #include "np_sim_bus.h"
-#include "np_sim_pbm_harness.h"   /* np_sim_proto_pubkey */
+#include "np_sim_pbm_harness.h"
 
 #include "np_hub_types.h"
 #include "np_module_map.h"
@@ -75,8 +75,6 @@ void np_pbm_session_set_address_validator(np_pbm_socket_valid_fn fn, void *ctx) 
 
 np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 { return np_sim_proto_serial(buf, len); }   /* the TEST device serial, np_sim_proto.c: the replay guard of np_protocol_verify_and_parse is live */
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
-{ np_sim_proto_pubkey(pub_key_out); return NP_HUB_OK; }   /* the TEST protocol signing key's public half, np_sim_proto.c */
 
 /* ── power governor ──────────────────────────────────────────────────────────────
  * The simulator mimics the device: np_pbm_power_admit() is the production governor

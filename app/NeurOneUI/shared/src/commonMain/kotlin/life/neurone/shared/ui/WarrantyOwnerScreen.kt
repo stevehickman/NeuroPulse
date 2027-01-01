@@ -22,18 +22,23 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import life.neurone.core.analytics.GeneralShdrContent
 import life.neurone.core.models.CardiacSensitivity
 import life.neurone.core.models.PauseLimit
@@ -45,7 +50,11 @@ import life.neurone.core.protocol.familyKey
 import life.neurone.core.protocol.isRunnable
 import life.neurone.core.protocol.name
 import life.neurone.shared.AppServices
+import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.ble.ConnectionState
+import life.neurone.shared.migration.OwnerCodeStep
+import life.neurone.shared.migration.OwnerRecoveryCode
+import life.neurone.shared.migration.OwnerStanding
 import life.neurone.shared.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 // to a person's own. The owner may be a clinic, an institution or one person at home, and the app does not track which
 // (CLAUDE.md §6.0), so nothing here asks who is using it or holds anything about a person: the offered set is a set of
 // protocol families, and the pause limit is a number of minutes. A choice made for one person is in that person's records.
-// The screen cannot tell the owner from anyone else holding the phone; a change to the helmet's setting asks the person to
+// The screen cannot tell the owner from anyone else holding the phone: it goes by whose profile is open (REQ-SW03-48 (h)), and a change to the helmet's setting asks the person to
 // confirm that it is for everyone who uses the helmet.
 // The offered set is kept in the owner's store, per helmet, never in the person's archive, which travels with the person's
 // protocols (REQ-SHDR-10, OI-PRIV-60). Nothing here says whether a protocol has been run: which protocols the wearer has run is
@@ -63,8 +72,47 @@ import org.jetbrains.compose.resources.stringResource
 /** One family of protocols, as the owner sees it: a name, how many versions it has, and whether the owner offers it on this helmet. */
 private class FamilyRow(val key: String, val first: NPProtocolEntry, val versions: Int, val offered: Boolean)
 
+/** The screens the owner's page opens in its own place (`REQ-SHDR-10` (t), `REQ-SW03-48` (h)). */
+private enum class OwnerSubpage { BACKUP, RESTORE, HAND_OVER, TAKE_OVER }
+
 @Composable
-fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun WarrantyOwnerScreen(
+    app: AppServices,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    first: Boolean = false,
+    /** Told while one of the screens the page opens is open, so the app does not put another page in its place. */
+    onBusy: (Boolean) -> Unit = {},
+) {
+    var subpage by remember { mutableStateOf<OwnerSubpage?>(null) }
+    var restored by remember { mutableStateOf(false) }
+    DisposableEffect(subpage != null) {
+        onBusy(subpage != null)
+        onDispose { onBusy(false) }
+    }
+    // The page is not composed under them, so it reads the owner's records afresh after a restore.
+    when (subpage) {
+        OwnerSubpage.BACKUP -> OwnerBackupScreen(app, onDone = { subpage = null }, modifier = modifier)
+        OwnerSubpage.RESTORE -> OwnerRestoreScreen(app, onDone = { subpage = null }, onRestored = { restored = true }, modifier = modifier)
+        OwnerSubpage.HAND_OVER -> OwnerHandOverScreen(app, onDone = { subpage = null }, modifier = modifier)
+        OwnerSubpage.TAKE_OVER -> OwnerTakeOverScreen(app, onDone = { subpage = null }, modifier = modifier)
+        null -> {
+            // Once someone here holds the role the page is theirs (`REQ-SW03-48` (h)).
+            val me by app.openProfile.idFlow.collectAsState()
+            val hub by app.gattManager.hubIdentifier.collectAsState()
+            val standing = app.ownerHandOver.standing(me, hub)
+            if (standing == OwnerStanding.Nobody || standing == OwnerStanding.Mine) {
+                OwnerPage(app, onDone, modifier, first && !restored, onOpen = { subpage = it })
+            } else {
+                val takeOver = { subpage = OwnerSubpage.TAKE_OVER }
+                OwnerPageClosed(app, standing, modifier, onDone, onAnswer = takeOver, onTakenUp = takeOver)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnerPage(app: AppServices, onDone: () -> Unit, modifier: Modifier, first: Boolean, onOpen: (OwnerSubpage) -> Unit) {
     val library = app.protocolLibrary
     val gatt = app.gattManager
     var version by remember { mutableIntStateOf(0) } // bump to re-read the (non-observable) library
@@ -93,6 +141,16 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
     // SWR-IND-02: the owner's stealth lock, per helmet like the reports choice.
     var stealthAllowed by remember(hub) { mutableStateOf(!app.stealthForbidden(hub)) }
 
+    // A restore is refused once this device holds any owner's choice, so it is offered only before one: read again after each change here.
+    val restorable = remember(version, hub, fleetOn, stealthAllowed, prompt) { app.ownerBackup.canRestore }
+    val codeStep by app.ownerRecoveryCode.step.collectAsState()
+    // Leaving the page destroys a code on show or being set up (`OwnerCodeSection`), so nothing on it leads away until that is settled.
+    val codeSettled = codeStep == OwnerCodeStep.Idle || codeStep == OwnerCodeStep.Failed
+    // The code and the backup are of every helmet, so they are not for someone who holds the role for none while another here does.
+    val me by app.openProfile.idFlow.collectAsState()
+    val mayBackUp = remember(version, me) { app.ownerHandOver.mayBackUp(me) }
+    val restoreFirst = first && app.ownerRecoveryCode.isAvailable && restorable && mayBackUp
+
     val offeredLabel = stringResource(Res.string.warranty_owner_offered_switch)
 
     val families = remember(version, hub) {
@@ -106,7 +164,30 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         Text(stringResource(Res.string.warranty_owner_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.warranty_owner_intro), style = MaterialTheme.typography.bodyMedium)
+        if (first) {
+            // Shown first for a helmet whose owner has not been asked (`REQ-SHDR-10` (o)); leaving the page answers nothing.
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(Res.string.warranty_owner_first_intro), style = MaterialTheme.typography.bodyMedium)
+            if (restoreFirst) {
+                // Said before the first choice, because a restore is refused after one (`REQ-SHDR-10` (s), (t)).
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(Res.string.warranty_owner_first_restore), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(enabled = codeSettled, onClick = { onOpen(OwnerSubpage.RESTORE) }) { Text(stringResource(Res.string.warranty_owner_restore_button)) }
+            }
+        }
         Spacer(Modifier.height(24.dp))
+
+        if (app.ownerHandOver.isAvailable) {
+            // Read again after each change: the role record is not observable.
+            androidx.compose.runtime.key(version) {
+                OwnerRoleSection(
+                    app, hub, codeSettled, onChanged = { version++ },
+                    onHandOver = { onOpen(OwnerSubpage.HAND_OVER) }, onTakeOver = { onOpen(OwnerSubpage.TAKE_OVER) },
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
 
         Text(stringResource(Res.string.warranty_owner_offered_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(Res.string.warranty_owner_offered_body), style = MaterialTheme.typography.bodySmall)
@@ -136,6 +217,31 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
                         onCheckedChange = { offered ->
                             // The owner's record for this helmet, never the person's archive (OI-PRIV-60).
                             hub?.let { app.warrantyOwnerStore.setOffered(it, row.key, offered) }
+                            version++
+                        },
+                    )
+                }
+            }
+        }
+
+        // The owner's offering covers pulse shapes too (REQ-NPPS-40): a shape the owner does not offer acts as inactive on this helmet.
+        if (hub != null) {
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(Res.string.warranty_owner_shapes_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.warranty_owner_shapes_body), style = MaterialTheme.typography.bodySmall)
+            val withdrawnShapes = remember(version, hub) { app.warrantyOwnerStore.withdrawnShapes(hub) }
+            library.pulseShapes.forEach { shape ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(shape.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(
+                        modifier = Modifier.semantics { contentDescription = "$offeredLabel: ${shape.name}" },
+                        checked = shape.name !in withdrawnShapes,
+                        onCheckedChange = { offered ->
+                            hub?.let { app.warrantyOwnerStore.setShapeOffered(it, shape.name, offered) }
                             version++
                         },
                     )
@@ -202,6 +308,18 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         )
 
         Spacer(Modifier.height(24.dp))
+        if (app.ownerRecoveryCode.isAvailable && mayBackUp) {
+            OwnerCodeSection(app.ownerRecoveryCode)
+            Spacer(Modifier.height(24.dp))
+        }
+        if (!app.platform.holdsStateInMemoryOnly && mayBackUp) {
+            Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            BackupSection(app.ownerRecoveryCode, codeSettled, restoreFirst, restorable, onOpen)
+        }
+
+        Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
     }
 
@@ -215,6 +333,95 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
                 fleetOn = app.warrantyAnalyticsGate.isOpen(hub)
             },
         )
+    }
+}
+
+/**
+ * Opens the owner's backup and restore (`REQ-SHDR-10` (t)). With no recovery code there is nothing to lock a backup with, so none is
+ * offered; where the run cannot keep the owner's values sealed, neither is.
+ */
+@Composable
+private fun BackupSection(code: OwnerRecoveryCode, settled: Boolean, offeredAbove: Boolean, restorable: Boolean, onOpen: (OwnerSubpage) -> Unit) {
+    val step by code.step.collectAsState()
+    val made = remember(step) { code.isMade }
+    if (!code.isAvailable) {
+        Text(stringResource(Res.string.warranty_owner_backup_unavailable), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    Text(
+        stringResource(if (made) Res.string.warranty_owner_backup_manual else Res.string.warranty_owner_backup_needs_code),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (made) {
+        Spacer(Modifier.height(8.dp))
+        Button(enabled = settled, onClick = { onOpen(OwnerSubpage.BACKUP) }) { Text(stringResource(Res.string.warranty_owner_backup_button)) }
+    }
+    if (offeredAbove) return
+    Spacer(Modifier.height(16.dp))
+    Text(stringResource(Res.string.warranty_owner_restore_note), style = MaterialTheme.typography.bodySmall)
+    if (restorable) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(enabled = settled, onClick = { onOpen(OwnerSubpage.RESTORE) }) { Text(stringResource(Res.string.warranty_owner_restore_button)) }
+    }
+}
+
+/**
+ * The owner's own recovery code (`REQ-SHDR-10` (q)): made here, behind the owner's login, and shown once. Leaving the page before the owner says the code is saved destroys it, keeps nothing, and
+ * says so the next time the page is drawn.
+ */
+@Composable
+internal fun OwnerCodeSection(model: OwnerRecoveryCode) {
+    val scope = rememberCoroutineScope()
+    val step by model.step.collectAsState()
+    DisposableEffect(model) { onDispose { model.abandon() } }
+
+    Text(stringResource(Res.string.warranty_owner_code_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(Res.string.warranty_owner_code_body), style = MaterialTheme.typography.bodySmall)
+    Spacer(Modifier.height(8.dp))
+    when (val s = step) {
+        is OwnerCodeStep.ShowCode -> {
+            KeepOffScreenCapture()
+            var saved by remember(s.code) { mutableStateOf(false) }
+            Text(stringResource(Res.string.warranty_owner_code_show_body), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(12.dp))
+            // Not selectable (REQ-SW03-36 (a)): a copy would put the code in clipboard history and clipboard sync.
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    s.code,
+                    modifier = Modifier.padding(16.dp).testTag(RECOVERY_CODE_TAG),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            val savedLabel = stringResource(Res.string.migration_backup_code_saved)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(modifier = Modifier.semantics { contentDescription = savedLabel }, checked = saved, onCheckedChange = { saved = it })
+                Text(savedLabel)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = saved, onClick = { scope.launch { model.confirmSaved() } }) {
+                    Text(stringResource(Res.string.migration_backup_continue))
+                }
+                TextButton(onClick = { model.discard() }) { Text(stringResource(Res.string.common_cancel)) }
+            }
+        }
+        OwnerCodeStep.Working -> Text(stringResource(Res.string.warranty_owner_code_working), style = MaterialTheme.typography.bodyMedium)
+        OwnerCodeStep.Idle, OwnerCodeStep.Failed -> {
+            val made = remember(s) { model.isMade }
+            if (s == OwnerCodeStep.Failed) {
+                Text(stringResource(Res.string.warranty_owner_code_failed), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+            }
+            if (made) {
+                Text(stringResource(Res.string.warranty_owner_code_made), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+            }
+            OutlinedButton(onClick = { model.make() }) {
+                Text(stringResource(if (made) Res.string.warranty_owner_code_make_new else Res.string.warranty_owner_code_make))
+            }
+        }
     }
 }
 

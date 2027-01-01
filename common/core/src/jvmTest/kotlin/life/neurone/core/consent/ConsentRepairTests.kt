@@ -3,6 +3,8 @@ package life.neurone.core.consent
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import life.neurone.core.analytics.AnalyticsBackend
@@ -20,6 +22,8 @@ import life.neurone.core.models.StudyDescriptor
 import life.neurone.core.models.StudyDescriptorAdmission
 import life.neurone.core.models.StudyDescriptorVerification
 import life.neurone.core.models.StudyDescriptorVerifier
+import life.neurone.core.models.StudyInvitation
+import life.neurone.core.models.StudyParticipationRecord
 import life.neurone.core.models.UHDRElement
 import life.neurone.core.protocol.PersistedKeys
 import java.time.LocalDate
@@ -873,5 +877,147 @@ class ConsentRepairTests {
         l2.ingestStudyDescriptor(study("B", ResearchCategory.DEPRESSION))
         l2.declineInvitation("B")
         assertIs<life.neurone.core.models.StudyInvitation.StudyDecision.Declined>(open(kv).pendingInvitations.single().decision)
+    }
+
+    // ── REQ-CONSENT-43: a closed invitation and a decided expansion are kept only as far as something reads them ──
+
+    private fun invitation(id: String, expiresOnDay: String?, decision: StudyInvitation.StudyDecision?) = StudyInvitation(
+        studyId = id,
+        studyTitle = "Study $id",
+        researchCategories = listOf(ResearchCategory.DEPRESSION),
+        approvedElements = setOf(UHDRElement.SESSION_DURATION),
+        descriptorHash = "sha256:abc",
+        kAnonymity = 10,
+        dateRoundingDays = 7,
+        posture = StudyInvitation.Posture.CONSENT_REQUEST,
+        receivedOnDay = "2026-01-05",
+        expiresOnDay = expiresOnDay,
+        decision = decision,
+    )
+
+    private fun InMemoryKeyValueStore.holdInvitations(invitations: List<StudyInvitation>) =
+        putString(ConsentStore.INVITATIONS_KEY, json.encodeToString(ListSerializer(StudyInvitation.serializer()), invitations))
+
+    private fun expansion(id: String, grantId: String, decision: ClinicianAccessExpansionRequest.ExpansionDecision?) =
+        ClinicianAccessExpansionRequest(
+            id = id,
+            grantId = grantId,
+            fromTier = ClinicianUseCaseTier.MONITOR,
+            toTier = ClinicianUseCaseTier.ASSESS,
+            requestedAtDay = "2026-03-01",
+            decision = decision,
+            useCaseIds = listOf("eeg_review"),
+        )
+
+    private fun InMemoryKeyValueStore.holdExpansions(requests: List<ClinicianAccessExpansionRequest>) =
+        putString(ConsentStore.EXPANSIONS_KEY, json.encodeToString(ListSerializer(ClinicianAccessExpansionRequest.serializer()), requests))
+
+    // @verifies REQ-CONSENT-43#a
+    @Test
+    fun aClosedInvitationWhoseDescriptorExpiredKeepsOnlyItsStudyPostureAndDecision() {
+        val (_, kv) = storeWith(categories(ResearchCategory.DEPRESSION))
+        val declined = StudyInvitation.StudyDecision.Declined("2026-01-09")
+        kv.holdInvitations(listOf(invitation("A", expiresOnDay = "2020-01-01", decision = declined)))
+
+        val store = open(kv)
+
+        assertEquals(
+            StudyInvitation(studyId = "A", posture = StudyInvitation.Posture.CONSENT_REQUEST, decision = declined),
+            store.pendingInvitations.single(),
+        )
+        val stored = json.parseToJsonElement(kv.getString(ConsentStore.INVITATIONS_KEY)!!).jsonArray.single().jsonObject
+        assertEquals(setOf("studyId", "posture", "decision"), stored.keys, "the title, categories, elements, hash, floors and days are not written")
+        assertEquals(
+            StudyDescriptorAdmission.Refused(StudyDescriptorAdmission.Reason.STUDY_ALREADY_DECIDED),
+            store.ingestStudyDescriptor(study("A", ResearchCategory.DEPRESSION)),
+            "the study is still never presented again",
+        )
+    }
+
+    // @verifies REQ-CONSENT-43#a
+    @Test
+    fun anInvitationIsKeptWholeWhileOpenUnexpiredWithNoExpiryOrNeededByAnActiveParticipation() {
+        val (_, kv) = storeWith(categories(ResearchCategory.DEPRESSION))
+        val accepted = StudyInvitation.StudyDecision.Accepted("2026-01-09")
+        val whole = listOf(
+            invitation("open", expiresOnDay = "2020-01-01", decision = null),
+            invitation("unexpired", expiresOnDay = "2999-12-31", decision = StudyInvitation.StudyDecision.Declined("2026-01-09")),
+            invitation("no-expiry", expiresOnDay = null, decision = StudyInvitation.StudyDecision.Declined("2026-01-09")),
+            invitation("joined", expiresOnDay = "2020-01-01", decision = accepted),
+        )
+        kv.holdInvitations(whole)
+        kv.putString(
+            PersistedKeys.PARTICIPATION_KEY,
+            json.encodeToString(
+                ListSerializer(StudyParticipationRecord.serializer()),
+                listOf(StudyParticipationRecord(id = "p", studyId = "joined", descriptorHash = "sha256:abc", enrolledOnDay = "2026-01-09")),
+            ),
+        )
+
+        val store = open(kv)
+
+        assertEquals(whole, store.pendingInvitations)
+        assertEquals(setOf("joined"), store.active(), "the categories it keeps still cover the participation")
+
+        store.withdrawFromStudy("joined")
+        assertEquals(
+            StudyInvitation(studyId = "joined", posture = StudyInvitation.Posture.CONSENT_REQUEST, decision = accepted),
+            open(kv).pendingInvitations.single { it.studyId == "joined" },
+            "once no participation needs it, it is cut down",
+        )
+    }
+
+    // @verifies REQ-CONSENT-43#b
+    @Test
+    fun aDecidedExpansionIsKeptWhileItsGrantsRecordIsAndRemovedOnceThatIsGone() {
+        val kv = InMemoryKeyValueStore()
+        val live = grant(expiresAtDay = null).copy(id = "live")
+        val revoked = grant(expiresAtDay = null).copy(id = "revoked", isActive = false, revokedOnDay = "2026-03-05")
+        kv.putString(ConsentStore.GRANTS_KEY, json.encodeToString(ListSerializer(ClinicianConsentGrant.serializer()), listOf(live, revoked)))
+        kv.holdExpansions(
+            listOf(
+                expansion("on-live", grantId = "live", decision = ClinicianAccessExpansionRequest.ExpansionDecision.Denied("2026-03-02")),
+                expansion("on-revoked", grantId = "revoked", decision = ClinicianAccessExpansionRequest.ExpansionDecision.Approved("2026-03-02", false)),
+                expansion("on-gone", grantId = "gone", decision = ClinicianAccessExpansionRequest.ExpansionDecision.Denied("2026-03-02")),
+                expansion("pending-on-gone", grantId = "gone", decision = null),
+            ),
+        )
+
+        val store = open(kv)
+
+        val kept = listOf("on-live", "on-revoked", "pending-on-gone")
+        assertEquals(kept, store.expansionRequests.map { it.id })
+        assertEquals(
+            kept,
+            json.decodeFromString(ListSerializer(ClinicianAccessExpansionRequest.serializer()), kv.getString(ConsentStore.EXPANSIONS_KEY)!!).map { it.id },
+        )
+    }
+
+    // @verifies REQ-CONSENT-43#c
+    @Test
+    fun nothingIsCutDownOnWhatTheStoreCouldNotRead() {
+        // A research record that cannot be read: an active participation may be in it.
+        val (_, kv) = storeWith(categories(ResearchCategory.DEPRESSION))
+        val closed = invitation("A", expiresOnDay = "2020-01-01", decision = StudyInvitation.StudyDecision.Declined("2026-01-09"))
+        kv.holdInvitations(listOf(closed))
+        kv.putString(PersistedKeys.PARTICIPATION_KEY, "[{\"id\":")
+        val unreadable = open(kv)
+        assertTrue(unreadable.consentRecordUnreadable)
+        assertEquals(listOf(closed), unreadable.pendingInvitations)
+
+        // A grant list that cannot be read: the first write puts it back empty, and its grants are held in the quarantine.
+        val denied = expansion("e", grantId = "grant-1", decision = ClinicianAccessExpansionRequest.ExpansionDecision.Denied("2026-03-02"))
+        val grants = InMemoryKeyValueStore()
+        grants.putString(ConsentStore.GRANTS_KEY, "[{\"id\":\"grant-1\",")
+        grants.holdExpansions(listOf(denied))
+        open(grants).updateResearchConsent(categories(ResearchCategory.DEPRESSION))
+        assertEquals("[]", grants.getString(ConsentStore.GRANTS_KEY))
+        assertEquals(listOf(denied), open(grants).expansionRequests)
+
+        // A quarantine list that cannot be read: a grant's record may be in it.
+        val quarantine = InMemoryKeyValueStore()
+        quarantine.putString(ConsentStore.QUARANTINE_KEY, "not a list")
+        quarantine.holdExpansions(listOf(denied))
+        assertEquals(listOf(denied), open(quarantine).expansionRequests)
     }
 }

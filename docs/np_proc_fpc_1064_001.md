@@ -1,18 +1,31 @@
 # 1064nm Smart Zone Module — Component Selection and Procurement Specification
 
-**Project:** NeurOne  
-**Document:** NP-PROC-FPC-1064-001  
-**Revision:** 3
-**Date:** 2026-09-25  
-**Status:** BASELINED  
-**Effective Date:** 2026-05-13  
-**Author:** NeurOne Hardware Engineering  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-HW-FPC-001 Rev 5; NP-TOOL-ZM-SM-001 Rev 1; NP-FW-PBM1064-001 Rev 1  
-**Related Issues:** GitHub Issue #54; #333 (Rev 2); **#394 (Rev 3: `OI-ART-03`, `OI-CONV-08` (a)–(b))**  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Supersedes:** —  
+**Project:** NeurOne
+
+**Document:** NP-PROC-FPC-1064-001
+
+**Revision:** 5
+
+**Date:** 2026-12-15
+
+**Status:** BASELINED
+
+**Effective Date:** 2026-05-13
+
+**Author:** NeurOne Hardware Engineering
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** [NP-HW-FPC-001](superseded/np_hw_fpc_001.md) Rev 5; [NP-TOOL-ZM-SM-001](superseded/np_tool_zm_sm_001.md) Rev 1; [NP-FW-PBM1064-001](np_fw_pbm1064_001.md) Rev 1
+
+**Related Issues:** GitHub Issue #54; #333 (Rev 2); **#394 (Rev 3: `OI-ART-03`, `OI-CONV-08` (a)–(b))**
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Supersedes:** —
+
 **Parent Document:** NP-PROC-FPC-001 **Rev 4** (base module FPC procurement — the 660/808 nm binning specifications this document inherits are unchanged by Rev 4; *the "Rev 1" this field carried was the parent's stale header read through* `NP-CONV-001` *§4.1, see that document's Rev 4 banner*)
 
 ---
@@ -20,18 +33,18 @@
 > **⚠ Rev 3 (2026-09-25) — SPLIT IN PLACE (`NP-ART-001` `OI-ART-03`), and the §7.1 audit's clusters (a) and (b) dispositioned (`NP-CONV-001` `OI-CONV-08`). GitHub #394. Nothing is deleted, and no part is selected or de-selected.**
 >
 > **Part A, LIVE:** the 1064 nm emitter procurement specification (§3.1–§3.4, §3.6, and §3.7 as
-> corrected at Rev 2), the photodiode requirements and evaluation (§4.1–§4.2, both now carrying open
+> corrected at Rev 2), the [photodiode](GLOSSARY.md#photodiode) requirements and evaluation (§4.1–§4.2, both now carrying open
 > items), and the supplier actions for the emitter and the PD (§6). They are part-level, and
 > `NP-HW-HEXTILE-001` §4.3 and §5.1 still name this document's parts as the reference.
 >
 > **Part B, RETIRED and retained verbatim:** everything that sizes, prices or wires the retired
-> 66 × 78 mm, 5-slot smart zone module. That is §3.5 (irradiance budget, 150 emitters per zone), §4.3
-> (the per-slot DG2788A hub TIA switch keyed off ZONE_ID), §4.4 and §5 (BOM delta and retail
+> 66 × 78 mm, 5-slot [smart zone module](GLOSSARY.md#smart-module). That is §3.5 ([irradiance](GLOSSARY.md#irradiance) budget, 150 emitters per zone), §4.3
+> (the per-slot DG2788A hub [TIA](GLOSSARY.md#tia) switch keyed off ZONE_ID), §4.4 and §5 ([BOM](GLOSSARY.md#bom) delta and retail
 > pricing, already banned for BOM work since 2026-07-28), the §6 rows for the 5-slot hub switches and
 > the ATtiny402 firmware, and `OI-PBM-HW-01…06`. Each is marked where it stands.
 >
 > **One claim of the 2026-07-28 banner below is corrected, not only narrowed.** It lists the ATtiny402
-> driver selection as *"still-reusable"*. `NP-HW-HEXTILE-001` §5.3 records that part's 10-bit ADC as
+> driver selection as *"still-reusable"*. `NP-HW-HEXTILE-001` §5.3 records that part's 10-bit [ADC](GLOSSARY.md#adc) as
 > too thin for the dose claim and specifies a tinyAVR 2-series part instead. §2 is therefore retained
 > as the **evaluation record**, and the tile's driver/MCU selection is `NP-HW-HEXTILE-001` §5.3 and §6's.
 > Where the two disagree, `NP-HW-HEXTILE-001` governs. (Whether the ADC is on-module at all turns on
@@ -40,7 +53,7 @@
 > **§7.1 dispositions (CLAUDE.md §18).** Each row was searched before it was dispositioned, and the
 > searches went both ways, as `NP-CONV-001` §7.1's two worked examples say they will. **Retired** means
 > searched, found unfounded, and not a hazard control. **Stands** means a derivation was found.
-> **Raised** means the number is wrong, or its derivation was not found, and an open item owns it.
+> **Raised** means the number is wrong, or its derivation was not found, and an [open item](GLOSSARY.md#open-item) owns it.
 >
 > | Row | Disposition | What the search returned |
 > |---|---|---|
@@ -48,7 +61,7 @@
 > | §3.3 Radiant flux ≥ 45 mW | **RETIRED (the 45 mW)**. The flux requirement lives upstream | The row derived 31.5 mW from its own 10 % WPE and then uplifted 43 % with no stated basis. The requirement that *is* traceable is `NP-HW-HEXTILE-001` §4.3's CH_C design target: **10 mW at 150 mA**, *"a design target the eventual part must meet"*, from which §4.3.2's 28 mW/cm² and 21-minute session follow. A 45 mW floor would reject the reference part whose low flux that design is built on. The number is not re-stated here, because a second copy can disagree with the first |
 > | §3.3 WPE ≥ 10 % | **RETIRED** | Asserted *"acceptable"*, with no referent. Nothing fails on WPE alone: output is governed by the flux target, and heat by the tile thermal budget, which assumes **4.8 %** (`NP-HW-HEXTILE-001` §4.3; `OI-HEXTILE-21`). At 10 % the row was **unmeetable** by the design's own basis |
 > | §3.3 V_f 1.9–2.3 V nominal | **RAISED → `OI-PBM-HW-10`** | Wrong, not unfounded. V_f is load-bearing for the fixed-N strings on the 24 V rail (`NP-HW-HEXTILE-001` §8.1.1), and the tile assumes **1.40 V** for CH_C (§4.3). The two cannot both hold |
-> | §3.3 V_f bin ±0.1 V | **STANDS, re-sourced** | The rationale given (parallel-string sharing on a shared FPC) is the retired topology's. The live derivation is string construction: `NP-PROC-FPC-001` §2.1 (Rev 4 note) |
+> | §3.3 V_f bin ±0.1 V | **STANDS, re-sourced** | The rationale given (parallel-string sharing on a shared [FPC](GLOSSARY.md#fpc)) is the retired topology's. The live derivation is string construction: `NP-PROC-FPC-001` §2.1 (Rev 4 note) |
 > | §3.3 Drive current, continuous 80–180 mA and pulsed 200 mA / ≤ 25 % / ≤ 10 ms | **PARTLY STANDS; the rest is RAISED → `OI-PBM-HW-10`** | The cited `NP-FW-PBM1064-001` §5.5 derives **only the 25 %** (`DUTY_MAX_REG`). It says nothing about 200 mA, 10 ms or 80 mA. The 180 mA upper bound traces to R-6 (`NP-HW-HEXTILE-001` §1, CLAUDE.md §3). **This is the gap `OI-CONV-08` named: a citation that passed the filter without deriving the number** |
 > | §3.3 L70 ≥ 80,000 h | **STANDS, re-sourced** | R-6, `NP-HW-HEXTILE-001` §1 (*"Emitter drive 120–180 mA for L70 80,000–100,000 h"*, from CLAUDE.md §3 ①) |
 > | §4.1 Spectral range 900–1700 nm | **RAISED → `OI-PBM-HW-09`, and escalated to `NP-HW-HEXTILE-001` `OI-HEXTILE-26`** | The rationale *"covers 808nm CH_B"* is false: 900–1700 does not contain 808. The error is worse than the row. The selected G12180-010A's **published** range is 0.9–1.7 µm, so it may not respond at 660 or 808 nm at all, and it is fitted to every tile. Dose-metering path: nothing is relaxed |
@@ -60,9 +73,9 @@
 
 > **⚠ Rev 2 (2026-09-21) — §3.2 and §3.7's thermal compliance argument does not hold, and the wavelength row contradicts itself on its face. `OI-PBM-HW-08` raised. No requirement is changed and no part is re-selected.**
 >
-> Found while tracing `NP-PROC-FPC-001` §2.3's `T_j` requirement for GitHub #333. **The junction temperature both sections compute against is wrong, and the band-compliance conclusion fails even at the temperature they use.**
+> Found while tracing `NP-PROC-FPC-001` §2.3's `T_j` requirement for GitHub #333. **The [junction temperature](GLOSSARY.md#junction-temperature) both sections compute against is wrong, and the band-compliance conclusion fails even at the temperature they use.**
 >
-> **1. 42 °C is the scalp limit, not the junction limit.** §3.7 reads *"At maximum junction temperature 42°C (IEC 60601 scalp surface limit + 20°C junction-to-case)"* — the parenthetical describes `42 + 20 = 62` and then labels the result **42**. `CLAUDE.md` §4.2 and `NP-THERM-BEZEL-001` §4.1 are unambiguous: **42 °C is the scalp face (IEC 60601-1 applied part) and 62 °C is the junction throttle**, and §4.1 states the 20 °C gap is deliberate — *"keep the scalp cool while letting the junction run warm."* The sentence contains its own correction.
+> **1. 42 °C is the scalp limit, not the junction limit.** §3.7 reads *"At maximum junction temperature 42°C ([IEC 60601](GLOSSARY.md#iec-60601) scalp surface limit + 20°C junction-to-case)"* — the parenthetical describes `42 + 20 = 62` and then labels the result **42**. `CLAUDE.md` §4.2 and `NP-THERM-BEZEL-001` §4.1 are unambiguous: **42 °C is the scalp face ([IEC 60601-1](GLOSSARY.md#iec-60601-1) applied part) and 62 °C is the junction throttle**, and §4.1 states the 20 °C gap is deliberate — *"keep the scalp cool while letting the junction run warm."* The sentence contains its own correction.
 >
 > **2. The arithmetic does not match either number.** Both sections use **ΔT = 20 °C** from 25 °C nominal, i.e. an effective junction of **45 °C** — neither the 42 °C they state (ΔT = 17) nor the 62 °C the interlock permits (**ΔT = 37**).
 >
@@ -72,9 +85,9 @@
 >
 > **Nothing in §3.3, §3.4, §3.5, §3.6, §4, §5 or §6 changes. `OI-PBM-HW-07` (part confirmation) is untouched.** The 2026-07-28 supersession below is unaffected and still governs module count, BOM and pricing.
 
-> **⚠ SUPERSEDED (2026-07-28) — module-count and BOM figures retired, do not use for BOM/pricing work.** This spec prices and sizes the smart module against the retired large-format (66×78mm), 5-zone-slot architecture: 150× 1064nm LEDs on a single 550-LED module, and retail pricing keyed to "all-5-zone smart module kit." `NP-HEX-ZM-001` replaced that with a universal 40mm hex tile (~90 elements max per tile — see `docs/np_hex_zm_001.md` §3.1) tiling ~30–80 sockets; per-module LED count, BOM, and kit pricing all need re-derivation against the new tile size, not this document's numbers.
+> **⚠ SUPERSEDED (2026-07-28) — module-count and BOM figures retired, do not use for BOM/pricing work.** This spec prices and sizes the smart module against the retired large-format (66×78mm), 5-zone-slot architecture: 150× 1064nm [LEDs](GLOSSARY.md#led) on a single 550-LED module, and retail pricing keyed to "all-5-zone smart module kit." `NP-HEX-ZM-001` replaced that with a universal 40mm [hex tile](GLOSSARY.md#zone-module) (~90 elements max per tile — see `docs/np_hex_zm_001.md` §3.1) tiling ~30–80 sockets; per-module LED count, BOM, and kit pricing all need re-derivation against the new tile size, not this document's numbers.
 >
-> **Still-reusable:** the component *selections* — 1064nm emitter (EPITEX via Marubeni), driver IC (ATtiny402 + IRLML6344 FETs), InGaAs PD (Hamamatsu G12180-010A) — and the Vf-binning specification methodology (§3). These are part-level decisions independent of how many go on a tile or how many tiles exist. The mould-variant reference (NP-TOOL-ZM-SM-001) is itself superseded — see that document's own supersession note.
+> **Still-reusable:** the component *selections* — 1064nm emitter (EPITEX via Marubeni), driver IC (ATtiny402 + IRLML6344 [FETs](GLOSSARY.md#fet)), [InGaAs](GLOSSARY.md#ingaas) PD (Hamamatsu G12180-010A) — and the Vf-binning specification methodology (§3). These are part-level decisions independent of how many go on a tile or how many tiles exist. The mould-variant reference (NP-TOOL-ZM-SM-001) is itself superseded — see that document's own supersession note.
 
 ---
 
@@ -82,7 +95,7 @@
 
 This document covers component selection and procurement specifications for the three non-standard components in the 1064nm smart zone module:
 
-1. **On-module I2C LED driver IC combination** — selected and evaluated (§2)
+1. **On-module [I2C](GLOSSARY.md#i2c) LED driver IC combination** — selected and evaluated (§2)
 2. **InGaAs photodiodes PD1 and PD2** — selected and evaluated (§4)
 3. **1064nm LED emitter binning specification** — procurement spec (§3)
 
@@ -103,19 +116,19 @@ From NP-FW-PBM1064-001 Rev 1 §3.3 and NP-HW-FPC-001 Rev 5 §6:
 | Interface | I2C, address 0x30, 100 kHz |
 | Channels | 3 independently controlled |
 | Per-channel current | 80–200 mA, ≥ 1 mA resolution |
-| Per-channel PWM frequency | 0.5–100 Hz programmable |
-| Duty cycle resolution | ≥ 8-bit |
+| Per-channel [PWM](GLOSSARY.md#pwm) frequency | 0.5–100 Hz programmable |
+| [Duty cycle](GLOSSARY.md#duty-cycle) resolution | ≥ 8-bit |
 | Per-channel enable/disable | Required |
 | Status register | Thermal fault, OCP, open-LED flags |
 | Startup time | ≤ 5 ms to I2C ACK |
-| Package | Fits on 22 × 14 mm rigidizer PCB |
+| Package | Fits on 22 × 14 mm rigidizer [PCB](GLOSSARY.md#pcb) |
 | BOM target | ≤ $2.00 driver IC + passives + FETs |
 
 ### 2.2 Candidate Evaluation
 
 #### Option A: Direct-Drive Dedicated LED Driver IC
 
-Candidates: ROHM BD2606MVV (3-ch I2C), NXP PCA9956B (24-ch), TI TPS92518 (2-ch).
+Candidates: ROHM BD2606MVV (3-ch I2C), [NXP](GLOSSARY.md#nxp) PCA9956B (24-ch), TI TPS92518 (2-ch).
 
 **ROHM BD2606MVV:**
 - 3-channel I2C LED driver ✓
@@ -146,7 +159,7 @@ Candidates: NXP PCA9685 (16-ch 12-bit PWM controller) + IRLML6344 N-FETs.
 
 #### Option C: I2C Slave MCU + External FETs (Recommended)
 
-A small microcontroller programmed as an I2C slave precisely implements the register map from NP-FW-PBM1064-001 Rev 1 §5.1. Three MCU PWM outputs drive N-channel MOSFET gates; the FETs switch LED current through series sense resistors.
+A small [microcontroller](GLOSSARY.md#mcu) programmed as an I2C slave precisely implements the register map from NP-FW-PBM1064-001 Rev 1 §5.1. Three MCU PWM outputs drive N-channel [MOSFET](GLOSSARY.md#mosfet) gates; the FETs switch LED current through series sense resistors.
 
 **Selected: Microchip ATtiny402 + 3× Infineon IRLML6344**
 
@@ -198,7 +211,7 @@ Series sense resistors at 1.0 Ω, 1%:
 - At 180 mA: Vsense = 180 mV
 - At 200 mA (OCP limit): Vsense = 200 mV
 
-ATtiny402 ADC (VREF = internal 2.5 V, 10-bit) resolution: 2.5 V / 1024 = 2.44 mV/count. At 180 mA: 180 mV / 2.44 = 74 counts — adequate for current monitoring and OCP detection.
+ATtiny402 ADC ([VREF](GLOSSARY.md#vref) = internal 2.5 V, 10-bit) resolution: 2.5 V / 1024 = 2.44 mV/count. At 180 mA: 180 mV / 2.44 = 74 counts — adequate for current monitoring and OCP detection.
 
 OCP threshold register (NP-FW-PBM1064-001 Rev 1 §5.1, STATUS byte OCP bits): set in ATtiny402 firmware at ADC count corresponding to 220 mA (226 mV → 93 counts). Safety margin: 22% above 180 mA maximum operating current.
 
@@ -215,7 +228,7 @@ Firmware document: **NP-FW-ZM-TINY402-001** (to be authored). Firmware shall imp
 - TEMPSENSE ADC sampling: 1 Hz background; raise THERMAL flag when temperature > THERMAL register value
 - OCP ADC sampling: per channel, 1 kHz background; raise OCP flag when threshold exceeded for ≥3 consecutive samples
 
-UPDI programming: performed on the rigidizer sub-board before assembly into module shell. Programming fixture must access UPDI pad on rigidizer PCB. Firmware is locked (read-out protection enabled) after programming.
+[UPDI](GLOSSARY.md#updi) programming: performed on the rigidizer sub-board before assembly into module shell. Programming fixture must access UPDI pad on rigidizer PCB. Firmware is locked (read-out protection enabled) after programming.
 
 ---
 
@@ -229,8 +242,8 @@ This section supplements NP-PROC-FPC-001 Rev 4 with procurement requirements for
 
 | Parameter | Requirement | Rationale |
 |-----------|-------------|-----------|
-| Peak emission wavelength | 1064 nm ± 5 nm | CCO absorption secondary peak; matches 1064nm Nd:YAG literature wavelength for PBM |
-| Spectral half-width (FWHM) | ≤ 30 nm | Narrow enough to avoid broadband IR noise; wider than laser but sufficient for LED-based PBM |
+| Peak emission wavelength | 1064 nm ± 5 nm | [CCO](GLOSSARY.md#cytochrome-c-oxidase) absorption secondary peak; matches 1064nm Nd:YAG literature wavelength for [PBM](GLOSSARY.md#pbm) |
+| Spectral half-width ([FWHM](GLOSSARY.md#fwhm)) | ≤ 30 nm | Narrow enough to avoid broadband [IR](GLOSSARY.md#ir) noise; wider than laser but sufficient for LED-based PBM |
 | Operating temperature shift | ≤ +0.3 nm/°C | ⚠ **Rationale WITHDRAWN Rev 2, requirement unchanged — `OI-PBM-HW-08`.** It read: *"At 42°C junction limit (IEC 60601), shift < 6 nm — remains within ±5 nm band."* **6 nm is not within ±5 nm**, so the conclusion contradicts its own premise; and **42 °C is the scalp-face limit, not the junction limit** — the junction throttle is **62 °C** (`CLAUDE.md` §4.2). At ΔT = 37 °C from 25 °C nominal the shift is **11.1 nm → 1075 nm**, **6 nm outside** the ±5 nm band. See the Rev 2 banner: the likely fix is re-deriving this band against the **1060–1080 nm** Alzheimer's target the 1064 nm claim now rests on, which 1075 nm satisfies |
 
 ### 3.3 Electrical and Optical Specifications
@@ -250,11 +263,11 @@ This section supplements NP-PROC-FPC-001 Rev 4 with procurement requirements for
 
 | Parameter | Requirement |
 |-----------|-------------|
-| Package family | SMD, reflow-compatible; same footprint as 660nm/808nm emitters used in base module (NP-PROC-FPC-001 **§2.3** — *corrected 2026-09-21 from §3.1, which does not exist; §3 of that document is the BCR421W driver IC*) |
+| Package family | [SMD](GLOSSARY.md#smd), reflow-compatible; same footprint as 660nm/808nm emitters used in base module (NP-PROC-FPC-001 **§2.3** — *corrected 2026-09-21 from §3.1, which does not exist; §3 of that document is the BCR421W driver IC*) |
 | Footprint compatibility | Must match existing LED pads on NP-FPC-ZM-SM-01 artwork |
 | Thermal pad | Exposed thermal pad or bottom-side pad preferred for FPC heat spreading |
-| Window material | Epoxy lens or flat-top; PDMS optical window above LED (per zone module design) provides diffusion |
-| RoHS / REACH | Compliant; IPC/JEDEC J-STD-020E MSL rating ≤ 3 |
+| Window material | Epoxy lens or flat-top; [PDMS](GLOSSARY.md#pdms) optical window above LED (per zone module design) provides diffusion |
+| [RoHS](GLOSSARY.md#rohs) / REACH | Compliant; IPC/JEDEC J-STD-020E [MSL](GLOSSARY.md#msl) rating ≤ 3 |
 
 ### 3.5 Irradiance Budget
 
@@ -263,7 +276,7 @@ This section supplements NP-PROC-FPC-001 Rev 4 with procurement requirements for
 At 150 LEDs per zone module at 150 mA nominal, 45 mW per LED:
 - Total optical power: 150 × 45 mW = 6,750 mW per zone
 - Zone area: 66 × 78 mm = 51.48 cm²
-- Peak irradiance (CW): 6,750 mW / 51.48 cm² = **131 mW/cm²**
+- Peak irradiance ([CW](GLOSSARY.md#cw)): 6,750 mW / 51.48 cm² = **131 mW/cm²**
 - At 25% duty cycle (pulsed): **131 mW/cm² peak pulsed**
 - Average irradiance at 25% duty: 33 mW/cm²
 
@@ -289,7 +302,7 @@ If higher irradiance emitters become available (WPE ≥ 15%), reconfirm dose lim
 **Selected primary supplier: EPITEX via Marubeni America.**
 
 Rationale:
-- Purpose-built NIR LED series covering 950–1300nm including 1064nm
+- Purpose-built [NIR](GLOSSARY.md#nir) LED series covering 950–1300nm including 1064nm
 - SMD package compatible with FPC reflow process
 - WPE ≥ 14% — meets ≥10% requirement with margin
 - Established supplier with volume pricing; accessible via Marubeni America North American distribution
@@ -347,7 +360,7 @@ Wavelength shift: +6 nm over 20°C range → 1070 nm maximum. Remains within ±5
 | Parameter | Requirement | Rationale |
 |-----------|-------------|-----------|
 | Wavelength sensitivity | Peak responsivity at 1064 nm ≥ 0.70 A/W | 1064nm LED emission; silicon PDs are blind beyond ~1100 nm |
-| Spectral range — **⚠ `OI-PBM-HW-09` (Rev 3)** | 900–1700 nm minimum | Covers 808nm CH_B, 1064nm CH_C, and 1170nm T2 reference. **⚠ Rev 3: false — 900–1700 nm does not contain 808 nm, and the selected part's published range is 0.9–1.7 µm (`NP-HW-HEXTILE-001` `OI-HEXTILE-26`)** |
+| Spectral range — **⚠ `OI-PBM-HW-09` (Rev 3)** | 900–1700 nm minimum | Covers 808nm CH_B, 1064nm CH_C, and 1170nm [T2](GLOSSARY.md#t2) reference. **⚠ Rev 3: false — 900–1700 nm does not contain 808 nm, and the selected part's published range is 0.9–1.7 µm (`NP-HW-HEXTILE-001` `OI-HEXTILE-26`)** |
 | Active area | ≥ 0.5 mm² | Sufficient photocurrent at dose-metering irradiance levels (§4.3) |
 | Package | SMD or compatible with 1.6 mm annular ring pad on FPC | Must match NP-HW-FPC-001 Rev 5 §5 footprint |
 | Response time | < 1 ms | 10 Hz dose accumulation tick (100 ms period) |
@@ -372,7 +385,7 @@ Rationale:
 - Responsivity 0.90 A/W at 1064 nm — exceeds 0.70 A/W requirement by 29% margin
 - 1.0 mm² active area — same as base module silicon PDs; calibration coefficients can use consistent area normalisation
 - Dark current < 1 nA at 0V — zero-bias TIA design is optimal; no reverse bias required
-- Hamamatsu is a qualified NeurOne supplier (used for reference photodiodes in other applications); qualification path is shorter
+- Hamamatsu is a qualified [NeurOne](GLOSSARY.md#neurone) supplier (used for reference photodiodes in other applications); qualification path is shorter
 - Rise time: < 10 ns (datasheet); far exceeds < 1 ms requirement
 
 **Package note:** The G12180-010A is a ceramic SMD package (5.0 × 5.0 × 1.5 mm). The FPC annular ring pad (1.6 mm diameter) is sized for the wire-bonded active area contact. For SMD mounting on the FPC rigidizer/zone module FPC, the pad footprint must be updated in the FPC artwork to match the G12180-010A SMD land pattern (Hamamatsu application note for G121xx series provides recommended PCB footprint). **OI-PBM-HW-06:** Update NP-FPC-ZM-SM-01 FPC artwork (OI-PBM-HW-04) to include Hamamatsu G12180-010A SMD footprint for PD1 and PD2 positions. Maintain annular ring centre position at X=33.0, Y=39.0 mm.
@@ -386,7 +399,7 @@ Detailed analysis is in NP-HW-FPC-001 Rev 5 §5.3. Summary of findings:
 - InGaAs responsivity at 1064nm (~0.90 A/W) is approximately 2× higher than silicon responsivity at 808nm (~0.45 A/W)
 - With base module TIA gain (Rf = 47 kΩ assumed), InGaAs PD1 output saturates at the 3.3V ADC rail at moderate irradiance levels
 - **Required action (BLOCKING):** Hub PCB must add gain selection per slot (analog switch, GPIO-controlled from ZONE_ID threshold detection): Rf_smart = 22 kΩ for smart module slots vs Rf_base = 47 kΩ for base module slots
-- Recommended analog switch: Vishay DG2788A (single-supply SPDT, Rds(on) < 5 Ω, SOT-23-6) in series with the gain resistor; ZONE_ID < 1100 counts closes the gain-reduction path; OI-PBM-HW-01
+- Recommended analog switch: Vishay DG2788A (single-supply [SPDT](GLOSSARY.md#spdt), Rds(on) < 5 Ω, SOT-23-6) in series with the gain resistor; ZONE_ID < 1100 counts closes the gain-reduction path; OI-PBM-HW-01
 
 At Rf = 22 kΩ for smart module slots:
 - PD1 at 8 mW/cm² irradiance (max PBM1064 forward emission estimate): 1.58 V — safe ✓
@@ -430,7 +443,7 @@ Silicon PD pair in base module: ~$1.50–3.00 total. InGaAs PD pair adds **+$17�
 | Hub PCB delta (amortised, OI-PBM-HW-01/02) | — | ~$1–2/unit at scale | ~$2 |
 | **Total per smart module** | | | **~$43–52** |
 
-**Estimated retail pricing:** $149–199 per smart zone module position (single zone); $599–699 for all-5-zone smart module kit. Gross margin ~40–55% at scale.
+**Estimated retail pricing:** $149–199 per smart zone module position (single zone); $599–699 for all-5-zone smart module kit. [Gross margin](GLOSSARY.md#gm) ~40–55% at scale.
 
 ---
 
@@ -461,7 +474,7 @@ Silicon PD pair in base module: ~$1.50–3.00 total. InGaAs PD pair adds **+$17�
 | ~~OI-PBM-HW-06~~ **RETIRED Rev 3 (`OI-ART-03`)** — 5-slot / zone-module subject | Update FPC artwork (OI-PBM-HW-04) to include G12180-010A SMD footprint at PD1/PD2 annular ring positions | OI-PBM-HW-04 |
 | OI-PBM-HW-07 | 1064nm LED emitter: confirm Marubeni America EPITEX part number; obtain binning program confirmation; confirm SMD footprint match to FPC artwork | FAI-SM-04/06 |
 | **OI-PBM-HW-08** | **§3.2 / §3.7 thermal-and-wavelength compliance argument is unsound; re-derive the ±5 nm band against the target the 1064 nm claim now rests on** (raised Rev 2, 2026-09-21, found while tracing `NP-PROC-FPC-001` §2.3 for GitHub #333). Three defects: **(a)** both sections compute against a junction temperature of 42 °C, which is the **scalp-face** limit — the junction throttle is **62 °C**; **(b)** the arithmetic uses ΔT = 20 °C (effective junction 45 °C), matching neither 42 nor 62 — the correct figure is ΔT = 37 °C, at which the shift is **11.1 nm → 1075 nm**, **6 nm outside** the ±5 nm band; **(c)** both the §3.2 rationale and the §3.7 paragraph **contradict themselves before any correction** (*"shift < 6 nm — remains within ±5 nm band"*; *"1070 nm maximum … remains within … (1059–1069 nm range)"*). The V_f half of §3.7 survives at 55.5 mV. **Likely resolution is that the ±5 nm band is tighter than the claim now needs** — `OI-HEXTILE-21` and commit `f8806dd` moved the 1064 nm claim to the **1060–1080 nm** Alzheimer's band, which 1075 nm satisfies — but that is a decision, not a correction, and it is not taken here. Also restate or delete §3.7's *"< 2 % string current"* claim, which omits the string length the drift is multiplied by | §3.2 wavelength band on any 1064 nm PO; `OI-PBM-HW-07` part confirmation; 1064 nm claim wording |
-| **OI-PBM-HW-09** | **Re-derive §4.1 against the dose-metering path, starting with spectral range** (raised Rev 3, 2026-09-25, `OI-CONV-08` (b), GitHub #394). The spectral-range rationale is false (900–1700 nm does not cover 808 nm), and the selected part's published 0.9–1.7 µm range may exclude both T1 base wavelengths. That question is escalated to `NP-HW-HEXTILE-001` **`OI-HEXTILE-26`**, which owns the PD choice. Then re-derive responsivity, active area, dark current and operating range against the dose-metering resolution of `NP-FW-PBM1064-001` §6. Until then they stay binding: dose-metering path. Also correct §4.2's package (published listings give **TO-18**, not SMD ceramic 5 × 5 mm) | EE + Optical. **PD selection; `NP-FAI-HEXFPC-001`** |
+| **OI-PBM-HW-09** | **Re-derive §4.1 against the dose-metering path, starting with spectral range** (raised Rev 3, 2026-09-25, `OI-CONV-08` (b), GitHub #394). The spectral-range rationale is false (900–1700 nm does not cover 808 nm), and the selected part's published 0.9–1.7 µm range may exclude both [T1](GLOSSARY.md#t1) base wavelengths. That question is escalated to `NP-HW-HEXTILE-001` **`OI-HEXTILE-26`**, which owns the PD choice. Then re-derive responsivity, active area, dark current and operating range against the dose-metering resolution of `NP-FW-PBM1064-001` §6. Until then they stay binding: dose-metering path. Also correct §4.2's package (published listings give **TO-18**, not SMD ceramic 5 × 5 mm) | EE + Optical. **PD selection; `NP-FAI-HEXFPC-001`** |
 | **OI-PBM-HW-10** | **§3.3's electrical rows disagree with the tile's design basis or are underived** (raised Rev 3, `OI-CONV-08` (a)). (i) V_f nominal 1.9–2.3 V against `NP-HW-HEXTILE-001` §4.3's 1.40 V for CH_C, where §8.1.1's fixed-N strings on 24 V make V_f load-bearing. One of the two is wrong. (ii) Pulsed 200 mA and ≤ 10 ms, and the 80 mA continuous floor, are not derived by the cited `NP-FW-PBM1064-001` §5.5, which derives only the 25 % duty. 200 mA also exceeds R-6's 120–180 mA window. Derive each from §8.1.1, R-6 and the drive stage, or record that nothing requires it | EE. **CH_C emitter PO (`OI-PBM-HW-07`)** |
 
 ---
@@ -473,3 +486,5 @@ Silicon PD pair in base module: ~$1.50–3.00 total. InGaAs PD pair adds **+$17�
 | 3 | 2026-09-25 | NeurOne Systems Engineering + Hardware Engineering | **Split in place (`NP-ART-001` `OI-ART-03`) and §7.1 audit clusters (a)–(b) dispositioned (`NP-CONV-001` `OI-CONV-08`), GitHub #394.** Part A (live): §3 emitter specification, §4.1–§4.2 PD requirements and evaluation, §6 part-supply actions. Part B (retired, retained): §3.5, §4.3, §4.4, §5, the 5-slot rows of §6, and `OI-PBM-HW-01…06`. The *"still-reusable"* ATtiny402 claim is corrected against `NP-HW-HEXTILE-001` §5.3. §3.3: lumen-maintenance ≤ 15 %, flux ≥ 45 mW and WPE ≥ 10 % **RETIRED** as unfounded. The flux target is `NP-HW-HEXTILE-001` §4.3's, and the tile's own basis (10 mW, 4.8 %) made the last two unmeetable. V_f bin and L70 **stand**, re-sourced. V_f nominal and the pulsed-current figures are **raised** (`OI-PBM-HW-10`). §4.1: the spectral-range rationale is false and is **escalated** (`OI-PBM-HW-09` → `NP-HW-HEXTILE-001` `OI-HEXTILE-26`). Four unfounded PD numbers **stay binding** as dose-metering inputs pending re-derivation, and response time **stands**. No part selected or de-selected. |
 | 2 | 2026-09-21 | NeurOne Hardware Engineering | §3.2 / §3.7 thermal and wavelength argument corrected; `OI-PBM-HW-08` raised (GitHub #333). Recorded in the Rev 2 banner. |
 | 1 | 2026-05-13 | NeurOne Hardware Engineering | Initial release (GitHub Issue #54). Superseded in part on 2026-07-28 (module count, BOM, pricing). |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

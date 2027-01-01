@@ -111,10 +111,57 @@ static size_t frame_now(uint8_t state, bool valid, uint8_t flags, uint8_t *out)
     return len;
 }
 
-static uint32_t counter_at(const uint8_t *f, unsigned rec)
+/* A session's UHDR ID as the logger draws it (REQ-FWHUB-121).  sid(n) carries n in its first four bytes, so a test reads
+ * back which session a record names, and twelve bytes that differ, so it is never the one-byte ID the summary refuses.
+ * Four buffers rotate, so two IDs can be held at once. */
+static const uint8_t *sid(uint32_t n)
 {
-    const uint8_t *p = &f[NP_CVFS_HEADER_LEN + (rec * NP_CVFS_RECORD_LEN)];
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+    static uint8_t  ids[4][NP_CVFS_SESSION_ID_LEN];
+    static unsigned next;
+    uint8_t        *id = ids[next];
+    size_t          i;
+    next = (next + 1u) % 4u;
+    id[0] = (uint8_t)(n & 0xFFu);
+    id[1] = (uint8_t)((n >> 8) & 0xFFu);
+    id[2] = (uint8_t)((n >> 16) & 0xFFu);
+    id[3] = (uint8_t)((n >> 24) & 0xFFu);
+    for (i = 4u; i < NP_CVFS_SESSION_ID_LEN; i++) { id[i] = (uint8_t)(0xA0u + i); }
+    return id;
+}
+
+static const uint8_t *record_at(const uint8_t *f, unsigned rec)
+{
+    return &f[NP_CVFS_HEADER_LEN + (rec * NP_CVFS_RECORD_LEN)];
+}
+
+/* Which sid(n) record `rec` names: n when all sixteen bytes match sid(n), else 0xFFFFFFFF. */
+static uint32_t session_at(const uint8_t *f, unsigned rec)
+{
+    const uint8_t *p = record_at(f, rec);
+    uint32_t n = (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+    return (memcmp(p, sid(n), NP_CVFS_SESSION_ID_LEN) == 0) ? n : 0xFFFFFFFFu;
+}
+
+static uint8_t kind_at(const uint8_t *f, unsigned rec) { return record_at(f, rec)[NP_CVFS_SESSION_ID_LEN]; }
+static uint8_t sides_at(const uint8_t *f, unsigned rec) { return record_at(f, rec)[NP_CVFS_SESSION_ID_LEN + 1u]; }
+
+/* CRC-32 (IEEE, reflected), the blob's own, so a test can write a blob the version check alone refuses. */
+static uint32_t test_crc32(const uint8_t *p, size_t n)
+{
+    uint32_t c = 0xFFFFFFFFu;
+    for (size_t i = 0u; i < n; i++) {
+        c ^= p[i];
+        for (unsigned b = 0u; b < 8u; b++) { c = (c & 1u) ? ((c >> 1) ^ 0xEDB88320u) : (c >> 1); }
+    }
+    return ~c;
+}
+
+static void put_le32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)(v & 0xFFu);
+    p[1] = (uint8_t)((v >> 8) & 0xFFu);
+    p[2] = (uint8_t)((v >> 16) & 0xFFu);
+    p[3] = (uint8_t)((v >> 24) & 0xFFu);
 }
 
 /* ── Tests ────────────────────────────────────────────────────────────────── */
@@ -133,27 +180,35 @@ static void test_empty(void)
           "empty: short buffer refused");
 }
 
-/* The same frame GATTParserTests.testParseCervicalFaultStatus parses, plus
- * the blanket-warning flag. */
-/* @verifies REQ-FWHUB-55 */
+/* The same bytes CervicalFaultStatusTests.parsesTheHubsGoldenFrame (common/core) parses, plus the blanket-warning flag.
+ * The IDs are written out, high bytes included, so the apps parse every byte of an ID and not only a counter's four. */
+/* @verifies REQ-FWHUB-55 REQ-FWHUB-122#c */
 static void test_golden_frame_matches_app_parser(void)
 {
+    static const uint8_t ID_A[NP_CVFS_SESSION_ID_LEN] = {
+        0x9F, 0x1C, 0x4E, 0x07, 0xD2, 0x88, 0x31, 0xB5, 0x6A, 0xE0, 0x13, 0x7C, 0x55, 0x02, 0xFB, 0x4D };
+    static const uint8_t ID_B[NP_CVFS_SESSION_ID_LEN] = {
+        0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10 };
+    static const uint8_t ID_C[NP_CVFS_SESSION_ID_LEN] = {
+        0xC3, 0x5A, 0x00, 0xFF, 0x11, 0x22, 0x33, 0x44, 0x80, 0x7F, 0x01, 0xFE, 0x10, 0xEF, 0x99, 0x66 };
     static const uint8_t EXPECTED[] = {
-        0x02, 0x02, 0x03, 0x82,
-        41, 0, 0, 0, 2, 0x00, 0, 0,
-        42, 0, 0, 0, 1, 0x00, 0, 0,
-        43, 0, 0, 0, 4, 0x02, 0, 0,
+        0x03, 0x02, 0x03, 0x82,
+        0x9F, 0x1C, 0x4E, 0x07, 0xD2, 0x88, 0x31, 0xB5, 0x6A, 0xE0, 0x13, 0x7C, 0x55, 0x02, 0xFB, 0x4D, 2, 0x00, 0, 0,
+        0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF, 0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10, 1, 0x00, 0, 0,
+        0xC3, 0x5A, 0x00, 0xFF, 0x11, 0x22, 0x33, 0x44, 0x80, 0x7F, 0x01, 0xFE, 0x10, 0xEF, 0x99, 0x66, 4, 0x02, 0, 0,
     };
     uint8_t f[NP_CVFS_FRAME_MAX];
     size_t  len;
     reset_world();
     np_cvfs_set_user(0x01020304u);
-    (void)np_cvfs_record_fault(41u, NP_CVNS_FAULT_DATA_LOSS, 0u);
-    (void)np_cvfs_record_fault(42u, NP_CVNS_FAULT_HR_CHANGE, 0u);
-    (void)np_cvfs_record_fault(43u, NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_RIGHT);
+    (void)np_cvfs_record_fault(ID_A, NP_CVNS_FAULT_DATA_LOSS, 0u);
+    (void)np_cvfs_record_fault(ID_B, NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(ID_C, NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_RIGHT);
     len = frame_now(2u, true, 0x02u, f);
     check(len == sizeof EXPECTED && memcmp(f, EXPECTED, len) == 0,
-          "golden: bytes equal the frame the iOS/Android parsers are tested against");
+          "golden: bytes equal the version 3 frame the app parser is tested against");
+    check(NP_CVFS_WIRE_VERSION == 3u && NP_CVFS_RECORD_LEN == 20u && NP_CVFS_SESSION_ID_LEN == 16u,
+          "golden: version 3, a 20-byte record whose first 16 bytes are the session ID");
 }
 
 /* @verifies REQ-FWHUB-55 REQ-FAULTMSG-01#d */
@@ -178,62 +233,85 @@ static void test_per_user_scope(void)
     uint8_t f[NP_CVFS_FRAME_MAX];
     size_t  len;
     reset_world();
-    (void)np_cvfs_record_fault(1u, NP_CVNS_FAULT_HR_CHANGE, 0u);   /* unattributed */
+    (void)np_cvfs_record_fault(sid(1u), NP_CVNS_FAULT_HR_CHANGE, 0u);   /* unattributed */
     np_cvfs_set_user(0xA);
-    (void)np_cvfs_record_fault(2u, NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(sid(2u), NP_CVNS_FAULT_HR_CHANGE, 0u);
     np_cvfs_set_user(0xB);
-    (void)np_cvfs_record_fault(3u, NP_CVNS_FAULT_DATA_LOSS, 0u);
+    (void)np_cvfs_record_fault(sid(3u), NP_CVNS_FAULT_DATA_LOSS, 0u);
 
     len = frame_now(0u, true, 0u, f);
-    check(len == 4u + 2u * 8u && f[2] == 2u && counter_at(f, 0) == 1u && counter_at(f, 1) == 3u,
+    check(len == NP_CVFS_HEADER_LEN + 2u * NP_CVFS_RECORD_LEN && f[2] == 2u &&
+          session_at(f, 0) == 1u && session_at(f, 1) == 3u,
           "scope: B sees the unattributed record and B's own, never A's");
     np_cvfs_set_user(0xA);
     len = frame_now(0u, true, 0u, f);
-    check(len == 4u + 2u * 8u && counter_at(f, 0) == 1u && counter_at(f, 1) == 2u,
+    check(len == NP_CVFS_HEADER_LEN + 2u * NP_CVFS_RECORD_LEN && session_at(f, 0) == 1u && session_at(f, 1) == 2u,
           "scope: A sees the unattributed record and A's own, never B's");
     np_cvfs_set_user(0u);
     np_cvfs_set_user(0xFFFFFFFFu);
     check(np_cvfs_current_user() == 0xAu, "scope: reserved tags never become the attribution");
 }
 
-/* @verifies REQ-FWHUB-55 */
+/* @verifies REQ-FWHUB-55 REQ-FWHUB-122#c */
 static void test_newest_four_oldest_first_and_eviction(void)
 {
     uint8_t  f[NP_CVFS_FRAME_MAX];
     uint32_t c;
+    size_t   len;
     reset_world();
     for (c = 1u; c <= 10u; c++) {
-        (void)np_cvfs_record_fault(c, NP_CVNS_FAULT_WATCHDOG, 0u);
+        (void)np_cvfs_record_fault(sid(c), NP_CVNS_FAULT_WATCHDOG, 0u);
     }
-    (void)frame_now(0u, true, 0u, f);
-    check(f[2] == 4u && counter_at(f, 0) == 7u && counter_at(f, 3) == 10u,
+    len = frame_now(0u, true, 0u, f);
+    check(f[2] == 4u && session_at(f, 0) == 7u && session_at(f, 3) == 10u,
           "window: the four newest, oldest first");
+    check(len == NP_CVFS_FRAME_MAX && len == 84u,
+          "window: four records of a 16-byte ID make the largest frame, 84 bytes");
 
     /* Only 8 are kept: after persisting and reloading, 3..10 remain. */
     np_cvfs_poll(0u, true, 0u);
     np_cvfs_init();
     np_cvfs_set_user(0x77u);   /* a user with nothing of their own */
-    (void)np_cvfs_record_fault(11u, NP_CVNS_FAULT_WATCHDOG, 0u);  /* evicts 3 */
+    (void)np_cvfs_record_fault(sid(11u), NP_CVNS_FAULT_WATCHDOG, 0u);  /* evicts 3 */
     np_cvfs_set_user(0x78u);
     (void)frame_now(0u, true, 0u, f);
-    check(f[2] == 4u && counter_at(f, 0) == 7u && counter_at(f, 3) == 10u,
+    check(f[2] == 4u && session_at(f, 0) == 7u && session_at(f, 3) == 10u,
           "eviction: store holds 8 across users; oldest drops first");
 }
 
-/* @verifies REQ-FWHUB-55 */
+/* @verifies REQ-FWHUB-55 REQ-FWHUB-122#b */
 static void test_record_validation(void)
 {
     uint8_t f[NP_CVFS_FRAME_MAX];
+    uint8_t same[NP_CVFS_SESSION_ID_LEN];
     reset_world();
-    check(np_cvfs_record_fault(1u, NP_CVNS_FAULT_NONE, 0u) == NP_HUB_ERR_INVALID_ARG,
+    check(np_cvfs_record_fault(sid(1u), NP_CVNS_FAULT_NONE, 0u) == NP_HUB_ERR_INVALID_ARG,
           "record: NONE refused");
-    check(np_cvfs_record_fault(1u, (np_cvns_fault_reason_t)6, 0u) == NP_HUB_ERR_INVALID_ARG,
+    check(np_cvfs_record_fault(sid(1u), (np_cvns_fault_reason_t)6, 0u) == NP_HUB_ERR_INVALID_ARG,
           "record: unknown kind refused");
-    (void)np_cvfs_record_fault(2u, NP_CVNS_FAULT_HR_CHANGE, NP_CVFS_SIDE_LEFT);
-    (void)np_cvfs_record_fault(3u, NP_CVNS_FAULT_IMPEDANCE, 0xFFu);
+    check(np_cvfs_record_fault(NULL, NP_CVNS_FAULT_HR_CHANGE, 0u) == NP_HUB_ERR_INVALID_ARG,
+          "record: no session ID refused");
+    memset(same, 0x00, sizeof same);
+    check(np_cvfs_record_fault(same, NP_CVNS_FAULT_HR_CHANGE, 0u) == NP_HUB_ERR_INVALID_ARG,
+          "record: an all-zero ID, what an absent ID reads as, refused");
+    memset(same, 0xFF, sizeof same);
+    check(np_cvfs_record_fault(same, NP_CVNS_FAULT_HR_CHANGE, 0u) == NP_HUB_ERR_INVALID_ARG,
+          "record: an all-0xFF ID, what erased flash reads as, refused");
+    memset(same, 0x5A, sizeof same);
+    check(np_cvfs_record_fault(same, NP_CVNS_FAULT_HR_CHANGE, 0u) == NP_HUB_ERR_INVALID_ARG,
+          "record: any ID of one repeated byte is refused, as the logger never names a file by one");
+    check(frame_now(0u, true, 0u, f) == NP_CVFS_HEADER_LEN && g_notifies == 0,
+          "record: nothing refused reached the list");
+
+    (void)np_cvfs_record_fault(sid(2u), NP_CVNS_FAULT_HR_CHANGE, NP_CVFS_SIDE_LEFT);
+    (void)np_cvfs_record_fault(sid(3u), NP_CVNS_FAULT_IMPEDANCE, 0xFFu);
     (void)frame_now(0u, true, 0u, f);
-    check(f[2] == 2u && f[4 + 5] == 0u, "record: a side mask on a non-pad fault is dropped");
-    check(f[12 + 5] == 0x03u, "record: reserved side bits are dropped");
+    check(f[2] == 2u && sides_at(f, 0) == 0u && kind_at(f, 0) == (uint8_t)NP_CVNS_FAULT_HR_CHANGE,
+          "record: a side mask on a non-pad fault is dropped");
+    check(sides_at(f, 1) == 0x03u && kind_at(f, 1) == (uint8_t)NP_CVNS_FAULT_IMPEDANCE,
+          "record: reserved side bits are dropped");
+    check(record_at(f, 1)[NP_CVFS_SESSION_ID_LEN + 2u] == 0u && record_at(f, 1)[NP_CVFS_SESSION_ID_LEN + 3u] == 0u,
+          "record: the two reserved bytes are zero");
 }
 
 /* @verifies REQ-FWHUB-55 */
@@ -248,7 +326,7 @@ static void test_side_mask(void)
           "sides: a pad fault with both in window names both, never neither");
 }
 
-/* @verifies REQ-FWHUB-55 */
+/* @verifies REQ-FWHUB-55 REQ-FWHUB-122#d */
 static void test_persistence_round_trip(void)
 {
     uint8_t a[NP_CVFS_FRAME_MAX];
@@ -257,22 +335,25 @@ static void test_persistence_round_trip(void)
     size_t  lb;
     reset_world();
     np_cvfs_set_user(0xC0FFEEu);
-    (void)np_cvfs_record_fault(5u, NP_CVNS_FAULT_HR_CHANGE, 0u);
-    (void)np_cvfs_record_fault(6u, NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_LEFT);
+    (void)np_cvfs_record_fault(sid(5u), NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(sid(6u), NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_LEFT);
     la = frame_now(1u, true, 0x01u, a);
     np_cvfs_poll(1u, true, 0x01u);
-    check(g_saves == 1 && g_store_len == 6u + 2u * 10u + 4u, "persist: one save of the exact blob size");
+    check(g_saves == 1 && g_store_len == 6u + 2u * NP_CVFS_BLOB_ENTRY_LEN + 4u && NP_CVFS_BLOB_ENTRY_LEN == 22u &&
+          g_store[0] == NP_CVFS_BLOB_VERSION && NP_CVFS_BLOB_VERSION == 2u,
+          "persist: one save of a version 2 blob whose entries carry the 16-byte ID");
 
     np_cvfs_init();   /* power cycle */
     lb = frame_now(1u, true, 0x01u, b);
     check(np_cvfs_current_user() == 0xC0FFEEu, "persist: the named user survives a power cycle");
-    check(la == lb && memcmp(a, b, la) == 0, "persist: the frame is identical after reload");
+    check(la == lb && memcmp(a, b, la) == 0 && session_at(b, 0) == 5u && session_at(b, 1) == 6u,
+          "persist: the frame, each session ID whole, is identical after reload");
 
     np_cvfs_poll(1u, true, 0x01u);
     check(g_saves == 1, "persist: nothing changed -> no second save");
 }
 
-/* @verifies REQ-FWHUB-55 */
+/* @verifies REQ-FWHUB-55 REQ-FWHUB-122#d */
 static void test_corrupt_blob_starts_empty(void)
 {
     uint8_t good[NP_CVFS_BLOB_MAX];
@@ -281,7 +362,7 @@ static void test_corrupt_blob_starts_empty(void)
 
     reset_world();
     np_cvfs_set_user(0x55u);
-    (void)np_cvfs_record_fault(9u, NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(sid(9u), NP_CVNS_FAULT_HR_CHANGE, 0u);
     np_cvfs_poll(0u, true, 0u);
     memcpy(good, g_store, g_store_len);
     good_len = g_store_len;
@@ -291,7 +372,7 @@ static void test_corrupt_blob_starts_empty(void)
     check(frame_now(0u, true, 0u, f) == 4u && np_cvfs_current_user() == 0u, "corrupt: CRC mismatch -> empty");
 
     memcpy(g_store, good, good_len);
-    g_store[0] = 0x02u;
+    g_store[0] = 0x03u;
     np_cvfs_init();
     check(frame_now(0u, true, 0u, f) == 4u, "corrupt: unknown version -> empty");
 
@@ -304,18 +385,59 @@ static void test_corrupt_blob_starts_empty(void)
     np_cvfs_init();
     check(frame_now(0u, true, 0u, f) == 4u, "corrupt: runt -> empty");
 
+    /* A stored ID of one repeated byte is no ID: the blob is not half-used. */
+    memcpy(g_store, good, good_len);
+    g_store_len = good_len;
+    memset(&g_store[6u + 4u], 0x00, NP_CVFS_SESSION_ID_LEN);
+    put_le32(&g_store[good_len - 4u], test_crc32(g_store, good_len - 4u));
+    np_cvfs_init();
+    check(frame_now(0u, true, 0u, f) == 4u && np_cvfs_current_user() == 0u,
+          "corrupt: a stored all-zero session ID, CRC good -> empty");
+
     memcpy(g_store, good, good_len);
     g_store_len = good_len;
     np_cvfs_init();
-    check(frame_now(0u, true, 0u, f) == 12u && np_cvfs_current_user() == 0x55u,
+    check(frame_now(0u, true, 0u, f) == NP_CVFS_HEADER_LEN + NP_CVFS_RECORD_LEN &&
+          np_cvfs_current_user() == 0x55u && session_at(f, 0) == 9u,
           "corrupt: the untouched blob still loads (the checks above were the corruption)");
+}
+
+/* A version 1 blob held the device session count where version 2 holds the session's UHDR ID (REQ-FWHUB-122).  A
+ * well-formed one, CRC good, starts the list empty: a count is not converted to an ID, and nothing is half-used. */
+/* @verifies REQ-FWHUB-122#d */
+static void test_version_1_blob_starts_empty(void)
+{
+    uint8_t f[NP_CVFS_FRAME_MAX];
+    size_t  o = 0u;
+
+    reset_world();
+    g_store[o++] = 0x01u;                       /* version 1 */
+    put_le32(&g_store[o], 0x55u); o += 4u;      /* current user */
+    g_store[o++] = 1u;                          /* one entry */
+    put_le32(&g_store[o], 0x55u); o += 4u;      /* entry: user tag */
+    put_le32(&g_store[o], 9u); o += 4u;         /*        device session count */
+    g_store[o++] = (uint8_t)NP_CVNS_FAULT_HR_CHANGE;
+    g_store[o++] = 0u;
+    put_le32(&g_store[o], test_crc32(g_store, o)); o += 4u;
+    g_store_len = o;
+
+    g_loads = 0;
+    np_cvfs_init();
+    check(g_loads == 1 && frame_now(0u, true, 0u, f) == NP_CVFS_HEADER_LEN && np_cvfs_current_user() == 0u,
+          "v1: a well-formed version 1 blob is read and discarded: no record, no user named");
+
+    np_cvfs_set_user(0x55u);
+    (void)np_cvfs_record_fault(sid(12u), NP_CVNS_FAULT_DATA_LOSS, 0u);
+    np_cvfs_poll(0u, true, 0u);
+    check(g_store[0] == NP_CVFS_BLOB_VERSION && g_store_len == 6u + NP_CVFS_BLOB_ENTRY_LEN + 4u,
+          "v1: the next save replaces it with a version 2 blob");
 }
 
 /* @verifies REQ-FWHUB-55 */
 static void test_failed_save_retries(void)
 {
     reset_world();
-    (void)np_cvfs_record_fault(1u, NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(sid(1u), NP_CVNS_FAULT_HR_CHANGE, 0u);
     g_save_fails = true;
     np_cvfs_poll(0u, true, 0u);
     check(g_saves == 1 && g_store_len == 0u, "retry: first save failed");
@@ -338,7 +460,7 @@ static void test_notify_only_on_change(void)
     check(g_notifies == 2 && g_notified[1] == 2u, "notify: re-enable state change publishes");
     np_cvfs_poll(2u, true, 0x02u);
     check(g_notifies == 3 && g_notified[3] == (0x02u | NP_CVFS_FLAG_REPORT_VALID), "notify: flag change publishes");
-    (void)np_cvfs_record_fault(8u, NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(sid(8u), NP_CVNS_FAULT_HR_CHANGE, 0u);
     np_cvfs_poll(2u, true, 0x02u);
     check(g_notifies == 4 && g_notified[2] == 1u, "notify: a new fault publishes");
     check(np_cvfs_read(f, sizeof f, &len) == NP_HUB_OK && len == g_notified_len &&
@@ -389,7 +511,7 @@ static void test_unpersisted_never_touches_uhdr(void)
     size_t  len;
     reset_world();
     np_cvfs_set_user(0xC0FFEEu);
-    (void)np_cvfs_record_fault(5u, NP_CVNS_FAULT_HR_CHANGE, 0u);
+    (void)np_cvfs_record_fault(sid(5u), NP_CVNS_FAULT_HR_CHANGE, 0u);
     np_cvfs_poll(1u, true, 0x01u);             /* a stored blob exists */
     check(g_saves == 1 && g_store_len > 0u, "unpersisted: setup stored a blob");
 
@@ -402,19 +524,19 @@ static void test_unpersisted_never_touches_uhdr(void)
     check(len == NP_CVFS_HEADER_LEN && np_cvfs_current_user() == 0u,
           "unpersisted: starts empty with no user named");
 
-    (void)np_cvfs_record_fault(7u, NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_LEFT);
+    (void)np_cvfs_record_fault(sid(7u), NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_LEFT);
     np_cvfs_poll(1u, true, 0x01u);
     np_cvfs_poll(1u, true, 0x01u);
     check(g_saves == 0, "unpersisted: no poll saves to UHDR");
     len = frame_now(1u, true, 0x01u, f);
-    check(len == NP_CVFS_HEADER_LEN + NP_CVFS_RECORD_LEN && counter_at(f, 0u) == 7u,
+    check(len == NP_CVFS_HEADER_LEN + NP_CVFS_RECORD_LEN && session_at(f, 0u) == 7u,
           "unpersisted: the fault is still framed from RAM");
     check(g_notifies == 1, "unpersisted: and still notified");
 
     np_cvfs_init();                            /* the next permitted boot */
     len = frame_now(1u, true, 0x01u, f);
     check(g_loads == 1 && np_cvfs_current_user() == 0xC0FFEEu &&
-          len == NP_CVFS_HEADER_LEN + NP_CVFS_RECORD_LEN && counter_at(f, 0u) == 5u,
+          len == NP_CVFS_HEADER_LEN + NP_CVFS_RECORD_LEN && session_at(f, 0u) == 5u,
           "unpersisted: the next np_cvfs_init() loads the blob the refused boot left alone");
 }
 
@@ -430,6 +552,7 @@ int main(void)
     test_side_mask();
     test_persistence_round_trip();
     test_corrupt_blob_starts_empty();
+    test_version_1_blob_starts_empty();
     test_failed_save_retries();
     test_notify_only_on_change();
     test_active_user_write();

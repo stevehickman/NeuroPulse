@@ -13,6 +13,7 @@ interface contract, 24 V rail, safety gating — current, DRAFT)** + `docs/np_th
 reusable) + `docs/np_pwr_budget_001.md` + `docs/reference/accessories-roadmap.md`.
 
 **Date:** 2026-08-11 (rev 2 — re-baselined against `origin/main` @ `e1f8a51`)
+
 **Previous:** 2026-07-29 (rev 1, commit `79e2ccc`)
 
 > **★ Principal direction 2026-08-11 — bezel height decided at `h_b` = 1.0 mm** (the calculated

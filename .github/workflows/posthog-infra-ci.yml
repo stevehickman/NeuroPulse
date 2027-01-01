@@ -182,13 +182,41 @@ jobs:
             -v "$PWD/infra/posthog/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             "$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
+  # OI-PRIV-47 (NP-ANALYTICS-001 §7.8): the AWS side of the read log is Terraform that nothing applies yet, and the Python
+  # checks read it as text. This asks Terraform itself whether the configuration is in canonical form and valid, so a broken
+  # file is found here and not at the first apply. No backend and no credentials: init only installs the providers main.tf
+  # requires, and validate reads no variable value and calls no AWS API.
+  read-log-terraform:
+    name: Read-log Terraform is formatted and valid (OI-PRIV-47)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
+    defaults:
+      run:
+        working-directory: infra/read-log-aws
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+      - name: Set up Terraform
+        uses: ./.github/actions/setup-toolchain
+        with:
+          terraform: 'true'
+      - name: terraform fmt -check (canonical formatting)
+        run: terraform fmt -check -diff
+      - name: terraform init (no backend, no credentials)
+        run: terraform init -backend=false -input=false
+      - name: terraform validate
+        run: terraform validate
+
   # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
   # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
   # file no job gated on it read. Needs every job, so it runs after their logs exist.
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, posthog-infra]
+    needs: [changes, posthog-infra, read-log-terraform]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read

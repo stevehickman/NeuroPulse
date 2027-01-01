@@ -1,18 +1,31 @@
 # N-Tile Aggregate Thermal Analysis — The Concurrency Ceiling on the Real Lattice
 
 **Project:** NeurOne
+
 **Document:** NP-THERM-CFD-N1-001
-**Revision:** 3
-**Date:** 2026-11-03
+
+**Revision:** 5
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — design study; **coupled N-tile resistance network on the delivered 80-socket lattice, validated against every published `NP-THERM-CFD-R1-001` figure.** It is **not** a mesh CFD and does not close `OI-R1-01`'s mesh-independence requirement. It closes the *question* `OI-PWR-01` was opened to answer, and finds that a mesh CFD could not have answered it — see §11.
+
 **Effective Date:** —
+
 **Author:** NeurOne Thermal / Systems Engineering
+
 **Approved By:** — (pending design review)
-**References:** NP-THERM-CFD-R1-001 Rev 1 (§2 resistance network, §3 inward-flux ceiling, §4 τ_face, §5 BN-boss export study, §5.3 findings, OI-R1-01…05 — the anchor document); NP-THERM-CFD-001 (§4 heat-source model and η_wp, §5 BC spec, §9 decision logic); NP-THERM-CFD-C2-001 (§7 the 1D network, §2 stack-up); NP-THERM-COOL-001 Rev 10 (§5 aggregate cavity ceiling, §7 the 37.9 °C single-tile full-dose ceiling, D-4 the derate-termination rule, OI-THCOOL-08/16/17); NP-PWR-BUDGET-001 Rev 3 (§3.2 the 4–8 tile estimate, §3.3 export efficiency, §3.5 the N = 80 extrapolation, D-4, OI-PWR-01/08/10); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall, §5 thermal dose, §7.0 coverage 2/23, D-1/D-2, OI-PWRSRC-05/07); NP-SES-PWR-001 Rev 1 (§2.1 the tile-count governor, §4 cascading); NP-HW-HEXTILE-001 Rev 8 (§9.1–9.3 concurrency, OI-HEXTILE-06/09/21); NP-ENV-OPRANGE-001 (§2 ambient/duty envelope — full dose ≤ +30 °C, derate +30→+35, block > +35 °C, 1.0 °C hysteresis, per-protocol efficacy-floor clamp); NP-REQ-FANHEALTH-001 (SR-FAN-03/04); NP-HELMET-GEOM-001 (§2 radial stack, §8 THERM-1a); NP-HW-HUB-001 Rev 5 (OI-HUB-C19 hub thermal budget); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-SAFE-13); NP-CONV-001 Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); CLAUDE.md §3 (PBM ceilings), §4.2 (42/62 °C interlocks), §4.3 (EMF stack), §4.5 (power); IEC 60601-1 (42 °C applied part); `hardware/np_socket_map_v1.json`; `scripts/check-thermal-multitile.ts`; `scripts/check-pbm-power.ts`; `scripts/check-thermal-dose.ts`
+
+**References:** [NP-THERM-CFD-R1-001](np_therm_cfd_r1_001.md) Rev 1 (§2 resistance network, §3 inward-flux ceiling, §4 τ_face, §5 BN-boss export study, §5.3 findings, OI-R1-01…05 — the anchor document); [NP-THERM-CFD-001](np_therm_cfd_001.md) (§4 heat-source model and η_wp, §5 BC spec, §9 decision logic); [NP-THERM-CFD-C2-001](np_therm_cfd_c2_001.md) (§7 the 1D network, §2 stack-up); [NP-THERM-COOL-001](np_therm_cool_001.md) Rev 10 (§5 aggregate cavity ceiling, §7 the 37.9 °C single-tile full-dose ceiling, D-4 the derate-termination rule, OI-THCOOL-08/16/17); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 (§3.2 the 4–8 tile estimate, §3.3 export efficiency, §3.5 the N = 80 extrapolation, D-4, OI-PWR-01/08/10); [NP-PWRSRC-001](np_pwrsrc_001.md) Rev 1 (§4.1 the cavity wall, §5 thermal dose, §7.0 coverage 2/23, D-1/D-2, OI-PWRSRC-05/07); [NP-SES-PWR-001](np_ses_pwr_001.md) Rev 1 (§2.1 the tile-count governor, §4 cascading); [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 8 (§9.1–9.3 concurrency, OI-HEXTILE-06/09/21); [NP-ENV-OPRANGE-001](np_env_oprange_001.md) (§2 ambient/duty envelope — full dose ≤ +30 °C, derate +30→+35, block > +35 °C, 1.0 °C hysteresis, per-protocol efficacy-floor clamp); [NP-REQ-FANHEALTH-001](np_req_fanhealth_001.md) (SR-FAN-03/04); [NP-HELMET-GEOM-001](np_helmet_geom_001.md) (§2 radial stack, §8 THERM-1a); [NP-HW-HUB-001](np_hw_hub_001.md) Rev 5 (OI-HUB-C19 hub thermal budget); [NP-DT-001](np_dt_001.md) Rev 2 (DI-REG-01 [IEC 60601-1](https://webstore.iec.ch/en/publication/67497), DI-SAFE-13); [NP-CONV-001](np_conv_001.md) Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); [CLAUDE.md](../CLAUDE.md) §3 (PBM ceilings), §4.2 (42/62 °C interlocks), §4.3 (EMF stack), §4.5 (power); [IEC 60601-1](https://webstore.iec.ch/en/publication/67497) (42 °C applied part); [`hardware/np_socket_map_v1.json`](../hardware/np_socket_map_v1.json); [`scripts/check-thermal-multitile.ts`](../scripts/check-thermal-multitile.ts); [`scripts/check-pbm-power.ts`](../scripts/check-pbm-power.ts); [`scripts/check-thermal-dose.ts`](../scripts/check-thermal-dose.ts)
+
 **Related Issues:** —
+
 **Gate:** Does not close THERM-1a. Raises one BLOCKING item (`OI-N1-02`) that gates any quoted tile count — **`OI-N1-02` was CLOSED 2026-09-08 by `NP-THERM-SINK-001`, and `N1-D-1` is lifted and replaced by `SINK-D-1`. Read the ⚠ note below §1 before quoting any figure in §4a, §5, §6a or §8.**
+
 **IEC 62304 Class:** — (analysis document; no code)
+
 **Supersedes:** None — extends NP-THERM-CFD-R1-001 to N tiles
+
 **Parent Document:** NP-PWR-BUDGET-001 §3.2 (`OI-PWR-01`)
 
 ---
@@ -48,7 +61,7 @@
 >    path and simultaneously zeroes for the via path. Restoring it on both paths makes every figure
 >    here optimistic.
 > 3. **The missing component is a spreader, not a heatsink.** A lumped `R_sink` presumes an
->    isothermal terminus; the bare CFRP bowl spreads over ~63 mm. Under the specification the ceiling
+>    isothermal terminus; the bare [CFRP](GLOSSARY.md#cfrp) bowl spreads over ~63 mm. Under the specification the ceiling
 >    at the library floor and 25 °C is **10 tiles with a 100 µm graphite film and 2 without**, against
 >    the 16–78 range §4a reports. **`N1-D-1` can be lifted — and what replaces it is worse news than
 >    the prohibition was.**
@@ -113,7 +126,7 @@
    framing in `NP-HW-HEXTILE-001` §9. **Four are inadmissible at any heatsink** (≥ 10 W/tile:
    Alzheimer's 1064 nm, Memory Boost, Vascular Baseline, Stroke rehab), which is robust to every
    unspecified parameter here. **Fourteen become achievable on the heatsink alone** — which makes
-   `OI-N1-02` the highest-leverage open item in the thermal file.
+   `OI-N1-02` the highest-leverage [open item](GLOSSARY.md#open-item) in the thermal file.
 9. **`OI-PWRSRC-07`'s premise is wrong (§7).** It infers "~39 % of steady rise" in a 6–30 min session
    from τ_face 35–45 min. That τ is R1 §4's **fan-off** value. In the healthy state the via is in
    parallel, giving τ ~15× shorter; the slow node is the scalp, not the module. Measured on the
@@ -141,7 +154,7 @@ The topology is R1's, and every resistance is R1's or is recovered from R1's pub
 
 | Leg | R" (m²K/W) | Source |
 |---|---:|---|
-| `J → F` | 0.005 | R1 §5.3 (1 mm PDMS + 0.6 mm gap) |
+| `J → F` | 0.005 | R1 §5.3 (1 mm [PDMS](GLOSSARY.md#pdms) + 0.6 mm gap) |
 | `F → S` | 0.039 | recovered from R1 §5.1's published `T_face`/`T_scalp` |
 | `S → core` | 0.066 | balance of `R_FACE_CORE` = 0.105 (R1 §3) |
 | `J → C` | 0.23 | R1 §2 stagnant inter-bowl gap |
@@ -158,7 +171,7 @@ consequence.
 |---|---:|---:|---|
 | Scalp/tissue | 0.35 × 6 mm | 1.21 × 10⁻³ | 5.8 % of `S → core` per neighbour |
 | Module face | 0.25 × 2 mm | 2.89 × 10⁻⁴ | negligible; the modules are discrete parts |
-| Cavity/shell | CFRP 2.5 mm + µ-metal 0.2 mm | 1.79 × 10⁻² | **12.8× `C → ambient`** — the shell is near-isothermal |
+| Cavity/shell | CFRP 2.5 mm + [µ-metal](GLOSSARY.md#mu-metal) 0.2 mm | 1.79 × 10⁻² | **12.8× `C → ambient`** — the shell is near-isothermal |
 
 That last row already settles half of `OI-PWR-10` before a single case is run: **the shell smears
 cavity residual heat laterally 13× faster than it rejects it**, so clustering cannot concentrate the
@@ -168,7 +181,7 @@ is **not what happens**.
 ### 2.2 Topology from the delivered lattice, magnitudes from the nominal hex
 
 `hardware/np_socket_map_v1.json` supplies 80 measured socket positions. Its own header marks the 3-space
-coordinates *"PROVISIONAL, replace from shell CAD before any physical claim"*, and their median
+coordinates *"[PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated), replace from shell [CAD](GLOSSARY.md#cad) before any physical claim"*, and their median
 nearest-neighbour chord (32.0 mm) is 20 % under the nominal pitch that the same file's
 `tiledAreaCm2` (80 × 13.856 cm²) assumes. So the coordinates are used for **topology and clustering
 metrics**, where that compression is harmless, and **never for conductance magnitudes**, where it
@@ -285,7 +298,7 @@ is near-ideal *and* the room is at 25 °C. The coincidence `NP-PWR-BUDGET-001` �
 thermal bracket of 4–8 straddles the power-derived ~6 — **does not survive a model with a heatsink in
 it**, and it was a coincidence of two numbers that were both answering the wrong question.
 
-**On the ambient rows.** `NP-ENV-OPRANGE-001` §2 blocks PBM T1-A above **+35 °C** ambient and allows
+**On the ambient rows.** `NP-ENV-OPRANGE-001` §2 blocks [PBM](GLOSSARY.md#pbm) [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) above **+35 °C** ambient and allows
 full dose only **≤ +30 °C** (decided by principal 2026-08-31; the threshold moved +43 → +38 → +35),
 with a 1.0 °C hysteresis (`OI-THCOOL-16`) and a per-protocol efficacy-floor clamp landing the effective
 block at **33.8 / 34.2 / 34.6 °C** for a 40 / 60 / 120 J/cm² protocol (`OI-THCOOL-17`,
@@ -408,17 +421,17 @@ draw; "thermal" is this model at R_sink 0.5 K/W; **"ideal"** repeats it with a p
 | Vascular Baseline | 20.0 | 2 | 0 | **0** | **THERMAL — at any heatsink** |
 | PBM — Stroke (chronic rehab) | 10.0 | 4 | 0 | **0** | **THERMAL — at any heatsink** |
 | Focus Prime / Gamma Focus / Flow State | 5.0 | 8 | 0 | >80 | THERMAL — heatsink-recoverable |
-| PBM — Anxiety (Wang), Alpha Calm, Full T1 Immersive, Gamma+Theta, Alzheimer's (Chun) | 4.7–4.8 | 8 | 1 | >80 | THERMAL — heatsink-recoverable |
-| PBM — MCI, ADHD Focus | 4.4 | 9 | 2 | >80 | THERMAL — heatsink-recoverable |
+| PBM — Anxiety (Wang), Alpha Calm, Full [T1](GLOSSARY.md#t1) Immersive, Gamma+Theta, Alzheimer's (Chun) | 4.7–4.8 | 8 | 1 | >80 | THERMAL — heatsink-recoverable |
+| PBM — [MCI](GLOSSARY.md#mci), [ADHD](GLOSSARY.md#adhd) Focus | 4.4 | 9 | 2 | >80 | THERMAL — heatsink-recoverable |
 | Anxiety Relief, PBM — Depression (Schiffer) | 3.9–4.1 | 9–10 | 4 | >80 | THERMAL — heatsink-recoverable |
 | Deep Sleep | 3.8 | 10 | 5 | >80 | THERMAL — heatsink-recoverable |
 | PBM — Parkinson's | 3.1 | 12 | 9 | >80 | THERMAL — heatsink-recoverable |
 | PBM — Depression (Cassano) | 2.2 | 17 | 19 | >80 | power |
 | PBM — Alzheimer's 40 Hz (Woźniak), Anxiety (Maiello) | 1.9 | 21 | 25 | >80 | power |
-| PBM — TBI + Intranasal | 1.4 | 29 | 39 | >80 | power |
+| PBM — [TBI](GLOSSARY.md#tbi) + Intranasal | 1.4 | 29 | 39 | >80 | power |
 | PBM — Autism (pediatric 40 Hz) | 1.3 | 32 | 45 | >80 | power |
 
-> **2026-09-29:** the Wang and Schiffer rows are v1.0 of those protocols. v2.0 of Schiffer is CW on the 808 nm channel only, two 4-min blocks in series, and is refused under the ceilings in force. v2.0 of Wang drives 808 nm only on the left half-lobe; v2.1, from the full text, is CW at 310 mW/cm², 4 × 4 min at 5-min intervals, and is refused like Schiffer. Neither row has been re-run.
+> **2026-09-29:** the Wang and Schiffer rows are v1.0 of those protocols. v2.0 of Schiffer is [CW](GLOSSARY.md#cw) on the 808 nm channel only, two 4-min blocks in series, and is refused under the ceilings in force. v2.0 of Wang drives 808 nm only on the left half-lobe; v2.1, from the full text, is CW at 310 mW/cm², 4 × 4 min at 5-min intervals, and is refused like Schiffer. Neither row has been re-run.
 
 **18 of 23 are thermally bound, not power bound.** `NP-HW-HEXTILE-001` §9 frames concurrency as a
 power question and §9.3 consequence 2 states the aggregate thermal risk *"cannot"* bind because
@@ -507,7 +520,7 @@ carries a tenth of the load cannot triple the ceiling.
 
 **`NP-THERM-COOL-001` §5's central claim survives, and should be restated rather than withdrawn.**
 Its result was never the absolute counts — it says so itself — but the ordering: *"we do not have to
-choose between the EMF claim and the thermal ceiling."* **RFE still beats X, 1.36× against 1.17×.**
+choose between the [EMF](GLOSSARY.md#emf) claim and the thermal ceiling."* **RFE still beats X, 1.36× against 1.17×.**
 The shield-safe stack still outperforms the shield-breaching one, by 16 % rather than 60 %. The
 recommendation is unchanged; its margin is smaller and its stated basis needs correcting.
 
@@ -592,8 +605,8 @@ decision therefore has less thermal content than §3.5 implies, and its cost con
 its constants as named exports, *"until `OI-PWR-01` lands"*.
 
 **It should stay flag-for-review, and the reason has changed.** The original reason was that a
-verification-grade CFD would replace provisional constants with real ones. This study does not supply
-that: it re-derives the *network*, not the *tissue* constants (CEM43 reference, perfusion bounds,
+verification-grade [CFD](GLOSSARY.md#cfd) would replace provisional constants with real ones. This study does not supply
+that: it re-derives the *network*, not the *tissue* constants ([CEM43](GLOSSARY.md#cem43) reference, perfusion bounds,
 ambient sensitivity) that `check-thermal-dose.ts` actually carries. Those are still provisional and
 still need THERM-1b bench correlation (`OI-R1-02`).
 
@@ -709,3 +722,5 @@ is worth a script — and an anchor worth quoting is worth a check that it still
 | 1 | 2026-09-03 | NeurOne Thermal / Systems Engineering | **Initial release, against `OI-PWR-01`.** Coupled 321-node N-tile network on the delivered 80-socket lattice, validated against all four published `NP-THERM-CFD-R1-001` figures to ≤ 0.45 K and all three export fractions to ≤ 0.8 pp from a single calibration point. **Central finding: an adiabatic-walled periodic cell is the N = ∞ boundary condition, not N = 1**, so R1 already reported the fully-active limit and `NP-PWR-BUDGET-001` §3.2 spends a margin that was never a function of tile count (§3). **The two genuinely N-dependent terms are not the ones under discussion:** lateral conduction (the `OI-PWR-10` clustering effect) is worth ≤ 0.22 K across every authored montage and is dropped (§6, N1-D-2), while the **shared external heatsink** — pinned at ambient by R1 as an idealisation and **specified nowhere in the tree** — sets the entire ceiling, ranging it from 16 to 78 tiles at the library floor and to 0 at the R-4 point (§4a, §5). **`OI-N1-02` BLOCKING; N1-D-1 forbids quoting any tile count until it closes.** Inverts `NP-PWR-BUDGET-001` §3.3: export efficiency routes heat *into* the N-scaling term, so the lever is rejection, not export (§5.1, N1-D-3). **18 of 23 authored protocols are thermally bound rather than power bound**, four of them inadmissible at one tile at any heatsink and fourteen recoverable on the heatsink alone (§6a). **With an ideal sink there is no tile-count limit at all, only a per-tile drive wall** of 6.63 W/tile at 25 °C falling ~0.38 W/tile per °C to zero at ~42.5 °C — the thermal side arriving independently at `NP-PWR-BUDGET-001` D-4's governor-in-watts (§6b, N1-D-4). **Folded-in items answered:** `OI-PWR-08` — §3.5's sign and order confirmed from a model with no N-range of validity, but N = 80 spans 29.4–129.9 °C so the figure is a property of drive and `R_sink`, not of population (§9); `OI-PWRSRC-07` — premise refuted, its τ is R1's fan-off value and a 30-min session reaches 75–91 % of steady rise, not 39 %, recommended closed as not supported (§7, N1-D-5); `OI-THCOOL-08` — `NP-THERM-COOL-001` §5's ratios shrink ~2.4× (RFE 3.28× → 1.36×) because §5 routes the ceiling through a cavity leg carrying ~10 % of the heat, **but its central ordering survives** — the shield-safe stack still beats the shield-breaching one, and the static gap bridge `GFE` is now the strongest row, leaving the pneumatic loop with no case (§8, N1-D-6); `OI-PWRSRC-05` — stays flag-for-review, re-pointed at bench correlation `OI-R1-02` rather than at `OI-PWR-01`, and `NP-PWRSRC-001` §5's 292 CEM43 figure needs re-running against the admissible drive set (§10, `OI-N1-05`). **One defect found in the anchor document:** R1's §5.1 temperatures reproduce at **0.649 ×** the flux its own table labels, consistent with η_wp applied twice, which is non-conservative and lands on the exact 11.3 K margin §3.2 divides — reported, not silently corrected (`OI-N1-01`). **`OI-PWR-01` recommended NARROWED, not closed:** the concurrency and clustering questions are answered, the intra-tile field and mesh-independence return to `OI-R1-01`, and a mesh CFD could not have answered the question because the binding term is lumped and unspecified (§11). **§4b, added on rebase against `NP-THERM-COOL-001` Rev 10 and `NP-ENV-OPRANGE-001` (`OI-THCOOL-16/17`, 2026-09-02/03):** the PBM ambient block moved **+43 → +38 → +35 °C** by principal decision while this study was in draft, so the ambient rows are re-labelled against the current envelope — the 35 °C rows sit **at** the block and the 43.3 °C rows are outside it entirely, retained only as the comparison against R1's worst case. At N = 1 the model brackets `NP-THERM-COOL-001` §7's 37.9 °C single-tile full-dose ceiling (39.1–40.6 °C), independently corroborating the figure the block was set against; **but the gate is a flat ambient threshold against an N-dependent ceiling, and the conservatism it is credited with inverts at N ≥ 20 at 0.5 K/W** (32.9 °C admissible against a 35 °C gate) — `OI-N1-08`, RISK-N1-05, conditional on `OI-N1-02` and not a live hazard because §6a's per-protocol ceilings bind first. **Eight open items `OI-N1-01…08` (one BLOCKING), five risk rows (three with no verification defined), seven decisions `N1-D-1…7` (two to principal).** Adds `scripts/check-thermal-multitile.ts`. **No locked section modified; no firmware, app or protocol changed.** |
 | 2 | 2026-09-23 | NeurOne Thermal / Systems Engineering | **Re-run for the Layer 4 absorber deletion (`OI-THCOOL-21`, GitHub #407; `REQ-CAV-04`, #391).** Cavity leg 0.180 → 0.105. **Published tables kept as published** (the `R_SINK_DEFAULT` precedent: each names its configuration and the script keeps reproducing them) and the current case added beside them in new **§8a** and a Rev 2 note before §1. Results: BASE ceiling 42 → 44; option ratios X 1.30× · R 1.16× · RE 1.39× · GE ≥ 1.82× — **RE still beats X, by 7 % rather than 16 %**; seven §6a rows up 1–2 tiles, no binding term changes; §4b N = 20 32.9 → 33.1 °C (`OI-N1-08` stands); R1's points move −0.01 to −0.03 K. **One cell moves the other way and is recorded**: N = 1 max ambient at `R_sink` 1.00/2.00 falls 0.05/0.11 K (above ~39 °C the outward path imports heat), all above the +35 °C block. Cross-ref to `NP-THERM-SINK-001` Rev 3 §3a / `OI-SINK-10` for the exterior-area term this network cannot see. Script: `R_CAV_AMB_CUR`, `CURRENT`, `rCavNote()`, §2c/§2d, current rows in §8; `R_SINK_SPECIFIED` 1.08 → 1.14 with `R_SINK_SPECIFIED_R1` kept. **No locked section modified.** |
 | 3 | 2026-11-03 | NeurOne Thermal / Systems Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
+| 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

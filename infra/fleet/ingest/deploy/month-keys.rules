@@ -1,0 +1,6 @@
+# NeurOne SHDR fleet database host: log every access to the month keys by any account but the ingest's
+# (NP-INFRA-001 §3.4 item 6, REQ-SHDR-23 (c)). Install in /etc/audit/rules.d/ and load with augenrules --load.
+# The ingest reads its key at every upload, so its own reads are left out: a line each would date every arrival.
+# Anyone else's access, root's included, is a person reaching the open month's keys; the lines go to the locked
+# store with the database's audit log.
+-a always,exit -F dir=/var/lib/neurone-fleet-ingest/keys -F perm=rwa -F uid!=np-ingest -k np-month-keys

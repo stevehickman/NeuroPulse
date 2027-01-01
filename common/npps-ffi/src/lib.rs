@@ -64,6 +64,16 @@ pub unsafe extern "C" fn npps_compile_json(req: *const u8, req_len: usize, out: 
     call(req, req_len, out, out_len, api::compile_json)
 }
 
+/// `npps_compile_json`'s request, compiled, with the compiler's warnings beside the descriptor: JSON
+/// `{"descriptorHex", "warnings"}` (`REQ-NPPS-71` (e)). The apps compile through this entry.
+///
+/// # Safety
+/// As `npps_parse_json`.
+#[no_mangle]
+pub unsafe extern "C" fn npps_compile_report_json(req: *const u8, req_len: usize, out: *mut *mut u8, out_len: *mut usize) -> i32 {
+    call(req, req_len, out, out_len, |t| api::compile_report_json(t).map(String::into_bytes))
+}
+
 /// # Safety
 /// As `npps_parse_json`.
 #[no_mangle]

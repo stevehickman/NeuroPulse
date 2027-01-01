@@ -1,18 +1,23 @@
 # Principal question for review: OI-SIMFW-05 (b), the saved file's name, extension, opening and association
 
-**Status:** ANSWERED 2026-11-11 (the principal): question A (a pseudonymous id the person picks); question G (uniqueness is not needed); the first half of question L (a save never overwrites a closed file, and may update a file the same session created; a 'save as' closes the file that was open); question M2 (a 'save' appends, and a 'save as' creates a new file with the content since the last 'save'; two readings, to confirm). Answered in part: question D (a host-side launcher exists and creates a default host directory; the rest of D is open). OPEN (DRAFT, not sent): B, C, the rest of D, E, F, H to K, the second half of L, M1, M3 to M7, and P1 to P8. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-11-11 ([the principal](../GLOSSARY.md#the-principal)): question A (a pseudonymous id the person picks); question G (uniqueness is not needed); the first half of question L (a save never overwrites a closed file, and may update a file the same session created; a 'save as' closes the file that was open); question M2 (a 'save' appends, and a 'save as' creates a new file with the content since the last 'save'; two readings, to confirm). Answered in part: question D (a host-side launcher exists and creates a default host directory; the rest of D is open). OPEN (DRAFT, not sent): B, C, the rest of D, E, F, H to K, the second half of L, M1, M3 to M7, and P1 to P8. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#825](https://github.com/stevehickman/NeuroPulse/issues/825)
-**From:** NeurOne Software Engineering (`OI-SIMFW-05`, `NP-SIM-FW-001` §7, `REQ-SIMFW-21`)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-SIMFW-05`, `NP-SIM-FW-001` §7, `REQ-SIMFW-21`)
+
 **To:** The principal (with Quality for Q5 of `oi-simfw-05-temporary-file.md`, which question E here touches)
+
 **Response needed:** an option for each of B to F, H to K, the second half of L, M1, M3 to M7, and P1 to P8, with a short rationale, name, role and date.
+
 **Why now:** on 2026-11-11 the principal answered Q1 of `oi-simfw-05-temporary-file.md` and gave direction for a saved copy: the person picks the directory, which is remembered; the default name is "the logged in userID followed by a timestamp"; and the extension is unique to NeurOne so the file opens on double click. That direction raises six questions it does not answer. None is decided here, and nothing in the repository acts as if any open one were answered. *(Written before the answer to A; see section 4.)*
 
 ## 1. What is known
 
 - **The principal's words, verbatim:** "Q1: Option A by default. If someone wants to save it, then they pick the directory (which we should remember so that we continue to default to it) and they can pick a name, although the default name should be the logged in userID followed by a timestamp. The file extension should be unique to us so that it can be associated with our program to open on double click."
 - **Nothing is built.** There is no file store, no save, no viewer and no installer for the twin.
-- **`REQ-SIMFW-08`:** the twin's storage is synthetic, and it never mounts, opens or accepts an image of a real UHDR or SHDR partition.
-- **`CLAUDE.md` §5.1:** SHDR is linked to a device ID and an opaque warranty token only, never to user identity; NeurOne never has access to UHDR.
+- **`REQ-SIMFW-08`:** the twin's storage is synthetic, and it never mounts, opens or accepts an image of a real [UHDR](../GLOSSARY.md#uhdr) or [SHDR](../GLOSSARY.md#shdr) partition.
+- **`CLAUDE.md` §5.1:** SHDR is linked to a device ID and an opaque [warranty token](../GLOSSARY.md#warranty-token) only, never to user identity; NeurOne never has access to UHDR.
 - **`REQ-SIMFW-12`:** no string a client sent is placed in a command line of the firmware process.
 - **The twin is to ship as one local container** (`NP-SIM-FW-001` §9, D-2: decided, not built).
 - **Extensions the repository already uses** (found by a search of `docs/`, `app/`, `common/` and `simulator/` on 2026-11-11): `.npps`, `.npbk`, `.npfw`, `.npa`. `docs/np_conv_001.md` has rules for the names of controlled documents; no rule for a data file's extension was found in it.
@@ -27,7 +32,7 @@
 - **(3) A pseudonymous id** made on the machine (random, stored with the remembered directory, question F). Costs: a person cannot tell whose file it is by reading the name; it must be shown or looked up. Gains: no identity leaves the machine in a file name.
 - **(4) As (1) on the machine, with the name replaced by (3) when the file is exported or attached for anyone else.** Costs: two names for one file and a step that must not be skipped. Gains: both uses.
 
-Also to settle: **the timestamp's format.** A colon is not allowed in a file name on Windows, so an ISO 8601 extended time (`14:03:07`) is not safe; the basic form (`20261111T140307Z`) is. Say whether the time is UTC or local. And **what is used when no userID is available** (a container often runs as a fixed or numeric user): a fixed word, the pseudonymous id of (3), or the save is refused until one is given.
+Also to settle: **the timestamp's format.** A colon is not allowed in a file name on Windows, so an [ISO 8601](../GLOSSARY.md#iso-8601) extended time (`14:03:07`) is not safe; the basic form (`20261111T140307Z`) is. Say whether the time is UTC or local. And **what is used when no userID is available** (a container often runs as a fixed or numeric user): a fixed word, the pseudonymous id of (3), or the save is refused until one is given.
 
 **B. What does "open on double click" do?** Opening a file is an input, and Q4 option A says the twin takes none.
 
@@ -170,7 +175,7 @@ Whichever is chosen, **the opener needs the key.** That bears on question B: a v
 
 **J. Where does the encryption code live?** (A consequence to confirm, not a design.)
 
-`CLAUDE.md` §22: cryptographic work is written in Rust, once, in `common/npps-core`, and is not taken from a platform or third-party library; every new crate joins `docs/np_soup_rust_001.md` in the change that adds it. File encryption for the twin falls under that rule. It follows that the build needs the work done in `common/npps-core` and reached from the twin, a SOUP entry if a new crate is used, and an open item first if any part were to be written in another language. Confirm that the rule applies to the simulator's file as it does to the product, or say that it does not.
+`CLAUDE.md` §22: cryptographic work is written in [Rust](../GLOSSARY.md#rust), once, in `common/npps-core`, and is not taken from a platform or third-party library; every new crate joins `docs/np_soup_rust_001.md` in the change that adds it. File encryption for the twin falls under that rule. It follows that the build needs the work done in `common/npps-core` and reached from the twin, a [SOUP](../GLOSSARY.md#soup) entry if a new crate is used, and an [open item](../GLOSSARY.md#open-item) first if any part were to be written in another language. Confirm that the rule applies to the simulator's file as it does to the product, or say that it does not.
 
 **K. Which layer is meant: the file, the partition inside it, or both?**
 

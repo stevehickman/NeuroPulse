@@ -124,25 +124,47 @@ bool np_mod_visual_hal_goggle_seated(void)
     return read_bool(NP_SIM_OP_VIS_SEATED, "vis_seated", m != NULL && m->vis_seated, NULL);
 }
 
-bool np_mod_visual_hal_mpe_check(void)
+/* The MPE ceiling, judged on the drive it is given (REQ-FWHUB-105 (d)): the model has no optics, so its answer is the
+ * caller-set vis_mpe_ok, and the drive goes into the HAL record so a run shows what was judged.  A NULL drive, an absent
+ * goggle or an injected failure answer false, the refusing answer. */
+bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)
 {
-    np_sim_module_t *m = np_sim_find(NP_SIM_KIND_VISUAL, 0U);
-    return read_bool(NP_SIM_OP_VIS_MPE, "vis_mpe", m != NULL && m->vis_mpe_ok, NULL);
+    np_sim_module_t *m = resolve("vis_mpe");
+    if (m == NULL) { return false; }
+    char args[96];
+    if (drive == NULL) {
+        np_sim_report_hal(m, NP_SIM_OP_VIS_MPE, "[null]", (int)NP_HUB_ERR_INVALID_ARG, "default");
+        return false;
+    }
+    int code;
+    if (np_sim_take_response(m, NP_SIM_OP_VIS_MPE, &code)) {
+        (void)snprintf(args, sizeof args, "[%u,%u,%u,%u,%u,%u,%u]", drive->mode, drive->zone_mask, drive->wl_sel,
+                       drive->freq_hz, drive->duty_pct, drive->emdr_cadence_dhz, drive->irlt_enable);
+        np_sim_report_hal(m, NP_SIM_OP_VIS_MPE, args, code, "injected");
+        return false;
+    }
+    const np_sim_override_t *o = &m->ov[NP_SIM_OP_VIS_MPE];
+    const bool v = o->has_reading ? (o->reading != 0.0f) : m->vis_mpe_ok;
+    (void)snprintf(args, sizeof args, "[%u,%u,%u,%u,%u,%u,%u,%s]", drive->mode, drive->zone_mask, drive->wl_sel,
+                   drive->freq_hz, drive->duty_pct, drive->emdr_cadence_dhz, drive->irlt_enable, v ? "true" : "false");
+    np_sim_report_hal(m, NP_SIM_OP_VIS_MPE, args, (int)NP_HUB_OK, o->has_reading ? "injected" : "default");
+    return v;
 }
 
-void np_mod_visual_hal_emdr_set(uint8_t rate_mhz)
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct)
 {
     np_sim_module_t *m = resolve("vis_emdr");
     if (m == NULL) { return; }
     maybe_lift_now(m);
-    char args[16];
-    (void)snprintf(args, sizeof args, "[%u]", rate_mhz);
+    char args[48];
+    (void)snprintf(args, sizeof args, "[%u,%u,%u,%u]", cadence_dhz, zone_mask, wl_sel, duty_pct);
     int code;
     if (np_sim_take_response(m, NP_SIM_OP_VIS_EMDR, &code)) {
         np_sim_report_hal(m, NP_SIM_OP_VIS_EMDR, args, code, "injected");
         return;
     }
-    m->vis_emdr_rate_mhz = rate_mhz; m->vis_emdr_on = (rate_mhz != 0U);
+    m->vis_emdr_cadence_dhz = cadence_dhz; m->vis_emdr_on = (cadence_dhz != 0U);
+    m->vis_emdr_zone_mask = zone_mask; m->vis_emdr_wl = wl_sel; m->vis_emdr_duty_pct = duty_pct;
     m->driven = m->vis_emitting || m->vis_emdr_on;
     np_sim_report_hal(m, NP_SIM_OP_VIS_EMDR, args, (int)NP_HUB_OK, "default");
 }

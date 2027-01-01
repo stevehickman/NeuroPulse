@@ -268,12 +268,25 @@ function allowedOrExit(e: { bypass_actors?: BypassEntry[] }): string[] {
   return allowed;
 }
 
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
 function main(): void {
   const args = process.argv.slice(2);
   if (args[0] === "--self-test") return selfTest();
   const root = resolve(import.meta.dir, "..");
   if (args[0] === "--from") {
-    if (!args[1]) { console.error("usage: --from <records.json>"); process.exit(2); }
+    if (!args[1] || args[1].startsWith("-")) { console.error("usage: --from <records.json>"); process.exit(2); }
     const allowed = allowedOrExit(loadExpected(root));
     return report(JSON.parse(readFileSync(args[1], "utf8")) as CommitRecord[], allowed, `check-main-pushes: OK — every commit in the file arrived by a merged pull request or touches only ${allowed.join(", ")}`);
   }
@@ -281,8 +294,8 @@ function main(): void {
     const e = loadExpected(root);
     if (!e.repository) { console.error(`check-main-pushes: ${EXPECTED_FILE} names no repository`); process.exit(2); }
     const allowed = allowedOrExit(e);
-    const i = args.indexOf("--days");
-    const days = i >= 0 ? Number(args[i + 1]) : WINDOW_DAYS;
+    const d = flagValue(args, "--days");
+    const days = d !== undefined ? Number(d) : WINDOW_DAYS;
     if (!Number.isFinite(days) || days <= 0) { console.error("check-main-pushes: --days must be a positive number"); process.exit(2); }
     return report(live(e.repository, days), allowed, `check-main-pushes: OK — every commit on main in the last ${days} days arrived by a merged pull request or touches only ${allowed.join(", ")}`);
   }

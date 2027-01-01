@@ -204,9 +204,9 @@ class CloudAuthTests {
         assertEquals("Files.ReadWrite.AppFolder offline_access", ms.providers.form(ms.providers.seen.single())["scope"])
 
         val az = Rig()
-        az.auth.signIn(CloudService.AZURE_BLOB)
+        az.auth.signIn(CloudService.AZURE_BLOB, storageAccount = "myaccount")
         assertTrue(az.browser.urls.single().startsWith("https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize?"))
-        assertEquals("https://storage.azure.com/user_impersonation offline_access", CloudAuth.queryParams(az.browser.urls.single(), true)["scope"])
+        assertEquals("https://myaccount.blob.core.windows.net/user_impersonation offline_access", CloudAuth.queryParams(az.browser.urls.single(), true)["scope"])
     }
 
     // @verifies SWR-MG-19#b

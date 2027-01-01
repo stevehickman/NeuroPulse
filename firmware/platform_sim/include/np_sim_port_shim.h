@@ -3,8 +3,8 @@
  * Document: NP-SIM-FW-001 §30 (OI-SIMFW-03).  REQ-SIMFW-01: never built for the device.
  *
  * The vendored FreeRTOS POSIX port (firmware/vendor/freertos/portable/ThirdParty/GCC/Posix, SOUP,
- * not edited) has no xPortIsInsideInterrupt().  The Cortex-M7 port defines it inline in its
- * portmacro.h, and np_hub_control_main.c calls it (log_in_isr).  This header declares it and
+ * not edited) has no xPortIsInsideInterrupt().  The Cortex-M55 port defines it in its
+ * port.c, and np_hub_control_main.c calls it (log_in_isr).  This header declares it and
  * np_sim_port_shim.c defines it, so a device source that calls it compiles and links in the twin
  * with no change to the source or to the kernel: force-include this header on that source
  * (`-include np_sim_port_shim.h`), as the safety MCU's test ports are.

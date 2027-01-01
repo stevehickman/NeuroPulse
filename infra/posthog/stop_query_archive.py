@@ -21,8 +21,11 @@ WHAT --apply DOES, then reads everything back as --check does:
      archive while it is being emptied. A view in another database is reported by the check and not dropped: NeurOne did not
      put it there, and an operator decides.
   2. Empty every archive table in `posthog` (a name containing query_log_archive) that holds rows: SYSTEM FLUSH DISTRIBUTED on a
-     Distributed table (it stores none, but may hold a queue of inserts), then TRUNCATE each Buffer, then TRUNCATE each
-     MergeTree-family table. The tables themselves stay: PostHog's query language reads them (its query_log table) and its
+     Distributed table (it stores none, but may hold a queue of inserts), then OPTIMIZE each Buffer, which flushes what it
+     holds into the table behind it, then TRUNCATE each MergeTree-family table. A Buffer cannot be truncated: ClickHouse 26.9
+     refuses it ("Truncate is not supported by storage Buffer", NOT_IMPLEMENTED, seen on the live stack at the pin on
+     2026-12-15, OI-PRIV-56), so it is emptied into the table that is truncated next. A Buffer's row count reads through to
+     that table, so it is 0 once both are done. The tables themselves stay: PostHog's query language reads them (its query_log table) and its
      migrations alter them, so dropping them could break PostHog; empty, they answer nothing.
 
 --check changes nothing and READS NO ROW OF THE ARCHIVE. It exits 0 only if no materialized view in any database reads
@@ -39,7 +42,8 @@ again, as PostHog's 0391 did (it drops and recreates the view to add a column).
 ClickHouse refuses to TRUNCATE a table larger than max_table_size_to_drop (50 GB by default); 3 days of query log is far below it.
 
 Exit codes: 0 stopped and empty; 1 something differs (named on stderr); 2 the store could not be read or changed.
-NOT YET EXERCISED AGAINST A REAL CLICKHOUSE (OI-ANALYTICS-01 (2)): NP-MAN-OPS-001 §4 step 4 runs it.
+Run on a live stack at the pin on 2026-12-15 (OI-PRIV-56): --apply and --check exit 0 once a Buffer is flushed, not truncated.
+NP-MAN-OPS-001 §4 step 4 runs it.
 """
 import argparse
 import os
@@ -149,7 +153,7 @@ def stop(store: ClickHouse) -> None:
             store.query(f"SYSTEM FLUSH DISTRIBUTED {_name(DATABASE, name)}")
     for name, engine, _rows_ in tables:
         if engine == "Buffer":
-            store.query(f"TRUNCATE TABLE {_name(DATABASE, name)}")
+            store.query(f"OPTIMIZE TABLE {_name(DATABASE, name)}")
     for name, engine, _rows_ in tables:
         if engine.endswith("MergeTree"):
             store.query(f"TRUNCATE TABLE {_name(DATABASE, name)}")

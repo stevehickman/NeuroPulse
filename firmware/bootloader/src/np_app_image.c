@@ -11,12 +11,11 @@
 #ifndef NP_APP_IMAGE_HOST_TEST
 
 /*
- * Provided by linker/bootloader_imxrt1062.ld.  These are linker symbols, so
+ * Provided by linker/bootloader_stm32n657.ld.  These are linker symbols, so
  * their ADDRESS is the value — there is no object to load from, and taking &
  * is the whole read.  np_main.c already uses this idiom for _stack_top.
  *
- * _app_staging_size is an absolute symbol (LENGTH(OCRAM) - _app_load_offset -
- * _stack_size); _app_staging_start is a location inside .app_staging.
+ * Both are absolute symbols.
  */
 extern uint32_t _app_staging_start;
 extern uint32_t _app_staging_size;
@@ -41,13 +40,44 @@ np_status_t np_app_image_size_check(uint32_t image_size, uint32_t staging_size)
     }
 
     /* Equality is accepted: an image of exactly staging_size bytes occupies
-     * the area to its last byte and touches nothing beyond it.  The reservation
-     * is a hard ceiling on application size, so refusing the exact fit would
-     * quietly cost a byte of an already fully-allocated OCRAM. */
+     * the area to its last byte and touches nothing beyond it.  Refusing it would
+     * refuse an image the application's own linker script allows. */
     if (image_size > staging_size) {
         return NP_ERR_IMAGE_TOO_LARGE;
     }
 
+    return NP_OK;
+}
+
+static uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8U) |
+           ((uint32_t)p[2] << 16U) | ((uint32_t)p[3] << 24U);
+}
+
+np_status_t np_app_image_vectors_check(const uint8_t *staged, uint32_t image_size,
+                                       uint32_t load_addr)
+{
+    if (staged == NULL || image_size < 8U) {
+        return NP_ERR_GENERIC;
+    }
+
+    uint32_t sp    = le32(&staged[0]);
+    uint32_t entry = le32(&staged[4]);
+
+    /* The top of DTCM is a valid initial value: the stack grows down from it. */
+    if (sp <= NP_APP_DTCM_BASE || sp > NP_APP_DTCM_BASE + NP_APP_DTCM_SIZE ||
+        (sp % 8U) != 0U) {
+        return NP_ERR_GENERIC;
+    }
+    /* Bit 0 clear would fault: the core has no ARM state. */
+    if ((entry & 1U) == 0U) {
+        return NP_ERR_GENERIC;
+    }
+    entry &= ~1UL;
+    if (entry < load_addr + 8U || entry - load_addr >= image_size) {
+        return NP_ERR_GENERIC;
+    }
     return NP_OK;
 }
 

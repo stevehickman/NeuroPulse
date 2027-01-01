@@ -1,12 +1,14 @@
 package life.neurone.shared.session
 
+import life.neurone.shared.migration.BackupRecordingsRemoval
+import life.neurone.shared.migration.FolderRemoval
 import life.neurone.shared.migration.WaveformBackup
 import kotlin.coroutines.cancellation.CancellationException
 
 // Deleting the EEG recordings this device holds, when the person asks (REQ-SW03-37 (b); NP-PRIV-ANALYSIS-006 F-16). The biometric
-// release says a recording stays on the device until the person deletes it; withdrawing the release is where they are offered it.
-// Only the app's UHDR folder is touched: a backup is in a place the person chose and may not be reachable now, and its copies stay
-// (the screen says so). Whether a withdrawal must also destroy those is a decision, not a detail (`OI-PRIV-80`).
+// release says a recording stays on the device until the person deletes it; withdrawing the release deletes nothing. Deleting reaches
+// the app's UHDR folder and every folder backup the app can open (OI-PRIV-80 (2), the principal, 2026-12-11, option B), so no restore
+// puts a deleted recording back; the headset's copies stay until a hub delete is reachable (OI-PRIV-80 (3)), and the screen says so.
 
 /** The recordings in the folder: the files the app names after a hub session (`session_<id>.edf`), and nothing else. */
 suspend fun UhdrFolder.recordingNames(): List<String> = store.list("session_").filter(WaveformBackup::isRecordingName)
@@ -31,4 +33,37 @@ suspend fun UhdrFolder.deleteRecordings(): Int = try {
     throw ex
 } catch (_: Exception) {
     -1
+}
+
+/** What deleting the recordings did: how many are still on this device ([left], as [deleteRecordings] counts) and what it reached in each folder backup. */
+class RecordingsDeleted(val left: Int, val backups: List<FolderRemoval>)
+
+/**
+ * Delete every recording in the folder ([deleteRecordings]), then remove the ones that went from every folder backup the app can open
+ * ([backups]; null where the host keeps none). A recording still in the folder afterwards is not removed from a backup: the person still
+ * holds it, and the next backup would seal it again. When the folder cannot be listed afterwards, every recording listed before is taken
+ * as gone, so no backup keeps one the person asked to delete; one that is still here after all is sealed again by the next backup.
+ */
+suspend fun UhdrFolder.deleteRecordings(backups: BackupRecordingsRemoval?): RecordingsDeleted {
+    val listed = try {
+        recordingNames()
+    } catch (ex: CancellationException) {
+        throw ex
+    } catch (_: Exception) {
+        emptyList()
+    }
+    val left = deleteRecordings()
+    val stillHere: Set<String> = if (left > 0) {
+        try {
+            recordingNames().toSet()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            emptySet()
+        }
+    } else {
+        emptySet()
+    }
+    val gone = listed.filter { it !in stillHere }
+    return RecordingsDeleted(left, backups?.removeDeleted(gone).orEmpty())
 }

@@ -2,9 +2,10 @@
 //! `NP-REG-UPG-001` §7.9, `OI-UPG-08` (ii) and (iii), GitHub #569 package 8).
 //!
 //! WHAT THIS IS. Pure functions over bytes: compose the signed body, compose the message the tier authority
-//! signs, assemble the 72-byte record from a signature the authority returned, verify a record exactly as the
-//! safety MCU does (`firmware/safety_mcu/src/np_tier_identity.c`, SW01-M10), and decide the factory step's
-//! refusals (a non-blank window, an unreleased or mismatched hardware version, a unit whose own tier report
+//! signs, assemble the 72-byte record from a signature the authority returned, verify a record with the
+//! safety MCU's order of checks (`firmware/safety_mcu/src/np_tier_identity.c`, SW01-M10; [`verify_record`] says
+//! where its signature check is stricter than the MCU's), and decide the factory step's refusals (a non-blank
+//! window, an unreleased or mismatched hardware version, a unit whose own tier report
 //! does not read `OK` with the build record's tier and version).
 //!
 //! WHAT THIS IS NOT. It holds no secret and contains no signer. Who signs, where the key lives, the list of
@@ -13,8 +14,9 @@
 //! each is an INPUT here, never a choice made here. Signing appears only in the tests, with the test
 //! authority's seed. No production key may be placed in this crate.
 //!
-//! The record layout is the C header's, restated (`np_safety_config.h`); `tests` pins this module to vectors
-//! produced by the firmware's own Monocypher signer, so a drift in either side fails a test.
+//! The record layout is the C header's, restated (`np_safety_config.h`); `tests` pins the layout and the genuine
+//! signatures to vectors produced by the firmware's own Monocypher signer, so a drift of this module from them
+//! fails a test.
 
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 
@@ -72,8 +74,8 @@ impl Reason {
     }
 }
 
-/// What the safety MCU concludes from a window and a UID: the tier it enforces, why, and the hardware version
-/// (1, the default, unless a record verified for this unit).
+/// The conclusion from a window and a UID, in the safety MCU's terms: the tier, why, and the hardware version (1,
+/// the default, unless a record verified for this unit). [`verify_record`] says where the MCU's can differ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Verdict {
     pub tier: u8,
@@ -203,9 +205,24 @@ fn t1_verdict(reason: Reason) -> Verdict {
     Verdict { tier: TIER_T1, reason, hw_version: 1 }
 }
 
-/// What the safety MCU reaches from `authority` (None, or all zero: the image has no key), the window and the
-/// unit's UID. The order of the checks is the firmware's, so the reason is the first thing wrong. Fail closed:
-/// everything but a record that verifies for this UID is T1 at the default version.
+/// The verdict on `authority` (None, or all zero: the image has no key), the window and the unit's UID. The order
+/// of the checks is the firmware's, so the reason is the first thing wrong. Fail closed: everything but a record
+/// that verifies for this UID is T1 at the default version.
+///
+/// **`Reason::Ok` here means the safety MCU's check passes too. The reverse does not always hold.** Both sides
+/// refuse the same public keys: all zero, the other small-order encodings, and bytes that decode to no point. Both
+/// refuse S >= L. They differ only in the signature equation. The MCU's Monocypher check is cofactored:
+/// it accepts when [8](S*B - h*A - R) is the identity, and decodes R whatever its encoding. This one computes
+/// S*B - h*A and compares its canonical encoding with the bytes of R. So this function answers `Signature` where
+/// the MCU answers `Ok` when
+/// - R differs from S*B - h*A by a small-order point, or
+/// - R is a non-canonical encoding of the right point.
+///
+/// No genuine record is in either case: an RFC 8032 signer emits R = r*B, canonically encoded, under a key of prime
+/// order, and that passes both checks. Making a record that is in one takes the authority's private key (R is
+/// hashed into h, so a genuine signature cannot be altered into one) or an authority key with a small-order
+/// component, which key generation does not produce. The difference is on the refusing side: a T1 verdict here
+/// for a record the unit would accept, never the reverse. `OI-UPG-10` tracks it.
 pub fn verify_record(authority: Option<&[u8; 32]>, window: &[u8], uid: &[u8; UID_LEN]) -> Verdict {
     let key = match authority {
         Some(k) if k.iter().any(|&b| b != 0) => k,
@@ -234,8 +251,9 @@ pub fn verify_record(authority: Option<&[u8; 32]>, window: &[u8], uid: &[u8; UID
     let ok = VerifyingKey::from_bytes(key).ok().is_some_and(|vk| {
         let mut sig = [0u8; 64];
         sig.copy_from_slice(&window[BODY_LEN..]);
-        // Plain `verify`, as Monocypher's `crypto_ed25519_check` (no extra rejections of `verify_strict`).
-        vk.verify(&msg, &Signature::from_bytes(&sig)).is_ok()
+        // `np_ed25519_verify` refuses a small-order key before it checks the signature; dalek's `verify` does not,
+        // and under such a key a signature can be forged without any private key.
+        !vk.is_weak() && vk.verify(&msg, &Signature::from_bytes(&sig)).is_ok()
     });
     if !ok {
         return t1_verdict(Reason::Signature);
@@ -468,7 +486,7 @@ mod tests {
     #[test]
     fn every_stage_in_order_on_a_host_double_of_the_unit() {
         // The whole step, with a signer that stands in for the undecided service and a unit double whose
-        // report comes from `verify_record`, which is the firmware's verdict.
+        // report comes from `verify_record`, which gives the firmware's verdict on a genuine record.
         for (tier, hw) in [(TIER_T1, 1u8), (TIER_T2, 1), (TIER_T2, 15)] {
             let build = BuildRecord { tier, hw_version: hw };
             let window = [0xFFu8; RECORD_LEN];
@@ -486,5 +504,102 @@ mod tests {
         let v = verify_record(Some(&pk()), &[0xFF; RECORD_LEN], &UID);
         let build = BuildRecord { tier: TIER_T1, hw_version: 1 };
         assert!(accept(&report(v.tier, v.reason.code(), v.hw_version), build).is_err());
+    }
+
+    /// The seven y values whose points have order 1, 2, 4 or 8, restated from
+    /// `firmware/crypto/tests/np_ed25519_small_order_vectors.h` (`common/` imports nothing outside itself).
+    /// Each is two encodings, with the top bit of byte 31 clear and set.
+    const SMALL_ORDER_Y: [&str; 7] = [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0100000000000000000000000000000000000000000000000000000000000000",
+        "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+        "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+        "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+        "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    ];
+
+    fn small_order_keys() -> Vec<[u8; 32]> {
+        let mut keys = Vec::new();
+        for y in SMALL_ORDER_Y {
+            for sign in [0u8, 0x80] {
+                let mut k: [u8; 32] = hex(y).try_into().unwrap();
+                k[31] |= sign;
+                keys.push(k);
+            }
+        }
+        keys
+    }
+
+    /// R = [1]B, S = 1: made with no private key, and valid wherever h*A is the identity.
+    fn forged_sig() -> [u8; 64] {
+        let mut sig = [0u8; 64];
+        sig[0] = 0x58;
+        sig[1..32].fill(0x66);
+        sig[32] = 1;
+        sig
+    }
+
+    // @verifies REQ-UPG-02
+    #[test]
+    fn a_small_order_authority_key_is_refused_as_the_safety_mcu_refuses_it() {
+        let keys = small_order_keys();
+        assert_eq!(keys.len(), 14);
+        let body = record_body(TIER_T2, 1).unwrap();
+        let record = assemble(&body, &forged_sig()).unwrap();
+        for key in keys {
+            let want = if key == [0u8; 32] { Reason::NoAuthority } else { Reason::Signature };
+            // The control: dalek alone takes the forgery under this key for some unit, so the refusal below is
+            // the small-order test's and not an accident of the message.
+            let vk = VerifyingKey::from_bytes(&key).expect("every small-order encoding decodes");
+            let mut dalek_alone = 0;
+            for n in 0..=255u8 {
+                let mut uid = UID;
+                uid[0] = n;
+                let msg = signing_message(&body, &uid);
+                if vk.verify(&msg, &Signature::from_bytes(&forged_sig())).is_ok() {
+                    dalek_alone += 1;
+                }
+                assert_eq!(verify_record(Some(&key), &record, &uid), t1_verdict(want), "key {key:02x?} uid {n}");
+            }
+            assert!(dalek_alone > 0, "the forgery never verified under {key:02x?}: the vector is wrong");
+        }
+        // Under a real key the forgery is nothing.
+        assert_eq!(verify_record(Some(&pk()), &record, &UID), t1_verdict(Reason::Signature));
+    }
+
+    // @verifies REQ-UPG-02
+    #[test]
+    fn a_small_order_key_does_not_change_the_order_of_the_reasons() {
+        let mut malformed = signed(TIER_T2, 1, &UID);
+        malformed[0] ^= 1;
+        for key in small_order_keys() {
+            let zero = key == [0u8; 32];
+            let want = |r| t1_verdict(if zero { Reason::NoAuthority } else { r });
+            assert_eq!(verify_record(Some(&key), &[0xFF; RECORD_LEN], &UID), want(Reason::Blank));
+            assert_eq!(verify_record(Some(&key), &malformed, &UID), want(Reason::Format));
+        }
+    }
+
+    // The two records this check refuses and the safety MCU accepts (`verify_record`'s doc, OI-UPG-10). Each was
+    // signed with the test authority's private key, choosing R by hand, and `np_ed25519_verify` returned 0 for both
+    // when they were made. A change that makes this check accept one is a change to the documented difference.
+    // @verifies REQ-UPG-02
+    #[test]
+    fn the_documented_difference_from_the_safety_mcu_is_on_the_refusing_side() {
+        // R = r*B plus the point of order 2.
+        const TORSION_R: &str = "250b302813637e1e9388ebb5b2e31f235fcc699e20cec33146dfceecb97049f7\
+                                 e9d9d4cea1f2f99d448d2e826b33b6397a4576a4f34fec4f28a8e354b6dfeb09";
+        // R = p + 1, a non-canonical encoding of the identity.
+        const NON_CANONICAL_R: &str = "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f\
+                                       5a42d3bb9af3b203db07d9c8624a81ddca9d48949d3cb793bd79549e4d231005";
+        let body = record_body(TIER_T2, 1).unwrap();
+        for sig in [TORSION_R, NON_CANONICAL_R] {
+            let sig: [u8; 64] = hex(sig).try_into().unwrap();
+            let record = assemble(&body, &sig).unwrap();
+            assert_eq!(verify_record(Some(&pk()), &record, &UID), t1_verdict(Reason::Signature));
+        }
+        // The control: the same body, unit and key with the signature an RFC 8032 signer gives.
+        assert_eq!(verify_record(Some(&pk()), &signed(TIER_T2, 1, &UID), &UID).reason, Reason::Ok);
     }
 }

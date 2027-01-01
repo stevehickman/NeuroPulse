@@ -2,7 +2,7 @@
  * np_lfs_log_instance.h — the UHDR and SHDR littlefs instances (OI-LFS-05)
  * Document: NP-SOUP-LFS-001 Rev 4 §13.1 (OI-LFS-05, claim L-5 for the logs),
  *           NP-FW-EMMC-001 EMMC-FS-01, EMMC-UHDR-05, EMMC-SHDR-03
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * First-party NeurOne code; not part of the vendored component.
  *

@@ -1,7 +1,7 @@
 //! Which analytics events may leave the phone (`REQ-SW03-07`; NP-APP-TELEMETRY-001 §3 and §7).
 //!
 //! An analytics vendor must learn nothing about the person (`CLAUDE.md` §5.1: when in doubt it is UHDR). The telemetry policy
-//! says so as an allowlist, nine permitted properties each with the form of its value. The apps used to enforce a list of
+//! says so as an allowlist, eight permitted properties each with the form of its value. The apps used to enforce a list of
 //! twelve keys to forbid instead, which lets through any key nobody thought of. The rule is here, once, so that iOS and Android
 //! cannot disagree about it, and it reads the one data file `common/npps/analytics-properties.json`.
 //!
@@ -15,7 +15,8 @@
 //! the event: a test here fails if a listed name or a literal value contains one. `error_code` was any 1 to 4 digits, which
 //! admitted a helmet fault slot (a per-modality interlock slot is a number below 240, and the cardiac interlock is one of
 //! them); it is a list of app failures, each above 255, so that no one-byte fault code is a permitted value
-//! (`CLAUDE.md` §5.1 rule 2). `screen_name` lists no session screen and no consent screen.
+//! (`CLAUDE.md` §5.1 rule 2). `screen_name` lists no session screen and no consent screen, and no property names a step of
+//! the consent flow (`OI-PRIV-05` (f)): `onboarding_step` is gone, and with it the one form that let digits follow a prefix.
 //!
 //! | operation | arguments | result |
 //! |-----------|-----------|--------|
@@ -83,10 +84,6 @@ fn form_matches(form: &Value, text: &str) -> bool {
     if let Some(lits) = f.get("literal").and_then(Value::as_array) {
         return lits.iter().filter_map(Value::as_str).any(|l| l == text);
     }
-    if let Some(d) = f.get("prefixDigits") {
-        let prefix = d["prefix"].as_str().unwrap_or("\u{0}");
-        return text.strip_prefix(prefix).is_some_and(|rest| digits_ok(rest, d["max"].as_u64().unwrap_or(0) as usize));
-    }
     if let Some(d) = f.get("dotted") {
         return dotted_ok(text, d);
     }
@@ -128,12 +125,25 @@ mod tests {
             json!({
                 "app_version": "1.0.3", "os_version": "iOS 18.2", "device_class": "iPhone_flagship",
                 "screen_name": "protocol_detail", "engagement_tier": "established", "app_start_type": "cold_start",
-                "onboarding_step": "consent_flow_step_1", "error_code": "1001", "connectivity_type": "wifi",
+                "error_code": "1001", "connectivity_type": "wifi",
             })
         ));
         assert!(ok("app_opened", json!({})), "an event with no properties carries nothing and is permitted");
-        assert!(ok("onboarding_step_completed", json!({ "onboarding_step": "consent_flow_complete" })));
         assert!(ok("app_opened", json!({ "app_version": "12.34.567", "os_version": "Android 15.0" })));
+    }
+
+    // @verifies REQ-SW03-07
+    #[test]
+    fn no_property_names_a_step_of_the_consent_flow() {
+        // OI-PRIV-05 (f): under the installation's stable ID, `consent_flow_step_N` and `consent_flow_complete` recorded the
+        // person passing through, or returning to, the research consent flow. The property is gone, so any value of it drops
+        // the event, and the answer names the key only.
+        for step in ["consent_flow_step_1", "consent_flow_step_2", "consent_flow_step_99", "consent_flow_complete"] {
+            let r = ask("onboarding_step_completed", json!({ "onboarding_step": step }));
+            assert_eq!(r["reason"], json!("property_not_permitted"), "{step}");
+            assert_eq!(r["key"], json!("onboarding_step"));
+        }
+        assert!(policy()["properties"].get("onboarding_step").is_none());
     }
 
     // @verifies REQ-SW03-07
@@ -168,9 +178,6 @@ mod tests {
             ("os_version", "18.2"),
             ("os_version", "iOS  18.2"),
             ("app_start_type", "restart"),
-            ("onboarding_step", "consent_flow_step_"),
-            ("onboarding_step", "consent_flow_step_123"),
-            ("onboarding_step", "depression_screening"),
             ("error_code", "1746000000000"),           // a timestamp in the digits of an error code
             ("error_code", "-1"),
             ("error_code", "4x"),
@@ -267,7 +274,7 @@ mod tests {
     #[test]
     fn no_event_name_or_literal_value_in_the_policy_file_contains_a_forbidden_term() {
         // NP-APP-TELEMETRY-001 §7, applied to the list instead of to each event: with every name and every value but the
-        // version and step numbers a literal, checking the file is checking everything that can be sent.
+        // version numbers a literal, checking the file is checking everything that can be sent.
         let p = policy();
         let terms: Vec<&str> = p["forbiddenTerms"].as_array().unwrap().iter().map(|t| t.as_str().unwrap()).collect();
         assert_eq!(terms.len(), 43);
@@ -276,7 +283,6 @@ mod tests {
         for forms in p["properties"].as_object().unwrap().values() {
             for f in forms.as_array().unwrap() {
                 texts.extend(f["literal"].as_array().into_iter().flatten().map(|v| v.as_str().unwrap().to_string()));
-                texts.extend(f["prefixDigits"]["prefix"].as_str().map(str::to_string));
                 texts.extend(f["dotted"]["prefixes"].as_array().into_iter().flatten().map(|v| v.as_str().unwrap().to_string()));
             }
         }
@@ -309,13 +315,13 @@ mod tests {
         names.sort_unstable();
         assert_eq!(
             names,
-            ["app_start_type", "app_version", "connectivity_type", "device_class", "engagement_tier", "error_code", "onboarding_step", "os_version", "screen_name"],
-            "the nine properties of NP-APP-TELEMETRY-001 §3, no more"
+            ["app_start_type", "app_version", "connectivity_type", "device_class", "engagement_tier", "error_code", "os_version", "screen_name"],
+            "the eight properties of NP-APP-TELEMETRY-001 §3, no more"
         );
         for (k, forms) in p["properties"].as_object().unwrap() {
             assert!(
                 forms.as_array().is_some_and(|f| !f.is_empty()
-                    && f.iter().all(|x| x.as_object().is_some_and(|o| o.len() == 1 && ["literal", "prefixDigits", "dotted"].contains(&o.keys().next().unwrap().as_str())))),
+                    && f.iter().all(|x| x.as_object().is_some_and(|o| o.len() == 1 && ["literal", "dotted"].contains(&o.keys().next().unwrap().as_str())))),
                 "{k}: every form is one this core knows; an open digit form is not one of them"
             );
         }

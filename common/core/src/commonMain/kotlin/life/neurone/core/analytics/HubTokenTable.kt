@@ -9,11 +9,18 @@ import life.neurone.core.platform.toHex
  * identifier, never by the identifier (`REQ-SHDR-05` (d); `OI-FLEET-01`).
  *
  * On Android the central's identifier for a peripheral is its Bluetooth hardware address: stable for the helmet's life, shared by
- * every phone that sees it, and the one value that names the helmet's radio. The table is sealed at rest, but a sealed value is
- * opened by every part of the app that holds the data key, and by a restore on another phone, so an address that need not be in
- * it is left out. The key of a line is `SHA-256(salt ‖ identifier)` in hex, with a 32-byte salt made once per install and kept as
- * the first line of the same value (a key of its own would be a key the store is not told to seal). Without the salt the hash
- * does not give the address back: an address is 48 bits, with a known vendor prefix, so an unsalted hash would.
+ * every phone that sees it, and the one value that names the helmet's radio. The key of a line is `SHA-256(salt ‖ identifier)` in
+ * hex, with a 32-byte salt made once per install and kept as the first line of the same value (a key of its own would be a key the
+ * store is not told to seal).
+ *
+ * **The hash does not hide the address from anyone who can open the value** (`NP-PRIV-ANALYSIS-007` L6, `OI-FLEET-01` (k)). The
+ * salt is in that value, so whoever opens it has the salt too and recovers an address from its hash by trying every address under
+ * the helmet's vendor prefix: 2^24 SHA-256s, seconds. The value is opened by every part of the app that holds its key and by a
+ * restore on another phone, and the warranty owner's values, the device tokens among them, open with a key the device releases
+ * without the person (the SHDR upload reads them locked, `REQ-SHDR-10` (l)). What the hash does is narrower: no address is written
+ * in the value, and a key used outside it, as the warranty owner's store names a helmet's staged record by its key
+ * (`REQ-SHDR-08` (f)), gives nothing back without the salt. Keying the hash under the platform keystore would hide the address
+ * from a reader of the value; that is not done.
  *
  * A line written before this (keyed by the raw identifier) is still read, and **every** such line is rewritten under the hash
  * the first time the table is used after this change: [migrateLegacy] at launch, and any [load] or [save]. No raw identifier
@@ -103,6 +110,29 @@ class HubTokenTable(
         val t = migrated()
         val salt = t.salt ?: return
         if (t.entries.remove(keyFor(salt, hub)) != null) store(t)
+    }
+
+    /**
+     * Every line, by its key ([keyOf]): what a caller needs to act on all helmets at once without knowing their identifiers, as the
+     * warranty owner's store does when it splits the lines an earlier version wrote. Empty when nothing is kept.
+     */
+    fun entries(): Map<String, String> = migrated().entries.toMap()
+
+    /**
+     * Replace the value of each line named in [values] by its key. A key no line has is ignored, so this never adds a helmet; every
+     * other line, and the salt, stay. Writes only if a value changed.
+     */
+    fun replace(values: Map<String, String>) {
+        val t = migrated()
+        val salt = t.salt ?: return
+        var changed = false
+        for ((key, value) in values) {
+            if (key in t.entries && t.entries[key] != value) {
+                t.entries[key] = value
+                changed = true
+            }
+        }
+        if (changed) store(Parsed(salt, t.entries))
     }
 
     private fun hexBytes(h: String): ByteArray = ByteArray(h.length / 2) { h.substring(2 * it, 2 * it + 2).toInt(16).toByte() }

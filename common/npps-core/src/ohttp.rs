@@ -50,12 +50,20 @@ const NK: usize = 16;
 const NN: usize = 12;
 /// A request is padded with zero bytes to a multiple of this (RFC 9292 §3.8 allows trailing zero padding).
 pub const PAD_TO: usize = 1024;
-const MAX_MESSAGE: usize = 1 << 20;
+/// The largest request sealed or opened, and the largest signed key list (`ohttp_key_list.rs`; `UC-097`).
+pub(crate) const MAX_MESSAGE: usize = 1 << 20;
 
 /// A "random" source that hands out the bytes the host supplied and refuses to invent more: the core has no entropy of its own.
-struct HostEntropy {
+pub(crate) struct HostEntropy {
     bytes: Zeroizing<Vec<u8>>,
     used: usize,
+}
+
+impl HostEntropy {
+    /// Randomness the host supplied, handed out once and never repeated (`held.rs` seals with it too).
+    pub(crate) fn new(bytes: Zeroizing<Vec<u8>>) -> Self {
+        HostEntropy { bytes, used: 0 }
+    }
 }
 
 impl rand_core09::RngCore for HostEntropy {
@@ -101,7 +109,7 @@ fn key_config(key_id: u8, public: &[u8]) -> Vec<u8> {
 
 /// (key id, the recipient's public key) of a configuration that names this module's KEM and offers its KDF and AEAD among
 /// the suites it lists (RFC 9458 §3.1: a configuration lists every suite the gateway accepts, and the RFC's own example lists two).
-fn parse_key_config(c: &[u8]) -> R<(u8, <Kem as KemTrait>::PublicKey)> {
+pub(crate) fn parse_key_config(c: &[u8]) -> R<(u8, <Kem as KemTrait>::PublicKey)> {
     let refuse = || "not a key configuration for the supported suite".to_string();
     if c.len() < 1 + 2 + 32 + 2 {
         return Err(refuse());
@@ -318,7 +326,7 @@ fn generate_key(req: &Value) -> R<Value> {
     }
     let key_id = u8::try_from(req["keyId"].as_u64().ok_or("keyId is required")?).map_err(|_| "keyId is 0 to 255".to_string())?;
     let (sk, pk) = Kem::derive_keypair(&seed);
-    Ok(json!({ "keyConfig": hex(&key_config(key_id, &pk.to_bytes())), "privateKey": crate::secret_io::answer_secret(&Zeroizing::new(sk.to_bytes().to_vec())) }))
+    Ok(json!({ "keyConfig": hex(&key_config(key_id, &pk.to_bytes())), "privateKey": crate::secret_io::answer_secret(&Zeroizing::new(sk.to_bytes().to_vec()))? }))
 }
 
 fn seal(req: &Value) -> R<Value> {
@@ -354,7 +362,7 @@ fn seal(req: &Value) -> R<Value> {
 /// and otherwise a secret of the answer (bytes beside it through the secret entry point, hex through the plain one).
 fn secret_out(req: &Value, secret: &[u8; NK]) -> R<Value> {
     match &req["keep"] {
-        Value::Null | Value::Bool(false) => Ok(crate::secret_io::answer_secret(secret)),
+        Value::Null | Value::Bool(false) => crate::secret_io::answer_secret(secret),
         Value::Bool(true) => {
             let mut copy = Zeroizing::new(Vec::with_capacity(NK));
             copy.extend_from_slice(secret);
@@ -432,8 +440,9 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
 mod tests {
     use super::*;
 
-    fn ask(name: &str, v: Value) -> R<Value> {
-        op(name, &v).unwrap()
+    fn ask(name: &str, mut v: Value) -> R<Value> {
+        v["op"] = json!(name);
+        crate::secret_io::test_support::migration_json(&v.to_string()).map(|s| serde_json::from_str(&s).unwrap())
     }
     fn bytes(n: usize, fill: u8) -> String {
         hex(&vec![fill; n])
@@ -466,7 +475,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_request_goes_through_and_the_answer_comes_back() {
         let (config, sk) = key();
         let s = sealed(&config, &hex(b"the record"));
@@ -483,7 +491,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_request_does_not_show_what_it_carries_and_its_length_is_a_bucket() {
         let (config, _) = key();
         let short = sealed(&config, &hex(b"x"));
@@ -496,8 +503,28 @@ mod tests {
         assert_eq!((a.len() / 2 - 7 - 32 - 16) % PAD_TO, 0);
     }
 
+    // @verifies REQ-SHDR-07#b
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
+    fn the_longest_record_the_hub_writes_seals_to_one_bucket() {
+        // The longest of the hub's records (common/testdata/shdr-record-golden.json, which np_shdr_record_tests writes from
+        // the encoder), sealed as the app seals it (FleetConfig's authority, FleetOhttp.seal's headers, a token of the 64 hex
+        // the ingest takes), is one padding bucket on the wire: every upload the hub can write today is one length (UC-097).
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/shdr-record-golden.json")).unwrap(),
+        )
+        .unwrap();
+        let longest = golden["records"].as_array().unwrap().iter().map(|r| r["hex"].as_str().unwrap()).max_by_key(|h| h.len()).unwrap();
+        let (config, _) = key();
+        let s = ask("ohttpSeal", json!({
+            "keyConfig": config, "method": "POST", "scheme": "https", "authority": "fleet.neurone.life", "path": "/v1/shdr",
+            "headers": [["X-NP-Device-Token", "f".repeat(64)], ["content-type", "application/octet-stream"]],
+            "body": longest, "entropy": bytes(32, 9),
+        }))
+        .unwrap();
+        assert_eq!(s["request"].as_str().unwrap().len() / 2 - 7 - 32 - 16, PAD_TO);
+    }
+
+    #[test]
     fn a_wrong_key_a_tampered_request_and_a_tampered_response_are_refused() {
         let (config, sk) = key();
         let s = sealed(&config, &hex(b"r"));
@@ -518,7 +545,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn only_the_one_suite_is_accepted_and_entropy_is_checked() {
         let (config, _) = key();
         let mut other = unhex(&config, "c").unwrap();
@@ -572,7 +598,6 @@ mod tests {
     const A_RESPONSE: &str = "c789e7151fcba46158ca84b04464910d86f9013e404feea014e7be4a441f234f857fbd";
 
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn rfc_9458_appendix_a_request_opens_to_the_published_message() {
         let g = ask("ohttpGatewayOpen", json!({ "keyConfig": A_CONFIG, "privateKey": A_SK, "request": A_REQUEST })).unwrap();
         // 00034745540568747470730b6578616d706c652e636f6d012f: GET https://example.com/
@@ -594,7 +619,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn rfc_9458_appendix_a_response_opens_to_a_200() {
         let o = ask("ohttpOpen", json!({ "enc": A_ENC, "secret": A_SECRET, "response": A_RESPONSE })).unwrap();
         assert_eq!(o["status"], 200);

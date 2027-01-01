@@ -54,7 +54,7 @@
  *      most a parenthetical, in that column. Prose about the item goes in a note below.
  *   G. for a row whose File cell links a Markdown document directly under docs/
  *      (`[…](./np_x_001.md)`), the Title equals that file's first `# ` heading,
- *      bold and runs of whitespace ignored (principal, 2026-09-30). An exact match
+ *      bold, link markup and runs of whitespace ignored (principal, 2026-09-30). An exact match
  *      leaves no gray area for a summary to creep back in. `.docx` rows and
  *      docs/superseded/ rows are exempt: a Word file's heading is not reliably
  *      extractable (OI-CONV-04), and a retired record keeps what it was written as.
@@ -351,7 +351,8 @@ const STATUS_MAX = 80;
 // "at Rev 2" is not matched; E catches a history written in prose.
 const REV_NOTE = /\bRev\.?\s+[0-9A-Z][0-9A-Z.]*\**\s*(?:\(\s*\d{4}-\d{2}-\d{2}|:|→)/;
 const violD: string[] = [], violE: string[] = [], violF: string[] = [], violG: string[] = [];
-const plain = (x: string) => x.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+// A link is formatting too: NP-CONV-001 §4.5 links the first use of a glossary term, which may fall in a Title cell.
+const plain = (x: string) => x.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
 const flag = (bucket: string[], key: string, msg: string) => bucket.push(`${key} — ${msg}`);
 {
   const L = readFileSync(DHF, "utf8").split("\n");

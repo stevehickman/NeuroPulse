@@ -1,14 +1,18 @@
 # NP-THERM-BEZEL-001 — THERM-1 / BEZEL-1 Coupling Analysis
 
 **Program:** NeurOne chassis / mechanical stack
+
 **Status:** DRAFT — analysis; first-order coupled thermal/optical model, not a measurement.
 Closes the *scaling and trade direction* for THERM-1 and BEZEL-1; absolute scalp/junction
 temperatures still require the CFD + bench work named in §7.
+
 **Parent:** `docs/np_helmet_geom_001.md` (§2 stack-up, §5 impact strategy, §8 gates)
+
 **Sources:** `CLAUDE.md` §4.2 (42 °C scalp / 62 °C junction), §4.5 (power), `docs/np_fmea_001.md`
 (FMEA-M04: 62 °C throttle 50 %, 65 °C cutoff, PTC ~70 °C), `docs/pbm_neuro_protocols.md`
 (0.02–0.31 W/cm² scalp, ~2 % to cortex), `docs/np_opt_psf_001.md` (~51 % diffuse reflectance),
 `docs/np_bib_1064_001.md` (100 mW/cm² average at 25 % duty).
+
 **Date:** 2026-07-21
 
 ---
@@ -16,11 +20,11 @@ temperatures still require the CFD + bench work named in §7.
 ## 1. The coupling in one sentence
 
 The sacrificial bezel height `h_b` sets the **module-face-to-scalp air gap `s`**, and that one
-geometric parameter simultaneously moves (a) PBM optical dose, (b) scalp temperature, (c) module
-junction/throttle margin, and (d) EEG pod-travel budget — so it cannot be chosen on impact grounds
+geometric parameter simultaneously moves (a) [PBM](GLOSSARY.md#pbm) optical dose, (b) scalp temperature, (c) module
+junction/throttle margin, and (d) [EEG](GLOSSARY.md#eeg) pod-travel budget — so it cannot be chosen on impact grounds
 alone. This note models all four against `h_b` and lands a value.
 
-**Type-dependent from the start.** The gap only exists for **rigid optical modules** (T1-A/C, T2-D),
+**Type-dependent from the start.** The gap only exists for **rigid optical modules** ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)/C, T2-D),
 which the bezel holds off the scalp. **Electrode modules (T1-B) sit on ±12 mm spring pods**; the
 electrode protrudes *past* the bezel plane into skin contact, so for them `s = 0` by design. This
 split turns out to be exactly what the thermal analysis wants (§4.4), because electrode modules are
@@ -32,13 +36,13 @@ low-power and optical modules are the heat sources.
 
 Two mechanisms, both small at `h_b` ≤ ~1.5 mm:
 
-**Geometric spreading.** A module is a broad, near-uniform 40 mm emitter (600 LEDs, ±15–25 % field).
-On-axis irradiance from a uniform disk of radius `a` = 20 mm at axial gap `s` falls as
+**Geometric spreading.** A module is a broad, near-uniform 40 mm emitter (600 [LEDs](GLOSSARY.md#led), ±15–25 % field).
+On-axis [irradiance](GLOSSARY.md#irradiance) from a uniform disk of radius `a` = 20 mm at axial gap `s` falls as
 `a²/(a²+s²)`. At `s` = 0.6 mm that is `400/400.36` = **0.9991 → 0.09 % loss**. At `s` = 2 mm it is
 `400/404` = **1.0 % loss**. Geometric loss is in the noise until the gap is many millimetres.
 
 **Fresnel reflection is independent of gap thickness.** Transcranial scalp PBM is delivered across
-hair, so the baseline is already window → air → scalp — the optical PSF model assumes exactly this
+hair, so the baseline is already window → air → scalp — the optical [PSF](GLOSSARY.md#psf) model assumes exactly this
 (2.8 % specular + ~48.8 % diffuse reflectance at n = 1.4). The two interfaces (window/air, air/scalp)
 exist whether the gap is 0.1 mm or 2 mm; air absorbs nothing across sub-mm paths. So the bezel adds
 **no** new interface loss. (Only if the baseline were index-matched *contact* would a gap cost the
@@ -70,7 +74,7 @@ The scalp cap (42 °C) and the junction throttle (62 °C) are **20 °C apart on 
 only survivable if the module face is **thermally decoupled** from the scalp — otherwise a junction
 run to 62 °C for dose would drag the scalp up with it. **The air gap is that decoupler.** So the
 bezel is not merely impact protection (§5 of the parent brief); it is the element that lets a module
-run at therapeutic junction temperature without heating the patient. This reframes THERM-1: the job
+run at therapeutic [junction temperature](GLOSSARY.md#junction-temperature) without heating the patient. This reframes THERM-1: the job
 is not "keep the junction cool," it is **"keep the scalp cool while letting the junction run warm,"**
 and the gap + the outward sink are the two tools.
 
@@ -117,12 +121,12 @@ The scalp is a patient, not a heat sink: we want `q_scalp` → 0, not merely ≤
 outward path can accept it. Natural convection off the shell (`h` ≈ 5–10 W/m²K → `R_conv` ≈
 0.10–0.20 m²K/W) is **worse** than `R_gap`, so *without airflow the scalp is the lower-resistance
 sink* and heat prefers the patient. **Forced convection is therefore load-bearing:** the existing hub
-fan (SHDR logs fan RPM) at `h` ≈ 25–100 W/m²K gives `R_conv` ≈ 0.01–0.04 m²K/W, making the outward
+fan ([SHDR](GLOSSARY.md#shdr) logs fan [RPM](GLOSSARY.md#rpm)) at `h` ≈ 25–100 W/m²K gives `R_conv` ≈ 0.01–0.04 m²K/W, making the outward
 path competitive with or better than the gap. THERM-1 passes **iff** the vented/fan-assisted outward
 path holds the face ≤ the §4.3 ceiling at peak duty.
 
 The type split falls out for free: **electrode modules (contact, `s`=0) are the low-power ones**
-(passive EEG; tES ≤ 4 mA; reduced-LED PBM), so their lack of a decoupling gap is harmless — little
+(passive EEG; [tES](GLOSSARY.md#tes) ≤ 4 mA; reduced-LED PBM), so their lack of a decoupling gap is harmless — little
 heat to reject. **Optical modules (the heat sources) get the gap.** No conflict.
 
 ### 4.5 Bezel-height recommendation
@@ -159,10 +163,10 @@ acceptable but tightens the face ceiling to ~44 °C, i.e. demands a stronger out
   proportionally. Bench perfusion is subject-variable — treat the face ceilings as central estimates
   with a real ±30 % spread, and design the sink to the pessimistic end.
 - The 5 mW/cm² optical-in-scalp term rests on the ~51 % reflectance figure, itself a model
-  (np_opt_psf_001 §4.2, unmeasured on NeurOne hardware).
+  (np_opt_psf_001 §4.2, unmeasured on [NeurOne](GLOSSARY.md#neurone) hardware).
 - Natural-vs-forced convection coefficients are textbook ranges; the actual `h` depends on the vent
-  geometry that THERM-1's CFD must resolve.
-- Plane-parallel, steady-state. Real sessions are duty-cycled and transient; the supercap buffers
+  geometry that THERM-1's [CFD](GLOSSARY.md#cfd) must resolve.
+- Plane-parallel, steady-state. Real sessions are duty-cycled and transient; the [supercap](GLOSSARY.md#supercapacitor) buffers
   electrical transients but the thermal mass of the module smooths face-temperature excursions —
   transient peaks may undershoot these steady-state ceilings (favourable), but that needs the CFD.
 

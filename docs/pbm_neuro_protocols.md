@@ -1,7 +1,9 @@
 # Photobiomodulation Protocols for Human Neurological Conditions
 
-**Source:** Heiskanen PBM database (V. Heiskanen, www.bitly.com/PBM-database), Brain (672), Nervous system (301), Carpal tunnel (50) and Spinal column (19) categories. Column V legend: green ☺ = positive, yellow = unclear/modest, red ☹ = negative/null.
-**Method:** Human trials extracted with full dosimetry (λ, mode, power, irradiance, fluence, time, sessions) and outcome. Parameters that converge across the *higher-quality* studies (randomized, sham-controlled, blinded, adequately dosed) are weighted above open-label/case reports. Where the evidence is only preclinical, a protocol is *projected* and flagged.
+**Source:** Heiskanen [PBM](GLOSSARY.md#pbm) database (V. Heiskanen, www.bitly.com/PBM-database), Brain (672), Nervous system (301), Carpal tunnel (50) and Spinal column (19) categories. Column V legend: green ☺ = positive, yellow = unclear/modest, red ☹ = negative/null.
+
+**Method:** Human trials extracted with full dosimetry (λ, mode, power, [irradiance](GLOSSARY.md#irradiance), [fluence](GLOSSARY.md#fluence), time, sessions) and outcome. Parameters that converge across the *higher-quality* studies (randomized, sham-controlled, blinded, adequately dosed) are weighted above open-label/case reports. Where the evidence is only preclinical, a protocol is *projected* and flagged.
+
 **Author:** compiled 2026-07-02.
 
 ---
@@ -9,7 +11,7 @@
 ## Evidence-grade key
 
 - **A** — Multiple randomized sham-controlled trials, consistent direction, dose understood.
-- **B** — ≥1 positive RCT plus supporting open-label; some negative trials attributable to under-dosing.
+- **B** — ≥1 positive [RCT](GLOSSARY.md#rct) plus supporting open-label; some negative trials attributable to under-dosing.
 - **C** — Open-label / case series positive; RCTs absent, mixed, or under-powered.
 - **D** — No human trial; projection from mechanism + animal data.
 
@@ -18,10 +20,10 @@
 Three quality signals recur and drive every protocol below:
 
 1. **A minimum cortical dose threshold exists.** The large *negative* stroke trials (NEST-1/2/3, 808 nm) and the negative depression trial (Iosifescu 2022, 830 nm) delivered too little energy to cortex per session, or only one session. The *positive* trials cluster at ≥ ~10–60 J/cm² measured *at the scalp* delivered *repeatedly*. Under-dosing, not mechanism failure, explains most nulls.
-2. **NIR (800–1080 nm) penetrates; deep red (630–670 nm) mostly acts at scalp/systemically or intranasally.** Transcranial cortical targets use 810/1064 nm; 660 nm is an adjunct or intranasal/vascular channel.
-3. **Monochromatic 890 nm LED pads ("MIRE"/Anodyne) repeatedly fail** for diabetic neuropathy in good RCTs — a specific, well-documented negative that should not be repeated.
+2. **[NIR](GLOSSARY.md#nir) (800–1080 nm) penetrates; deep red (630–670 nm) mostly acts at scalp/systemically or intranasally.** Transcranial cortical targets use 810/1064 nm; 660 nm is an adjunct or intranasal/vascular channel.
+3. **Monochromatic 890 nm [LED](GLOSSARY.md#led) pads ("MIRE"/Anodyne) repeatedly fail** for diabetic neuropathy in good RCTs — a specific, well-documented negative that should not be repeated.
 
-NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz pulsing, transcranial + intranasal channels, and EEG-adaptive closed loop map directly onto the strongest protocols below (Alzheimer's 40 Hz, cognitive 1064 nm PFC, depression bilateral DLPFC).
+NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz pulsing, transcranial + intranasal channels, and EEG-adaptive closed loop map directly onto the strongest protocols below (Alzheimer's 40 Hz, cognitive 1064 nm PFC, depression bilateral [DLPFC](GLOSSARY.md#dlpfc)).
 
 ---
 
@@ -29,12 +31,12 @@ NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz puls
 
 | Condition | Grade | λ (nm) | Mode / freq | Irradiance (scalp) | Dose/session | Time | Site | Schedule |
 |---|---|---|---|---|---|---|---|---|
-| Alzheimer's / dementia | **A** | 810 **or** 1060–1080 | PW **40 Hz** (or CW at 1060) | 0.1–0.3 W/cm² | 20–75 J/cm² | 6–25 min | Whole-head + intranasal | 3–7×/wk, 8–12+ wk |
+| Alzheimer's / dementia | **A** | 810 **or** 1060–1080 | PW **40 Hz** (or [CW](GLOSSARY.md#cw) at 1060) | 0.1–0.3 W/cm² | 20–75 J/cm² | 6–25 min | Whole-head + intranasal | 3–7×/wk, 8–12+ wk |
 | Mild cognitive impairment | **A** | 810 / 850 | PW 40 Hz or CW | 0.02–0.3 W/cm² | 7–60 J/cm² | 6–20 min | Prefrontal (F3/F4) + whole-head | 3–5×/wk, 6–12 wk |
 | Cognitive enhancement (healthy/aging) | **A** | **1064** | CW | 0.25 W/cm² | 60 J/cm²/site | 8 min | Right (or bilateral) PFC | single → daily ×1–2 wk |
-| Depression (MDD) | **B** | 810–830 (± right-PFC 1064) | CW or 40 Hz | 0.03–0.25 W/cm² | ≥60 J/cm²/site | 8–30 min | Bilateral DLPFC (F3/F4) | 2–3×/wk, 6–8 wk |
-| Anxiety / GAD | **B** | 820–830 (right 1064) | CW / 10 Hz | 0.03–0.31 W/cm² | 10–36 J/cm² | 10–20 min | Right / bilateral PFC | daily, 8 wk |
-| TBI (chronic) / post-concussion | **B** | 810 (+ 633 adjunct) | PW 10–40 Hz / CW | 0.02–0.25 W/cm² | 10–120 J/cm² | 10–20 min | Multi-site scalp + intranasal | 3×/wk, 6+ wk |
+| Depression ([MDD](GLOSSARY.md#mdd)) | **B** | 810–830 (± right-PFC 1064) | CW or 40 Hz | 0.03–0.25 W/cm² | ≥60 J/cm²/site | 8–30 min | Bilateral DLPFC (F3/F4) | 2–3×/wk, 6–8 wk |
+| Anxiety / [GAD](GLOSSARY.md#gad) | **B** | 820–830 (right 1064) | CW / 10 Hz | 0.03–0.31 W/cm² | 10–36 J/cm² | 10–20 min | Right / bilateral PFC | daily, 8 wk |
+| [TBI](GLOSSARY.md#tbi) (chronic) / post-concussion | **B** | 810 (+ 633 adjunct) | PW 10–40 Hz / CW | 0.02–0.25 W/cm² | 10–120 J/cm² | 10–20 min | Multi-site scalp + intranasal | 3×/wk, 6+ wk |
 | Autism (pediatric) | **B** | 850 | **PW 40 Hz** | low (≤300 mW total) | (short) | 5–12 min | Temporal + posterior | 2×/wk, 8 wk |
 | Parkinson's disease | **C** | 810 + 634 (± 904, 1060) | PW / CW | low–mod | — | 15–30 min | Head **+ neck/gut** | daily / 6×wk, ≥12 wk |
 | Stroke — chronic rehab / aphasia | **C** | 810 (+ 633) + intranasal | CW | ~0.02 W/cm² | ~13 J/cm² | 10–20 min | Perilesional + midline | 3×/wk |
@@ -45,14 +47,14 @@ NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz puls
 | Spinal cord injury | **C** | 808–810 | CW | high (or implanted fiber) | high | 30 min | Lesion (transcut./invasive) | daily ×7 → weeks |
 | Multiple sclerosis (fatigue/strength) | **C** | 808 | — | — | 40–120 J | ~6 min | Muscle (not CNS) | per session |
 | Epilepsy | **D** | 810 | CW (low) | low | low | — | Focus-targeted | *projected — see caution* |
-| PTSD / addiction / ADHD / schizophrenia | **C/D** | 810 / 1064 | 40 Hz / CW | mod | — | — | PFC | *emerging — see notes* |
+| [PTSD](GLOSSARY.md#ptsd) / addiction / [ADHD](GLOSSARY.md#adhd) / schizophrenia | **C/D** | 810 / 1064 | 40 Hz / CW | mod | — | — | PFC | *emerging — see notes* |
 
 ---
 
 ## DETAILED PROTOCOLS
 
 ### 1. Alzheimer's disease & dementia — Grade A
-**Evidence:** 34 human studies, several double-blind RCTs positive. Woźniak-Mitał 2026 (n=33, DB): 850 nm, PW 40 Hz, 150 mW, 20 min, 50 sessions/10 wk → MMSE 21.9→27.2, ADAS-Cog 34.8→18.2 (p<0.0001). Chun 2026 (n=26, DB): 808 nm, 0.3 W/cm², 4400 J, 11 min, 72 sessions/12 wk → MoCA +3.87 vs −0.74 (p<0.001). Qi/Nizamutdinov 2021 (n=60, DB): 1060–1080 nm, 6 min twice-daily, 108 sessions/56 d → MMSE +4.8. Chao 2019 (DB): 810 nm 40 Hz, ↑perfusion + connectivity. Negative outlier: Chen 2023 (mixed) — still improved MMSE/ADL.
+**Evidence:** 34 human studies, several double-blind RCTs positive. Woźniak-Mitał 2026 (n=33, DB): 850 nm, PW 40 Hz, 150 mW, 20 min, 50 sessions/10 wk → [MMSE](GLOSSARY.md#mmse) 21.9→27.2, ADAS-Cog 34.8→18.2 (p<0.0001). Chun 2026 (n=26, DB): 808 nm, 0.3 W/cm², 4400 J, 11 min, 72 sessions/12 wk → [MoCA](GLOSSARY.md#moca) +3.87 vs −0.74 (p<0.001). Qi/Nizamutdinov 2021 (n=60, DB): 1060–1080 nm, 6 min twice-daily, 108 sessions/56 d → MMSE +4.8. Chao 2019 (DB): 810 nm 40 Hz, ↑perfusion + connectivity. Negative outlier: Chen 2023 (mixed) — still improved MMSE/ADL.
 
 **Protocol:**
 - **Wavelength:** 810 nm (transcranial) **and/or** 1060–1080 nm; add 660 nm intranasal.
@@ -64,7 +66,7 @@ NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz puls
 - **Schedule:** 3–7×/week, minimum 8–12 weeks; benefit accrues and partially sustains at follow-up. Maintenance dosing indicated.
 
 ### 2. Mild cognitive impairment (MCI) — Grade A
-**Evidence:** Rashidi-Ranjbar 2026 (DB, sham): 810 nm PW, 20 min → global cognition d=1.05, episodic memory d=1.09, ↑DMN connectivity, ↓lactate/pyruvate ratio. Papi 2022 (sham): 850 nm, 400 mW, 0.285 W/cm², 10 min, 5 sessions → MMSE 18→27. de Oliveira 2024 (n=93, sham): MoCA +3.2 vs +1.97 (p=0.03), ↑BDNF, persisted 3 mo. Lee 2025, Chan 2021 corroborate.
+**Evidence:** Rashidi-Ranjbar 2026 (DB, sham): 810 nm PW, 20 min → global cognition d=1.05, episodic memory d=1.09, ↑[DMN](GLOSSARY.md#dmn) connectivity, ↓lactate/pyruvate ratio. Papi 2022 (sham): 850 nm, 400 mW, 0.285 W/cm², 10 min, 5 sessions → MMSE 18→27. de Oliveira 2024 (n=93, sham): MoCA +3.2 vs +1.97 (p=0.03), ↑[BDNF](GLOSSARY.md#bdnf), persisted 3 mo. Lee 2025, Chan 2021 corroborate.
 **Protocol:** 810 nm (or 850 nm) PW 40 Hz or CW; 0.02–0.3 W/cm²; 7–60 J/cm²; 6–20 min; prefrontal (F3/F4) ± whole-head; 3–5×/week, 6–12 weeks.
 
 ### 3. Cognitive enhancement — healthy adults & cognitive aging — Grade A
@@ -94,11 +96,11 @@ NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz puls
 **Protocol:** 810 nm (± 633 nm adjunct); PW 10–40 Hz or CW; 0.02–0.25 W/cm²; 10–120 J/cm²; 10–20 min; multi-site scalp (frontal/temporal/parietal, target injury) + bilateral intranasal; 3×/week ≥6 weeks. Chronic > acute.
 
 ### 7. Autism spectrum disorder (pediatric) — Grade B
-**Evidence:** Fradkin 2024 (DB RCT, n=30): 850 nm PW **40 Hz**, ≤300 mW, 5–6 min, 16 sessions/8 wk → CARS between-group Δ 7.23 (p=0.011), EEG delta/theta changes. Fradkin 2025 (n=23): CARS −7 (p<0.0001), ↑gamma/beta. Ceranoglu 2022, Pallanti 2022 (810 nm) support; Leisman 2018 (635 nm) positive on irritability.
+**Evidence:** Fradkin 2024 (DB RCT, n=30): 850 nm PW **40 Hz**, ≤300 mW, 5–6 min, 16 sessions/8 wk → CARS between-group Δ 7.23 (p=0.011), [EEG](GLOSSARY.md#eeg) delta/theta changes. Fradkin 2025 (n=23): CARS −7 (p<0.0001), ↑gamma/beta. Ceranoglu 2022, Pallanti 2022 (810 nm) support; Leisman 2018 (635 nm) positive on irritability.
 **Protocol:** 850 nm, **PW 40 Hz**; low power (≤300 mW total, ~150 mW/emitter); short exposure 5–12 min (start 2 min, titrate up for tolerability); temporal + posterior/base-of-skull; 2×/week, 8 weeks. Pediatric — conservative dosing and tolerability titration essential.
 
 ### 8. Parkinson's disease — Grade C
-**Evidence:** Open-label/case series consistently positive; RCTs confounded by strong placebo response. Liebert 2021/2024 (waitlist-controlled + follow-up): 904 nm laser + 810 nm LED, transcranial **+ neck + abdomen/gut** → mobility, cognition, dynamic balance, fine motor, smell improved, many gains sustained ≥1 yr. Hong 2021 (single-arm): 940 nm, 30 min daily 2 wk (+H₂) → UPDRS fell from week 1. Bicknell 2026 (5-yr case series): 904 nm → 5/6 no motor decline over 5 yr, gut-microbiome shifts. Santos 2019 (sham RCT): 670 nm. McGee 2023 / Herkes 2023: 635+810 nm mixed on total UPDRS but sub-scores improved.
+**Evidence:** Open-label/case series consistently positive; RCTs confounded by strong placebo response. Liebert 2021/2024 (waitlist-controlled + follow-up): 904 nm laser + 810 nm LED, transcranial **+ neck + abdomen/gut** → mobility, cognition, dynamic balance, fine motor, smell improved, many gains sustained ≥1 yr. Hong 2021 (single-arm): 940 nm, 30 min daily 2 wk (+H₂) → [UPDRS](GLOSSARY.md#updrs) fell from week 1. Bicknell 2026 (5-yr case series): 904 nm → 5/6 no motor decline over 5 yr, gut-microbiome shifts. Santos 2019 (sham RCT): 670 nm. McGee 2023 / Herkes 2023: 635+810 nm mixed on total UPDRS but sub-scores improved.
 **Protocol (rationale: gut-brain + transcranial):**
 - **Wavelength:** 810 nm + 634/660 nm transcranial; 904 nm laser to scalp; consider 1060 nm.
 - **Sites:** head (bilateral, midline over SMA/motor) **plus neck (vagus) and abdomen (enteric/microbiome)** — the combination is the signal.
@@ -107,7 +109,7 @@ NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz puls
 
 ### 9. Stroke — Grade C (chronic rehab) / **Avoid acute**
 **Evidence — acute (negative, high quality):** NEST-1 (Lampl 2007) positive but NEST-2 (Zivin 2009) and NEST-3 (Hacke 2014, n=566, terminated for futility) — single 808 nm treatment within 24 h **failed**; insufficient cortical dose suspected. **Do not use PBM as acute stroke monotherapy.**
-**Evidence — chronic/rehab (positive):** Naeser 2019 (case series): 633+870 nm, ipsilesional scalp → aphasia/naming + fMRI gains. Estrada-Rojas 2023: 630+660+850 nm + speech therapy → marked dysarthria improvement. Huang 2025 (RCT, n=90): 630 nm phototherapy → post-stroke cognition, mood, ADL. ILIB (Lai 2022) → better mRS.
+**Evidence — chronic/rehab (positive):** Naeser 2019 (case series): 633+870 nm, ipsilesional scalp → aphasia/naming + [fMRI](GLOSSARY.md#fmri) gains. Estrada-Rojas 2023: 630+660+850 nm + speech therapy → marked dysarthria improvement. Huang 2025 (RCT, n=90): 630 nm phototherapy → post-stroke cognition, mood, ADL. ILIB (Lai 2022) → better mRS.
 **Protocol (chronic rehab adjunct):** 810 nm (+ 633 nm) transcranial to perilesional cortex + midline, + intranasal, ~0.02 W/cm², ~13 J/cm², 10–20 min, 3×/week, **paired with physical/speech therapy**. Post-stroke cognitive impairment: add 630–810 nm regimen.
 
 ### 10. Bell's palsy / peripheral facial nerve palsy — Grade B
@@ -133,7 +135,7 @@ NeurOne-relevant note: the device's native 660 + 810 + 1064 nm stack, 40 Hz puls
 ### 15. Epilepsy — Grade D (projected — CAUTION)
 **Evidence:** 12 database entries, **0 human trials**; preclinical only (NIR transcranial anticonvulsant signals in animal models via mitochondrial/anti-inflammatory pathways).
 **Projected protocol (low confidence):** 810 nm CW, *low* irradiance, focus-targeted transcranial, short sessions, under neurologist supervision with EEG monitoring.
-**Critical safety caveat:** This applies only to **non-visual NIR transcranial PBM**. **Visual/photic flicker stimulation (any device flicker channel) is contraindicated / a seizure trigger** in photosensitive epilepsy — photoparoxysmal response must be excluded first. NeurOne's Oz photoparoxysmal detection + <200 ms goggle halt is the relevant safety interlock; the visual modality must be disabled for this population. No PBM epilepsy treatment claim is currently supportable in humans.
+**Critical safety caveat:** This applies only to **non-visual NIR transcranial PBM**. **Visual/photic flicker stimulation (any device flicker channel) is contraindicated / a seizure trigger** in [photosensitive epilepsy](GLOSSARY.md#photosensitive-epilepsy) — [photoparoxysmal response](GLOSSARY.md#photoparoxysmal-response) must be excluded first. [NeurOne](GLOSSARY.md#neurone)'s [Oz](GLOSSARY.md#oz) photoparoxysmal detection + <200 ms goggle halt is the relevant safety interlock; the visual modality must be disabled for this population. No PBM epilepsy treatment claim is currently supportable in humans.
 
 ### 16. Emerging / thin-evidence conditions — Grade C/D
 - **PTSD:** small case/RCT signal; 1070 nm PW 10 Hz and combined with TBI protocols (Lee 2025 crossover: ↓PTSD symptoms). Project: 810/1070 nm PFC, 40/10 Hz, as per depression/anxiety.

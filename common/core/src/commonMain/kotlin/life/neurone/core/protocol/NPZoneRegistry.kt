@@ -28,8 +28,10 @@ object NPZoneRegistry {
     @Volatile
     private var namespace: NPNamespace? = null
 
+    // The bundled namespace is read each time, not kept here: it is empty while the shipped library has failed to load, and
+    // kept, that emptiness would outlast a retry that loads it (`REQ-NPPS-34` (c), (d)). The loader keeps the loaded one.
     private val current: NPNamespace
-        get() = namespace ?: NPBundledProtocols.namespace.also { namespace = it }
+        get() = namespace ?: NPBundledProtocols.namespace
 
     /**
      * Point the registry at a namespace built from every loaded `.npps` file —

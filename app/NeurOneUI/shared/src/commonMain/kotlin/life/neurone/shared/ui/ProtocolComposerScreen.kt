@@ -110,8 +110,11 @@ fun ProtocolComposerScreen(
             Text(stringResource(Res.string.protocol_composer_add_protocols_below_to_build_the_sequence), style = MaterialTheme.typography.bodySmall)
         }
         layers.forEachIndexed { index, layer ->
+            val typed = offsetText[layer.id]
+            val refused = typed != null && startOffsetSecondsOrNull(typed) == null
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Column(Modifier.padding(12.dp)) {
+                // The whole card, so the error under the start field is scrolled into view while the field is typed in.
+                Column(Modifier.padding(12.dp).bringErrorIntoView(refused)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -122,8 +125,6 @@ fun ProtocolComposerScreen(
                             Text(stringResource(Res.string.web_remove))
                         }
                     }
-                    val typed = offsetText[layer.id]
-                    val refused = typed != null && startOffsetSecondsOrNull(typed) == null
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(Res.string.protocol_composer_start_min), style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.width(8.dp))

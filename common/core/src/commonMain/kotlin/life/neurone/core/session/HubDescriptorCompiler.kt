@@ -1,9 +1,11 @@
 package life.neurone.core.session
 
+import life.neurone.core.platform.Digests
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreJson
 import life.neurone.core.protocol.HubDescriptorWire
+import life.neurone.core.protocol.NPValidationText
 import life.neurone.core.protocol.NPCompositeProtocol
 import life.neurone.core.protocol.NPProtocolDefinition
 import life.neurone.core.protocol.NPWavelengthRules
@@ -35,13 +37,19 @@ import life.neurone.core.platform.secureRandomBytes
 //   [N]   commands cmd_hdr(14) + target[target_len] + params[params_len]
 //   [64]  Ed25519 signature over everything before it (the raw region, not a digest)
 
-/** A compiled, signed descriptor. [blob] is the whole wire image; the hub verifies it as is. */
+/**
+ * A compiled, signed descriptor. [blob] is the whole wire image; the hub verifies it as is. [warnings] are the compiler's,
+ * worded for the person (`NPValidationText`), in the order it found them: a composite has one for each length a layer sets
+ * that differs from its protocol's, and one for each block a later layer takes over (`REQ-NPPS-71` (c)). They are shown when the
+ * descriptor is sent and never stop it (`REQ-NPPS-71` (e)).
+ */
 class HubDescriptor(
     val blob: ByteArray,
     val sessionUuid: ByteArray,
     val isT2: Boolean,
     val cmdCount: Int,
     val publicKeyFingerprint: String,
+    val warnings: List<String> = emptyList(),
 )
 
 /** Ed25519 over the descriptor's signed region (NP-FW-HUB-001 §4.1). */
@@ -81,15 +89,27 @@ class HubDescriptorCompiler(
         uploadChallenge: ByteArray? = null,
     ): HubDescriptor {
         val unsigned = build(definition, deviceSerial, clinicianSockets, acknowledgedCautions, hardwareVersion, autonomous, uploadChallenge)
-        val sig = signer.sign(unsigned.blob.copyOfRange(0, unsigned.blob.size - HubDescriptorWire.SIG_LEN))
+        val sig = signer.sign(signedMessage(unsigned.blob))
         require(sig.signature.size == HubDescriptorWire.SIG_LEN) { "Ed25519 signature must be ${HubDescriptorWire.SIG_LEN} bytes, got ${sig.signature.size}." }
         sig.signature.copyInto(unsigned.blob, unsigned.blob.size - HubDescriptorWire.SIG_LEN)
-        return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint)
+        return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint, unsigned.warnings)
     }
 
     /**
+     * What the signature covers: the SHA-256 of the signed portion (every byte but the trailing signature slot), not the
+     * portion itself. The hub checks the signature over this digest, and so does the safety MCU, which is handed only the
+     * digest and the signature at session start (`REQ-FWHUB-18`, `NP-FW-HUB-001` §7.3); one signature then verifies at
+     * both (`OI-FWHUB-48`). The digest is the Rust core's (`CLAUDE.md` §22).
+     */
+    internal fun signedMessage(blob: ByteArray): ByteArray =
+        Digests.sha256(blob.copyOfRange(0, blob.size - HubDescriptorWire.SIG_LEN))
+
+    /**
      * Compile a composite whose layers use [members] (`OI-NPPS-COMP-01`). The same checks as [compile] apply to the plan the
-     * layers make, and a composite that overlaps one modality in two layers, or runs a layer past its protocol, is refused.
+     * layers make, and a composite that would run one modality in two layers at once is refused, but for what `NP-NPPS-REF-001`
+     * §6 allows. A layer whose length differs from its protocol's runs for the layer's length, and under `override` a later layer
+     * takes a modality over from an earlier one: the descriptor carries a warning for each ([HubDescriptor.warnings],
+     * `REQ-NPPS-71`).
      */
     fun compileComposite(
         composite: NPCompositeProtocol,
@@ -100,10 +120,10 @@ class HubDescriptorCompiler(
         uploadChallenge: ByteArray? = null,
     ): HubDescriptor {
         val unsigned = buildComposite(composite, members, deviceSerial, acknowledgedCautions, hardwareVersion, uploadChallenge)
-        val sig = signer.sign(unsigned.blob.copyOfRange(0, unsigned.blob.size - HubDescriptorWire.SIG_LEN))
+        val sig = signer.sign(signedMessage(unsigned.blob))
         require(sig.signature.size == HubDescriptorWire.SIG_LEN) { "Ed25519 signature must be ${HubDescriptorWire.SIG_LEN} bytes, got ${sig.signature.size}." }
         sig.signature.copyInto(unsigned.blob, unsigned.blob.size - HubDescriptorWire.SIG_LEN)
-        return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint)
+        return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint, unsigned.warnings)
     }
 
     internal fun buildComposite(
@@ -117,7 +137,7 @@ class HubDescriptorCompiler(
         val uuid = randomBytes(HubDescriptorWire.UUID_LEN)
         val zones = members.flatMap { it.namedZoneRefs() }.distinct()
             .mapNotNull { name -> NPZoneRegistry.sockets(name)?.let { name to it } }.toMap()
-        val blob = NppsCore.compileComposite(
+        val compiled = NppsCore.compileComposite(
             composite.toNppsCoreJson(),
             kotlinx.serialization.json.buildJsonObject { members.forEach { put(it.name, it.toNppsCoreJson()) } },
             NppsCore.CompileOptions(
@@ -131,10 +151,21 @@ class HubDescriptorCompiler(
                 uploadChallenge = uploadChallenge,
             ),
         )
-        return Unsigned(blob, uuid, (blob[6].toInt() and HubDescriptorWire.FLAG_T2_TIER) != 0, blob[7].toInt() and 0xFF)
+        val blob = compiled.descriptor
+        return Unsigned(
+            blob, uuid, (blob[6].toInt() and HubDescriptorWire.FLAG_T2_TIER) != 0, blob[7].toInt() and 0xFF,
+            compiled.warnings.map(NPValidationText::render),
+        )
     }
 
-    internal class Unsigned(val blob: ByteArray, val sessionUuid: ByteArray, val isT2: Boolean, val cmdCount: Int)
+    internal class Unsigned(
+        val blob: ByteArray,
+        val sessionUuid: ByteArray,
+        val isT2: Boolean,
+        val cmdCount: Int,
+        /** The compiler's warnings, worded ([HubDescriptor.warnings]). */
+        val warnings: List<String> = emptyList(),
+    )
 
     /** The descriptor with a zeroed signature (the web compiler's output; the golden test diffs it). */
     internal fun build(
@@ -152,7 +183,7 @@ class HubDescriptorCompiler(
         // left out, and the core refuses the protocol naming it.
         val zones = definition.namedZoneRefs()
             .mapNotNull { name -> NPZoneRegistry.sockets(name)?.let { name to it } }.toMap()
-        val blob = NppsCore.compile(
+        val compiled = NppsCore.compile(
             definition.toNppsCoreJson(),
             NppsCore.CompileOptions(
                 zones = zones,
@@ -167,7 +198,11 @@ class HubDescriptorCompiler(
                 uploadChallenge = uploadChallenge,
             ),
         )
-        return Unsigned(blob, uuid, (blob[6].toInt() and HubDescriptorWire.FLAG_T2_TIER) != 0, blob[7].toInt() and 0xFF)
+        val blob = compiled.descriptor
+        return Unsigned(
+            blob, uuid, (blob[6].toInt() and HubDescriptorWire.FLAG_T2_TIER) != 0, blob[7].toInt() and 0xFF,
+            compiled.warnings.map(NPValidationText::render),
+        )
     }
 
     companion object {

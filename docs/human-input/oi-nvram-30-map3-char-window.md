@@ -1,9 +1,13 @@
 # OI-NVRAM-30 / OI-NVRAM-28: which opt-in and which window admit the per-channel totals
 
 **Status:** ANSWERED 2026-12-01 by the principal (§5): one characterisation opt-in, for everything. Option A, widened; B not taken.
+
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one. The session that wrote this did not open one unasked.
+
 **Sender:** the session that built the helmet's content gate and the schema exemption for `OI-NVRAM-28` (1), (3) and `OI-NVRAM-30` (a Claude agent), drafted 2026-11-29.
+
 **Addressee:** the Principal, with the Privacy Lead.
+
 **Owning open items:** `OI-NVRAM-30`, `OI-NVRAM-28` (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §13, D-39, D-42).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`). It has no serial, is not in `NP-DHF-001`, and writes no requirement (`CLAUDE.md` §18).
 
@@ -39,9 +43,9 @@ What to send back: A or B, a short reason (`CLAUDE.md` §18), anything that woul
 
 ## 5. Answer (the principal, 2026-12-01)
 
-> oi-nvram-30-map3-char-window.md: There should be aingle SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else will be too complex for warranty owners (who likely aren't technically oriented).
+> oi-nvram-30-map3-char-window.md: There should be aingle [SHDR](../GLOSSARY.md#shdr) optin and it should be for everything (accelerometer and all the other fields). Anything else will be too complex for [warranty owners](../GLOSSARY.md#warranty-owner) (who likely aren't technically oriented).
 
-**Q1. Option A, widened to everything. Option B is not taken.** The reason is the principal's: anything more than one
+**Q1. Option A, widened to everything. Option B is not taken.** The reason is [the principal](../GLOSSARY.md#the-principal)'s: anything more than one
 opt-in is too complex for warranty owners, who are likely not technical (`CLAUDE.md` §18).
 
 **How it is read** (a reading of the answer above, recorded as one). "A single SHDR opt-in" is read as a single
@@ -78,7 +82,7 @@ had already shown its calendar bound cannot be enforced on a helmet with no cloc
 **What it changes, recorded in:**
 
 - `NP-MOD-ID-001` §7.3, §7.5 (the argument for a separate, granular opt-in of its own, and the bundled-consent concern,
-  superseded in part: the opt-in stays separate from general consent and from warranty registration, and is no longer
+  superseded in part: the opt-in stays separate from general consent and from [warranty registration](../GLOSSARY.md#warranty-registration), and is no longer
   separate from the accelerometer programme's), Appendix A.3 and `OI-MODID-01`, `OI-MODID-05`;
 - `NP-FW-EMMC-002` §H.3.2, §H.3.3 and `OI-EMMC2-12` (the one consent screen must name everything the opt-in covers, in
   plain words; the copy is not written);

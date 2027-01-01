@@ -2,16 +2,23 @@ package life.neurone.core.net
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * What every [HttpTransport] must do with the method it is handed, run against a loopback server (SWR-MG-11: the cloud object
- * stores need DELETE and PUT-style calls, and not only the POST and GET the firmware and fleet calls use).
+ * stores need DELETE and PUT-style calls, and not only the POST and GET the firmware and fleet calls use), and with the time it is
+ * given (SWR-MG-21 (f)).
  *
  * The checks are plain functions, not tests, so each platform's transport (OkHttp on Android, the JDK client on desktop, and any
  * later one) calls them from a test of its own in whatever test framework its module uses. Shared here once because the same
@@ -156,6 +163,86 @@ abstract class HttpTransportChecks {
         assertTrue(thrown.isEmpty(), "a request that cannot be sent is null, not an exception: " + thrown.map { it::class.simpleName })
         assertTrue(marker !in console.toString(), "the transport wrote the request's address or a header to the console")
         assertTrue(records.none { marker in it }, "the transport logged the request's address or a header: " + records.filter { marker in it }.map { it.replace(marker, "<marker>").take(160) })
+    }
+
+    /**
+     * A server on this machine that answers one request with [first] and, after a pause, with [rest]. When there is no [rest] it says nothing
+     * more, and it does not hang up either, unless [hangsUp]: only the caller can end the call.
+     */
+    private class StopsPartWay(first: String, rest: String? = null, hangsUp: Boolean = false) : AutoCloseable {
+        private val listener = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        val url = "http://127.0.0.1:${listener.localPort}/o/bundle"
+
+        /** Whether the caller is on the line: from its connection until it hangs up. */
+        @Volatile
+        var connected = false
+            private set
+
+        init {
+            thread(isDaemon = true) {
+                runCatching { // ends when the caller hangs up, or when the check closes the listener
+                    listener.accept().use { s ->
+                        connected = true
+                        val asked = s.getInputStream().bufferedReader()
+                        while (!asked.readLine().isNullOrEmpty()) Unit // the request's own lines, up to the blank one that ends them
+                        s.getOutputStream().run { write(first.encodeToByteArray()); flush() }
+                        if (rest != null) {
+                            Thread.sleep(300)
+                            s.getOutputStream().run { write(rest.encodeToByteArray()); flush() }
+                        }
+                        if (!hangsUp) while (asked.read() >= 0) Unit
+                    }
+                }
+                connected = false
+            }
+        }
+
+        override fun close() = listener.close()
+    }
+
+    /** The start of an answer that is not whole until "and half" has come. */
+    private val partOfAnAnswer = "HTTP/1.1 200 OK\r\nContent-Length: 13\r\n\r\nhalf "
+
+    /** What a call to [s] that may take one second gives; the check fails if it has not ended by itself long after that. */
+    private fun callThatMayTakeASecond(transport: HttpTransport, s: StopsPartWay, what: String): HttpResponse? {
+        var ended = false
+        val r = runBlocking {
+            withTimeoutOrNull(10.seconds) {
+                transport.post(HttpRequest(s.url, emptyMap(), ByteArray(0), method = "GET", timeoutSeconds = 1)).also { ended = true }
+            }
+        }
+        assertTrue(ended, "$what: a call that may take 1 s was still waiting after 10 s")
+        return r
+    }
+
+    /**
+     * A call ends at its time limit ([HttpRequest.timeoutSeconds]) wherever its server went silent: before the answer, or part way through it.
+     * A client can hold to the first and miss the second: the JDK's own request timeout stops counting when the headers arrive, and on a
+     * computer an answer that stopped after them was waited for without end (2026-12-28). A call that is given up is also hung up on: left
+     * open, its connection would go on taking in an answer that nobody waits for.
+     */
+    fun aCallWhoseServerGoesSilentIsGivenUpAtItsTimeLimit() {
+        val transport = transport()
+        // The control: a pause is not an end. The same answer, finished within the limit, comes whole.
+        StopsPartWay(partOfAnAnswer, rest = "and half").use { s ->
+            val r = runBlocking { transport.post(HttpRequest(s.url, emptyMap(), ByteArray(0), method = "GET")) }
+            assertEquals("half and half", r?.body?.decodeToString())
+        }
+        for ((what, sent) in listOf("silent before its answer" to "", "silent part way through its answer" to partOfAnAnswer)) {
+            StopsPartWay(sent).use { s ->
+                assertNull(callThatMayTakeASecond(transport, s, what), "$what: that is no answer")
+                val until = System.nanoTime() + 5.seconds.inWholeNanoseconds
+                while (s.connected && System.nanoTime() < until) Thread.sleep(10)
+                assertFalse(s.connected, "$what: the call was given up, and its connection left open")
+            }
+        }
+    }
+
+    /** An answer whose connection is lost part way through it is no answer: neither the part that came, nor a call that never ends. */
+    fun anAnswerCutOffPartWayIsNoAnswer() {
+        StopsPartWay(partOfAnAnswer, hangsUp = true).use { s ->
+            assertNull(callThatMayTakeASecond(transport(), s, "cut off part way through its answer"))
+        }
     }
 
     fun noServerGivesNullNotAnException() {

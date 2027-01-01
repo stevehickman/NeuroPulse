@@ -24,7 +24,8 @@ const fs = require('fs');
 const { signDescriptorForTest } = require('./simulator/server/session-auth');
 
 const privateKey = fs.readFileSync('simulator/server/keys/test-private.pem', 'utf8');
-const descriptor = signDescriptorForTest({ protocolId: '01-gamma-focus' }, privateKey);
+// deviceSerial: the TEST serial the server announces in CONNECTED (OI-PRIV-88); a descriptor for another is refused.
+const descriptor = signDescriptorForTest({ protocolId: '01-gamma-focus', deviceSerial: connected.deviceSerial }, privateKey);
 // Send: { type: 'SESSION_START', descriptor }
 ```
 

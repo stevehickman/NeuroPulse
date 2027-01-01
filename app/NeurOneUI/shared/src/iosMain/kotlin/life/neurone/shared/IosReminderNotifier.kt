@@ -21,13 +21,26 @@ class IosReminderNotifier : ReminderNotifier {
         ) { _, _ -> }
     }
 
-    override fun show(id: String, title: String, subtitle: String, body: String) {
+    override fun show(id: String, title: String, subtitle: String, body: String) = post(id, title, subtitle, body, 1.0)
+
+    // The system keeps a request with a time trigger across launches and restarts of the phone, so a reminder posted for weeks ahead
+    // still shows if the app is not opened again; one with the same identifier replaces it.
+    override fun schedule(id: String, title: String, subtitle: String, body: String, afterSeconds: Long) =
+        post(id, title, subtitle, body, afterSeconds.coerceAtLeast(1).toDouble())
+
+    override fun cancel(id: String) {
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        center.removePendingNotificationRequestsWithIdentifiers(listOf(id))
+        center.removeDeliveredNotificationsWithIdentifiers(listOf(id))
+    }
+
+    private fun post(id: String, title: String, subtitle: String, body: String, afterSeconds: Double) {
         val content = UNMutableNotificationContent()
         content.setTitle(title)
         content.setSubtitle(subtitle)
         content.setBody(body)
         content.setSound(UNNotificationSound.defaultSound)
-        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(1.0, repeats = false)
+        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(afterSeconds, repeats = false)
         val request = UNNotificationRequest.requestWithIdentifier(id, content = content, trigger = trigger)
         UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(request, withCompletionHandler = null)
     }

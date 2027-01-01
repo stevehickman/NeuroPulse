@@ -197,10 +197,6 @@ class NeurOneSimulator {
       onSessionStop: () => {
         this._session.stop();
       },
-      onZoneConfig: (zoneId, config) => {
-        this._helmet.configureZone(zoneId, config);
-      },
-      onAccessoryChange: (name, on) => { this._demo[name] = on; },
     });
     // The safety MCU's state and a small test aid that plays the heartbeat task and the app (NP-SIM-FW-001 §23)
     const root = document.getElementById('safety-panel');

@@ -38,6 +38,7 @@ on:
       - Firmware Cross-Compile (ARM)
       - Fleet Ingest Infra CI (privacy review Finding 6)
       - Kotlin iOS CI (Gradle, macOS)
+      - Portal Infra CI (study request delivery, OI-PRIV-68)
       - PostHog Infra CI (privacy review Finding 4)
       - Safety MCU CI (STM32G071, Class C)
       - SHDR Schema CI Gate (OI-EMMC2-07)

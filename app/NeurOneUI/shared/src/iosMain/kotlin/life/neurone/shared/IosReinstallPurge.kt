@@ -103,7 +103,7 @@ fun iosKeychainItems(): List<LeftoverKeychainItem> = listOf(
  */
 private fun log(text: String) = NSLog(text.replace("%", "%%"))
 
-/** The launch check of `SWR-MG-17` (d) on this phone. [IosApp] runs it before it builds the services. */
+/** The launch check of `SWR-MG-36` on this phone. [IosApp] runs it before it builds the services. */
 fun purgeLeftoverKeychainItems(): ReinstallCheck =
     checkReinstall(IosInstallContainer(), iosKeychainItems()).also { result ->
         when (result) {

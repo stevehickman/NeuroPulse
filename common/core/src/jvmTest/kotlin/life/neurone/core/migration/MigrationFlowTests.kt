@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import life.neurone.core.common.ClearRecord
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.data.BundleKeyDerivation
 import life.neurone.core.data.BundleKeyMethod
@@ -23,6 +24,7 @@ import life.neurone.core.data.RandomSource
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.platform.epochSeconds
 import kotlinx.coroutines.flow.first
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -63,6 +65,22 @@ private class MemoryFileStore(val events: MutableList<String>, var failOn: Strin
     }
     override suspend fun sync(path: String) { check("sync", path); events += "sync:$path" }
     override suspend fun delete(path: String) { check("delete", path); files.remove(path); events += "delete:$path" }
+}
+
+/** Files of any size, of which only the size is kept. Each must be overwritten from its start to its end before it is deleted. */
+private class FilesBySize(files: Map<String, Long>) : FileStore {
+    val left = files.toMutableMap()
+    private var overwritten = 0L
+    override suspend fun list(): List<StoredFile> = left.map { (path, size) -> StoredFile(path, size) }
+    override suspend fun write(path: String, offset: Long, bytes: ByteArray) {
+        assertEquals(overwritten, offset, path)
+        overwritten += bytes.size
+    }
+    override suspend fun sync(path: String) {}
+    override suspend fun delete(path: String) {
+        assertEquals(left.remove(path), overwritten, path)
+        overwritten = 0
+    }
 }
 
 /** A provider with named objects and a create-if-absent the store itself arbitrates. */
@@ -166,6 +184,9 @@ private class Phone(val kv: InMemoryKeyValueStore = InMemoryKeyValueStore(), pri
             "clear", buildJsonObject { put("bundleHash", bundleHash); put("canRemoveOsBond", canRemoveOsBond) }, host(route, actions), null, kv,
             files = files, random = random,
         )
+
+    suspend fun finishTheClear(actions: ClearActions, canRemoveOsBond: Boolean, files: FileStore? = null) =
+        MigrationFlow.run("clear", buildJsonObject { put("resume", true); put("canRemoveOsBond", canRemoveOsBond) }, host(null, actions), null, kv, files = files, random = random)
 
     suspend fun probe(store: ObjectStore, bundleBytes: Long) = MigrationFlow.probe(store, bundleBytes, host(), random)
 }
@@ -377,14 +398,14 @@ class MigrationFlowTests {
         assertTrue(after.flag("removeOsBond"), "the app could not remove the OS bond, so the person is told to")
         assertEquals("destroyEncryptionKey", actions.ran.first(), "the key goes first, so what flash still holds is unreadable")
         assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord"), actions.ran, "the app does only its own steps")
-        assertEquals("true", old.kv.getString("np.migration.cleared"), "the proof that the clear ran stays")
-        assertNull(old.kv.getString("np.migration.clear-progress"), "the progress key goes when the plan is complete")
+        assertTrue(ClearRecord.finished(old.kv)!!.removeOsBond, "which the next launch can tell them too")
+        assertNull(ClearRecord.begun(old.kv), "nothing is left to finish")
         assertNull(old.kv.getString("ble.last-hub-id"), "the core forgets the last paired helmet id itself")
     }
 
     // @verifies SWR-MG-08
     @Test
-    fun aClearThatStopsPartWayResumesFromTheStepItReachedWithoutAskingAgain() = runTest {
+    fun aClearThatStoppedPartWayIsFinishedFromItsFirstStepWithoutAskingAgain() = runTest {
         val route = InMemoryBackupRoute()
         val old = Phone(seed = 1).also { it.fill() }
         val done = old.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
@@ -396,20 +417,17 @@ class MigrationFlowTests {
         assertEquals("forgetPairingRecord", r1.text("step"))
         assertEquals(listOf("destroyEncryptionKey"), first.ran)
 
-        // Next launch: the route is unreachable (no confirmation to read) but the clear is already under way.
-        val gone = InMemoryBackupRoute()
         val second = Recorder()
-        val r2 = old.clear(gone, done.text("bundleHash"), second, canRemoveOsBond = true)
+        val r2 = old.finishTheClear(second, canRemoveOsBond = true)
         assertTrue(r2.ok)
         assertFalse(r2.flag("removeOsBond"))
-        assertEquals("forgetPairingRecord", second.ran.first(), "steps already done are not run again")
-        assertFalse("destroyEncryptionKey" in second.ran)
+        assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord"), second.ran)
     }
 
     // @verifies SWR-MG-06
     // @verifies SWR-MG-08
     @Test
-    fun theFilesAreOverwrittenInFullSyncedAndDeletedAfterTheKeyAndAFailedCallResumesAtTheNextLaunch() = runTest {
+    fun theFilesAreOverwrittenInFullSyncedAndDeletedAfterTheKeyAndAFailedCallIsMadeUpForAtTheNextTry() = runTest {
         val route = InMemoryBackupRoute()
         val old = Phone(seed = 1).also { it.fill() }
         val done = old.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
@@ -417,7 +435,7 @@ class MigrationFlowTests {
 
         val events = mutableListOf<String>()
         val files = MemoryFileStore(events)
-        files.files["a-big.db"] = ByteArray(40_000) { 0x11 }
+        files.files["a-big.db"] = ByteArray(2_500_000) { 0x11 }
         files.files["b-empty.db"] = ByteArray(0)
         files.files["c-small.db"] = ByteArray(100) { 0x22 }
         files.failOn = "delete:c-small.db"
@@ -431,17 +449,65 @@ class MigrationFlowTests {
         assertEquals("run:destroyEncryptionKey", events.first(), "the key goes before any file is touched")
 
         val writes = events.filter { it.startsWith("write:a-big.db:") }.map { it.split(":") }
-        assertEquals(40_000, writes.sumOf { it[3].toInt() }, "every byte of the big file was written")
-        assertTrue(writes.all { it[3].toInt() <= 16 * 1024 }, "in chunks")
+        assertEquals(2_500_000, writes.sumOf { it[3].toInt() }, "every byte of the big file was written")
         assertTrue(events.indexOf("sync:a-big.db") < events.indexOf("delete:a-big.db"), "synced before it is deleted")
         assertTrue(events.none { it.contains("b-empty.db") && !it.startsWith("delete:") }, "an empty file is only deleted")
 
         files.failOn = null
-        val second = Recorder()
-        val r2 = old.clear(InMemoryBackupRoute(), done.text("bundleHash"), second, canRemoveOsBond = true, files = files)
-        assertTrue(r2.ok)
+        assertTrue(old.finishTheClear(Recorder(), canRemoveOsBond = true, files = files).ok)
         assertTrue(files.files.isEmpty())
-        assertEquals(listOf("forgetPairingRecord"), second.ran, "the key is not destroyed twice")
+    }
+
+    private val erase = buildJsonObject { put("erase", true); put("canRemoveOsBond", true) }
+    private fun eraser() = StandardMigrationHost(actions = Recorder())
+
+    // @verifies SWR-MG-06
+    @Test
+    fun everyRunIsOverwrittenToItsEndWithRandomBytesOfItsOwn() = runTest {
+        val made = mutableListOf<ByteArray>()
+        val random = object : RandomSource {
+            override fun nextBytes(count: Int) = Random(made.size).nextBytes(count).also { made += it }
+        }
+        val events = mutableListOf<String>()
+        // The delete fails, so what the overwrite left in the file can be read.
+        val files = MemoryFileStore(events, failOn = "delete:a.edf")
+        files.files["a.edf"] = ByteArray(2_500_000)
+        assertFalse(MigrationFlow.run("clear", erase, eraser(), keys = InMemoryKeyValueStore(), files = files, random = random).ok)
+
+        val runs = events.filter { it.startsWith("write:") }.map { it.split(":") }.map { it[2].toInt() to it[3].toInt() }
+        assertTrue(runs.size > 1, "$runs")
+        assertEquals(runs.size, made.size, "random bytes made for each run")
+        val content = files.files.getValue("a.edf")
+        runs.zip(made).forEach { (run, fresh) ->
+            val (offset, length) = run
+            assertTrue(fresh.size >= 16 * 1024, "${fresh.size} random bytes for a run of $length")
+            assertTrue((0 until length).all { content[offset + it] == fresh[it % fresh.size] }, "the run at $offset")
+        }
+    }
+
+    // Recordings add up: one of twenty minutes is about 10 MB.
+    // @verifies SWR-MG-06
+    @Test
+    fun anOverwriteOfMoreThanAHundredThousandChunksFinishesInOneGo() = runTest {
+        val files = FilesBySize(mapOf("UHDR/session.edf" to 100_001L * 16 * 1024))
+        val done = MigrationFlow.run("clear", erase, eraser(), keys = InMemoryKeyValueStore(), files = files)
+        assertTrue(done.ok, "$done")
+        assertTrue(files.left.isEmpty())
+    }
+
+    // @verifies SWR-MG-06
+    @Test
+    fun theFileCallsOfAnOverwriteDoNotCountAsAFlowThatNeverEndsAndEveryOtherTurnDoes() = runTest {
+        val files = FilesBySize((1..40).associate { "UHDR/session_$it.edf" to 10L })
+        assertTrue(MigrationFlow.run("clear", erase, eraser(), keys = InMemoryKeyValueStore(), files = files, maxTurns = 40).ok)
+        assertTrue(files.left.isEmpty(), "each of the 40 took three calls")
+
+        for ((flow, params) in listOf("clear" to erase, "probe" to buildJsonObject { put("bundleBytes", 1_000) })) {
+            val stopped = assertFailsWith<IllegalStateException> {
+                MigrationFlow.run(flow, params, eraser(), keys = InMemoryKeyValueStore(), store = MemoryObjectStore(), files = FilesBySize(emptyMap()), maxTurns = 3)
+            }
+            assertEquals("The $flow flow did not end in 3 turns", stopped.message)
+        }
     }
 
     // @verifies SWR-MG-10

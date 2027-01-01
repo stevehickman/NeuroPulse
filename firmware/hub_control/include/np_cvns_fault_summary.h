@@ -39,8 +39,13 @@
  * ── Privacy ──────────────────────────────────────────────────────────────────
  * UHDR-class: fault kinds and pad sides from the user's own sessions
  * (docs/reference/data-architecture-detail.md §5.1).  No heart-rate value and
- * no timestamp is stored or sent: a device session counter orders records.
- * Persisted to the UHDR partition only (np_cvfs_hal_save); never SHDR.
+ * no timestamp is stored or sent.  Each record names its session by the random
+ * 128-bit ID of the session's UHDR file (REQ-FWHUB-122; OI-PRIV-41 Q1, the
+ * principal, 2026-11-23), never by the device session count, which is SHDR's:
+ * a disclosed record joins to nothing.  Records stay in the order they were
+ * recorded; the person's own order is the app's, which numbers each session as
+ * it first sees it.  Persisted to the UHDR partition only (np_cvfs_hal_save);
+ * never SHDR.
  *
  * ── Concurrency ──────────────────────────────────────────────────────────────
  * Mutators run in three tasks (the cervical module's session callback, the BLE
@@ -60,8 +65,8 @@
 #include "np_hub_types.h"
 #include "np_cvns_types.h"
 
-/* ── Wire format: CVNS_FAULT_STATUS (4 + 8n bytes, n ≤ 4) ────────────────────
- *   [0] version 0x02   [1] hub re-enable state (np_cvns_reenable_state_t, 0–4)
+/* ── Wire format: CVNS_FAULT_STATUS (4 + 20n bytes, n ≤ 4) ───────────────────
+ *   [0] version 0x03   [1] hub re-enable state (np_cvns_reenable_state_t, 0–4)
  *   [2] n              [3] flags — bit 0 active user withheld, bit 1 someone
  *                          on this device has an outstanding cardiac cutoff,
  *                          bit 7 (NP_CVFS_FLAG_REPORT_VALID) bits 0–1 come from
@@ -69,11 +74,12 @@
  *                          means bits 0–1 are unknown, never "nothing
  *                          outstanding" (OI-PRIV-29, NP-PRIV-ANALYSIS-004;
  *                          REQ-FAULTMSG-01 (c))
- *   per record, oldest first: u32 LE device session counter · u8 fault kind
- *   (np_cvns_fault_reason_t 1–5) · u8 pad side mask (bit 0 left, bit 1 right;
- *   pad-contact faults only) · u16 reserved 0                                  */
-/* NP_CVFS_WIRE_VERSION, _HEADER_LEN, _RECORD_LEN, _MAX_WIRE_RECORDS and _FLAG_REPORT_VALID are generated from common/npps/constants.json
- * (group CvfsWire), the one source the apps' parsers read as well. */
+ *   per record, oldest first: 16 B the session's random UHDR ID (REQ-FWHUB-122;
+ *   version 2 carried the u32 device session counter here, OI-PRIV-41 Q1) · u8
+ *   fault kind (np_cvns_fault_reason_t 1–5) · u8 pad side mask (bit 0 left, bit 1
+ *   right; pad-contact faults only) · u16 reserved 0                           */
+/* NP_CVFS_WIRE_VERSION, _HEADER_LEN, _RECORD_LEN, _SESSION_ID_LEN, _MAX_WIRE_RECORDS and _FLAG_REPORT_VALID are generated from
+ * common/npps/constants.json (group CvfsWire), the one source the apps' parsers read as well. */
 #include "../../common/include/np_app_wire_constants.h"
 #define NP_CVFS_FRAME_MAX           (NP_CVFS_HEADER_LEN + \
                                      (NP_CVFS_MAX_WIRE_RECORDS * NP_CVFS_RECORD_LEN))
@@ -87,9 +93,11 @@
  * costs an explanation only — the safety MCU still holds the cutoff. */
 #define NP_CVFS_STORE_RECORDS       8u
 
-/* Persisted blob: version, current user, count, entries, CRC-32. */
-#define NP_CVFS_BLOB_VERSION        0x01u
-#define NP_CVFS_BLOB_ENTRY_LEN      10u     /* tag u32 · counter u32 · kind · mask */
+/* Persisted blob: version, current user, count, entries, CRC-32.  Version 2 names each session by its UHDR ID
+ * (REQ-FWHUB-122); a version 1 blob, which held the device count, starts the list empty, as any blob that does not
+ * read does. */
+#define NP_CVFS_BLOB_VERSION        0x02u
+#define NP_CVFS_BLOB_ENTRY_LEN      (4u + NP_CVFS_SESSION_ID_LEN + 2u)   /* tag u32 · session ID · kind · mask */
 #define NP_CVFS_BLOB_MAX            (1u + 4u + 1u + \
                                      (NP_CVFS_STORE_RECORDS * NP_CVFS_BLOB_ENTRY_LEN) + 4u)
 
@@ -114,13 +122,16 @@ void np_cvfs_init(void);
 void np_cvfs_init_unpersisted(void);
 
 /*
- * np_cvfs_record_fault — a cervical session stopped on `kind`.  Attributed to
- * the current user (0 = unattributed).  `side_mask` is kept for
- * NP_CVNS_FAULT_IMPEDANCE only and forced to 0 otherwise.  NP_CVNS_FAULT_NONE
- * is rejected (NP_HUB_ERR_INVALID_ARG).  Marks the list for persistence on the
- * next np_cvfs_poll().
+ * np_cvfs_record_fault — a cervical session stopped on `kind`.  `session_id` is
+ * the random ID of the session's UHDR file (NP_CVFS_SESSION_ID_LEN bytes,
+ * np_log_session_uhdr_id()).  Attributed to the current user (0 =
+ * unattributed).  `side_mask` is kept for NP_CVNS_FAULT_IMPEDANCE only and
+ * forced to 0 otherwise.  NP_CVNS_FAULT_NONE, a NULL ID and an ID whose bytes
+ * are all the same (never a TRNG draw, and all zero is what an absent ID reads
+ * as) are rejected (NP_HUB_ERR_INVALID_ARG).  Marks the list for persistence on
+ * the next np_cvfs_poll().
  */
-np_hub_status_t np_cvfs_record_fault(uint32_t               session_counter,
+np_hub_status_t np_cvfs_record_fault(const uint8_t         *session_id,
                                      np_cvns_fault_reason_t kind,
                                      uint8_t                side_mask);
 

@@ -7,7 +7,7 @@
  * np_accel_shdr.h.  This file implements it.
  *
  * Sensitive-data zeroing uses memset_explicit() (project convention); the
- * guarded C11 fallback below mirrors firmware/anon/src/np_anon_scratch.c.
+ * guarded C11 fallback below mirrors firmware/uhdr_key/src/np_uhdr_key.c's.
  */
 
 #include "np_accel_shdr.h"

@@ -1,7 +1,7 @@
 /*
  * NeurOne 1064nm Smart Zone Module — Configuration Constants
  * Document: NP-FW-PBM1064-001 Rev 1 §3
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * Hardware context:
  *   Pin 10 = SDA (repurposed LED_B line), Pin 11 = SCL
@@ -203,6 +203,14 @@
  * and does so invisibly because cal_source would still read NP_CAL_FACTORY
  * (NP-HW-HUB-001 Rev 3 §9.5).
  *
+ * DECIDED, NOT BUILT (2026-12-30): each module is to store its own calibration,
+ * read by the hub at start-up. Today the values come only from the hub's
+ * UID-keyed record, through the provider the hub installs
+ * (np_pbm_dose_set_cal_provider()), or are the firmware defaults. A module
+ * whose own record is missing or bad is to be refused and not lit; today a
+ * missing hub record runs on those defaults with NP_CAL_DEFAULT
+ * (NP-FW-HUB-001 REQ-FWHUB-147; NP-FW-PBM1064-001 §6.2, §6.6).
+ *
  * Kept equal in VALUE to hub_control's NP_HEXMAP_UID_LEN for exactly the same
  * reason NP_PBM_SOCKET_MASK_BYTES is: hub_control links this library, not
  * the reverse, so including np_module_map.h here would invert that edge. Host
@@ -243,7 +251,7 @@
 /* ── TIA gain switch (Vishay DG2788A, Hub PCB Rev B — OI-PBM-HW-01) ────────── */
 
 /*
- * GAIN_SEL GPIO assignment: GPIO_B0_04..08 on i.MX RT1062 GPIO2 bank.
+ * GAIN_SEL GPIO assignment: GPIO_B0_04..08 on the i.MX RT1062 (no STM32N657 pins chosen).
  * LOW  → DG2788A selects Rf_A = 47 kΩ (base module / absent; silicon PD range)
  * HIGH → DG2788A selects Rf_B = 22 kΩ (smart module; InGaAs 2× responsivity)
  *

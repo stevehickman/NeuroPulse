@@ -29,9 +29,9 @@ import java.util.Collections
  * nothing opens. (A provider that accepts any port on the loopback address would allow a free one to be picked, but [CloudAuth] sends
  * one redirect address in both the sign-in and the token request, and they must agree.)
  *
- * **What it answers.** Only a `GET` for the redirect's path, from a request whose `Host` is the loopback address and port (a page that
- * resolves its own name to this address is refused: DNS rebinding). Anything else, such as the browser's request for an icon, is
- * answered with an error and the listener carries on. So is a request for the redirect's path that is not this request's answer
+ * **What it answers.** Only a `GET` for the redirect's path, from a request whose `Host` is `127.0.0.1` and the port (a page that
+ * resolves its own name to this address is refused: DNS rebinding; so is `localhost`, which the redirect never names, `SWR-MG-25` (a)).
+ * Anything else, such as the browser's request for an icon, is answered with an error and the listener carries on. So is a request for the redirect's path that is not this request's answer
  * (it lacks the `state` [CloudAuth] sent): any page in the person's browser can make such a request, and it must not end the sign-in
  * (`OI-PRIV-13`). The first request that is the answer ends the wait: [authorize] returns its address whole, whatever else it carries
  * (a code, or `error=access_denied`), and [CloudAuth] decides. [donePage] is what the browser is shown
@@ -49,7 +49,7 @@ class LoopbackAuthorizationLauncher(
     override suspend fun authorize(authorizationUrl: String, redirectUri: String, isAnswer: (String) -> Boolean): String {
         val redirect = LoopbackRedirect.parse(redirectUri)
         val server = try {
-            ServerSocket(redirect.port, BACKLOG, InetAddress.getByName(LOOPBACK))
+            ServerSocket(redirect.port, BACKLOG, InetAddress.getByName(RedirectRules.LOOPBACK_LITERAL))
         } catch (e: IOException) {
             throw CloudAuthException(CloudAuthProblem.PROVIDER, "port ${redirect.port} is not free for the sign-in to return to")
         }
@@ -132,7 +132,6 @@ class LoopbackAuthorizationLauncher(
     }
 
     private companion object {
-        const val LOOPBACK = "127.0.0.1"
         const val BACKLOG = 8
         const val CRLF_CRLF = 0x0d0a0d0a
 
@@ -152,7 +151,7 @@ internal class LoopbackRedirect private constructor(private val authority: Strin
         if (parts.size != 3 || !parts[2].startsWith("HTTP/1.")) return Reply(400, null)
         if (parts[0] != "GET") return Reply(405, null)
         val host = lines.drop(1).firstOrNull { it.startsWith("host:", ignoreCase = true) }?.substringAfter(':')?.trim()
-        if (host == null || (host != "127.0.0.1:$port" && !host.equals("localhost:$port", ignoreCase = true))) return Reply(403, null)
+        if (host != "${RedirectRules.LOOPBACK_LITERAL}:$port") return Reply(403, null)
         val target = parts[1]
         if (!target.startsWith("/")) return Reply(400, null)
         val requestPath = target.substringBefore('?').substringBefore('#')
@@ -162,7 +161,11 @@ internal class LoopbackRedirect private constructor(private val authority: Strin
     }
 
     companion object {
-        /** Only `http` on `127.0.0.1` or `localhost` with an explicit port: any other redirect is not one a listener here can receive. */
+        /**
+         * Only `http` on `127.0.0.1` with an explicit port: any other redirect is not one a listener here can receive. **Not `localhost`**
+         * (`SWR-MG-25` (a), `OI-PRIV-15` (x)): RFC 8252 section 8.3 says "the use of localhost is NOT RECOMMENDED", and the listener binds IPv4 only,
+         * so a name the host may resolve to `::1` or elsewhere is not an address it can promise to receive.
+         */
         fun parse(redirectUri: String): LoopbackRedirect {
             val bad = { why: String -> CloudAuthException(CloudAuthProblem.INVALID_INPUT, "not a loopback redirect: $why") }
             if (!redirectUri.startsWith("http://")) throw bad("it is not http")
@@ -170,7 +173,7 @@ internal class LoopbackRedirect private constructor(private val authority: Strin
             val authority = rest.substringBefore('/').substringBefore('?').substringBefore('#')
             val host = authority.substringBeforeLast(':', "")
             val port = authority.substringAfterLast(':', "").toIntOrNull() ?: throw bad("it has no port")
-            if (host != "127.0.0.1" && !host.equals("localhost", ignoreCase = true)) throw bad("the host is not the loopback address")
+            if (host != RedirectRules.LOOPBACK_LITERAL) throw bad("the host is not the loopback address 127.0.0.1")
             if (port !in 1..65535) throw bad("the port is out of range")
             val path = rest.removePrefix(authority).substringBefore('?').substringBefore('#').ifEmpty { "/" }
             return LoopbackRedirect(authority, port, path)

@@ -1,33 +1,37 @@
 # Clinical question for review: OI-RISK2-06 (hazard 25-d)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#847](https://github.com/stevehickman/NeuroPulse/issues/847)
-**From:** NeurOne Safety / Quality (`NP-RISK-002`, `docs/np_risk_002.md` §4.3.3, §4.3.4, §6)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Safety / Quality (`NP-RISK-002`, `docs/np_risk_002.md` §4.3.3, §4.3.4, §6)
+
 **To:** Clinical reviewer (name to be assigned; the item's owner column reads only "Clinical + Safety")
+
 **Response needed:** a yes/no ruling with rationale, the reviewer's name and role, and the date.
 
 ## 1. The question
 
-After the cervical VNS (cVNS) cardiac interlock cuts stimulation for a person, should that same
-person also be withheld **auricular** VNS until the cardiac lockout is cleared?
+After the [cervical VNS](../GLOSSARY.md#tcvns) (cVNS) cardiac interlock cuts stimulation for a person, should that same
+person also be withheld **auricular** [VNS](../GLOSSARY.md#vns) until the cardiac lockout is cleared?
 
 Plain form: does a cardiac event during cervical stimulation make auricular stimulation unsafe for
 that person too, or is it safe to leave available?
 
 ## 2. Why we are asking
 
-The cardiac cutoff was originally an all-channel stop. In Rev 6 (2026-09-23) the principal narrowed it
+The cardiac cutoff was originally an all-channel stop. In Rev 6 (2026-09-23) [the principal](../GLOSSARY.md#the-principal) narrowed it
 to withhold **cervical VNS only**, so that a cardiac event does not remove every therapy, such as
-photobiomodulation or neurofeedback, from the person. That choice rested on "block only what it was
-meant to block". Whether auricular VNS belongs in what it was meant to block was **assumed, not
+[photobiomodulation](../GLOSSARY.md#pbm) or [neurofeedback](../GLOSSARY.md#neurofeedback), from the person. That choice rested on "block only what it was
+meant to block". Whether [auricular VNS](../GLOSSARY.md#tavns) belongs in what it was meant to block was **assumed, not
 answered**. This file cannot answer it: it is a question about vagal physiology and cardiac risk.
 
 ## 3. What the device does today
 
-| | Cervical VNS (T2 accessory) | Auricular VNS (T1 and T2) |
+| | Cervical VNS ([T2](../GLOSSARY.md#t2) accessory) | Auricular VNS ([T1](../GLOSSARY.md#t1) and T2) |
 |---|---|---|
 | Site | Neck, over the cervical vagus | Ear (auricular branch) |
-| Limits | ≤ 4 mA class, T2 only | 1–25 Hz, ≤ 2 mA, biphasic charge-balanced, 40 µC/cm² per phase |
+| Limits | ≤ 4 mA class, T2 only | 1–25 Hz, ≤ 2 mA, biphasic [charge-balanced](../GLOSSARY.md#charge-balanced-biphasic), 40 µC/cm² per phase |
 | Cardiac interlock | Yes | **No.** Contact-confirmation interlock only |
 | Withheld after a cardiac cutoff | Yes | **No** |
 

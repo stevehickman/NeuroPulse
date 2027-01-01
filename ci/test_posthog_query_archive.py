@@ -114,7 +114,17 @@ class FakeClickHouse:
             if files and "query_log_archive_v3_buffer" in self.tables:
                 self.tables["query_log_archive_v3_buffer"][1] += files
             return Response()
+        # ClickHouse 26.9 (the live stack at the pin, 2026-12-15, OI-PRIV-56): a Buffer cannot be truncated (code 48,
+        # NOT_IMPLEMENTED, HTTP 501), and OPTIMIZE on it flushes what it holds into the table behind it.
+        m = re.fullmatch(r"OPTIMIZE TABLE `posthog`\.`(\w+)`", sql)
+        if m and self.tables.get(m.group(1), [None])[0] == "Buffer":
+            held, self.tables[m.group(1)][1] = self.tables[m.group(1)][1], 0
+            if "sharded_query_log_archive_v3" in self.tables:
+                self.tables["sharded_query_log_archive_v3"][1] += held
+            return Response()
         m = re.fullmatch(r"TRUNCATE TABLE `posthog`\.`(\w+)`", sql)
+        if m and self.tables.get(m.group(1), [None])[0] == "Buffer":
+            return Response("Code: 48. DB::Exception: Truncate is not supported by storage Buffer. (NOT_IMPLEMENTED)", 501)
         if m and m.group(1) in self.tables:
             self.tables[m.group(1)][1] = 0 if self.tables[m.group(1)][1] is not None else None
             return Response()
@@ -155,7 +165,11 @@ class QueryArchive(unittest.TestCase):
         changes = [s for s in fake.statements if not s.startswith("SELECT")]
         self.assertEqual(changes[0], "DROP VIEW IF EXISTS `posthog`.`ops_query_log_archive_v3_mv`")
         self.assertIn("SYSTEM FLUSH DISTRIBUTED `posthog`.`writable_query_log_archive_v3`", changes)
-        self.assertIn("TRUNCATE TABLE `posthog`.`query_log_archive_v3_buffer`", changes)
+        self.assertIn("OPTIMIZE TABLE `posthog`.`query_log_archive_v3_buffer`", changes)
+        self.assertNotIn("TRUNCATE TABLE `posthog`.`query_log_archive_v3_buffer`", changes)
+        self.assertLess(changes.index("OPTIMIZE TABLE `posthog`.`query_log_archive_v3_buffer`"),
+                        changes.index("TRUNCATE TABLE `posthog`.`sharded_query_log_archive_v3`"),
+                        "the Buffer is flushed before the table it flushes into is emptied")
         self.assertIn("TRUNCATE TABLE `posthog`.`sharded_query_log_archive_v3`", changes)
         self.assertFalse(any(s.startswith(("DROP TABLE", "TRUNCATE TABLE `posthog`.`query_log_archive`")) for s in changes))
         self.assertEqual(set(fake.tables), set(live_tables()), "the tables stay; PostHog's query language reads them")
@@ -225,6 +239,8 @@ def self_test() -> int:
 
     Mutant 1: the check finds nothing. Mutant 2: --apply empties the archive before it drops the view (the view copies the
     emptying statements back in). Mutant 3: --apply leaves the Buffer alone. Mutant 4: the check ignores copying views.
+    Mutant 5: --apply truncates the Buffer, which ClickHouse 26.9 refuses (OI-PRIV-56). Mutant 6: --apply flushes the Buffer
+    after emptying the table it flushes into.
     """
     problems = []
     if run_suite() != 0:
@@ -241,6 +257,26 @@ def self_test() -> int:
             if database == sqa.DATABASE:
                 store.query(f"DROP VIEW IF EXISTS {sqa._name(database, view)}")
 
+    def truncates_buffer(store):
+        for database, view in sqa.copying_views(store):
+            if database == sqa.DATABASE:
+                store.query(f"DROP VIEW IF EXISTS {sqa._name(database, view)}")
+        for name, engine, _ in sqa.archive_tables(store):
+            if engine == "Buffer" or engine.endswith("MergeTree"):
+                store.query(f"TRUNCATE TABLE {sqa._name(sqa.DATABASE, name)}")
+
+    def flushes_last(store):
+        for database, view in sqa.copying_views(store):
+            if database == sqa.DATABASE:
+                store.query(f"DROP VIEW IF EXISTS {sqa._name(database, view)}")
+        tables = sqa.archive_tables(store)
+        for name, engine, _ in tables:
+            if engine.endswith("MergeTree"):
+                store.query(f"TRUNCATE TABLE {sqa._name(sqa.DATABASE, name)}")
+        for name, engine, _ in tables:
+            if engine == "Buffer":
+                store.query(f"OPTIMIZE TABLE {sqa._name(sqa.DATABASE, name)}")
+
     def skips_buffer(store):
         for database, view in sqa.copying_views(store):
             if database == sqa.DATABASE:
@@ -253,6 +289,8 @@ def self_test() -> int:
         ("the check finds nothing", lambda: setattr(sqa, "differences", lambda store: [])),
         ("apply empties before dropping the view", lambda: setattr(sqa, "stop", empties_first)),
         ("apply leaves the Buffer", lambda: setattr(sqa, "stop", skips_buffer)),
+        ("apply truncates the Buffer", lambda: setattr(sqa, "stop", truncates_buffer)),
+        ("apply flushes the Buffer last", lambda: setattr(sqa, "stop", flushes_last)),
         ("the check ignores copying views", lambda: setattr(sqa, "differences", lambda store: [d for d in real_diff(store) if "copies" not in d])),
     )
     for label, break_it in mutants:

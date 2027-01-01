@@ -2,7 +2,7 @@
  * NeurOne Bootloader — eMMC SANITIZE sequence, host tests (OI-PRIV-27, NP-PRIV-ANALYSIS-004 H7)
  * Document: NP-FW-EMMC-002 §B.3 (R-5..R-7a), §B.4
  *
- * np_emmc.c drives USDHC2 and cannot run on a host.  The sequence it runs is in
+ * The driver is tested in np_emmc_sdmmc_tests.  The sequence it runs is in
  * np_emmc_sanitize.h, and here it is driven against a recorder that plays the
  * card: what EXT_CSD says, whether CMD6 is accepted, and the R1 words CMD13
  * returns.  This checks the decisions, not the silicon: the SANITIZE time on the

@@ -9,7 +9,17 @@
 # log_retention_ms: 24 hours, the figure the old layout's Kafka used. No derivation: chosen so the plugin and ingestion services
 # can fall well behind without losing events, while a withdrawn person's events leave the broker within a day (UC-237).
 #
+# log_segment_ms: one hour (UC-457; OI-PRIV-56). Retention deletes CLOSED segments only, and Redpanda closes a segment at 128 MiB
+# or at log_segment_ms, by default 14 days, so with the default a quiet topic kept the ID about 15 days, not one (seen on the live
+# stack of 2026-12-15). Redpanda closes a segment by age with no new write: on the pinned build, with these two set to one and two
+# minutes, a record written once and never followed was deleted about 2.5 minutes later (2026-12-23, NP-ANALYTICS-001 §7.6). So a
+# record leaves the broker within log_segment_ms + log_retention_ms and Redpanda's housekeeping interval: about 25 hours. One hour
+# has no derivation: short against the day of retention, and above Redpanda's floor of ten minutes (log_segment_ms_min), below
+# which it would raise the figure silently. Its cost is more, smaller segment files, up to about 25 per partition.
+#
 # Redpanda reads this file only when the cluster is first formed: a stack whose Redpanda data volume already exists keeps its
-# old value, so set it there with `rpk cluster config set log_retention_ms 86400000`. ci/test_posthog_infra.py P17 checks this
+# old values, so set them there with `rpk cluster config set log_retention_ms 86400000` and
+# `rpk cluster config set log_segment_ms 3600000`. ci/test_posthog_infra.py P17 checks this
 # file and its mount; NP-MAN-OPS-001 §4 step 1 reads the value back from the running broker (not yet run).
 log_retention_ms: 86400000
+log_segment_ms: 3600000

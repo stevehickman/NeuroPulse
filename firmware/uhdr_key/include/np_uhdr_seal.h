@@ -158,9 +158,9 @@ void np_uhdr_seal_file_name(const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
                             char out[NP_UHDR_FILE_NAME_LEN + 1U]);
 
 /* ── Platform seam (NP-FW-EMMC-002 §C.8.7; OI-UHDRK-14) ─────────────────────
- * FK = KDF(PK, profile id, file id), 32 bytes.  The construction (for example
- * HKDF-SHA-256 with PK as the key and the ids as info) is the reviewer's
- * (OI-EMMC2-02).  Trap-defined on target until the CAAM KDF is wired.
+ * OI-UHDRK-14: FK = KDF(PK, profile id, file id), 32 bytes.  The construction
+ * (for example HKDF-SHA-256 with PK as the key and the ids as info) is the
+ * reviewer's (OI-EMMC2-02).  Trap-defined on target until the CAAM KDF is wired.
  */
 extern np_uhdr_status_t np_uhdr_hal_file_kdf(const uint8_t pk[NP_UHDR_PROFILE_KEY_LEN],
                                              const uint8_t profile_id[NP_UHDR_PROFILE_ID_LEN],

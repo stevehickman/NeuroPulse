@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the pairing table of the OI-SIMFW-71 secure channel
  * Document: NP-FW-HUB-001 §2.6 (REQ-FWHUB-94, REQ-FWHUB-95, REQ-FWHUB-96)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_pairing_table.h.
  */
@@ -11,8 +11,11 @@
 #include <string.h>
 
 #include "np_cfg_store.h"
+#include "np_crypto.h"          /* np_ed25519_pubkey_is_small_order: the admin signing key and the protocol keys (REQ-FWHUB-94 (f), (g)) */
 
-_Static_assert(NP_PAIRING_RECORD_LEN == 524U, "the record layout in np_pairing_table.h");
+_Static_assert(NP_PAIRING_RECORD_LEN == 780U, "the record layout in np_pairing_table.h");
+_Static_assert(NP_PAIRING_CAPACITY == NP_PROTO_KEY_CAPACITY,
+               "the safety MCU holds one protocol key per paired app (np_shared_constants.h)");
 _Static_assert(NP_PAIRING_RECORD_LEN <= NP_CFG_REPLICA_TABLE_MAX_PAYLOAD,
                "the store admits NP_CFG_FILE_PAIRING up to its table limit");
 
@@ -51,6 +54,17 @@ static void untrust(void)
     s_trusted = false;
 }
 
+/* Index of the entry other than `skip` whose protocol key is `k`, or -1. */
+static int find_proto(const table_t *t, const uint8_t *k, int skip)
+{
+    for (size_t i = 0U; i < t->n; i++) {
+        if ((int)i != skip && key_eq_ct(t->e[i].proto_pub, k)) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
 /* Index of the entry for `x`, or -1. */
 static int find(const table_t *t, const uint8_t *x)
 {
@@ -84,10 +98,12 @@ static void encode(const table_t *t, uint8_t *rec)
         s[0] = (uint8_t)t->e[i].role;
         memcpy(&s[1], t->e[i].x25519_pub, NP_PAIRING_KEY_LEN);
         memcpy(&s[1U + NP_PAIRING_KEY_LEN], t->e[i].ed25519_pub, NP_PAIRING_KEY_LEN);
+        memcpy(&s[1U + 2U * NP_PAIRING_KEY_LEN], t->e[i].proto_pub, NP_PAIRING_KEY_LEN);
     }
 }
 
-/* Every content check (REQ-FWHUB-94 (d)).  Anything this firmware would not have written is refused. */
+/* Every content check (REQ-FWHUB-94 (d), (f), (g), (h)).  Anything this firmware would not have written is
+ * refused, a version-1 record included. */
 static bool decode(const uint8_t *rec, table_t *t)
 {
     memset(t, 0, sizeof *t);
@@ -101,18 +117,19 @@ static bool decode(const uint8_t *rec, table_t *t)
         const uint8_t *s = &rec[NP_PAIRING_HDR_LEN + i * NP_PAIRING_SLOT_LEN];
         const uint8_t *x = &s[1];
         const uint8_t *ed = &s[1U + NP_PAIRING_KEY_LEN];
+        const uint8_t *pk = &s[1U + 2U * NP_PAIRING_KEY_LEN];
         if (i >= n) {
-            if (s[0] != 0U || !key_zero(x) || !key_zero(ed)) {
+            if (s[0] != 0U || !key_zero(x) || !key_zero(ed) || !key_zero(pk)) {
                 return false;   /* an unused slot holds nothing */
             }
             continue;
         }
-        if (key_zero(x)) {
-            return false;
+        if (key_zero(x) || np_ed25519_pubkey_is_small_order(pk)) {
+            return false;       /* every entry holds an app key and a protocol key; the all-zero key is of small order */
         }
         if (s[0] == (uint8_t)NP_PAIRING_ROLE_ADMIN) {
-            if (key_zero(ed)) {
-                return false;
+            if (np_ed25519_pubkey_is_small_order(ed) || key_eq_ct(ed, pk)) {
+                return false;   /* the all-zero key is one of small order; the protocol key is never the reset key */
             }
             admins++;
         } else if (s[0] == (uint8_t)NP_PAIRING_ROLE_USER) {
@@ -122,15 +139,20 @@ static bool decode(const uint8_t *rec, table_t *t)
         } else {
             return false;
         }
-        if (find(t, x) >= 0) {
-            return false;       /* one entry per app */
+        if (find(t, x) >= 0 || find_proto(t, pk, -1) >= 0) {
+            return false;       /* one entry per app, one protocol key per entry */
         }
         t->e[i].role = (np_pairing_role_t)s[0];
         memcpy(t->e[i].x25519_pub, x, NP_PAIRING_KEY_LEN);
         memcpy(t->e[i].ed25519_pub, ed, NP_PAIRING_KEY_LEN);
+        memcpy(t->e[i].proto_pub, pk, NP_PAIRING_KEY_LEN);
         t->n = i + 1U;
     }
-    return admins <= 1U;
+    if (admins > 1U) {
+        return false;
+    }
+    const int a = find_admin(t);
+    return a < 0 || find_proto(t, t->e[a].ed25519_pub, -1) < 0;   /* no protocol key is the reset key */
 }
 
 /* True when the stored record holds the table in RAM: read just before a change, so a change is
@@ -207,7 +229,7 @@ bool np_pairing_trusted(void)
 
 bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN])
 {
-    if (key == NULL || !s_trusted || key_zero(key)) {
+    if (key == NULL || !s_trusted || np_ed25519_pubkey_is_small_order(key)) {
         return false;
     }
     const int a = find_admin(&s_t);
@@ -215,6 +237,38 @@ bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN])
         return false;
     }
     return key_eq_ct(s_t.e[a].ed25519_pub, key);
+}
+
+bool np_pairing_is_proto_key(const uint8_t key[NP_PAIRING_KEY_LEN])
+{
+    if (key == NULL || !s_trusted || key_zero(key)) {
+        return false;
+    }
+    bool hit = false;
+    for (size_t i = 0U; i < s_t.n; i++) {
+        hit = key_eq_ct(s_t.e[i].proto_pub, key) || hit;   /* every entry, no early exit */
+    }
+    return hit;
+}
+
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap,
+                                          size_t *count)
+{
+    if (count == NULL) {
+        return NP_PAIRING_ERR_INVALID_ARG;
+    }
+    *count = 0U;
+    if (!s_trusted) {
+        return NP_PAIRING_ERR_UNTRUSTED;
+    }
+    if (s_t.n > 0U && (out == NULL || cap < s_t.n)) {
+        return NP_PAIRING_ERR_INVALID_ARG;
+    }
+    for (size_t i = 0U; i < s_t.n; i++) {
+        memcpy(out[i], s_t.e[i].proto_pub, NP_PAIRING_KEY_LEN);
+    }
+    *count = s_t.n;
+    return NP_PAIRING_OK;
 }
 
 np_pairing_status_t np_pairing_get_admin(np_pairing_entry_t *out)
@@ -254,14 +308,16 @@ np_pairing_status_t np_pairing_list(np_pairing_entry_t *out, size_t cap, size_t 
 
 np_pairing_status_t np_pairing_add(np_pairing_role_t role,
                                    const uint8_t x25519_pub[NP_PAIRING_KEY_LEN],
-                                   const uint8_t ed25519_pub[NP_PAIRING_KEY_LEN])
+                                   const uint8_t ed25519_pub[NP_PAIRING_KEY_LEN],
+                                   const uint8_t proto_pub[NP_PAIRING_KEY_LEN])
 {
-    if (x25519_pub == NULL || key_zero(x25519_pub)) {
+    if (x25519_pub == NULL || key_zero(x25519_pub) || proto_pub == NULL
+        || np_ed25519_pubkey_is_small_order(proto_pub)) {
         return NP_PAIRING_ERR_INVALID_ARG;
     }
     if (role == NP_PAIRING_ROLE_ADMIN) {
-        if (ed25519_pub == NULL || key_zero(ed25519_pub)) {
-            return NP_PAIRING_ERR_INVALID_ARG;
+        if (ed25519_pub == NULL || np_ed25519_pubkey_is_small_order(ed25519_pub) || key_eq_ct(ed25519_pub, proto_pub)) {
+            return NP_PAIRING_ERR_INVALID_ARG;   /* a protocol key never signs a reset */
         }
     } else if (role == NP_PAIRING_ROLE_USER) {
         if (ed25519_pub != NULL) {
@@ -280,6 +336,17 @@ np_pairing_status_t np_pairing_add(np_pairing_role_t role,
     if (role == NP_PAIRING_ROLE_ADMIN && admin >= 0 && admin != at) {
         return NP_PAIRING_ERR_ADMIN_EXISTS;
     }
+    if (find_proto(&next, proto_pub, at) >= 0) {
+        return NP_PAIRING_ERR_KEY_IN_USE;        /* one protocol key, one app */
+    }
+    /* A key that signs protocols never signs a reset, whoever holds it: no protocol key may be the admin's reset key,
+     * and an admin's reset key may be no other entry's protocol key. */
+    if (admin >= 0 && admin != at && key_eq_ct(next.e[admin].ed25519_pub, proto_pub)) {
+        return NP_PAIRING_ERR_KEY_IN_USE;
+    }
+    if (role == NP_PAIRING_ROLE_ADMIN && find_proto(&next, ed25519_pub, at) >= 0) {
+        return NP_PAIRING_ERR_KEY_IN_USE;
+    }
     size_t i;
     if (at >= 0) {
         i = (size_t)at;                          /* re-pairing: replace in place */
@@ -296,6 +363,7 @@ np_pairing_status_t np_pairing_add(np_pairing_role_t role,
     } else {
         memset(next.e[i].ed25519_pub, 0, NP_PAIRING_KEY_LEN);
     }
+    memcpy(next.e[i].proto_pub, proto_pub, NP_PAIRING_KEY_LEN);
     return commit(&next, false);
 }
 

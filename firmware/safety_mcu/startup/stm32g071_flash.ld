@@ -4,7 +4,12 @@
  * Document: NP-SW-001 Rev A — SW-01 Class C
  *
  * Memory map:
- *   Flash  0x08000000  124 KB  — code + read-only data
+ *   Flash  0x08000000  120 KB  — code + read-only data (124 KB until OI-FWHUB-49)
+ *   PKEY   0x0801E000    4 KB  — the safety MCU's protocol-key list, flash pages
+ *                              60–61 (NP_PKEY_FIRST_PAGE, np_safety_config.h;
+ *                              np_proto_keys.c).  Not part of the image, for the
+ *                              same reason as NVST: a firmware update that erased
+ *                              these pages would drop every enrolled key.
  *   NVST   0x0801F000    4 KB  — non-volatile safety state, flash pages 62–63
  *                              (NP_NV_FIRST_PAGE, np_safety_config.h).  Not part
  *                              of the image: nothing links here, and a safety-MCU
@@ -21,7 +26,8 @@ ENTRY(Reset_Handler)
 
 MEMORY
 {
-    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 124K
+    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 120K
+    PKEY  (r)   : ORIGIN = 0x0801E000, LENGTH = 4K
     NVST  (r)   : ORIGIN = 0x0801F000, LENGTH = 4K
     SRAM  (rwx) : ORIGIN = 0x20000000, LENGTH = 36K
 }

@@ -1,0 +1,24 @@
+{
+  "_comment": "Patient salt card vectors (NP-FW-EMMC-002 C.8.10; REQ-EMMC2-13, REQ-EMMC2-14). Made by common/npps-core/tests/salt_card.rs (NPPS_REGEN_SALT_CARD_GOLDEN=1); read by NPSaltCardTest. TEST values only. Helmet 1 has a staged change: its candidates are the staged salt, then the current one. `absent` is a helmet the card has no entry for.",
+  "absent": "707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f",
+  "card": "4e5053430103404142434445464748494a4b4c4d4e4f73ecef8d33f9b4844a30edec9f0b2c9d9331e1eff761b21759e69f56109f70fcd491aa2b4e00bbd6ffe9488b34ffa6d5cfab4f88353b2d7b971f05a4c5930d204aaa6285d55134672835a5dfdd2cf310e0a00afc4cd2b208ffede057725dc5a9c11ef6292983c6e6a9856f7c91fa6254ec41680cfda453b69ae5dbd0b2582a1819276f96fdee766f32beda9cce23e0c15421c9d5141dc73a1e3f1c2996f19e832aa1bb8a4425e3d0",
+  "cardKey": "404142434445464748494a4b4c4d4e4f",
+  "helmets": [
+    {
+      "profileId": "d0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+      "salts": [
+        "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f"
+      ],
+      "serial": "303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f"
+    },
+    {
+      "profileId": "e0e1e2e3e4e5e6e7e8e9eaebecedeeef",
+      "salts": [
+        "e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+        "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf"
+      ],
+      "serial": "505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f"
+    }
+  ],
+  "qrText": "N+9UNAY50O58/G8HS8 *8A69TH93T9M+9LTEZCUUP6. M2H9N3UZ4K S5GRIEPSECV6NMJGBK6KP42YCEC*Q3NLX%9QXN%FWV79MV644LIBQK2A$W6XX5W4J4W0:/OUT1YJ9LKCO/Q5S6X35S/KA/RYWU*HSMH11W9 MM.FWBGSRKEL:OSIOH5V7B5N6PHJLA4EKKIHJC1*T-6D.2WAQA8QJMZRQOMLE5483 4EQ4WY/EUI6TSRV2QRISRSA9NPJO2H8P3$39P3V3JY1KNH5+VNUR80 S"
+}

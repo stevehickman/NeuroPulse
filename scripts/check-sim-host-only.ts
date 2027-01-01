@@ -208,7 +208,8 @@ function crossProbe(root: string): string[] {
     const tc = join(tmp, "cross.cmake");
     // Generic + try-compile as a static library: CMake treats it as a cross build (so
     // CMAKE_CROSSCOMPILING is set by CMake itself, which a -D flag cannot do) with the host compiler.
-    writeFileSync(tc, "set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR arm)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\n");
+    // NP_MAIN_CPU_FLAGS is what firmware/CMakeLists.txt requires of a toolchain file; nothing is built, so any value does.
+    writeFileSync(tc, "set(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR arm)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\nset(NP_MAIN_CPU_FLAGS -mthumb)\n");
     const src = join(root, FIRMWARE);
     const host = ninjaTargets(src, join(tmp, "host"), ["-DCMAKE_CROSSCOMPILING=OFF"]);
     if (host.err) return [host.err];

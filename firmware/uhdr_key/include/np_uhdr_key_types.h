@@ -52,7 +52,7 @@ typedef enum {
  * Config.  No record has been minted on a device (the Config seams trap on
  * target), so no stored record has the old layout.
  *
- * SPEC DISCREPANCY (OI-UHDRK-08), as it stands after the change: NP-FW-EMMC-002
+ * OI-UHDRK-08 — SPEC DISCREPANCY, as it stands after the change: NP-FW-EMMC-002
  * §C.3 printed `reserved[44]` beside "Pad to 192 bytes", which disagreed before
  * (108 + 44 = 152).  The code keeps the stated record size (192) and §C.3 now
  * prints the same layout as this struct.  If 152 had been meant, the record

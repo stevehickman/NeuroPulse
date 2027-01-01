@@ -54,20 +54,13 @@ if(NOT CMAKE_CROSSCOMPILING)
 endif()
 
 # ── Cross build: Cortex-M7 ────────────────────────────────────────────────────
-set(NP_LITTLEFS_CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 target_compile_options(np_littlefs PRIVATE
-    ${NP_LITTLEFS_CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -O2
     -fno-common
     -ffreestanding
 )
-target_compile_options(np_littlefs PUBLIC ${NP_LITTLEFS_CPU_FLAGS})
+target_compile_options(np_littlefs PUBLIC ${NP_MAIN_CPU_FLAGS})
 
 # FreeRTOS headers: np_lfs_config.h's LFS_ASSERT target is defined in
 # np_lfs_instance.c (hub_control), which halts via taskDISABLE_INTERRUPTS().

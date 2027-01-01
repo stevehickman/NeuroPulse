@@ -53,6 +53,12 @@ val syncLocales by tasks.registering(Exec::class) {
 // iteration); such an APK cannot upload a protocol.
 val nppsCoreJniLibs: Provider<Directory> = layout.buildDirectory.dir("generated/jniLibs/npps")
 
+// The pinning checks (common/cloudstore PinnedTransportChecks, run by OkHttpPinnedTransportTest) read the shared reference
+// certificates from disk, so a regenerated file reruns the unit tests rather than leaving them up to date (REQ-SHDR-04).
+tasks.withType<Test>().configureEach {
+    inputs.file(File(repoRoot, "app/NeurOneShared/TestData/tls-pin-cases.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 val buildNppsCoreNative by tasks.registering(Exec::class) {
     group = "build"
     description = "Builds libneurone_npps_jni.so for arm64-v8a, armeabi-v7a, x86_64 and x86 with cargo-ndk."
@@ -66,7 +72,7 @@ val buildNppsCoreNative by tasks.registering(Exec::class) {
     )
     inputs.dir(File(common, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(common, "npps-jni")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(File(common, "npps/fields.json"))
+    inputs.dir(File(common, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
     inputs.file(File(common, "Cargo.lock"))
     outputs.dir(nppsCoreJniLibs)
 }
@@ -202,6 +208,14 @@ dependencies {
 
     // SHDR fleet upload with SPKI certificate pinning.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // The camera that reads a colleague's creator key code (REQ-NPPS-44): CameraX holds the camera and hands over frames; the reading
+    // is the Rust core's. Nothing is recorded, saved or sent.
+    val cameraX = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraX")
+    implementation("androidx.camera:camera-camera2:$cameraX")
+    implementation("androidx.camera:camera-lifecycle:$cameraX")
+    implementation("androidx.camera:camera-view:$cameraX")
 
     // The automatic backup's wake-up request to the system (SWR-MG-03): a periodic job the system runs when it chooses.
     implementation("androidx.work:work-runtime-ktx:2.10.0")

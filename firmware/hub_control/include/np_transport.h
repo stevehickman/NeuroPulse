@@ -92,6 +92,15 @@ np_hub_status_t np_transport_feed(np_transport_src_t src, const uint8_t *data, s
 void np_transport_reset(void);
 
 /*
+ * np_transport_lent_link_current_locked — true while a blob is lent (np_transport_take) and np_transport_reset() has not
+ * been called since that blob completed: the link it came over has not ended (NP-FW-HUB-001 4.9.5, REQ-FWHUB-139 (f)).
+ * The link layer calls np_transport_reset() at every disconnect (np_gatt_on_disconnect), so a false here means the link
+ * that sent the blob is gone, whatever link is up now.  The caller must hold np_transport_hal_enter_critical(): the
+ * answer is good only for as long as the critical section is held, which is what lets a caller act on it atomically.
+ */
+bool np_transport_lent_link_current_locked(void);
+
+/*
  * np_transport_take / np_transport_release — the consumer's lease on the
  * mailbox (OI-HUB-MAIN-01).  task_protocol_rx uses these: it hashes, verifies
  * and loads the blob where it lies, so the hub holds one copy of a protocol,

@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the general-SHDR content gate (REQ-FWHUB-98)
  * Document: NP-FW-HUB-001 §6.11.1; NP-FW-NVRAM-001 §8.5, D-39, D-42
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_shdr_content.h.  No state: two const tables and pure functions.
  */

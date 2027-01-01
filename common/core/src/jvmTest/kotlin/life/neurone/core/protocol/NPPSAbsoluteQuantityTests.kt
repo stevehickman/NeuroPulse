@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * NP-NPPS-REF-001 Rev 18 §4.1b, §4.7: PBM irradiance and audio level are absolute, and every
- * PBM wavelength is its own block. Mirrors app/web/src/lib/npps.test.ts and the shared
+ * PBM wavelength is its own block. Mirrors common/lib/npps.test.ts and the shared
  * fixtures in npps/fixtures (the five error_* files and absolute_quantities).
  */
 class NPPSAbsoluteQuantityTests {

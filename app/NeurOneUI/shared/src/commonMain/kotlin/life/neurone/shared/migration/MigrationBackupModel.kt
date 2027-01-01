@@ -1,6 +1,7 @@
 package life.neurone.shared.migration
 
 import life.neurone.core.platform.epochSeconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -188,6 +189,11 @@ class MigrationBackupModel(
         }
     }
 
+    /** The page a recovery code was on is gone, and the code goes with it: the next one is a different code. */
+    fun forgetCode() {
+        if (state.value is BackupStep.ShowCode) back()
+    }
+
     private fun discardCode() {
         pendingCode?.secret?.destroy()
         pendingCode = null
@@ -228,6 +234,10 @@ class MigrationBackupModel(
                     if (kept != null) scheduled?.turnOn(kept)
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            BackupStep.Failed("step_failed") // The key-value store itself failed (a full disk), as for a clear.
         } finally {
             secret.destroy()
         }

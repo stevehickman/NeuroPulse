@@ -125,6 +125,25 @@ object BundleKeyDerivation {
         return NewRecoveryCode(code, secret)
     }
 
+    /**
+     * A key made from [RECOVERY_BYTES] fresh random bytes that no one is shown, kept in the core for the archive ([PURPOSE_BUNDLE]): the
+     * key the app's recordings are sealed under at rest (`REQ-SW03-87`). The core makes a bundle key only by derivation, never from bytes
+     * a host brings in (`secret_io.rs`), so the bytes are derived as a recovery code's are, under a fresh salt. They never become text,
+     * and they are wiped before this returns. Argon2id makes this as slow as deriving a backup's key, so it is done once and the key kept
+     * sealed ([KeptKeySealer]).
+     */
+    fun newKeptKey(random: RandomSource): BundleKey {
+        val bytes = random.nextBytes(RECOVERY_BYTES)
+        require(bytes.size == RECOVERY_BYTES) { "The random source gave ${bytes.size} bytes, not $RECOVERY_BYTES" }
+        val secret = BundleSecret(bytes)
+        bytes.fill(0)
+        try {
+            return deriveKey(secret, newKdf(BundleKeyMethod.RECOVERY_CODE, random))
+        } finally {
+            secret.destroy()
+        }
+    }
+
     /** A recovery code typed or pasted by the user. */
     fun recoveryCodeSecret(text: String): BundleSecretResult = secretResult("parseRecoveryCode", "code", text)
 

@@ -19,6 +19,10 @@
 #include <string.h>
 #include <stdio.h>
 
+#include "monocypher.h"                       /* crypto_eddsa_check_equation, crypto_eddsa_scalarbase: the oracle */
+#include "monocypher-ed25519.h"               /* crypto_ed25519_check: what np_ed25519_verify wraps */
+#include "np_ed25519_small_order_vectors.h"
+
 static int g_failures = 0;
 
 static void check(int cond, const char *name)
@@ -256,12 +260,103 @@ static void test_ed25519(void)
     }
 }
 
+/*
+ * [8]A is the identity, by Monocypher's own decoder and arithmetic: crypto_eddsa_check_equation() computes
+ * [8](S*B - h*A - R) and compares it with the identity, so S = 0, h = 1 and R = the identity ask whether [8]A is it.
+ * False also when A does not decode.
+ */
+static int eight_a_is_identity(const uint8_t a[NP_ED25519_PUBKEY_SIZE])
+{
+    uint8_t sig[NP_ED25519_SIG_SIZE] = { 0U };
+    uint8_t h[32] = { 0U };
+    sig[0] = 0x01U;   /* R = 01 00...00, the identity; S = 0 */
+    h[0]   = 0x01U;
+    return crypto_eddsa_check_equation(sig, a, h) == 0;
+}
+
+/* @verifies DI-SAFE-06 */
+static void test_ed25519_small_order_keys(void)
+{
+    /* A 32-byte message: the size of the session hash the safety MCU checks (np_session_sig.c). */
+    static const uint8_t HASH[32] = {
+        0x6eU, 0x70U, 0x2dU, 0x73U, 0x65U, 0x73U, 0x73U, 0x69U, 0x6fU, 0x6eU, 0x2dU, 0x68U, 0x61U, 0x73U, 0x68U, 0x2dU,
+        0x61U, 0x6eU, 0x79U, 0x2dU, 0x6dU, 0x65U, 0x73U, 0x73U, 0x61U, 0x67U, 0x65U, 0x2dU, 0x61U, 0x74U, 0x2dU, 0x61U,
+    };
+    static const uint8_t OTHER[3] = { 0x61U, 0x62U, 0x63U };
+    const uint8_t *forged = np_small_order_forged_sig();
+    uint8_t base[32];
+    uint8_t one[32] = { 0x01U };
+    unsigned n;
+
+    crypto_eddsa_scalarbase(base, one);
+    check(memcmp(base, forged, 32) == 0, "small order: the forged R is [1]B and its S is 1");
+    check(!np_ed25519_pubkey_is_small_order(base) && !eight_a_is_identity(base),
+          "small order: the base point is not of small order");
+    check(crypto_ed25519_check(forged, base, HASH, sizeof HASH) != 0,
+          "small order: the forgery fails under a key of order L (it needs a small-order key)");
+
+    for (n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        uint8_t a[32];
+        char name[160];
+        np_small_order_key(n, a);
+        const char *what = np_small_order_name(n);
+
+        (void)snprintf(name, sizeof name, "small order %s: Monocypher decodes it and [8]A is the identity", what);
+        check(eight_a_is_identity(a), name);
+        (void)snprintf(name, sizeof name, "small order %s: raw crypto_ed25519_check accepts the forgery, for two messages",
+                       what);
+        check(crypto_ed25519_check(forged, a, HASH, sizeof HASH) == 0
+              && crypto_ed25519_check(forged, a, OTHER, sizeof OTHER) == 0, name);
+        (void)snprintf(name, sizeof name, "small order %s: np_ed25519_pubkey_is_small_order says so", what);
+        check(np_ed25519_pubkey_is_small_order(a), name);
+        (void)snprintf(name, sizeof name, "small order %s: np_ed25519_verify refuses the forgery", what);
+        check(np_ed25519_verify(a, HASH, sizeof HASH, forged) == -1
+              && np_ed25519_verify(a, OTHER, sizeof OTHER, forged) == -1, name);
+    }
+
+    /* The identity, as the brief named it: 01 00...00 signs a session hash for anyone, and is refused. */
+    {
+        uint8_t identity[32] = { 0x01U };
+        check(crypto_ed25519_check(forged, identity, HASH, sizeof HASH) == 0
+              && np_ed25519_verify(identity, HASH, sizeof HASH, forged) == -1,
+              "small order: under 01 00...00 a forged session-hash signature passes Monocypher;"
+              " np_ed25519_verify refuses it");
+    }
+
+    /*
+     * The list is exact: a key one bit away from each y value (bit 4 of byte 15, which no two entries differ in alone)
+     * is not of small order, by Monocypher's arithmetic, and is not refused as one.
+     */
+    for (n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        uint8_t a[32];
+        char name[160];
+        np_small_order_key(n, a);
+        a[15] ^= 0x10U;
+        (void)snprintf(name, sizeof name,
+                       "small order: one bit from %s is not of small order, and is not refused as one",
+                       np_small_order_name(n));
+        check(!eight_a_is_identity(a) && !np_ed25519_pubkey_is_small_order(a), name);
+    }
+
+    /* The RFC 8032 keys this file verifies with are not refused. */
+    {
+        static const uint8_t TV1_PK[32] = {
+            0xd7U, 0x5aU, 0x98U, 0x01U, 0x82U, 0xb1U, 0x0aU, 0xb7U,
+            0xd5U, 0x4bU, 0xfeU, 0xd3U, 0xc9U, 0x64U, 0x07U, 0x3aU,
+            0x0eU, 0xe1U, 0x72U, 0xf3U, 0xdaU, 0xa6U, 0x23U, 0x25U,
+            0xafU, 0x02U, 0x1aU, 0x68U, 0xf7U, 0x07U, 0x51U, 0x1aU,
+        };
+        check(!np_ed25519_pubkey_is_small_order(TV1_PK), "small order: the RFC 8032 TV1 key is not refused");
+    }
+}
+
 int main(void)
 {
     test_sha256();
     test_sha512();
     test_crc32();
     test_ed25519();
+    test_ed25519_small_order_keys();
 
     printf("\n%s (%d failure(s))\n",
            g_failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED",

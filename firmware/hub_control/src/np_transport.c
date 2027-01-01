@@ -30,12 +30,17 @@ static bool    s_leased;                      /* the latched blob is lent to the
                                                * as it is while the blob waits; the single slot is the lent buffer */
 static np_transport_src_t s_frame_src;        /* who sent the frame being collected (REQ-FWHUB-102 (c)) */
 static np_transport_src_t s_complete_src;     /* who sent the latched blob          */
+/* The link a blob came over (NP-FW-HUB-001 4.9.5, REQ-FWHUB-139 (f)).  s_link_epoch counts np_transport_reset() calls,
+ * which the link layer makes at every disconnect; s_complete_epoch is its value when the latched blob completed.  A reset
+ * drops any partial frame, so every byte of a latched blob arrived after the reset that set its epoch. */
+static uint32_t s_link_epoch;
+static uint32_t s_complete_epoch;
 
 /* ── Non-elidable zeroing (OI-PRIV-39, REQ-FWHUB-84) ─────────────────────────────
  * memset_explicit() is C23 and the firmware is built -std=c11: call memset
  * through a volatile function pointer the compiler cannot prove dead, as
- * firmware/uhdr_key and firmware/anon do, so a clear of a buffer that is not
- * read again is not removed. */
+ * firmware/uhdr_key does, so a clear of a buffer that is not read again is not
+ * removed. */
 static void *(*const volatile np_transport_memset_fn)(void *, int, size_t) = memset;
 
 static void wipe(void *dst, size_t len)
@@ -138,6 +143,7 @@ np_hub_status_t np_transport_feed(np_transport_src_t src, const uint8_t *data, s
         if (s_received == s_expected) {
             s_complete_len = s_expected;
             s_complete_src = s_frame_src;
+            s_complete_epoch = s_link_epoch;
             s_complete     = true;
             s_received     = 0U;   /* the bytes are the latched blob now: reset_frame must not clear them */
             reset_frame();
@@ -160,7 +166,13 @@ void np_transport_reset(void)
 {
     np_transport_hal_enter_critical();
     reset_frame();
+    s_link_epoch++;   /* REQ-FWHUB-139 (f): a blob latched before this came over a link that has ended */
     np_transport_hal_exit_critical();
+}
+
+bool np_transport_lent_link_current_locked(void)
+{
+    return s_complete && s_leased && s_complete_epoch == s_link_epoch;
 }
 
 /* ── Consumer (OI-HUB-MAIN-01) ────────────────────────────────────────────────── */

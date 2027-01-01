@@ -44,6 +44,21 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { NP_SOCKETS } from "../common/lib/socketMap.generated.ts";
 
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs([], ["--photons", "--json"]);
+
 // ─── Tissue model ──────────────────────────────────────────────────────────────
 
 interface Layer {
@@ -521,12 +536,23 @@ const FRONTAL_RIGHT_STRICT = readZone("Frontal Right (excl. midline)");
 
 // ─── Main ──────────────────────────────────────────────────────────────────────
 
-function parseArg(flag: string): string | undefined {
-  const i = process.argv.indexOf(flag);
-  return i >= 0 ? process.argv[i + 1] : undefined;
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
 }
 
+const parseArg = (flag: string): string | undefined => flagValue(process.argv, flag);
+
 const PHOTONS = Number(parseArg("--photons") ?? 2e6);
+if (!(Number.isInteger(PHOTONS) && PHOTONS > 0)) { console.error(`--photons must be a positive whole number, got ${parseArg("--photons")}`); process.exit(2); }
 const W_DESIGN = 40;   // mm, NP-HEX-ZM-001 §3 design point
 const W_SMALL = 34;    // mm, smallest width in the doc's workable table
 

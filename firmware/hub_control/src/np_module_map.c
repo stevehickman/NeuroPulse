@@ -8,6 +8,7 @@
  */
 
 #include <string.h>
+#include "../../common/include/np_float_class.h"   /* np_float_is_finite (OI-SIMFW-31) */
 
 #include "np_module_map.h"
 
@@ -101,7 +102,7 @@ static struct {
  * NVRAM serialize/restore scratch. File-static (not on-stack): the serialized
  * blob is ~17.4 KB at MAX_SOCKETS 128 (was ~8.7 KB at 64), far too large for a
  * FreeRTOS task stack. Together with s_map.rec[] this module holds ~34.8 KB of
- * .bss — fine on the i.MX RT1062's 1 MB SRAM (~3.4%), and NOT a concern for the
+ * .bss — fine in the STM32N657 image's 624 KB region (~5.6%), and NOT a concern for the
  * STM32G071 safety MCU, whose 36 KB SRAM this alone would exhaust: that MCU is a
  * separate bare-metal project (firmware/safety_mcu/) that links neither this
  * translation unit nor any hub_control include path.
@@ -185,12 +186,14 @@ static float get_f32(const uint8_t *p)
  * A calibration coefficient must be strictly positive and finite: K_PD1/K_PD2
  * are irradiance per ADC count and K_ratio_nom is a nominal PD1/PD2 ratio, none
  * of which is meaningful at zero or below. Written without <math.h> so this
- * translation unit keeps its "pure C, no libm" property: `v > 0.0f` is already
- * false for NaN and for negatives, and the upper bound rejects +inf.
+ * translation unit keeps its "pure C, no libm" property.  NaN and both
+ * infinities are refused by np_float_is_finite: `v > 0.0f` is false for NaN
+ * only under IEEE comparison rules, which the hub's -ffast-math suspends
+ * (OI-SIMFW-31).  `v > 0.0f` then refuses zero and negatives.
  */
 static bool cal_value_plausible(float v)
 {
-    return (v > 0.0f) && (v < 1.0e30f);
+    return np_float_is_finite(v) && (v > 0.0f) && (v < 1.0e30f);
 }
 
 static bool cal_payload_present(const float cal[NP_HEXMAP_CAL_FLOATS])

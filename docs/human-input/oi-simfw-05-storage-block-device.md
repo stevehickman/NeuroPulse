@@ -1,17 +1,22 @@
 # Principal question for review: OI-SIMFW-05, what the twin's storage sits on
 
-**Status:** ANSWERED 2026-11-11 (the principal). Build open; the sub-decisions the answer leaves open are drafted in `oi-simfw-05-temporary-file.md`. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-11 ([the principal](../GLOSSARY.md#the-principal)). Build open; the sub-decisions the answer leaves open are drafted in `oi-simfw-05-temporary-file.md`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#825](https://github.com/stevehickman/NeuroPulse/issues/825)
-**From:** NeurOne Software Engineering (`OI-SIMFW-05`, `NP-SIM-FW-001` §7, §30)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-SIMFW-05`, `NP-SIM-FW-001` §7, §30)
+
 **To:** The principal (with the owner of `NP-FW-NVRAM-001` for Q2)
+
 **Response needed:** an option for Q1 and an answer to Q2, with a short rationale, name, role and date.
-**Why now:** the twin already has one block device, chosen while building the GATT slice (`NP-SIM-FW-001` §27) and never recorded as the choice `OI-SIMFW-05` asks for. `OI-SIMFW-51` (the hub's other storage and records) needs a device per partition, so the choice is about to be made again. *(Written before the answer; see section 5.)*
+
+**Why now:** the twin already has one block device, chosen while building the [GATT](../GLOSSARY.md#gatt) slice (`NP-SIM-FW-001` §27) and never recorded as the choice `OI-SIMFW-05` asks for. `OI-SIMFW-51` (the hub's other storage and records) needs a device per partition, so the choice is about to be made again. *(Written before the answer; see section 5.)*
 
 ## 1. What is known (read on 2026-11-11)
 
 - **The item's own open question is settled by the tree: the hub's power-loss test device can be reused, and is.** `firmware/platform_sim/CMakeLists.txt` links `firmware/hub_control/tests/np_lfs_powerbd.c`, and `np_sim_gatt.c` binds it to the device's own Config-instance geometry (`np_lfs_instance.c`), wipes it, formats and mounts through `np_cfg_store.c`.
 - **It is a RAM medium.** The media array is a static buffer in the twin's process. Nothing under `firmware/platform_sim/` opens a file for storage, and no command of the twin or the bridge takes a path.
-- **Checked against `REQ-SIMFW-08` as built:** the requirement says the storage is synthetic and the twin never mounts, opens or accepts an image of a real UHDR or SHDR partition. A RAM medium that starts wiped, with no path input, has no way to be given an image. That holds for the one instance that exists (Config). The UHDR and SHDR partitions are not modelled at all.
+- **Checked against `REQ-SIMFW-08` as built:** the requirement says the storage is synthetic and the twin never mounts, opens or accepts an image of a real [UHDR](../GLOSSARY.md#uhdr) or [SHDR](../GLOSSARY.md#shdr) partition. A RAM medium that starts wiped, with no path input, has no way to be given an image. That holds for the one instance that exists (Config). The UHDR and SHDR partitions are not modelled at all.
 - **Nothing persists.** Each start of the twin is a new, empty part. A setting written over GATT is gone when the process ends.
 - **The design (§3) says "file-backed block device for littlefs".** What was built differs from it.
 

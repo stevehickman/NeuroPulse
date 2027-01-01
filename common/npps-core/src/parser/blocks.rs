@@ -598,9 +598,19 @@ impl Parser {
                 "description" => text.push(("description", self.read_string()?)),
                 "author" => text.push(("author", self.read_string()?)),
                 "source" => text.push(("source", self.read_string()?)),
+                // The creator's signature (`REQ-NPPS-37`): a public key and a signature over the shape's content hash, as hex.
+                "creator_key" | "signature" => {
+                    let field = if key == "creator_key" { "creatorKey" } else { "signature" };
+                    let want = if key == "creator_key" { 64 } else { 128 };
+                    let v = self.read_string()?.to_ascii_lowercase();
+                    if v.len() != want || !v.chars().all(|c| c.is_ascii_hexdigit()) {
+                        return Err(ParseError::at(format!("pulse_shape \"{name}\": {key} is {want} hexadecimal digits"), line));
+                    }
+                    text.push((field, v));
+                }
                 other => {
                     return Err(ParseError::at(
-                        format!("pulse_shape \"{name}\": unknown field '{other}' (the fields are duty, ramp, curve, id, description, author, source)"),
+                        format!("pulse_shape \"{name}\": unknown field '{other}' (the fields are duty, ramp, curve, id, description, author, source, creator_key, signature)"),
                         line,
                     ))
                 }

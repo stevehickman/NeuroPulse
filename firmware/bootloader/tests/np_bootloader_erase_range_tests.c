@@ -2,7 +2,7 @@
  * NeurOne Bootloader — eMMC erase range check, host tests (OI-PRIV-27 (g), NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-EMMC-002 §B.3 (R-5), NP-SW-001 REQ-SW02-17
  *
- * np_emmc_erase() drives USDHC2 and cannot run on a host.  The decision it makes
+ * np_emmc_erase() is driven in np_emmc_sdmmc_tests.  The decision it makes
  * before CMD35 is in np_emmc_erase_range.h and is checked here: where the
  * erase group comes from (JESD84-B51 §7.4.44, §7.4.72), and which ranges are
  * refused because the device would round them out to whole groups (§6.6.9).

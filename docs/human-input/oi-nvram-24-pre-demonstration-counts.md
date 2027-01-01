@@ -1,9 +1,13 @@
 # OI-NVRAM-24 (f): where are working-environment counts kept before the worn and not-worn demonstration passes?
 
 **Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+
 **GitHub issue:** [#1086](https://github.com/stevehickman/NeuroPulse/issues/1086) (the working-environment sensor this record is fed by; no issue of its own yet).
+
 **Sender:** the session that worked `OI-NVRAM-24` (d) to (f) (a Claude agent), drafted 2026-11-29.
+
 **Addressee:** Firmware, with the Privacy Lead. Option B, if chosen, goes on to the principal (§4).
+
 **Owning open item:** `OI-NVRAM-24` (f) (`docs/status/pending-decisions.md`; `NP-FW-NVRAM-001` §8.5.1, §13). Requirement `REQ-FWHUB-100` (f) (`NP-FW-HUB-001`).
 **Not a controlled document and not a design input** (`docs/human-input/README.md`): no serial, not in `NP-DHF-001`, and it writes no requirement (`CLAUDE.md` §18).
 
@@ -15,8 +19,8 @@
 
 | # | Question | Recommendation |
 |---|----------|----------------|
-| Q1 | Where may the band totals counted before the demonstration passes be kept? **A:** nowhere: count in RAM only (as built) or not at all, and keep only what is counted once it has passed. **B:** in the UHDR partition, moved to Config once it passes. **C:** a new store, under a key NeurOne cannot re-derive, tied to no person. | **A**, if the demonstration will pass before helmets ship |
-| Q2 | Will any helmet reach a customer before the demonstration passes? | Needed to choose between A and B. If yes, B (or C) is the only way not to lose those helmets' first data, and B goes to the principal |
+| Q1 | Where may the band totals counted before the demonstration passes be kept? **A:** nowhere: count in RAM only (as built) or not at all, and keep only what is counted once it has passed. **B:** in the [UHDR](../GLOSSARY.md#uhdr) partition, moved to Config once it passes. **C:** a new store, under a key [NeurOne](../GLOSSARY.md#neurone) cannot re-derive, tied to no person. | **A**, if the demonstration will pass before helmets ship |
+| Q2 | Will any helmet reach a customer before the demonstration passes? | Needed to choose between A and B. If yes, B (or C) is the only way not to lose those helmets' first data, and B goes to [the principal](../GLOSSARY.md#the-principal) |
 
 What to send back: the option, a short reason (`CLAUDE.md` §18 wants one), what would reopen it, and your name, role
 and date.
@@ -63,7 +67,7 @@ has reached Config.
 
 - **The key is the person's, and the time is the helmet's.** The UHDR partition's key is wrapped under a credential
   the person holds and is released only while they are present (`np_uhdr_key.h`; `NP-FW-EMMC-002` §C;
-  `CLAUDE.md` §5.1, the presence gate). The record counts every powered second, in a session or not (the principal's
+  `CLAUDE.md` §5.1, the [presence gate](../GLOSSARY.md#presence-gate)). The record counts every powered second, in a session or not (the principal's
   Q2 A, 2026-11-29), so most seconds (idle, charging) pass with no key released and nowhere to write them.
 - **Whose partition?** A helmet may have several users (a clinic, a family). The working environment belongs to the
   helmet, not to any one of them, and splitting it among them would make each person's share a record of when they
@@ -77,8 +81,8 @@ has reached Config.
 
 ### C. A new store, under a key NeurOne cannot re-derive, tied to no person
 
-- No such store exists. The eMMC partitions are fixed (`NP-FW-EMMC-001` §4), and every key the helmet holds is either
-  re-derivable by NeurOne (Config, the System Health Data Record (SHDR) partition) or a person's (UHDR). A helmet-held
+- No such store exists. The [eMMC](../GLOSSARY.md#emmc) partitions are fixed (`NP-FW-EMMC-001` §4), and every key the helmet holds is either
+  re-derivable by NeurOne (Config, the [System Health Data Record](../GLOSSARY.md#shdr) (SHDR) partition) or a person's (UHDR). A helmet-held
   key that NeurOne cannot re-derive and no person unlocks is a new key-management design, and moving its contents into
   Config at release would raise B's protection question again.
 

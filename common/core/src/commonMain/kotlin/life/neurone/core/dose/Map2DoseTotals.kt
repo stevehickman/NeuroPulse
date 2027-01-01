@@ -18,10 +18,13 @@ package life.neurone.core.dose
 // zero; a wavelength with no measured contribution has no total at all. The intranasal probe adds nothing, because it reports one
 // uncalibrated proxy per side and not a dose per wavelength (`np_mod_intranasal_telemetry()`, `REQ-NASAL-04`), and the totals say so.
 //
-// WHAT IT DOES NOT HAVE YET (`OI-NVRAM-29`): the reader that takes a session file apart into its records, the path that brings the
-// person's session files from the helmet to the app (`NP-FW-HUB-001` §2, `OI-SIMFW-71`), and the helmet's per-person files that say
-// whose a file is (`NP-FW-EMMC-002` §C.8.3). The caller hands in each session's 0x1A records, in file order, with the session's owner and
-// a key naming the session.
+// THE FILES. `Map2SessionFile` takes a session file apart into its records (`REQ-SW03-80`), and [Map2DoseSession.of] hands its 0x1A
+// records here with what the walk could not read: a file not read to its end, or one with no session-end record, makes that session's
+// dose the part on file, and the totals say so (`REQ-SW03-81`).
+//
+// WHAT IT DOES NOT HAVE YET (`OI-NVRAM-29`): the path that brings the person's session files from the helmet to the app (`NP-FW-HUB-001`
+// §2, `OI-SIMFW-71`), and the helmet's per-person files that say whose a file is (`NP-FW-EMMC-002` §C.8.3). The caller hands in each
+// session with its owner and a key naming the session.
 
 /** The three wavelengths a lattice socket record carries, in the record's order (`np_pst_socket_record_t.dose_J_cm2`). */
 enum class PbmWavelength(val nanometres: Int) {
@@ -119,13 +122,36 @@ class PbmSocketRecord internal constructor(
  * @property sessionKey names the hub session, the same in every download that carries it and different for every other session of that
  *   person, on any helmet. A session counts once however many downloads carry it.
  * @property socketRecords the file's 0x1A records, each [PbmSocketRecord.LENGTH] bytes from its tag, in the order the file holds them.
+ * @property readToEnd the file was read to its last byte. When it was not ([Map2SessionFile.stop]), its later records are missing, and
+ *   this session's dose is the part before the stop.
+ * @property ended the file holds its session-end record. When it does not (and was read to its end), the session ended uncleanly or was
+ *   copied before it finished, and nothing says what was delivered after its last record.
  */
 class Map2DoseSession(
     val owner: String,
     val sessionKey: String,
     val socketRecords: List<ByteArray>,
+    val readToEnd: Boolean = true,
+    val ended: Boolean = true,
 ) {
     override fun toString(): String = "Map2DoseSession(<redacted>)"
+
+    companion object {
+        /** The session [file] holds, which belongs to [owner] and is named by [sessionKey]. */
+        fun of(owner: String, sessionKey: String, file: Map2SessionFile): Map2DoseSession =
+            Map2DoseSession(owner, sessionKey, file.socketRecords, file.readToEnd, file.ended)
+    }
+}
+
+/**
+ * One session file the app holds for a person, as the helmet wrote it (`REQ-SW03-82`).
+ *
+ * @property owner whose file it is: the profile the helmet served it to (`NP-FW-EMMC-002` §C.8.3).
+ * @property sessionKey names the hub session, as [Map2DoseSession.sessionKey].
+ * @property bytes the file, unread.
+ */
+class Map2StoredSessionFile(val owner: String, val sessionKey: String, val bytes: ByteArray) {
+    override fun toString(): String = "Map2StoredSessionFile(<redacted>)"
 }
 
 /** What a total leaves out. Each is shown with the totals, so a gap is never read as no dose. */
@@ -147,6 +173,19 @@ enum class Map2DoseGap {
 
     /** At least one session held a 0x1A record that could not be read. The total is what the readable records give. */
     UNREADABLE_RECORDS,
+
+    /**
+     * At least one session file could not be read to its end (`Map2SessionFile.stop`): an adaptation event, whose length the file does not
+     * say, a record cut short, or bytes the logger does not write. That session adds only what came before the stop, so every total is a
+     * floor.
+     */
+    FILE_NOT_READ_TO_END,
+
+    /**
+     * At least one session file, read to its end, has no session-end record: the session ended uncleanly or was copied before it finished.
+     * It adds what was recorded up to its last record, and nothing says what came after, so every total is a floor.
+     */
+    SESSION_NOT_ENDED,
 }
 
 /**
@@ -179,22 +218,40 @@ class Map2DoseTotals internal constructor(
     val sessionsWithUnreadableRecords: Int,
     /** What the totals leave out. Never empty: [Map2DoseGap.INTRANASAL_NOT_PER_WAVELENGTH] is always there. */
     val gaps: Set<Map2DoseGap>,
+    /** Of the sessions counted, those whose file could not be read to its end ([Map2DoseGap.FILE_NOT_READ_TO_END]). */
+    val sessionsNotReadToEnd: Int = 0,
+    /** Of the sessions counted, those whose file was read to its end and has no session-end record ([Map2DoseGap.SESSION_NOT_ENDED]). */
+    val sessionsNotEnded: Int = 0,
 ) {
     fun total(w: PbmWavelength): Map2WavelengthTotal = perWavelength.getValue(w)
+
+    /**
+     * True when [w]'s total, if there is one, is a floor and is shown as one: a socket-session added nothing at [w] because it was not
+     * measured, or a session's file holds only part of its dose (not read to its end, or no session-end record).
+     */
+    fun isFloor(w: PbmWavelength): Boolean = total(w).incomplete || sessionsNotReadToEnd > 0 || sessionsNotEnded > 0
 
     override fun toString(): String = "Map2DoseTotals(<redacted>)"
 
     companion object {
         /**
+         * [owner]'s totals from session files as the app holds them: each of [owner]'s files is walked ([Map2SessionFile.read]) and its
+         * session summed as [of] sums sessions. A file of anyone else is not opened.
+         */
+        fun ofFiles(owner: String, files: Collection<Map2StoredSessionFile>): Map2DoseTotals =
+            of(owner, files.filter { it.owner == owner }.map { Map2DoseSession.of(it.owner, it.sessionKey, Map2SessionFile.read(it.bytes)) })
+
+        /**
          * [owner]'s totals from [sessions]. A session of anyone else is not counted, whatever it holds. A session whose key appears more
-         * than once is counted once, from the copy with the most records: a session file is only ever appended to (`NP-FW-HUB-001` §6.5),
-         * so a shorter copy is an earlier part of the same file.
+         * than once is counted once, from the copy with the most records, and of copies with as many, one that ends, then one read to its
+         * end: a session file is only ever appended to (`NP-FW-HUB-001` §6.5), so a shorter copy is an earlier part of the same file.
          */
         fun of(owner: String, sessions: Collection<Map2DoseSession>): Map2DoseTotals {
+            val fullest = compareBy<Map2DoseSession>({ it.socketRecords.size }, { it.ended }, { it.readToEnd })
             val own = sessions.filter { it.owner == owner }
                 .groupBy { it.sessionKey }
                 .values
-                .map { copies -> copies.maxBy { it.socketRecords.size } }
+                .map { copies -> copies.maxWith(fullest) }
 
             val sum = DoubleArray(3)
             val measured = IntArray(3)
@@ -232,13 +289,17 @@ class Map2DoseTotals internal constructor(
                 val i = w.ordinal
                 Map2WavelengthTotal(w, if (measured[i] > 0) sum[i] else null, measured[i], notMeasured[i])
             }
+            val notReadToEnd = own.count { !it.readToEnd }
+            val notEnded = own.count { it.readToEnd && !it.ended }
             val gaps = buildSet {
                 if (anyNotMeasured) add(Map2DoseGap.NOT_MEASURED)
                 if (anyBase) add(Map2DoseGap.BASE_TILE_1064_NOT_MEASURED)
                 add(Map2DoseGap.INTRANASAL_NOT_PER_WAVELENGTH)
                 if (unreadableSessions > 0) add(Map2DoseGap.UNREADABLE_RECORDS)
+                if (notReadToEnd > 0) add(Map2DoseGap.FILE_NOT_READ_TO_END)
+                if (notEnded > 0) add(Map2DoseGap.SESSION_NOT_ENDED)
             }
-            return Map2DoseTotals(owner, totals, own.size, unreadableSessions, gaps)
+            return Map2DoseTotals(owner, totals, own.size, unreadableSessions, gaps, notReadToEnd, notEnded)
         }
     }
 }

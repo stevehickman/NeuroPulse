@@ -159,12 +159,12 @@ private fun IndividualTier(store: NPLimitsStore, changed: () -> Unit) {
     profiles.forEach { p ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.material3.RadioButton(selected = p.id == selectedId, onClick = { selectedId = p.id })
-            Text(p.name)
+            Text(p.shownName())
         }
     }
     val profile = profiles.firstOrNull { it.id == selectedId } ?: return
     Spacer(Modifier.height(8.dp))
-    Text(stringResource(Res.string.limits_saved_for_this_person, profile.name), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(Res.string.limits_saved_for_this_person, profile.shownName()), style = MaterialTheme.typography.titleSmall)
     Spacer(Modifier.height(8.dp))
     key(profile.id) {
         LimitsTierEditor(

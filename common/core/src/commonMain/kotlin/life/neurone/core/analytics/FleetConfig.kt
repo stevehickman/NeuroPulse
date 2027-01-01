@@ -18,8 +18,23 @@ object FleetConfig {
     const val RELAY_HOST = "relay.neurone.internal"
     const val RELAY_URL = "https://$RELAY_HOST/relay"
 
-    /** The gateway's key configuration (hex, one configuration); empty until the gateway exists, and then nothing is uploaded. */
+    /**
+     * The gateway's key configuration (hex, one configuration); empty until the gateway exists, and then nothing is uploaded unless a
+     * signed key list supplies one. Since key rotation (`NP-INFRA-001` §3.3c) it is the fallback: [FleetKeyList] uses it whenever it
+     * holds no good list.
+     */
     const val GATEWAY_KEY_CONFIG_HEX = ""
+
+    /**
+     * The public half of NeurOne's key-list signing key (hex, 32 bytes, Ed25519): the phone takes a gateway key from the signed list
+     * the relay serves at [KEYS_URL] only if it verifies under this (`NP-INFRA-001` §3.3c, `REQ-SHDR-20`). It changes only by app
+     * release. Empty until the signing key exists (an operations step, held offline): then nothing is fetched and
+     * [GATEWAY_KEY_CONFIG_HEX] is always used.
+     */
+    const val KEY_LIST_PUBLIC_KEY_HEX = ""
+
+    /** Where the phone fetches the signed key list: the relay, never the gateway, so the gateway never sees the phone's address. */
+    const val KEYS_URL = "https://$RELAY_HOST/keys"
 
     // PLACEHOLDERS — replace with production SPKI SHA-256 pins of the RELAY's certificates before deploy (a primary and a backup).
     val PINNED_SPKI_HASHES: List<String> = listOf(

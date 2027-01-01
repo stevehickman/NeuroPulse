@@ -169,6 +169,19 @@ export function renderMessage(m: Mail, from: string, to: string, date: Date): st
   return [...head, "", m.body].join("\r\n").replace(/\r?\n/g, "\r\n");
 }
 
+/** One netrc token, quoted. curl splits an unquoted netrc line at whitespace, so a Gmail app password pasted as Google
+ *  shows it (`abcd efgh ijkl mnop`) reached the server as `abcd`: the likely cause of every alert from 2026-11-25 to
+ *  2026-12-21 ending `curl: (67) Login denied` (NP-SW-CI-001 §6.20.6). Quoted, with `\` and `"` escaped and the control characters curl
+ *  decodes written as escapes, the value reaches the server exactly as stored (curl 7.84 and later). */
+export function netrcToken(v: string): string {
+  return `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t")}"`;
+}
+
+/** The netrc line curl reads the SMTP login from. */
+export function netrcLine(host: string, user: string, pass: string): string {
+  return `machine ${host} login ${netrcToken(user)} password ${netrcToken(pass)}\n`;
+}
+
 // ── GitHub ───────────────────────────────────────────────────────────────────
 
 function env(name: string): string {
@@ -229,8 +242,9 @@ async function postStatus(): Promise<void> {
   // A run of a workflow that holds nothing cannot change the status: skip the sweep.
   const trigger = process.env.NP_TRIGGER_PATH;
   if (trigger && !gateFiles.includes(trigger.split("/").pop()!)) { console.log(`${trigger} holds no required context: nothing to post`); return; }
-  const pi = process.argv.indexOf("--pr");
-  const only = pi >= 0 ? Number(process.argv[pi + 1]) : null;
+  const pr = flagValue(process.argv, "--pr");
+  const only = pr !== undefined ? Number(pr) : null;
+  if (only !== null && !(Number.isInteger(only) && only > 0)) { console.error(`--pr must be a pull request number, got ${pr}`); process.exit(2); }
 
   const main = await readMain(repo, gateFiles);
   console.log(main.ok ? `main: ${main.red.length ? `RED (${main.red.map((r) => r.name).join(", ")})` : "green"}` : `main: unreadable (${main.why})`);
@@ -302,7 +316,7 @@ async function alert(): Promise<void> {
     writeFileSync(join(dir, "mail.eml"), renderMessage(mail, user, to, new Date()));
     // The password goes in a netrc file, not on the command line, where any process could read it.
     const host = new URL(url).hostname;
-    writeFileSync(join(dir, "netrc"), `machine ${host} login ${user} password ${pass}\n`, { mode: 0o600 });
+    writeFileSync(join(dir, "netrc"), netrcLine(host, user, pass), { mode: 0o600 });
     const r = Bun.spawnSync(["curl", "--silent", "--show-error", "--ssl-reqd", "--url", url, "--netrc-file", join(dir, "netrc"),
       "--mail-from", user, "--mail-rcpt", to, "--upload-file", join(dir, "mail.eml")], { stdout: "pipe", stderr: "pipe" });
     if (r.exitCode !== 0) {
@@ -380,9 +394,28 @@ function selfTest(): never {
   eq("header-ascii-unchanged", encodeHeader("plain (ascii)"), "plain (ascii)");
   ok("header-utf8-encoded", encodeHeader("a — b").startsWith("=?UTF-8?B?") && Buffer.from(encodeHeader("a — b").slice(10, -2), "base64").toString() === "a — b");
 
+  // The netrc line: a password with spaces, quotes or backslashes reaches curl whole (§6.20.6).
+  eq("netrc-app-password-with-spaces", netrcLine("smtp.gmail.com", "ci@example.invalid", "abcd efgh ijkl mnop"),
+    'machine smtp.gmail.com login "ci@example.invalid" password "abcd efgh ijkl mnop"\n');
+  eq("netrc-escapes", netrcToken('a"b\\c\td\ne'), '"a\\"b\\\\c\\td\\ne"');
+  ok("netrc-one-line", netrcLine("h", "u", "p\nmachine evil login x password y").split("\n").length === 2);
+
   if (failed) { console.error(`main-health: ${failed} of ${cases} self-test case(s) FAILED`); process.exit(1); }
   console.log(`main-health: self-test OK (${cases} cases)`);
   process.exit(0);
+}
+
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--out --json` cannot write a file named `--json`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
 }
 
 const mode = process.argv[2];

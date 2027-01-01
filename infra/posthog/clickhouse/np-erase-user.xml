@@ -14,7 +14,15 @@
   the delete needs no column right. A grant on the view is valid before the view exists; until apply_erase_view.py has applied the view
   the relay's check fails and the app keeps the ID (REQ-SW03-22 (b)). The password comes from the container's environment
   (ERASE_CLICKHOUSE_PASSWORD, set in .env). The table and view names must match ERASE_TABLES and the schema of the PostHog
-  commit pinned in posthog-pin.json.
+  commit pinned in posthog-pin.json: since 2026-12-15 (OI-PRIV-56) the five tables an event of the app's shape reaches, found on
+  a live stack at the pin (NP-ANALYTICS-001 §7.6), one ALTER DELETE and one view each.
+
+  THE BATCH TABLE (OI-PRIV-56, REQ-SW03-22 (i)): the relay writes each batch's IDs into posthog.np_erase_batch, a Memory table
+  apply_erase_view.py creates, under a random token, deletes from each events table with `IN (SELECT id FROM
+  posthog.np_erase_batch WHERE batch = <token>)`, and then deletes the batch's rows; so the command ClickHouse keeps in
+  system.mutations and ZooKeeper names the token, never an ID. INSERT and ALTER DELETE are for that; SELECT because ClickHouse
+  checks the subquery against the relay's user when the delete is made (seen on the pinned build, 2026-12-23). The table holds
+  only the IDs of a batch running now or of one that crashed before its clean-up, which the relay's sweep removes.
 
   WHO MAY CONNECT (OI-PRIV-50): the relay's container only, by its compose service name, never an address range. ClickHouse
   resolves a <host> name when a client connects and admits the client only if its address is one the name resolves to; in a
@@ -35,6 +43,15 @@
       <grants>
         <query>GRANT ALTER DELETE ON posthog.sharded_events</query>
         <query>GRANT SELECT ON posthog.np_erase_present_sharded_events</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_events_json</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events_json</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_events_recent</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events_recent</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_events_json_recent</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events_json_recent</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_tophog</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_tophog</query>
+        <query>GRANT INSERT, SELECT, ALTER DELETE ON posthog.np_erase_batch</query>
       </grants>
     </np_erase>
   </users>

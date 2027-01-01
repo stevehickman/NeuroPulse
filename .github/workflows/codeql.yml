@@ -106,7 +106,6 @@ jobs:
         .github/actions/setup-toolchain/**
         scripts/ci-changed-scope.sh
       NP_SCOPE_JS: |
-        app/web/**
         common/**
         npps/**
         scripts/**
@@ -172,18 +171,18 @@ jobs:
             assert scope.$l.paths true  .github/workflows/codeql.yml
           done
           assert scope.cpp.paths     true  firmware/safety_mcu/src/np_safety_main.c
-          assert scope.cpp.paths     false app/web/src/main.ts
+          assert scope.cpp.paths     false vitest.config.mts
           assert scope.java.paths    true  app/android/app/build.gradle.kts
           assert scope.java.paths    true  common/cloudstore/src/commonMain/kotlin/life/neurone/core/cloud/CloudStore.kt
           assert scope.java.paths    true  common/cloudauth/src/commonMain/kotlin/life/neurone/core/cloudauth/CloudAuth.kt
           assert scope.java.paths    false locales/en.json
-          assert scope.js.paths      true  app/web/src/main.ts
+          assert scope.js.paths      true  common/lib/hubCompiler.ts
           assert scope.js.paths      true  npps/grammar/npps-parser.mjs
           assert scope.js.paths      true  common/lib/nppsParser.ts
           assert scope.js.paths      false firmware/safety_mcu/src/np_safety_main.c
           assert scope.python.paths  true  ci/test_shdr_schema.py
           assert scope.python.paths  true  editscripts/fix_risk_table.py
-          assert scope.python.paths  false app/web/src/main.ts
+          assert scope.python.paths  false vitest.config.mts
           assert scope.actions.paths true  .github/workflows/web-ci.yml
           assert scope.actions.paths false firmware/safety_mcu/src/np_safety_main.c
 

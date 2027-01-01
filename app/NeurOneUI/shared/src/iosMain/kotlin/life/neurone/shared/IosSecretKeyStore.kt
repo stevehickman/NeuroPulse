@@ -46,7 +46,7 @@ class IosSecretKeyStore(
 ) : SecretKeyStore {
 
     companion object {
-        /** The item's service and account, also deleted by the reinstall check (`purgeLeftoverKeychainItems`, `SWR-MG-17` (d)). */
+        /** The item's service and account, also deleted by the reinstall check (`purgeLeftoverKeychainItems`, `SWR-MG-36`). */
         const val SERVICE = "life.neurone.data-key"
         const val ACCOUNT = "np-data-key"
     }

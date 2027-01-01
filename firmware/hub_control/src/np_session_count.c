@@ -1,7 +1,7 @@
 /*
  * np_session_count.c — the persisted device session count (OI-LFS-12)
  * Document: NP-SOUP-LFS-001 Rev 9 §13.13; NP-FW-EMMC-001 EMMC-SHDR-09
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_session_count.h.  Stored as 4 bytes, little-endian, so the record
  * does not depend on the host's byte order.

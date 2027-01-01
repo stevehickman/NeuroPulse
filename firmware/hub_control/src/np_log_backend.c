@@ -59,7 +59,7 @@ np_hub_status_t np_log_backend_init(void)
 
     /* UHDR is per session and is not opened here — at boot it is not even
      * mounted (np_uhdr_key_unlock() mounts it).  OI-LFS-11. */
-    np_hub_status_t rc_s = np_log_hal_part_open(NP_LOG_PART_SHDR, 0U);
+    np_hub_status_t rc_s = np_log_hal_part_open(NP_LOG_PART_SHDR, NULL);
     if (rc_s == NP_HUB_OK) { s_shdr.opened = true; } else { s_shdr.faulted = true; }
     return rc_s;
 }
@@ -223,7 +223,7 @@ np_hub_status_t np_log_backend_session_end(void)
     return (rc != NP_HUB_OK) ? rc : rc_close;
 }
 
-np_hub_status_t np_log_backend_session_begin(uint64_t session_counter)
+np_hub_status_t np_log_backend_session_begin(const uint8_t *uhdr_session_id)
 {
     log_part_state_t *st = &s_uhdr;
 
@@ -239,16 +239,49 @@ np_hub_status_t np_log_backend_session_begin(uint64_t session_counter)
         return NP_HUB_ERR_STORE_IO;
     }
 
+    st->segment_bytes = 0U;
+    if (uhdr_session_id == NULL) {
+        /* REQ-FWHUB-121: the logger could not draw this session's random name.
+         * No file is opened under any other name; the session's UHDR appends
+         * fail closed until the next session_begin. */
+        st->faulted = true;
+        return NP_HUB_ERR_GENERIC;
+    }
     st->faulted       = false;     /* a new file: the previous one's fault does
                                     * not carry over */
-    st->segment_bytes = 0U;
-    np_hub_status_t rc = np_log_hal_part_open(st->part, session_counter);
+    np_hub_status_t rc = np_log_hal_part_open(st->part, uhdr_session_id);
     if (rc != NP_HUB_OK) {
         st->faulted = true;        /* exclusive create failed — never fall back
                                     * to appending to an existing file */
         return rc;
     }
     st->opened = true;
+    return NP_HUB_OK;
+}
+
+/* ── The session count's copy (REQ-FWHUB-123) ──────────────────────────────────── */
+
+np_hub_status_t np_log_backend_count_save(uint32_t count)
+{
+    if (s_refused) { return NP_HUB_ERR_STORE_IO; }   /* the boot check did not permit SHDR (OI-NVRAM-17) */
+    const uint8_t buf[NP_LOG_COUNT_COPY_LEN] = {
+        (uint8_t)(count & 0xFFU),
+        (uint8_t)((count >> 8) & 0xFFU),
+        (uint8_t)((count >> 16) & 0xFFU),
+        (uint8_t)((count >> 24) & 0xFFU),
+    };
+    return np_log_hal_count_write(buf);
+}
+
+np_hub_status_t np_log_backend_count_load(uint32_t *out)
+{
+    if (out == NULL) { return NP_HUB_ERR_INVALID_ARG; }
+    *out = 0U;
+    if (s_refused) { return NP_HUB_ERR_STORE_IO; }
+    uint8_t buf[NP_LOG_COUNT_COPY_LEN];
+    const np_hub_status_t rc = np_log_hal_count_read(buf);
+    if (rc != NP_HUB_OK) { return rc; }
+    *out = (uint32_t)buf[0] | ((uint32_t)buf[1] << 8) | ((uint32_t)buf[2] << 16) | ((uint32_t)buf[3] << 24);
     return NP_HUB_OK;
 }
 
@@ -288,11 +321,12 @@ typedef struct {
     unsigned syncs;
     size_t   synced_len;   /* len when the last sync was issued */
     bool     fail_next;
+    bool     fail_next_open;   /* REQ-FWHUB-121 (f): the next open fails with NP_HUB_ERR_STORE_IO */
     /* OI-LFS-11: which files exist and how much of the capture each holds. */
     bool     open;
     unsigned opens;
     unsigned closes;
-    uint64_t segments[HOST_MAX_FILES];
+    uint8_t  segments[HOST_MAX_FILES][NP_LOG_UHDR_SESSION_ID_LEN];   /* UHDR: each file's ID (REQ-FWHUB-121) */
     size_t   seg_start[HOST_MAX_FILES];
     unsigned n_segments;
 } host_part_t;
@@ -317,19 +351,30 @@ static log_part_state_t *state_for(np_log_part_t p)
     return (p == NP_LOG_PART_UHDR) ? &s_uhdr : &s_shdr;
 }
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     host_part_t *h = host_for(part);
+    if (h->fail_next_open) {
+        h->fail_next_open = false;
+        return NP_HUB_ERR_STORE_IO;   /* the medium refused: not full, not a name that exists */
+    }
     if (part == NP_LOG_PART_UHDR) {
+        if (uhdr_session_id == NULL) {
+            return NP_HUB_ERR_INVALID_ARG;   /* the backend never asks for an unnamed UHDR file */
+        }
         /* Exclusive create: an existing session file is an error. */
         for (unsigned i = 0U; i < h->n_segments; i++) {
-            if (h->segments[i] == segment) {
+            if (memcmp(h->segments[i], uhdr_session_id, NP_LOG_UHDR_SESSION_ID_LEN) == 0) {
                 return NP_HUB_ERR_LOG_EXISTS;
             }
         }
     }
     if (h->n_segments < HOST_MAX_FILES) {
-        h->segments[h->n_segments]  = segment;
+        if (part == NP_LOG_PART_UHDR) {
+            memcpy(h->segments[h->n_segments], uhdr_session_id, NP_LOG_UHDR_SESSION_ID_LEN);
+        } else {
+            memset(h->segments[h->n_segments], 0, NP_LOG_UHDR_SESSION_ID_LEN);
+        }
         h->seg_start[h->n_segments] = h->len;
         h->n_segments++;
     }
@@ -374,10 +419,57 @@ np_hub_status_t np_log_hal_part_sync(np_log_part_t part)
     return NP_HUB_OK;
 }
 
+/* REQ-FWHUB-123: the count's copy, a file of its own on the SHDR partition, modelled as one value that is there or not. */
+static uint8_t h_count[NP_LOG_COUNT_COPY_LEN];
+static bool    h_count_present;
+static bool    h_count_fail_next;
+
+np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    if (h_count_fail_next) {
+        h_count_fail_next = false;
+        return NP_HUB_ERR_STORE_IO;   /* a failed write leaves the previous value, as littlefs does */
+    }
+    memcpy(h_count, buf, NP_LOG_COUNT_COPY_LEN);
+    h_count_present = true;
+    return NP_HUB_OK;
+}
+
+np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    if (!h_count_present) { return NP_HUB_ERR_STORE_IO; }
+    memcpy(buf, h_count, NP_LOG_COUNT_COPY_LEN);
+    return NP_HUB_OK;
+}
+
+void np_log_test_fail_next_count_write(void)
+{
+    h_count_fail_next = true;
+}
+
+bool np_log_test_count_copy(uint32_t *out)
+{
+    if (!h_count_present) { return false; }
+    *out = (uint32_t)h_count[0] | ((uint32_t)h_count[1] << 8) | ((uint32_t)h_count[2] << 16) | ((uint32_t)h_count[3] << 24);
+    return true;
+}
+
+void np_log_test_set_count_copy(uint32_t count)
+{
+    h_count[0] = (uint8_t)(count & 0xFFU);
+    h_count[1] = (uint8_t)((count >> 8) & 0xFFU);
+    h_count[2] = (uint8_t)((count >> 16) & 0xFFU);
+    h_count[3] = (uint8_t)((count >> 24) & 0xFFU);
+    h_count_present = true;
+}
+
 void np_log_test_reset(void)
 {
     memset(&h_uhdr, 0, sizeof h_uhdr);
     memset(&h_shdr, 0, sizeof h_shdr);
+    memset(h_count, 0, sizeof h_count);
+    h_count_present   = false;
+    h_count_fail_next = false;
 }
 
 size_t np_log_test_captured_len(np_log_part_t part)
@@ -405,6 +497,11 @@ void np_log_test_fail_next_append(np_log_part_t part)
     host_for(part)->fail_next = true;
 }
 
+void np_log_test_fail_next_open(np_log_part_t part)
+{
+    host_for(part)->fail_next_open = true;
+}
+
 void np_log_test_set_capacity(np_log_part_t part, uint64_t bytes)
 {
     state_for(part)->capacity_bytes = bytes;
@@ -425,10 +522,10 @@ unsigned np_log_test_close_count(np_log_part_t part)
     return host_for(part)->closes;
 }
 
-uint64_t np_log_test_last_segment(np_log_part_t part)
+const uint8_t *np_log_test_last_segment(np_log_part_t part)
 {
     host_part_t *h = host_for(part);
-    return (h->n_segments > 0U) ? h->segments[h->n_segments - 1U] : 0U;
+    return (h->n_segments > 0U) ? h->segments[h->n_segments - 1U] : NULL;
 }
 
 size_t np_log_test_segment_len(np_log_part_t part, unsigned nth)

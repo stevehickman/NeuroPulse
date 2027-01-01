@@ -49,4 +49,10 @@ np_status_t np_rollback_admit(uint32_t signed_version);
  * not be read or written (the floor is then unchanged, never lowered). */
 np_status_t np_rollback_commit(uint32_t confirmed_version);
 
+/* Option D (REQ-SW02-24 (i)): raise the floor to `confirmed_version` if it is
+ * higher, and record `image_sha256` as the confirmed image, in one RPMB write
+ * (np_rollback_store_commit_image).  NP_ERR_ROLLBACK, with nothing written,
+ * for a version below the floor; NP_ERR_ROLLBACK_STORE if the store fails. */
+np_status_t np_rollback_commit_image(uint32_t confirmed_version, const uint8_t image_sha256[32]);
+
 #endif /* NP_ROLLBACK_H */

@@ -27,8 +27,20 @@ HOW IT WORKS.
 - A request is validated before it takes a rate-limit token, so refused requests cannot starve real withdrawals.
 - An ID already in the queue is answered 202. Otherwise the store is asked whether it holds events under the ID: none is 200,
   some is queued (durably, before the answer) and 202.
-- A worker deletes the queued IDs in batches, one `ALTER TABLE ... DELETE WHERE distinct_id IN (...)` per table, and waits for
-  the mutation to finish (`mutations_sync=2`). Only then does an ID leave the queue. A batch that fails stays queued for the next.
+- A worker deletes the queued IDs in batches, one `ALTER TABLE ... DELETE` per table, and waits for the mutation to finish
+  (`mutations_sync=2`). Only then does an ID leave the queue. A batch that fails stays queued for the next.
+- The delete names no ID (OI-PRIV-56, REQ-SW03-22 (i)). ClickHouse keeps every mutation's command in system.mutations until 100
+  later mutations on the table, and a replicated table's command also goes into ZooKeeper's transaction log: a command that
+  listed the IDs left a list of exactly the IDs people asked to have erased, kept without bound on a quiet stack (seen on the
+  live stack of 2026-12-15). So a batch writes its IDs into the in-memory table posthog.np_erase_batch under a random batch
+  token, each delete reads them with `IN (SELECT id FROM posthog.np_erase_batch WHERE batch = '<token>')`, and the batch's rows
+  are deleted when it ends, whether it succeeded or not. The kept command then holds the token and nothing else. The batch
+  table is a Memory table: its rows are never written to disk or to ZooKeeper, and a ClickHouse restart empties it. A row a
+  crashed batch left behind is deleted by the sweep every worker tick runs, once it is older than the longest a batch can run
+  (`batch_bound_seconds`), so no ID stays in the table longer than that and a tick. ClickHouse calls a mutation with a subquery
+  nondeterministic and refuses it on a replicated table unless `allow_nondeterministic_mutations` is set, which the delete
+  sets: each replica evaluates the subquery against its own copy of the batch table, so this holds for the single-node store
+  the stack runs (NP-ANALYTICS-001 §2) and must be revisited before a second replica is added.
 - The queue holds the IDs still to be deleted and nothing else: no list of erased IDs is kept, because that list is what erasure
   exists to remove. That is why a later ask is answered from the store itself and not from memory.
 
@@ -36,17 +48,24 @@ What it keeps: the queue file (pending IDs only, mode 0600) and a few counters i
 to any log (`log_message` is silent). Caddy removes the client address before it forwards (np_analytics_001 §3.4), so the rate
 limit is one bucket for the whole service, not per caller.
 
+WHICH TABLES (OI-PRIV-56). Every table an event of the app's shape reaches at the pinned commit, as found on a live stack on
+2026-12-15 (NP-ANALYTICS-001 §7.6, NP-MAN-OPS-001 §4 step 2): posthog.sharded_events and posthog.sharded_events_json (both fed
+from the clickhouse_events_json topic; the second has no TTL of PostHog's), posthog.sharded_events_recent (copied from
+sharded_events on insert) and posthog.sharded_events_json_recent (both with PostHog's 9-day TTL), and posthog.sharded_tophog,
+PostHog's per-ID ingestion metrics, which keep the ID under key['distinct_id'] (ID_EXPRESSIONS). A delete on one table does not
+reach another: a materialized view copies rows on insert only.
+
 The ClickHouse user may delete from the events tables and read one view per table, and nothing else
 (clickhouse/np-erase-user.xml). The view (apply_erase_view.py, OI-ANALYTICS-03 (5)) answers only "which of these IDs still have
 events": it runs with its definer's right to read distinct_id (SQL SECURITY DEFINER), so the relay's user holds no right on the
 table's columns and cannot list the pseudonymous IDs the store holds (OI-PRIV-48); an ID is found only by naming it.
 
-NOT YET EXERCISED AGAINST A REAL POSTHOG STACK (OI-ANALYTICS-01 (2)): the table name (`posthog.sharded_events`), the grant and the
-mutation must be checked against the PostHog commit pinned in posthog-pin.json before this is relied on. `--self-check` does it against a live
-stack: it writes a test event under a throwaway ID, erases it through this code and reads it back.
+The table list was read from a live stack at the pinned commit (OI-PRIV-56, 2026-12-15); a PostHog upgrade can add or rename a
+table, so NP-MAN-OPS-001 §4 step 2 maps it again after every move (NP-ANALYTICS-001 §7.3). `--self-check` checks the grants and
+the mutation against a live stack: it writes a test event under a throwaway ID, erases it through this code and reads it back.
 
 Configuration is from the environment: CLICKHOUSE_URL (http://clickhouse:8123), ERASE_CLICKHOUSE_USER, ERASE_CLICKHOUSE_PASSWORD,
-ERASE_TABLES (default posthog.sharded_events, comma separated), ERASE_LISTEN (default 0.0.0.0:8080), ERASE_RATE_PER_SECOND
+ERASE_TABLES (default the five tables above, comma separated), ERASE_LISTEN (default 0.0.0.0:8080), ERASE_RATE_PER_SECOND
 (default 5), ERASE_BURST (default 20), ERASE_QUEUE_PATH (default /var/lib/np-erase/queue), ERASE_BATCH_SECONDS (default 60),
 ERASE_BATCH_MAX (default 500), ERASE_MUTATION_TIMEOUT_SECONDS (default 600). The last three have no derivation (UC-210). The
 password is never printed.
@@ -55,6 +74,7 @@ import http.server
 import json
 import os
 import re
+import secrets
 import sys
 import tempfile
 import threading
@@ -68,7 +88,22 @@ TIMEOUT_SECONDS = 30
 # What PostHog's SDKs generate as an anonymous ID is a UUID; this accepts that and any ID of the same alphabet and a sane length.
 DISTINCT_ID = re.compile(r"^[0-9A-Za-z-]{16,64}$")
 TABLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$")
-DEFAULT_TABLES = ("posthog.sharded_events",)
+# Every table the app's events reach at the pinned commit, found on a live stack (OI-PRIV-56; module docstring). Keep the same
+# tuple in apply_erase_view.py: ci/test_posthog_erase_relay.py fails if the two differ.
+DEFAULT_TABLES = (
+    "posthog.sharded_events",
+    "posthog.sharded_events_json",
+    "posthog.sharded_events_recent",
+    "posthog.sharded_events_json_recent",
+    "posthog.sharded_tophog",
+)
+# A table that keeps the ID under another name: the expression that reads it (the same map is in apply_erase_view.py). Every
+# other table keeps it in its distinct_id column. PostHog's tophog metrics key each row by a map whose distinct_id entry is the ID
+# (seen on the live stack, OI-PRIV-56).
+ID_EXPRESSIONS = {"posthog.sharded_tophog": "key['distinct_id']"}
+# The in-memory table a batch's IDs are written to, so that the deletes name a batch token and no ID (OI-PRIV-56). Created by
+# apply_erase_view.py, with the same name (ci/test_posthog_erase_relay.py fails if the two differ).
+BATCH_TABLE = "posthog.np_erase_batch"
 DEFAULT_QUEUE_PATH = "/var/lib/np-erase/queue"
 # No derivation (UC-210): a batch a minute keeps a withdrawal's deletion far inside the 30 days NP-APP-TELEMETRY-001 §5 allows
 # while running few mutations; 500 IDs keeps one mutation's IN list and URL small; 600 s is a guess at the longest one mutation
@@ -116,6 +151,11 @@ def present_view(table):
     return f"{database}.np_erase_present_{name}"
 
 
+def id_expression(table):
+    """The expression that reads the analytics ID in `table`: its distinct_id column, unless ID_EXPRESSIONS names another."""
+    return ID_EXPRESSIONS.get(table, "distinct_id")
+
+
 class ClickHouseEraser:
     """Reads which IDs the configured ClickHouse tables hold events under, and deletes a batch of IDs from them. The IDs are a
     bound parameter, never spliced into the query, and the credentials travel in headers, never in the URL."""
@@ -143,24 +183,54 @@ class ClickHouseEraser:
 
     def present(self, ids):
         """The subset of `ids` that any table still holds events under, asked through each table's narrow view."""
+        found = set()
+        for table in self.tables:
+            found.update(self.present_in(table, ids))
+        return found
+
+    def present_in(self, table, ids):
+        """The subset of `ids` that `table` still holds, asked through its narrow view."""
         ids = list(ids)
         if not ids:
             return set()
-        found = set()
-        for table in self.tables:
-            query = f"SELECT distinct_id FROM {present_view(table)}(ids = {{ids:Array(String)}}) FORMAT TabSeparated"
-            text = self._post({"query": query, "param_ids": _id_array(ids)}, TIMEOUT_SECONDS)
-            found.update(line for line in text.splitlines() if line in ids)
-        return found
+        query = f"SELECT distinct_id FROM {present_view(table)}(ids = {{ids:Array(String)}}) FORMAT TabSeparated"
+        text = self._post({"query": query, "param_ids": _id_array(ids)}, TIMEOUT_SECONDS)
+        return {line for line in text.splitlines() if line in ids}
 
-    def erase(self, ids):
-        """Delete every event under `ids` from every table, and return only once the mutations have finished."""
+    def batch_bound_seconds(self):
+        """The longest one batch can run: the insert and the clean-up, each within TIMEOUT_SECONDS, and one delete per table, each
+        within the mutation timeout. Derived from those two, never set on its own: the sweep deletes only rows older than this, so
+        it can never empty a batch that is still running, and a batch that has run longer is treated as failed."""
+        return 2 * TIMEOUT_SECONDS + len(self.tables) * self.mutation_timeout
+
+    def erase(self, ids, clock=time.monotonic):
+        """Delete every event under `ids` from every table, and return only once the mutations have finished. The IDs go into the
+        batch table under a random token, the deletes name only the token, and the batch's rows are deleted whatever happens."""
         ids = list(ids)
         if not ids:
             return
-        for table in self.tables:
-            query = f"ALTER TABLE {table} DELETE WHERE distinct_id IN {{ids:Array(String)}}"
-            self._post({"query": query, "param_ids": _id_array(ids), "mutations_sync": "2"}, self.mutation_timeout)
+        token = secrets.token_hex(16)
+        started = clock()
+        try:
+            self._post({"query": f"INSERT INTO {BATCH_TABLE} (batch, id) SELECT {{batch:String}}, arrayJoin({{ids:Array(String)}})",
+                        "param_batch": token, "param_ids": _id_array(ids)}, TIMEOUT_SECONDS)
+            for table in self.tables:
+                query = (f"ALTER TABLE {table} DELETE WHERE {id_expression(table)} IN "
+                         f"(SELECT id FROM {BATCH_TABLE} WHERE batch = {{batch:String}})")
+                self._post({"query": query, "param_batch": token, "mutations_sync": "2",
+                            "allow_nondeterministic_mutations": "1"}, self.mutation_timeout)
+        finally:
+            self._post({"query": f"ALTER TABLE {BATCH_TABLE} DELETE WHERE batch = {{batch:String}}", "param_batch": token},
+                       TIMEOUT_SECONDS)
+        if clock() - started > self.batch_bound_seconds():
+            # The sweep may have emptied the batch table while a delete still read it, so a part could have kept an ID.
+            raise EraseFailed("the batch ran longer than its bound")
+
+    def sweep(self):
+        """Delete the batch table's rows older than the longest a batch can run: the rows of a batch that crashed before its own
+        clean-up. The rows of a batch still running are younger, so they are never touched."""
+        self._post({"query": f"ALTER TABLE {BATCH_TABLE} DELETE WHERE at < now() - toIntervalSecond({{age:UInt32}})",
+                    "param_age": str(int(self.batch_bound_seconds()))}, TIMEOUT_SECONDS)
 
 
 class EraseQueue:
@@ -279,6 +349,10 @@ class BatchWorker(threading.Thread):
         self.stopped = threading.Event()
 
     def tick(self):
+        try:
+            self.eraser.sweep()
+        except EraseFailed:  # the store is down or refused: a crashed batch's rows wait for the next tick, and say so
+            print("could not sweep the batch table", file=sys.stderr, flush=True)
         try:
             run_batch(self.eraser, self.queue, self.counters, self.limit)
         except OSError:  # the queue could not be rewritten: the IDs stay queued, and the next batch deletes nothing and removes them
@@ -406,17 +480,31 @@ def direct_read_refused(eraser):
     list the IDs the store holds. The query names no ID."""
     for table in eraser.tables:
         try:
-            eraser._post({"query": f"SELECT distinct_id FROM {table} LIMIT 1 FORMAT TabSeparated"}, TIMEOUT_SECONDS)
+            eraser._post({"query": f"SELECT {id_expression(table)} FROM {table} LIMIT 1 FORMAT TabSeparated"}, TIMEOUT_SECONDS)
         except EraseFailed:
             continue
         return False
     return True
 
 
+def probe_insert(table):
+    """The statement that writes the self-check's probe row into `table`, with the ID bound as {id:String}."""
+    if id_expression(table) == "key['distinct_id']":
+        return f"INSERT INTO {table} (timestamp, metric, key) VALUES (now(), 'np_erase_probe', map('distinct_id', {{id:String}}))"
+    return (f"INSERT INTO {table} (uuid, event, distinct_id, team_id, timestamp) "
+            "VALUES (generateUUIDv4(), 'np_erase_probe', {id:String}, 0, now())")
+
+
 def self_check(env=os.environ):
-    """Against a live stack: write one event under a throwaway ID, erase it through this code, read it back through the view, and
-    try a direct read of the events table as the relay's own user. Exit 0 only if the relay saw the event before and not after,
-    and the direct read was refused (OI-PRIV-48). Needs ERASE_CHECK_CLICKHOUSE_USER / _PASSWORD with the right to
+    """Against a live stack: write one row under a throwaway ID into EVERY table the relay erases, erase it through this code,
+    read each table back through its view, and try a direct read of each table as the relay's own user. Exit 0 only if every
+    table showed the probe before and none after, the queue is empty, every direct read was refused (OI-PRIV-48, OI-PRIV-56),
+    the batch table no longer holds the probe, and no command in system.mutations names it (REQ-SW03-22 (i)). The last is read
+    as the check's user, which needs SELECT on system.mutations for it (NP-MAN-OPS-001 §4 step 5); a refusal fails the check.
+
+    The probe goes into each table directly, with materialized_views_ignore_errors=1: the materialized views PostHog hangs on
+    posthog.sharded_events run with the inserting user's rights (seen on the live stack, OI-PRIV-56), so without it np_check
+    would need to read the whole events table, and with them the probe would also reach tables the relay does not erase. Needs ERASE_CHECK_CLICKHOUSE_USER / _PASSWORD with the right to
     INSERT (the relay's own user cannot)."""
     import uuid
 
@@ -427,24 +515,37 @@ def self_check(env=os.environ):
         "X-ClickHouse-User": env.get("ERASE_CHECK_CLICKHOUSE_USER", ""),
         "X-ClickHouse-Key": env.get("ERASE_CHECK_CLICKHOUSE_PASSWORD", ""),
     }
-    table = eraser.tables[0]
-    url = base + "/?" + urllib.parse.urlencode({
-        "query": f"INSERT INTO {table} (uuid, event, distinct_id, team_id, timestamp) VALUES (generateUUIDv4(), 'np_erase_probe', {{id:String}}, 0, now())",
-        "param_id": probe,
-    })
-    with urllib.request.urlopen(urllib.request.Request(url, method="POST", headers=headers), timeout=TIMEOUT_SECONDS):
-        pass
-    before = probe in eraser.present([probe])
+    def as_checker(params):
+        url = base + "/?" + urllib.parse.urlencode(params)
+        with urllib.request.urlopen(urllib.request.Request(url, method="POST", headers=headers), timeout=TIMEOUT_SECONDS) as r:
+            return r.read().decode()
+
+    for table in eraser.tables:
+        as_checker({"query": probe_insert(table), "param_id": probe, "materialized_views_ignore_errors": "1"})
+    seen = sum(1 for table in eraser.tables if probe in eraser.present_in(table, [probe]))
+    before = seen == len(eraser.tables)
     with tempfile.TemporaryDirectory() as d:
         queue = EraseQueue(os.path.join(d, "queue"))
         queue.add(probe)
         run_batch(eraser, queue, Counters())
         left = len(queue)
-    after = probe in eraser.present([probe])
+    left_in = [table for table in eraser.tables if probe in eraser.present_in(table, [probe])]
+    after = bool(left_in)
     refused = direct_read_refused(eraser)
-    print(f"self-check: seen before the erase {before}, left in the queue {left}, seen after {after}, "
-          f"direct read of the events table refused {refused}")
-    return 0 if before and not after and left == 0 and refused else 1
+    try:
+        batch_held = eraser._post({"query": f"SELECT count() FROM {BATCH_TABLE} WHERE id = {{id:String}} FORMAT TabSeparated",
+                                   "param_id": probe}, TIMEOUT_SECONDS).strip() != "0"
+    except EraseFailed:
+        batch_held = True
+    try:
+        named = as_checker({"query": "SELECT count() FROM system.mutations WHERE position(command, {id:String}) > 0 "
+                                     "FORMAT TabSeparated", "param_id": probe}).strip() != "0"
+    except (urllib.error.URLError, OSError):
+        named = True
+    print(f"self-check: seen before the erase {before} (in {seen} of {len(eraser.tables)} tables), left in the queue {left}, "
+          f"seen after {after}{' (' + ', '.join(left_in) + ')' if left_in else ''}, direct read of the events table refused {refused}, "
+          f"left in the batch table {batch_held}, named in a kept mutation {named}")
+    return 0 if before and not after and left == 0 and refused and not batch_held and not named else 1
 
 
 def main(argv):

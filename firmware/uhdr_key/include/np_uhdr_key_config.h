@@ -1,6 +1,6 @@
 /*
  * NeurOne Two-Layer UHDR Key Scheme — Configuration Constants
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  * Document: NP-FW-EMMC-002 Rev 1 §C
  *
  * Two-layer architecture (§C.2), hardened per the 2026-07-08 privacy review:
@@ -83,19 +83,21 @@
  *      fused-key bind (np_uhdr_hal_hw_bind).  These are the figures the record
  *      stores and the floors below enforce.
  *
- * Why the hub figure is not 64 MiB: the hub has 1 MB of on-chip SRAM and no
- * external SDRAM (NP-SW-CI-001 §4.13, OI-SWCI-47).  Why 256 KiB: the KDF's work
- * area is m × 1 KiB, and on main at 468484e (2026-11-24, CI "Report image
- * sizes") the OCRAM2 staging region had 187,300 B free and the established
- * 512 KiB DTCM about 450,000 B (.data 312 + .dtcm_bss 65,536 + stack 8,192
- * used).  256 KiB fits DTCM and not staging; it is the largest power of two
- * that leaves DTCM room to grow.  The buffer is not allocated yet: the target
- * np_uhdr_hal_argon2id seam traps, and moving 256 KiB into .dtcm_bss changes
- * the CI residency figure, which is recorded with it (NP-SW-CI-001 §4.12.4).
+ * Why the hub figure is not 64 MiB: the STM32N657's on-chip RAM is far smaller
+ * than that and the hub has no external RAM (NP-SW-CI-001 §4.13, §4.16).
  *
- * PROVISIONAL (UC-206): m = 256 is sized from the memory map, not from a
- * measured time per attempt; t = 4 is kept from the written figure.  The time
- * per attempt on the target is measured and written beside them before any
+ * Why 256 KiB: the KDF's work area is m × 1 KiB, and 256 KiB was the largest
+ * power of two that fitted the free DTCM of the i.MX RT1062 image (2026-11-24).
+ * That part is replaced (CLAUDE.md §4.1), so the reason is history; the value
+ * stands and may not go down (CLAUDE.md §5.1).  On the STM32N657 the work area
+ * does not fit in DTCM, which the image uses at its reset size of 128 KiB
+ * (NP-SW-CI-001 §4.16.1).  Where it goes, and whether m rises, is OI-FWHUB-61.
+ * Until that is settled no buffer is allocated and the target
+ * np_uhdr_hal_argon2id seam traps.
+ *
+ * PROVISIONAL (UC-206): m = 256 was sized from the RT1062's memory map, not
+ * from a measured time per attempt; t = 4 is kept from the written figure.  The
+ * time per attempt on the target is measured and written beside them before any
  * device is provisioned; t may then rise, never fall (the floors below bind
  * from the first provisioned record, CLAUDE.md §5.1).
  */

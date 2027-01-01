@@ -3,7 +3,9 @@
 //! (`migration_json`), and the pure functions the operations are built from.
 
 use neurone_npps_core::current_device::{accepts, message, next_count};
-use neurone_npps_core::migration::migration_json;
+#[path = "support/hex_to_bytes.rs"]
+mod hex_to_bytes;
+use hex_to_bytes::migration_json;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 

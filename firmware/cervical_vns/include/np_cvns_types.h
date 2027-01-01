@@ -75,13 +75,19 @@ typedef struct {
 } np_cvns_rr_buf_t;
 
 /* ── Session configuration ───────────────────────────────────────────────────── */
+/* np_cvns_session_config_t.electrode_config.  Not the hub command's side, which numbers the same three choices
+ * differently (NP_CVNS_SIDE_*, np_hub_config.h; NP-CONV-001 §6.1). */
+#define NP_CVNS_ELECTRODES_BILATERAL  0U
+#define NP_CVNS_ELECTRODES_LEFT       1U   /* unilateral, left */
+#define NP_CVNS_ELECTRODES_RIGHT      2U   /* unilateral, right */
+
 typedef struct {
     uint16_t freq_hz;           /* 1–25 Hz                                       */
     uint16_t current_ua;        /* 0–2000 µA                                     */
     uint16_t pulse_width_us;    /* 200–1000 µs                                   */
     uint16_t duration_s;        /* the protocol's authored length; 0 (none) and a length
                                  * no longer than the two ramps are refused      */
-    uint8_t  electrode_config;  /* 0=bilateral, 1=unilateral_L, 2=unilateral_R   */
+    uint8_t  electrode_config;  /* NP_CVNS_ELECTRODES_*                          */
 } np_cvns_session_config_t;
 
 /* ── UHDR session record ─────────────────────────────────────────────────────── */

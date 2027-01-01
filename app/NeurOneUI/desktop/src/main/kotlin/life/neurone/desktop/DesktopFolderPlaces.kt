@@ -34,12 +34,23 @@ class DesktopFolderPlaces(
     override fun placeAt(folder: String): MigrationPlace {
         val directory = File(folder)
         require(folder == defaultFolder || directory.isDirectory) { "'$folder' is not a folder that exists" }
-        return MigrationPlace(directory.path, DirectoryObjectStore(directory.toPath()), ObjectStoreRoute("local-folder", atomicClaim = true))
+        return MigrationPlace(directory.path, DirectoryObjectStore(directory.toPath()), ObjectStoreRoute("local-folder", atomicClaim = true), id = folder)
     }
 
-    /** The data folder itself, or a folder above it, would be cleared with the data the backup is made to survive. */
-    override fun refusal(folder: String): FolderProblem? =
-        if (real(dataDirectory).startsWith(real(File(folder)))) FolderProblem.HoldsAppData else null
+    /**
+     * The data folder itself, or a folder above it, would be cleared with the data the backup is made to survive. A folder inside it,
+     * other than the default, would be cleared by an erase made while the presence gate is locked, which can keep only the default
+     * because it cannot read the sealed choice (`OI-PRIV-19` (2)).
+     */
+    override fun refusal(folder: String): FolderProblem? {
+        val data = real(dataDirectory)
+        val chosen = real(File(folder))
+        return when {
+            data.startsWith(chosen) -> FolderProblem.HoldsAppData
+            chosen.startsWith(data) && chosen != real(File(defaultFolder)) -> FolderProblem.InsideAppData
+            else -> null
+        }
+    }
 
     private fun real(file: File): Path = try { file.toPath().toRealPath() } catch (ignored: java.io.IOException) { file.absoluteFile.toPath().normalize() }
 }

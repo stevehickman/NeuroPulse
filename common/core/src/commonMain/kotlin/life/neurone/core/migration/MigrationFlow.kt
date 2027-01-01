@@ -5,8 +5,10 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -64,6 +66,10 @@ object MigrationFlow {
     // A restore of a large history is a few turns per item; this only stops a flow that never ends.
     private const val MAX_TURNS = 100_000
 
+    // Not counted towards it (SWR-MG-06): the overwrite takes as many of these calls as the app's files are long. It cannot go on for ever
+    // on them, because it asks for no more than its last listing holds, and a listing is counted.
+    private val FILE_WORK = setOf("overwriteFile", "syncFile", "deleteFile")
+
     /**
      * Run [flow] ("backup", "inspect", "restore", "clear" or "probe") to its end and return its `done` object. [secret] is what
      * a backup or restore derives its key from; [keys] is the key-value store the plain-key items live in (the items the core
@@ -88,18 +94,22 @@ object MigrationFlow {
          * has none for that `kdf`, which stops the flow. The flow is then started with that `kdf` in its params.
          */
         keyFor: ((JsonObject) -> BundleKey?)? = null,
+        /** After how many turns a flow is taken for one that never ends. A test passes fewer. */
+        maxTurns: Int = MAX_TURNS,
     ): JsonObject {
         val p = buildJsonObject {
             params.forEach { (k, v) -> put(k, v) }
             if ((store != null || link != null) && "objectStore" !in params) put("objectStore", true)
             if (link != null && flow != "serve" && "link" !in params) put("link", true)
             if (keys != null && "keyItems" !in params) {
-                put("keyItems", buildJsonArray { ask("itemKeys")["carried"]!!.jsonObject.keys.forEach { add(it) } })
+                // The warranty owner's bundle has a table of its own, so a flow is never given the keys of both (`REQ-SHDR-10` (p)).
+                val table = if (params["kind"]?.jsonPrimitive?.content == "owner") "ownerCarried" else "carried"
+                put("keyItems", buildJsonArray { ask("itemKeys")[table]!!.jsonObject.keys.forEach { add(it) } })
             }
         }
         var answer = ask("flow") { put("flow", flow); put("params", p) }
         try {
-            return drive(flow, answer, { answer = it }, host, secret, keys, store, files, link, random, clock, secretProvider, keyFor)
+            return drive(flow, answer, { answer = it }, host, secret, keys, store, files, link, random, clock, secretProvider, keyFor, maxTurns)
         } finally {
             // A flow over a direct link keeps its two channel keys in the core and names them in its state (SWR-MG-32 (f)).
             // The core wipes them when the flow ends by itself; if this driver stops part-way (the person cancelled, the
@@ -122,24 +132,28 @@ object MigrationFlow {
         clock: () -> Long,
         secretProvider: (suspend (JsonObject) -> BundleSecret?)?,
         keyFor: ((JsonObject) -> BundleKey?)?,
+        maxTurns: Int,
     ): JsonObject {
         var answer = first
-        repeat(MAX_TURNS) {
+        var turns = 0
+        while (turns < maxTurns) {
             answer["done"]?.let { return it.jsonObject }
             val turn = answer
+            val effect = turn["effect"]!!.jsonObject
+            if (effect["type"]!!.jsonPrimitive.content !in FILE_WORK) turns++
             // The key a `deriveKey` effect asks for stays in the core (SWR-MG-32 (b)): the result carries its handle, the
             // core uses it in the turn that reads the result, and it is released as soon as that turn is over, whether the
             // turn answered or threw.
             val held = arrayOfNulls<BundleKey>(1)
             try {
-                val result = perform(turn["effect"]!!.jsonObject, host, secret, keys, store, files, link, random, clock, secretProvider, held, keyFor)
+                val result = perform(effect, host, secret, keys, store, files, link, random, clock, secretProvider, held, keyFor)
                 answer = ask("flow") { put("flow", flow); put("state", turn["state"]!!); put("result", result) }
                 latest(answer)
             } finally {
                 held[0]?.destroy()
             }
         }
-        error("The $flow flow did not end in $MAX_TURNS turns")
+        error("The $flow flow did not end in $maxTurns turns")
     }
 
     /**
@@ -166,6 +180,9 @@ object MigrationFlow {
 
     /** The object names the core uses, for a host that releases a claim on the person's explicit act (SWR-MG-07). */
     fun objectNames(): JsonObject = ask("objectNames")
+
+    /** The object the bundle of the warranty owner with this [id] is, or null for text that is not an id (`REQ-SHDR-10` (s)). */
+    fun ownerBundleName(id: String): String? = ask("ownerBundleName") { put("id", id) }["name"]!!.jsonPrimitive.contentOrNull
 
     /**
      * SWR-MG-12: check an account on throwaway objects that hold no user data. The
@@ -196,10 +213,7 @@ object MigrationFlow {
         // The pairing code's expiry reads the platform clock (SWR-MG-10).
         "now" -> buildJsonObject { put("seconds", clock()) }
         "random" -> {
-            val n = e["bytes"]!!.jsonPrimitive.content.toInt()
-            val bytes = random.nextBytes(n)
-            require(bytes.size == n) { "The random source gave ${bytes.size} bytes, not $n" }
-            buildJsonObject { put("bytes", bytes.toHex()) }
+            buildJsonObject { put("bytes", randomBytes(random, e["bytes"]!!).toHex()) }
         }
         "deriveKey" -> {
             val kdf = e["kdf"]!!.jsonObject
@@ -218,15 +232,41 @@ object MigrationFlow {
             put("values", buildJsonObject { strings(e["keys"]).forEach { k -> keys.getString(k)?.let { put(k, JsonPrimitive(it)) } } })
         }
         "writeKeys" -> if (keys == null) host.perform(e) else {
-            strings(e["remove"]).forEach { keys.remove(it) }
-            e["set"]!!.jsonObject.forEach { (k, v) -> keys.putString(k, v.jsonPrimitive.content) }
-            buildJsonObject { put("ok", true) }
+            val remove = strings(e["remove"])
+            val set = e["set"]!!.jsonObject.mapValues { (_, v) -> v.jsonPrimitive.content }
+            if (e["durable"]?.jsonPrimitive?.booleanOrNull == true) {
+                buildJsonObject { put(if (writeDurably(keys, remove, set)) "ok" else "failed", true) }
+            } else {
+                write(keys, remove, set)
+                buildJsonObject { put("ok", true) }
+            }
         }
         "objectGet", "objectPut", "objectCreate", "objectDelete", "objectList", "objectSpace" ->
             if (store == null) host.perform(e) else performObject(type, e, store)
         "linkSend", "linkRecv" -> if (link == null) host.perform(e) else performLink(type, e, link)
-        "listFiles", "writeFile", "syncFile", "deleteFile" -> if (files == null) host.perform(e) else performFile(type, e, files)
+        "listFiles", "overwriteFile", "syncFile", "deleteFile" -> if (files == null) host.perform(e) else performFile(type, e, files, random)
         else -> host.perform(e)
+    }
+
+    private fun write(keys: KeyValueStore, remove: List<String>, set: Map<String, String>) {
+        remove.forEach { keys.remove(it) }
+        set.forEach { (key, value) -> keys.putString(key, value) }
+    }
+
+    /**
+     * Write, and answer whether it is in storage, so that a run which starts after this one was ended reads it (SWR-MG-08). A store may
+     * go on answering with a value it could not write: what was there is put back, or this run would act on what the next one never finds.
+     */
+    private fun writeDurably(keys: KeyValueStore, remove: List<String>, set: Map<String, String>): Boolean {
+        val before = (remove + set.keys).associateWith { keys.getString(it) }
+        return try {
+            write(keys, remove, set)
+            keys.sync()
+            true
+        } catch (ignored: Exception) {
+            before.forEach { (key, value) -> runCatching { if (value == null) keys.remove(key) else keys.putString(key, value) } }
+            false
+        }
     }
 
     /** One link call. A link that breaks is reported to the core as failed; the core decides what that means (SWR-MG-11). */
@@ -259,8 +299,15 @@ object MigrationFlow {
         override suspend fun perform(effect: JsonObject): JsonObject = error("a serving phone is asked for no host effect")
     }
 
+    private fun randomBytes(random: RandomSource, count: JsonElement): ByteArray {
+        val n = count.jsonPrimitive.content.toInt()
+        val bytes = random.nextBytes(n)
+        require(bytes.size == n) { "The random source gave ${bytes.size} bytes, not $n" }
+        return bytes
+    }
+
     /** One file call of the clear. A call that throws is reported to the core as failed, and the clear stops at that step (SWR-MG-06). */
-    private suspend fun performFile(type: String, e: JsonObject, files: FileStore): JsonObject {
+    private suspend fun performFile(type: String, e: JsonObject, files: FileStore, random: RandomSource): JsonObject {
         val path = e["path"]?.jsonPrimitive?.content ?: ""
         return try {
             when (type) {
@@ -269,8 +316,12 @@ object MigrationFlow {
                         files.list().forEach { f -> add(buildJsonObject { put("path", f.path); put("size", f.size) }) }
                     })
                 }
-                "writeFile" -> {
-                    files.write(path, e["offset"]!!.jsonPrimitive.content.toLong(), e["data"]!!.jsonPrimitive.content.hexToBytes())
+                "overwriteFile" -> {
+                    // The random bytes are made here, so they never cross into the core, which has no use for them.
+                    val fresh = randomBytes(random, e["random"]!!)
+                    val run = ByteArray(e["length"]!!.jsonPrimitive.content.toInt())
+                    for (at in run.indices step fresh.size) fresh.copyInto(run, at, 0, minOf(fresh.size, run.size - at))
+                    files.write(path, e["offset"]!!.jsonPrimitive.content.toLong(), run)
                     buildJsonObject { put("ok", true) }
                 }
                 "syncFile" -> { files.sync(path); buildJsonObject { put("ok", true) } }

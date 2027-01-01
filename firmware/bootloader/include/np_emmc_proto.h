@@ -4,11 +4,11 @@
  *
  * ── Why this is a header of pure functions ──────────────────────────────────
  *
- * The USDHC2 register code (np_emmc.c) cannot run on a host.  The decisions a
- * silent error hides in are the command sequences, and they are pure: which
- * command is legal in which card state, what each response must show, and how
- * long to wait for a busy card.  They live here, driven through
- * np_emmc_bus_ops_t; np_emmc.c binds the ops to the controller and the host
+ * The decisions a silent error hides in are the command sequences, and they are
+ * pure: which command is legal in which card state, what each response must
+ * show, and how long to wait for a busy card.  They live here, driven through
+ * np_emmc_bus_ops_t, whatever the processor.  The controller's driver
+ * (firmware/platform/src/np_emmc_sdmmc.c) binds the ops to it, and the host
  * tests bind them to a model of the card's state machine.  This is the pattern
  * of np_emmc_sanitize.h.
  *
@@ -69,6 +69,21 @@
 #define NP_EMMC_EXTCSD_GENERIC_CMD6_TIME   248U  /* 10 ms units; 0 = not defined */
 #define NP_EMMC_EXTCSD_ERASE_TIMEOUT_MULT  223U  /* 300 ms units per group       */
 
+/* ── Card clock ceilings (Tables 208 and 209; REQ-SW02-19) ───────────────── */
+#define NP_EMMC_FOD_MAX_HZ          400000UL        /* identification         */
+#define NP_EMMC_FPP_BC_MAX_HZ       26000000UL      /* backward-compatible    */
+#define NP_EMMC_FPP_HS_MAX_HZ       52000000UL      /* high speed, only after
+                                                     * HS_TIMING (§6.6.2.1)   */
+#define NP_EMMC_EXTCSD_DEVICE_TYPE  196U
+#define NP_EMMC_DEVICE_TYPE_HS52    0x02U           /* §7.4.59, Table 137     */
+
+/* The ceiling once HS_TIMING is set: 52 MHz only on a device that declares it. */
+static inline uint32_t np_emmc_fpp_max_hz(const uint8_t *ext_csd)
+{
+    return ((ext_csd[NP_EMMC_EXTCSD_DEVICE_TYPE] & NP_EMMC_DEVICE_TYPE_HS52) != 0U)
+               ? NP_EMMC_FPP_HS_MAX_HZ : NP_EMMC_FPP_BC_MAX_HZ;
+}
+
 /* ── Waits, derived from the standard's own bounds ───────────────────────── */
 /* The poll interval sets only how many status reads fit in a bound; the bound
  * itself is the standard's.  10 ms is the interval np_emmc_sanitize.h already
@@ -103,6 +118,40 @@ static inline uint32_t np_emmc_erase_polls(const uint8_t *ext_csd, uint32_t grou
     uint64_t ms = (uint64_t)groups * mult * NP_EMMC_ERASE_UNIT_MS;
     uint64_t polls = (ms + NP_EMMC_POLL_MS - 1U) / NP_EMMC_POLL_MS;
     return (polls > UINT32_MAX) ? UINT32_MAX : (uint32_t)polls;
+}
+
+/* CRC7, x^7 + x^3 + 1, first bit first: the CRC of a command and of the CID. */
+static inline uint8_t np_emmc_crc7(const uint8_t *p, uint32_t n)
+{
+    uint8_t crc = 0U;
+    for (uint32_t i = 0U; i < n; i++) {
+        for (int b = 7; b >= 0; b--) {
+            uint8_t top = (uint8_t)(((crc >> 6U) ^ (p[i] >> b)) & 1U);
+            crc = (uint8_t)(((crc << 1U) & 0x7FU) ^ ((top != 0U) ? 0x09U : 0U));
+        }
+    }
+    return crc;
+}
+
+/* The CID's 16 bytes, most significant first, from CMD2's four response words, also
+ * most significant first.  False when the CID's CRC, CID[7:1], does not match: the
+ * words or bytes are then in the wrong order, or damaged.  False too when the 15 bytes
+ * before the CRC are all 0x00 or all 0xFF, what a failed register read gives: those pass
+ * their own CRC.  Bit 0 is always 1 in the register, and a controller may drop it. */
+static inline bool np_emmc_cid_bytes(const uint32_t words[4], uint8_t cid[16])
+{
+    uint8_t all_or  = 0x00U;
+    uint8_t all_and = 0xFFU;
+    for (uint32_t i = 0U; i < 16U; i++) {
+        cid[i] = (uint8_t)(words[i / 4U] >> (24U - 8U * (i % 4U)));
+    }
+    for (uint32_t i = 0U; i < 15U; i++) {
+        all_or  |= cid[i];
+        all_and &= cid[i];
+    }
+    cid[15] |= 1U;
+    return all_or != 0x00U && all_and != 0xFFU &&
+           cid[15] == (uint8_t)((np_emmc_crc7(cid, 15U) << 1U) | 1U);
 }
 
 /* ── The bus, as the sequences see it ────────────────────────────────────── */
@@ -282,6 +331,42 @@ static inline np_status_t np_emmc_erase_run(const np_emmc_bus_ops_t *ops,
         return NP_ERR_EMMC_WRITE;
     }
     return np_emmc_wait_tran(ops, card, np_emmc_erase_polls(ext_csd, count / group));
+}
+
+
+/* ── Zeroing a range (R-6, R-7; OI-RESET-02, OI-RESET-03, REQ-SW02-21) ───────
+ *
+ * NP-FW-EMMC-002 §B.3: R-6 "zeroes" SHDR and R-7 "zeroes" Config, by writing,
+ * not by erasing.  Every sector of [lba, lba + count) is written once, in
+ * chunks of at most `chunk` sectors, and after each chunk CMD13 must show the
+ * transfer state, ready, with no error bit (np_emmc_wait_tran()), within
+ * `max_polls`.  A write error, an error bit, a wrong state or the bound stops
+ * the run there and returns the error: a range is never reported zeroed with
+ * a sector unwritten.  Wear levelling leaves the old contents in unmapped
+ * blocks; R-7a's SANITIZE purges them. */
+typedef np_status_t (*np_emmc_zero_write_fn)(void *ctx, uint32_t lba, uint32_t count);
+
+static inline np_status_t np_emmc_zero_run(const np_emmc_bus_ops_t *ops, const np_emmc_card_t *card,
+                                           np_emmc_zero_write_fn write_zeros, void *wctx,
+                                           uint32_t lba, uint32_t count, uint32_t chunk,
+                                           uint32_t max_polls)
+{
+    if (write_zeros == 0 || chunk == 0U || count == 0U || lba > UINT32_MAX - (count - 1U)) {
+        return NP_ERR_INVALID_ARG;
+    }
+    for (uint32_t done = 0U; done < count;) {
+        uint32_t n = (count - done < chunk) ? (count - done) : chunk;
+        np_status_t st = write_zeros(wctx, lba + done, n);
+        if (st != NP_OK) {
+            return st;
+        }
+        st = np_emmc_wait_tran(ops, card, max_polls);
+        if (st != NP_OK) {
+            return st;
+        }
+        done += n;
+    }
+    return NP_OK;
 }
 
 #endif /* NP_EMMC_PROTO_H */

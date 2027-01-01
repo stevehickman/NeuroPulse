@@ -5,8 +5,8 @@
  * Falls back silently to standalone mode when the server is not running —
  * all existing UI controls continue to work unchanged.
  *
- * Role: 'display' — receives SESSION_START / SESSION_PAUSE / SESSION_STOP /
- * ZONE_CONFIG / ACCESSORY_CONFIG from the server, runs the session engine, and
+ * Role: 'display' — receives SESSION_START / SESSION_PAUSE / SESSION_STOP from the
+ * server, runs the session engine, and
  * sends TELEMETRY, FAULT, and SESSION_COMPLETE back to connected controller
  * clients (apps).
  */
@@ -24,8 +24,6 @@ export class DeviceAPI {
    *   onSessionStart:    (descriptor: object) => void,
    *   onSessionPause:    () => void,
    *   onSessionStop:     () => void,
-   *   onZoneConfig:      (zoneId: string, config: object) => void,
-   *   onAccessoryChange: (name: string, visible: boolean) => void,
    * }} callbacks
    */
   constructor(callbacks) {
@@ -148,17 +146,8 @@ export class DeviceAPI {
         this._cb.onSessionStop?.();
         break;
 
-      case 'ZONE_CONFIG':
-        if (msg.zoneId && msg.config) {
-          this._cb.onZoneConfig?.(msg.zoneId, msg.config);
-        }
-        break;
-
-      case 'ACCESSORY_CONFIG':
-        if (typeof msg.name === 'string' && typeof msg.visible === 'boolean') {
-          this._cb.onAccessoryChange?.(msg.name, msg.visible);
-        }
-        break;
+      // No ZONE_CONFIG or ACCESSORY_CONFIG: the hub has no such commands (OI-PRIV-87, NP-SIM-FW-001 REQ-SIMFW-29 (e)).
+      // Zones come inside a signed SESSION_START; zones and accessories also from the page's own controls.
 
       // NP-SIM-FW-001: firmware-in-the-loop events relayed by the bridge (opt-in server mode)
       case 'MODULE_LIST':

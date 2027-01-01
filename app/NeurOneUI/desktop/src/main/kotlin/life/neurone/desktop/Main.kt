@@ -11,22 +11,42 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
-import life.neurone.shared.AppServices
 import life.neurone.shared.LoginItemFiles
+import life.neurone.shared.RestartableAppServices
 import life.neurone.shared.createAppScope
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.trayText
+import java.awt.Desktop
 
-fun main(args: Array<String>) = application {
+fun main(args: Array<String>) {
+    // CI's install check (OI-UI-KMP-02): load the native libraries, report, exit; no window opens.
+    NativeSelfCheck.requested(args)?.let { kotlin.system.exitProcess(NativeSelfCheck.run(it)) }
+    app(args)
+}
+
+private fun app(args: Array<String>) = application {
     val platform = remember { DesktopPlatformServices() }
-    val services = remember { AppServices(platform, createAppScope()) }
+    val services = remember { RestartableAppServices(createAppScope(), platform) }
     // Started at sign-in (LoginItemFiles.BACKGROUND_ARGUMENT), the app stays out of sight in the tray; without a tray there would be no
     // way back to the window, so then it opens as usual.
     var windowShown by remember { mutableStateOf(!LoginItemFiles.startsInTray(args.toList(), isTraySupported)) }
+    // Nothing closes the app while its files are overwritten, which would leave some of them behind (SWR-MG-06, SWR-MG-17): neither the
+    // window, nor the tray, nor the Mac's own Quit, which asks neither. The window says what is going on and how it ended.
+    LaunchedEffect(Unit) {
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+            Desktop.getDesktop().setQuitHandler { _, mac -> if (services.isWiping) mac.cancelQuit() else mac.performQuit() }
+        }
+    }
     // Closing the window ends the app, except while the automatic backup is on: the app then stays in the tray so the backup keeps
     // being made (SWR-MG-03). The tray has the one way back and the one way out.
     Window(
-        onCloseRequest = { if (keepsRunningInTray(isTraySupported, services.scheduledBackup.isOn)) windowShown = false else exitApplication() },
+        onCloseRequest = {
+            when {
+                services.isWiping -> {}
+                keepsRunningInTray(isTraySupported, services.current.value?.scheduledBackup?.isOn == true) -> windowShown = false
+                else -> exitApplication()
+            }
+        },
         visible = windowShown,
         title = "NeurOne",
     ) {
@@ -49,7 +69,7 @@ fun main(args: Array<String>) = application {
             onAction = { windowShown = true },
             menu = {
                 Item(text.open, onClick = { windowShown = true })
-                Item(text.quit, onClick = ::exitApplication)
+                Item(text.quit, onClick = { if (!services.isWiping) exitApplication() })
             },
         )
     }

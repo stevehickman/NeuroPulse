@@ -17,13 +17,14 @@
  * the device-linked SHDR token (CLAUDE.md §5.1, OI-PRIV-07), and the per-file
  * index adds the extract's size.  The callback is removed rather than left for a
  * caller to wire.  The tally in np_edf_gate_result_t is the caller's, and stays
- * on the UHDR side with the extract, as the pipeline's failed_step does
- * (data-architecture-detail.md §5.1).
+ * on the UHDR side with the extract, as the anonymisation run's failed stage
+ * does (data-architecture-detail.md §5.1).
  *
- * This is deliberately distinct from the atomic anon pipeline's `validate`
- * callback (np_anon_pipeline.h), which is an EXTRACT-LEVEL, all-or-nothing check
- * (k-anonymity / l-diversity / DP thresholds) and DOES abort the whole run on
- * failure.  Routing the per-file EDF header check through that callback would be
+ * This is deliberately distinct from the anonymisation engine's extract-level
+ * validation (NP-FW-ANON-001 §2: the engine runs in the app; the hub pipeline's
+ * `validate` callback, np_anon_pipeline.h, was removed with firmware/anon/
+ * under OI-ANON-07), which is an all-or-nothing check (k-anonymity /
+ * l-diversity / DP thresholds) and DOES abort the whole run on failure.  Routing the per-file EDF header check through that callback would be
  * wrong: a single bad header would kill the entire extract instead of excluding
  * one file.  This gate is the per-file staging filter §E.4 actually calls for.
  */

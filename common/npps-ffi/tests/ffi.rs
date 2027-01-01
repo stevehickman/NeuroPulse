@@ -5,7 +5,7 @@
 
 use neurone_npps_core::constants::status;
 use neurone_npps_ffi::{
-    npps_alloc, npps_compile_json, npps_free, npps_library_json, npps_migration_json, npps_migration_secret_json, npps_namespace_json, npps_parse_json, npps_serialize_json, npps_validate_json,
+    npps_alloc, npps_compile_json, npps_compile_report_json, npps_free, npps_library_json, npps_migration_json, npps_migration_secret_json, npps_namespace_json, npps_parse_json, npps_serialize_json, npps_validate_json,
 };
 use serde_json::Value;
 use std::fs;
@@ -101,6 +101,47 @@ fn compile_agrees_with_the_web_compiler_in_bytes_and_messages() {
     assert!(refused >= 15);
 }
 
+// @verifies REQ-NPPS-71#e
+#[test]
+fn the_compile_report_carries_the_same_descriptor_and_refusals_and_the_compilers_warnings() {
+    let c = data("hub-descriptor-cases.json");
+    let report = |input: &[u8]| -> Value {
+        let (code, out) = run(npps_compile_report_json, input);
+        assert_eq!(code, status::OK, "{}", String::from_utf8_lossy(&out));
+        serde_json::from_slice(&out).unwrap()
+    };
+    for (name, case) in c["cases"].as_object().unwrap() {
+        let want = serde_json::json!({ "descriptorHex": case["hex"], "warnings": [] });
+        assert_eq!(report(&request(&case["def"], &c, true)), want, "{name}");
+    }
+    let mut refused = 0;
+    for (name, case) in c["errors"].as_object().unwrap() {
+        let Some(want) = case["message"].as_str() else { continue };
+        let with = !case["noClinicianSockets"].as_bool().unwrap();
+        let (code, out) = run(npps_compile_report_json, &request(&case["def"], &c, with));
+        assert_eq!((code, String::from_utf8(out).unwrap().as_str()), (status::REFUSED, want), "{name}");
+        refused += 1;
+    }
+    assert!(refused >= 15);
+    // A composite whose layer is shorter than its protocol, under a name that is not ASCII: the warning crosses as it is.
+    let name = "Calme — 20 min";
+    let audio = serde_json::json!({ "name": name, "timingMode": { "type": "duration", "seconds": 1200 }, "modalities": [{
+        "type": "audio_entrainment", "enabled": true,
+        "params": { "carrierHz": 440, "volumeDb": 60, "binauralBeatsHz": 10, "eegAdaptive": false, "boneConductionPacer": false },
+        "interval": { "startOffsetSeconds": 0, "intervalOnSeconds": 0, "intervalOffSeconds": 0 } }] });
+    let input = serde_json::json!({
+        "composite": { "name": "C", "conflictResolution": "merge",
+                       "layers": [{ "protocolName": name, "startOffsetSeconds": 0, "durationSeconds": 900, "intensityScale": 1 }] },
+        "members": { name: audio }, "zones": {}, "clinicianSockets": null, "nowUnix": 1,
+        "sessionUuidHex": "11".repeat(16), "hardwareVersion": 1,
+    })
+    .to_string();
+    let (code, blob) = run(npps_compile_json, input.as_bytes());
+    assert_eq!(code, status::OK);
+    let warning = serde_json::json!({ "key": "VALIDATE_MSG_LAYER_SHORTER", "args": ["1", name, "15m", "20m"] });
+    assert_eq!(report(input.as_bytes()), serde_json::json!({ "descriptorHex": hex(&blob), "warnings": [warning] }));
+}
+
 // @verifies REQ-NPPS-15
 #[test]
 fn bad_arguments_are_refused_not_crashed() {
@@ -170,8 +211,11 @@ fn serialize_writes_the_library_as_the_web_serializer_did() {
             let req = serde_json::json!({ "items": [item["item"]] });
             let (code, out) = run(npps_serialize_json, req.to_string().as_bytes());
             assert_eq!(code, status::OK, "{rel}");
-            // The frozen web output stated `hardware_version: N` on every protocol and composite; only a zone does now.
-            let want: String = item["text"].as_str().unwrap().split_inclusive('\n').filter(|l| !l.starts_with("    hardware_version: ")).collect();
+            // The frozen web output stated `hardware_version: N` on every protocol and composite; only a zone does now. It also stated
+            // `electrode_area_cm2: N` in every tdcs block; the pad area is the hardware profile's now and is never written.
+            let want: String = item["text"].as_str().unwrap().split_inclusive('\n')
+                .filter(|l| !l.starts_with("    hardware_version: ") && !l.starts_with("        electrode_area_cm2: "))
+                .collect();
             assert_eq!(String::from_utf8(out).unwrap(), want, "{rel}");
         }
     }
@@ -252,8 +296,12 @@ fn a_key_crosses_the_c_abi_beside_the_request_and_comes_back_beside_the_answer()
     let (code, answer, beside) = call(seal, &secrets);
     assert_eq!(code, status::OK);
     assert!(beside.is_empty());
-    let (_, by_hex) = run(npps_migration_json, format!(r#"{{"op":"sealValue","key":"{}","nonce":"a0a1a2a3a4a5a6a7a8a9aaab","name":"np.n","value":"v"}}"#, hex(&key)).as_bytes());
-    assert_eq!(answer.as_bytes(), by_hex, "the same sealed bytes as the key in hex gave");
+    // The key as hex text is refused by name, through the plain entry point of the C ABI, in every build (`SWR-MG-32` (h)).
+    let (code, by_hex) = run(npps_migration_json, format!(r#"{{"op":"sealValue","key":"{}","nonce":"a0a1a2a3a4a5a6a7a8a9aaab","name":"np.n","value":"v"}}"#, hex(&key)).as_bytes());
+    assert_eq!(code, status::REFUSED);
+    assert!(String::from_utf8(by_hex).unwrap().starts_with("hex_key_refused"));
+    let (_, again, _) = call(seal, &secrets);
+    assert_eq!(answer, again, "the same key seals the same bytes");
 
     // A derived key: named in the answer, its bytes beside it, and not in the answer's text.
     let derive = format!(r#"{{"op":"deriveUhdrKey","seed":{{"$secret":0}},"salt":"{}"}}"#, "09".repeat(32));

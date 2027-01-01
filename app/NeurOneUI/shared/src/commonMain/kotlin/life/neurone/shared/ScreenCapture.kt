@@ -17,28 +17,10 @@ fun interface ScreenCaptureBlocker {
     fun setBlocked(blocked: Boolean)
 }
 
-/**
- * Counts the screens that ask for the window to be kept out of capture, and turns the host's switch on with the first and off after
- * the last. Counting, not a flag, because the next screen is composed before the last one is disposed: with a flag, the screen that
- * leaves would turn the switch off under the one that arrives.
- */
-class ScreenCaptureGuard(private val blocker: ScreenCaptureBlocker?) {
-    private var holds = 0
-
+/** Keeps the window out of capture, through the host's switch, while some screen asks ([HeldSwitch]). */
+class ScreenCaptureGuard(blocker: ScreenCaptureBlocker?) : HeldSwitch({ blocker?.setBlocked(it) }) {
     /** Whether some screen is holding the window out of capture now. */
-    val blocked: Boolean get() = holds > 0
-
-    /** Hold the window out of capture until the returned action runs. Running it again does nothing. */
-    fun hold(): () -> Unit {
-        if (holds++ == 0) blocker?.setBlocked(true)
-        var released = false
-        return {
-            if (!released) {
-                released = true
-                if (--holds == 0) blocker?.setBlocked(false)
-            }
-        }
-    }
+    val blocked: Boolean get() = held
 }
 
 /** The guard of the app on show. The default guard has no host switch, for a screen drawn outside the app (a test, a preview). */

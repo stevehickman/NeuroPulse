@@ -164,13 +164,13 @@ static np_hub_status_t drive_at(uint16_t amplitude_ua)
 {
     np_mod_vns_hrv_params_t p;
     memset(&p, 0, sizeof(p));
-    p.side = 0U;
+    p.side = NP_VNS_SIDE_LEFT;
     p.freq_mhz = 25000U;
     p.amplitude_ua = amplitude_ua;
     p.pulse_width_us = 250U;
     p.ppg_enable = 1U;
     p.eeg_ref_enable = 1U;
-    p.hrv_proto = 1U;
+    p.hrv_proto = NP_HRV_PROTO_TAVNS_SYNC;   /* any protocol but standalone starts the HRV session */
     return np_mod_vns_control(NP_HUB_SLOT_VNS_HRV, &p, (uint16_t)sizeof(p));
 }
 

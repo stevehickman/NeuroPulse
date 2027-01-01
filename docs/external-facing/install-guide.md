@@ -1,6 +1,6 @@
 # Installing the NeurOne app
 
-**Audience: warranty owners and users.** How to put the NeurOne app on your phone, computer or browser, and how to take it off.
+**Audience: [warranty owners](../GLOSSARY.md#warranty-owner) and users.** How to put the [NeurOne](../GLOSSARY.md#neurone) app on your phone, computer or browser, and how to take it off.
 Building the app is a different job, done by software developers (`app/NeurOneUI/BUILDING.md`); you do not need it.
 
 **Where things stand.** The app is not in any app store and there is no download page yet. The only builds are **test builds** that
@@ -8,7 +8,7 @@ come from the person who gives them to you. They are **not signed by NeurOne**, 
 steps below say what to expect. If a step does not work as written, tell the person who gave you the build what you saw (in
 words; never send health data). Do not install a copy from anywhere else.
 
-**The documents are in the app.** The documents listed in `README.md` (this guide, the NPPS language reference, the privacy notice
+**The documents are in the app.** The documents listed in `README.md` (this guide, the [NPPS](../GLOSSARY.md#npps) language reference, the privacy notice
 and the others) come inside every installation package, in a folder called `user-docs`: in the Android app's files, in the Mac and
 Windows app's resources, beside the page in the browser and in the iPhone app. A `MANIFEST.txt` beside them says what is there.
 
@@ -26,7 +26,7 @@ You need Android 10 or later.
 2. Open it. Android asks you to allow installs from the app you opened it with (your browser or Files). Allow it **for this
    once**; you can switch it off again afterwards in Settings.
 3. If Play Protect warns that the app is from outside the store, choose **Install anyway**.
-4. Open NeurOne. When it first needs Bluetooth, Android asks for **Nearby devices**: allow it to connect to your hub. On Android 10
+4. Open NeurOne. When it first needs [Bluetooth](../GLOSSARY.md#bluetooth), Android asks for **Nearby devices**: allow it to connect to your hub. On Android 10
    and 11 the hub cannot be scanned for, by design; the app tells you.
 
 A test build cannot be updated by a build made on a different computer: to move to a newer one, **uninstall first** (back up first).
@@ -53,7 +53,7 @@ These are the usual steps for any unsigned Mac app and **have not yet been check
 
 ## Windows PC
 
-You need Windows 10 or 11 (64-bit) with Bluetooth LE for the hub.
+You need Windows 10 or 11 (64-bit) with [Bluetooth LE](../GLOSSARY.md#ble) for the hub.
 
 1. Double-click `NeurOne-1.0.0.msi`.
 2. Windows SmartScreen is expected to say **Windows protected your PC**, because the installer is not signed. Choose

@@ -1,0 +1,24 @@
+# ci/open-item-refs-baseline.txt — open-item IDs cited somewhere and defined nowhere when
+# scripts/check-open-item-refs.ts was added (2026-12-11, the principal accepted the recommendation; NP-CONV-001 OI-CONV-11).
+#
+# The gate fails on a cited ID that has no definition and is not listed here. The list only shrinks. An entry leaves when
+# its ID gets a definition (the item raised, or its row restored, in its owning document) or stops being cited (the
+# citation corrected or retired); the gate fails on an entry whose reason has gone (B1) and on a pull request that adds
+# one (B3). Never add an entry to admit a new citation: a lost row is restored, a new item is raised.
+# The owning item's row (NP-CONV-001 §9) names these IDs by group, never in full: a citation there would keep an entry
+# cited after its last real citation was corrected, and B1 could not see the repair.
+# 2026-12-12: twenty-three entries removed, each given its definition (OI-CONV-11). The eleven left need their owner's
+# decision, not a lookup; each line says which.
+#
+# <ID>  <open item that owns its repair>  <why it has no definition>
+OI-AND-BLE-01      OI-CONV-11  coined in app/android/ISA.md (2026-07-06) for an Android BleCentral, since written (AndroidBleCentral.kt); never raised. Closing it, or re-pointing its citations to OI-UI-KMP-03, is the app owner's decision
+OI-AND-COMPOSE-01  OI-CONV-11  coined as a deferred follow-up in app/android/ISA.md (deeper per-layer tuning in the composer); never raised. Whether it is still wanted, and where, is the app owner's decision
+OI-AND-LIMITS-01   OI-CONV-11  coined in app/android/ISA.md and cited by the shared UI (the remaining modality fields, per-profile limit editing); never raised. Raising what is left is the app owner's decision
+OI-AND-MODEDIT-01  OI-CONV-11  coined and marked closed in app/android/ISA.md, a historical record and its only citation; never raised. Raising a closed item or leaving the record as it is is the app owner's decision
+OI-AND-OTA-01      OI-CONV-11  coined in app/android/ISA.md (a host-side firmware download and flash service); never raised. Whether OI-OTA-01 now carries it is the app owner's decision
+OI-AND-SIGN-01     OI-CONV-11  coined in app/android/ISA.md and app code, never raised, yet cited by the open-items page, all eleven tutorial locales and docs/external-facing/. The persisted key was built under OI-UI-KMP-07 on 2026-12-11, so those texts may be stale; raising, closing or re-pointing it is the app owner's decision
+OI-RES-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-RES-01"); never raised. The audit's AUDIT-11 row tracks the same study; raising it or re-pointing the citations is the audit owner's decision
+OI-SEC-01          OI-CONV-11  cited by NP-PRIV-AUDIT-001 for GATT access control as if it existed, and never filed, as OI-SEC-02's item on the open-items page records; raising it or re-pointing the citation is the audit owner's decision
+OI-TEL-01          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 and cited by NP-APP-TELEMETRY-001 §6 and manual test MT-02 as the record of the crash-reporter check (AUDIT-08); never raised. Where that record is kept is the audit owner's decision
+OI-TEL-02          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-02"); never raised. The audit's AUDIT-01 to AUDIT-03 rows track the same gate; raising it or re-pointing the citations is the audit owner's decision
+OI-TEL-03          OI-CONV-11  proposed by NP-PRIV-AUDIT-001 ("Add OI-TEL-03"); never raised. The audit's AUDIT-04 and AUDIT-05 rows track the same filings; raising it or re-pointing the citation is the audit owner's decision

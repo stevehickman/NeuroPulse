@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Every visible string comes from tutorial/locales/*.json through generated/locales.js (tutorial/README.md).
+       The two English sentences below are the only exceptions: each is shown exactly when no string can be loaded. -->
+  <header class="top">
+    <button type="button" class="iconbtn menu-toggle" aria-expanded="false" aria-controls="side"></button>
+    <h1></h1>
+    <div class="meter" role="presentation"><span></span></div>
+    <span class="score"></span>
+    <button type="button" class="iconbtn theme-toggle"></button>
+  </header>
+  <div class="shell">
+    <nav class="side" id="side"></nav>
+    <main id="main">
+      <p id="no-strings" class="boot" hidden>The tutorial's strings have not been generated yet. From the repository root, run <code>bun scripts/sync-locales.ts --tutorial</code>, then reload this page.</p>
+    </main>
+  </div>
+  <noscript><p class="boot">This tutorial needs JavaScript. Everything runs locally; nothing is fetched.</p></noscript>
+  <script src="generated/locales.js"></script>
+  <script src="questions.js"></script>
+  <script src="diagrams.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -4,8 +4,7 @@
 // Run:     gradle :web:wasmJsBrowserDevelopmentRun
 // Release: gradle :web:wasmJsBrowserDistribution
 //
-// This build sits beside the React app in app/web; it does not replace it. When the shared UI covers the
-// same screens, the React UI is the thing to retire (app/NeurOneUI/README.md).
+// This is the only browser app: the React app that used to sit in app/web is retired (OI-UI-KMP-05).
 
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 

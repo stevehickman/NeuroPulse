@@ -1,7 +1,7 @@
 /*
  * np_module_usage_tests.c — the per-module running totals (REQ-FWHUB-93)
  * Document: NP-FW-HUB-001 §6.11; NP-FW-NVRAM-001 §3.3.1.6, §8.5
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The Config store is replaced by two in-memory replicated records (the tiles'
  * and the ports') that can each be made absent or unreadable, so the load and

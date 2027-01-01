@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — why a session is held (SWR-SS-09, REQ-FWHUB-72)
  * Document: NP-SW-001 §6.3 (SWR-SS-09); NP-FW-HUB-001 §8.6
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * SESSION_HOLD (READ/NOTIFY, 1 byte): the cause of the hold the session is in, so the app can tell a pause the person asked for
  * from a halt the helmet made on its own, and put the Stop / Resume question to the person for the second. It is a

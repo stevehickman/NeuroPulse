@@ -116,6 +116,19 @@ class NPNamespaceTests {
         assertEquals("6A70", c.code)
     }
 
+    // @verifies REQ-NPPS-36#a
+    @Test
+    fun aPulseShapeParsesAndRoundTrips() {
+        val text = """pulse_shape "Slow swell" { duty: 80% ramp: 40% curve: linear }"""
+        val shape = (parse(text).single() as NPProtocolEntry.PulseShape).shape
+        assertEquals("Slow swell", shape.name)
+        assertEquals(80.0, shape.dutyPercent)
+        assertEquals(40.0, shape.rampPercent)
+        assertEquals("linear", shape.curve)
+        val again = (parse(NPPSSerializer().serialize(NPProtocolEntry.PulseShape(shape))).single() as NPProtocolEntry.PulseShape).shape
+        assertEquals(shape.copy(id = null), again.copy(id = null))
+    }
+
     // MARK: cross-file resolution
 
     // @verifies REQ-NPPS-08
@@ -268,7 +281,7 @@ class NPNamespaceTests {
 
 /**
  * Visual delivery modes. `retinal_pbm` is implemented by every runtime and the
- * firmware (mode 2), but NP-NPPS-REF-001 §4.8 omitted it until Rev 11, and both
+ * firmware, but NP-NPPS-REF-001 §4.8 omitted it until Rev 11, and both
  * mobile enums carried a camelCase rawValue the parser could not read back.
  */
 class NPVisualModeTests {

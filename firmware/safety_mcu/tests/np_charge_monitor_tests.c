@@ -150,10 +150,10 @@ static void test_dc_session_limit_enforced(void)
 /*
  * THE REGRESSION THIS WHOLE ITEM EXISTS FOR.  Under the retired model the
  * 40-µC/cm²-against-a-session-integral ceiling gave a 35 cm² pad a 1.4 mC
- * budget, which 2 mA exhausts in 0.7 s — less than the 30 s ramp the firmware
- * enforces as a MINIMUM, and far less than the routine clinical protocol.
- * 2 mA × 20 min on a 35 cm² pad is 68.6 mC/cm², and it must now run to
- * completion.
+ * budget, which 2 mA exhausts in 0.7 s — less than the 30 s minimum ramp the hub enforces (np_mod_stim.c,
+ * STIM_MIN_RAMP_S, REQ-FWHUB-78; the safety MCU's slope check, OI-SIMFW-27 Q6 B, is not built), and far
+ * less than the routine clinical protocol.  2 mA × 20 min on a 35 cm² pad is 68.6 mC/cm², and it must
+ * now run to completion.
  */
 /* @verifies DI-SAFE-01 */
 static void test_two_ma_twenty_minutes_completes(void)

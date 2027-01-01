@@ -111,6 +111,17 @@ class BackupFolderTest {
         assertNull(keys.getString(BACKUP_FOLDER_KEY), "the default is the absence of a choice")
     }
 
+    // A choice an earlier build allowed inside the app's data folder: a locked erase would clear it, so it is not used (OI-PRIV-19 (2)).
+    // @verifies SWR-MG-10
+    @Test fun a_saved_choice_the_host_now_refuses_starts_on_the_default_and_says_why() = runTest {
+        val keys = InMemoryKeyValueStore().apply { putString(BACKUP_FOLDER_KEY, "/data/mine") }
+        val model = BackupFolderModel(FakeFolders(refused = mutableSetOf("/data/mine")), keys)
+        assertEquals("/data/backups", model.folder.value)
+        assertEquals("/data/backups", model.place.value!!.label, "the backup goes where every erase keeps it")
+        assertEquals(FolderProblem.HoldsAppData, model.problem.value)
+        assertEquals("/data/mine", keys.getString(BACKUP_FOLDER_KEY), "the choice is not removed; the person chooses again")
+    }
+
     // @verifies SWR-MG-10
     @Test fun a_cancel_changes_nothing() = runTest {
         val keys = InMemoryKeyValueStore()

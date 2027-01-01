@@ -9,8 +9,9 @@ import life.neurone.core.net.HttpTransport
  * An [ObjectStore] over one Azure Blob Storage container, through the Blob service REST API with a Microsoft Entra OAuth
  * bearer token (SWR-MG-11, `docs/np_sw_cloudstore_001.md` §3.1 and §4b).
  *
- * **Authentication.** The host signs the person in and hands over a token for the resource `https://storage.azure.com/`;
- * the request carries it as `Authorization: Bearer` with a service version of 2017-11-09 or later (Microsoft's OAuth page,
+ * **Authentication.** The host signs the person in and hands over a token for the storage account's own resource,
+ * `https://<account>.blob.core.windows.net` (`SWR-MG-30` (j); until 2026-12-11 it was `https://storage.azure.com/`, which reaches every
+ * storage account); the request carries it as `Authorization: Bearer` with a service version of 2017-11-09 or later (Microsoft's OAuth page,
  * read 2026-10-27). Shared Key and shared-access-signature authentication are **not** supported: Shared Key needs an HMAC
  * of the request (cryptography, which `CLAUDE.md` §22 gives to the Rust core) and holds the account's master key.
  *

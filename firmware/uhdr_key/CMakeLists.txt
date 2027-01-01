@@ -1,5 +1,5 @@
 # NeurOne Two-Layer UHDR Key Scheme — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-EMMC-002 Rev 1 §C
 #
 # Static library linked into the main application.  Does NOT produce a
@@ -48,15 +48,8 @@ if(CMAKE_CROSSCOMPILING)
         PRIVATE ${NP_PLATFORM_INCLUDE_DIRS}
     )
 
-    set(CPU_FLAGS
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
-    )
-
     target_compile_options(np_uhdr_key PRIVATE
-        ${CPU_FLAGS}
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra

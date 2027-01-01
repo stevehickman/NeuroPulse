@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the working-environment record (REQ-FWHUB-100)
  * Document: NP-FW-NVRAM-001 §8.5.1 (OI-NVRAM-24); NP-FW-HUB-001 REQ-FWHUB-100
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_work_env.h.  RAM: two tables of 32 counters (the stored totals and the
  * seconds counted since the last commit), 256 B, and a few words of state.  The
