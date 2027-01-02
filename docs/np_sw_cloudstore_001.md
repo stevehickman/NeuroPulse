@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 44
+**Revision:** 45
 
-**Date:** 2027-01-01
+**Date:** 2027-01-02
 
 **Status:** DRAFT
 
@@ -1282,3 +1282,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 42 | 2026-12-28 | NeurOne Software Engineering | **§2: a call that fails at the confirmation of a restore counts as a confirmation that did not land, and no longer ends the flow `route_unavailable` (`SWR-MG-08`).** |
 | 43 | 2026-12-29 | NeurOne Software Engineering | **§4c.9: what the app does with a cloud service that goes silent (`SWR-MG-21` (f)): what was wrong in Android's and the computer's transport and how it was measured, how each platform keeps the limit, and what the limit costs: on Android and on a computer a bundle that takes longer than 120 s to download is not restored.** |
 | 44 | 2027-01-01 | NeurOne Software Engineering | **§7.2, §7.8 and §7.9 say that the backup and restore pages run the account check when a place is chosen, built 2026-11-13 (`SWR-MG-12`; `OI-QMS-04`), and that it has been run against no real provider.** |
+| 45 | 2027-01-02 | NeurOne Software Engineering | **§4c.9: what was wrong with the call's time limit on iOS, as measured, and what the limit costs there now: a call that takes longer than 120 s ends, a slow download included. §4c.20: iOS's transport has a tests' variant.** |

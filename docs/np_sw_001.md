@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 343
+**Revision:** 344
 
 **Date:** 2027-01-02
 
@@ -1192,3 +1192,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 341 | 2026-12-31 | NeurOne Software Engineering | **§6.3.11: SWR-PF-01 to SWR-PF-06 built and tested, but for the hand-over of the list to the helmet (SWR-PF-02 (a)), which waits for the secure channel (OI-SIMFW-71). The catalogue has no rows: the principal ruled on 2026-12-31 which four faults may join it and the class of each, each when the hub starts sending its value, and that an electrode and the storage get none. The owner's page says nothing, not "none", when the helmet holds only predictions the app cannot name or place.** |
 | 342 | 2027-01-01 | NeurOne Software Engineering | **§6.3 `SWR-SS-08`: the basis cell no longer calls the 30 s tDCS ramp hardware-enforced (`OI-FMEA-18`). The requirement is unchanged.** |
 | 343 | 2027-01-02 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-10`: the running app reads what a restore wrote once it is all written and read back, before the old phone is told and before a backup's recordings are copied, instead of when the restore ends. A session that ended in between was saved with the old history over the restored one, or was lost.** `MigrationFlow.run` tells the app once for a restore, also for one that stops part way, and not for one that wrote no item. The shared core names the item in each write that restores one. Tests in `MigrationFlowTests`, `DirectMoveReceiveTest` and `MigrationRestoreClearTest`. |
+| 344 | 2027-01-02 | NeurOne Software Engineering | **§6.3.7: `SWR-MG-21` (f) names the answer that is still coming when the limit has passed, and holds on iOS since 2026-12-31 (`IosHttpTransportTest`; the same check added for Android and the computer, which already held it). `SWR-MG-30`: `IosHttpTransportTest` also covers (f), for the tests' variant iOS now has. `SWR-MG-06` and `SWR-MG-17` no longer say that an answer that trickles in can hold an iPhone's screen on past the call's limit.** |
