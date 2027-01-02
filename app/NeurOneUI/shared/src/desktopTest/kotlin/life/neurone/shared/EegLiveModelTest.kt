@@ -23,7 +23,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The EEG kit's pairing, session and live picture, against a pretend kit that speaks the real channel (`REQ-SW03-88` to `REQ-SW03-90`). */
+/** The EEG kit's pairing, session and live picture, against a pretend kit that speaks the real channel (`REQ-SW03-89` to `REQ-SW03-91`). */
 class EegLiveModelTest {
     /** A kit that says it is real, because these tests are about when LIVE may be said. */
     private val kit = PretendEegKit(simulated = false)
@@ -57,7 +57,7 @@ class EegLiveModelTest {
         kit.close()
     }
 
-    // @verifies REQ-SW03-89#a
+    // @verifies REQ-SW03-90#a
     @Test
     fun the_printed_code_pairs_and_the_sealed_signal_is_shown_live() {
         val model = model().paired()
@@ -74,7 +74,7 @@ class EegLiveModelTest {
         assertEquals(0, frame.lost)
     }
 
-    // @verifies REQ-SW03-89#a
+    // @verifies REQ-SW03-90#a
     @Test
     fun a_wrong_code_a_closed_window_and_no_code_each_say_so_and_pair_nothing() {
         val model = model()
@@ -93,7 +93,7 @@ class EegLiveModelTest {
         assertEquals(EegProblem.NOT_PAIRED, model.problem.value)
     }
 
-    // @verifies REQ-SW03-89#b
+    // @verifies REQ-SW03-90#b
     @Test
     fun only_a_sealed_message_of_the_session_changes_the_picture() {
         val model = model().paired().running()
@@ -116,7 +116,7 @@ class EegLiveModelTest {
         assertEquals(edge + 7, model.frame().trace!!.end, "a message sent twice is shown once")
     }
 
-    // @verifies REQ-SW03-89#b
+    // @verifies REQ-SW03-90#b
     @Test
     fun a_link_too_small_for_a_sealed_message_is_refused_and_nothing_is_sent() {
         kit.writeLength = 20
@@ -127,7 +127,7 @@ class EegLiveModelTest {
         assertEquals(Step.IDLE, model.step.value)
     }
 
-    // @verifies REQ-SW03-88#a
+    // @verifies REQ-SW03-89#a
     @Test
     fun live_is_said_only_of_electrodes_and_only_for_a_second_after_the_last() {
         val model = model().paired()
@@ -153,7 +153,7 @@ class EegLiveModelTest {
         assertEquals(EegLabel.NO_SIGNAL, model.frame().label, "the kit ended the session")
     }
 
-    // @verifies REQ-SW03-88#b
+    // @verifies REQ-SW03-89#b
     @Test
     fun a_simulated_source_is_called_simulated_in_every_frame_and_never_live() {
         kit.simulated = true
@@ -171,7 +171,7 @@ class EegLiveModelTest {
         assertFalse(model.frame().arriving)
     }
 
-    // @verifies REQ-SW03-88#c
+    // @verifies REQ-SW03-89#c
     @Test
     fun lost_messages_are_counted_and_leave_a_hole() {
         val model = model().paired().running()
@@ -191,7 +191,7 @@ class EegLiveModelTest {
         assertTrue(quiet.trace!!.isGap(1369))
     }
 
-    // @verifies REQ-SW03-88#d
+    // @verifies REQ-SW03-89#d
     @Test
     fun contact_is_judged_one_electrode_at_a_time_and_one_that_is_off_has_no_line() {
         kit.resistance(3, 60)
@@ -226,7 +226,7 @@ class EegLiveModelTest {
         assertTrue(model.frame().trace!!.at(0, model.frame().edge - 1).isNaN())
     }
 
-    // @verifies REQ-SW03-88#d
+    // @verifies REQ-SW03-89#d
     @Test
     fun where_the_words_change_is_a_setting() {
         kit.resistance(4, 30)
@@ -236,7 +236,7 @@ class EegLiveModelTest {
     }
 
     /** The bench's 30 kilohm resistor, and an electrode of the same resistance and more that is partly a capacitor. */
-    // @verifies REQ-SW03-88#d
+    // @verifies REQ-SW03-89#d
     @Test
     fun a_resistor_is_judged_as_a_resistor_and_a_capacitor_by_its_whole_size() {
         kit.resistance(2, 30)
@@ -250,7 +250,7 @@ class EegLiveModelTest {
         assertEquals(EegContact.USABLE to 70, frame.contacts[3] to frame.kohms[3])
     }
 
-    // @verifies REQ-SW03-88#d
+    // @verifies REQ-SW03-89#d
     @Test
     fun a_kit_with_no_zeros_has_contacts_not_checked_and_says_why() {
         kit.forgetZeros()
@@ -260,7 +260,7 @@ class EegLiveModelTest {
         assertTrue(model.frame().contacts.all { it == EegContact.NOT_CHECKED } && model.frame().noZeros)
     }
 
-    // @verifies REQ-SW03-88#h
+    // @verifies REQ-SW03-89#h
     @Test
     fun the_kit_does_what_it_is_asked_and_the_label_follows_what_it_sends() {
         kit.simulated = false
@@ -285,7 +285,7 @@ class EegLiveModelTest {
         assertEquals(EegProblem.CONSENT_WITHDRAWN, model.problem.value)
     }
 
-    // @verifies REQ-SW03-88#h
+    // @verifies REQ-SW03-89#h
     @Test
     fun the_zeros_are_saved_only_when_asked_and_said_only_when_the_kit_has_done_it() {
         kit.forgetZeros()
@@ -311,7 +311,7 @@ class EegLiveModelTest {
         assertNull(model.benchDone.value)
     }
 
-    // @verifies REQ-SW03-88#h
+    // @verifies REQ-SW03-89#h
     @Test
     fun a_low_battery_and_the_reason_for_a_stop_are_said() {
         val model = model().paired().running()
@@ -334,7 +334,7 @@ class EegLiveModelTest {
         }
     }
 
-    // @verifies REQ-SW03-88#i
+    // @verifies REQ-SW03-89#i
     @Test
     fun after_a_shorted_resistor_there_is_no_live_view_until_the_net_has_passed_on_the_bench() {
         val model = model().paired().running()
@@ -398,7 +398,7 @@ class EegLiveModelTest {
         assertFalse(model().also { it.refresh() }.netHeld.value)
     }
 
-    // @verifies REQ-SW03-88#g
+    // @verifies REQ-SW03-89#g
     @Test
     fun the_picture_is_1_to_30_hz_at_first_and_names_the_band_it_uses() {
         val model = model().paired().running()
@@ -412,7 +412,7 @@ class EegLiveModelTest {
         assertEquals(listOf<Any?>(0.5, null, 60), model.frame().filters!!.let { listOf(it.driftHz, it.topHz, it.mainsHz) })
     }
 
-    // @verifies REQ-SW03-90#a
+    // @verifies REQ-SW03-91#a
     @Test
     fun without_the_consent_nothing_is_sent_and_with_it_withdrawn_the_view_stops_and_is_wiped() {
         consent = false
@@ -437,7 +437,7 @@ class EegLiveModelTest {
         assertEquals("Ended", kit.refused.last(), "the kit is told")
     }
 
-    // @verifies REQ-SW03-90#a
+    // @verifies REQ-SW03-91#a
     @Test
     fun a_withdrawal_nobody_announced_stops_the_view_at_the_next_message() {
         val model = model().paired().running()
@@ -452,7 +452,7 @@ class EegLiveModelTest {
         assertEquals(Step.IDLE, model.step.value, "nor with no person's profile open")
     }
 
-    // @verifies REQ-SW03-90#b
+    // @verifies REQ-SW03-91#b
     @Test
     fun a_hidden_signal_is_not_kept() {
         val model = model().paired().running()
@@ -469,7 +469,7 @@ class EegLiveModelTest {
         assertFalse(model.frame().trace!!.at(4, 1249).isNaN())
     }
 
-    // @verifies REQ-SW03-88#a
+    // @verifies REQ-SW03-89#a
     @Test
     fun a_dropped_link_is_not_live_and_its_return_starts_a_new_session() {
         val model = model().paired().running()
@@ -488,7 +488,7 @@ class EegLiveModelTest {
         assertEquals(Step.IDLE, model.step.value, "a stopped view stays stopped")
     }
 
-    // @verifies REQ-SW03-88#a
+    // @verifies REQ-SW03-89#a
     @Test
     fun a_lost_description_starts_a_new_session_and_no_line_is_drawn_meanwhile() {
         val model = model().paired()
@@ -503,7 +503,7 @@ class EegLiveModelTest {
         assertEquals(EegLabel.LIVE, model.frame().label)
     }
 
-    // @verifies REQ-SW03-89#c
+    // @verifies REQ-SW03-90#c
     @Test
     fun the_kits_key_is_kept_wrapped_and_opens_a_session_in_a_later_run() {
         model().paired()
@@ -526,7 +526,7 @@ class EegLiveModelTest {
         assertNull(raw.getString(EegKitKeys.KEY))
     }
 
-    // @verifies REQ-SW03-89#c
+    // @verifies REQ-SW03-90#c
     @Test
     fun with_no_sealed_storage_the_key_is_held_in_memory_and_written_nowhere() {
         keys = EegKitKeys(raw, null)
@@ -535,7 +535,7 @@ class EegLiveModelTest {
         assertFalse(EegKitKeys(raw, null).paired)
     }
 
-    // @verifies REQ-SW03-90#c
+    // @verifies REQ-SW03-91#c
     @Test
     fun nothing_is_printed_by_a_session_or_by_what_it_refuses() {
         val printed = ByteArrayOutputStream()

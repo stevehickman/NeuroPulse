@@ -23,7 +23,7 @@ import kotlinx.serialization.json.put
 import life.neurone.core.npps.NppsCore
 
 /**
- * A recording shown again (`REQ-SW03-92`). **Every frame it makes is labelled [EegLabel.RECORDED]**: there is no other label in it, and it
+ * A recording shown again (`REQ-SW03-93`). **Every frame it makes is labelled [EegLabel.RECORDED]**: there is no other label in it, and it
  * has no way to the live picture nor the live picture to it. What the signal was recorded from is a second band ([EegFrame.origin]).
  */
 class EegPlayback(private val recordings: EegRecordings, private val nowMs: () -> Long, private val scope: CoroutineScope) {

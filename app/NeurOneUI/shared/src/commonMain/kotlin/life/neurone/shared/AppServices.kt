@@ -617,7 +617,7 @@ class AppServices(
     val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock, heldChanges)
 
     /**
-     * The EEG kit's recordings (`REQ-SW03-91`): sealed in the folder every recording is kept in, and none at all on a run that cannot seal
+     * The EEG kit's recordings (`REQ-SW03-92`): sealed in the folder every recording is kept in, and none at all on a run that cannot seal
      * one, the browser included.
      */
     val eegRecordings = life.neurone.shared.eeg.EegRecordings(
@@ -627,7 +627,7 @@ class AppServices(
     val eegPlayback = life.neurone.shared.eeg.EegPlayback(eegRecordings, nowMs, scope)
 
     /**
-     * The EEG kit and its live picture (`REQ-SW03-88` to `REQ-SW03-90`). Its label says simulated wherever the host's radio is a
+     * The EEG kit and its live picture (`REQ-SW03-89` to `REQ-SW03-91`). Its label says simulated wherever the host's radio is a
      * simulator's. No kit has stated its contact current yet, so the contact words are "not checked".
      */
     val eegLive = life.neurone.shared.eeg.EegLiveModel(
@@ -648,7 +648,7 @@ class AppServices(
     }
     init { scope.launch { eegRecordings.finishErasing() } }
 
-    /** Record the open person's answer to the EEG release (`REQ-SW03-37`). A withdrawal stops the EEG at once (`REQ-SW03-90`). */
+    /** Record the open person's answer to the EEG release (`REQ-SW03-37`). A withdrawal stops the EEG at once (`REQ-SW03-91`). */
     fun setEegConsent(granted: Boolean) {
         keyValueStore.putBoolean(life.neurone.shared.ui.OnboardingKeys.BIPA_ACCEPTED, granted)
         if (!granted) eegLive.consentWithdrawn()

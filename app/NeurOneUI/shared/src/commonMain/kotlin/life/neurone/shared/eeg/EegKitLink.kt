@@ -11,7 +11,7 @@ interface EegKitLink {
     /** True while a kit is linked, for a screen. [listen] tells the model, which must not miss a link that went and came back. */
     val present: StateFlow<Boolean>
 
-    /** True when what is linked is a program and not a kit: every frame then says so, whatever its messages say (`REQ-SW03-88` (b)). */
+    /** True when what is linked is a program and not a kit: every frame then says so, whatever its messages say (`REQ-SW03-89` (b)). */
     val simulated: Boolean
 
     /** The longest message the link carries now. */

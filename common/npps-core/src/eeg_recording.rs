@@ -1,5 +1,5 @@
 //! A recording of the EEG kit's signal, made by the app at the wearer's request (NP-SIM-FW-001 §41; `REQ-SIMFW-53`, `REQ-SIMFW-54`;
-//! NP-SW-001 `REQ-SW03-91`). For this kit alone: a helmet's own recording is kept as the hub made it (`REQ-SW03-27`).
+//! NP-SW-001 `REQ-SW03-92`). For this kit alone: a helmet's own recording is kept as the hub made it (`REQ-SW03-27`).
 //!
 //! **All of it is the wearer's: UHDR** (User Health Data Record, `CLAUDE.md` §5.1). What comes out of here is not sealed. The app
 //! seals each part with `archive.rs` before it touches a disk, and refuses to record where it cannot. No refusal repeats a value.

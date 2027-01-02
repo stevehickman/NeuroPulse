@@ -30,7 +30,7 @@ import kotlinx.serialization.json.put
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.platform.secureRandomBytes
 
-/** What a frame of the picture says it is. **Every frame has one**, so a picture cannot be drawn without saying so (`REQ-SW03-88`). */
+/** What a frame of the picture says it is. **Every frame has one**, so a picture cannot be drawn without saying so (`REQ-SW03-89`). */
 enum class EegLabel { LIVE, SIMULATED, TEST_SIGNAL, CONTACT_CHECK, RECORDED, NO_SIGNAL }
 
 /** What is known of an electrode's contact. [NOT_CHECKED] is said, and never taken for good. The words are `hardware/design/demonstrator/demonstrator.md` §6's: a choice for a showing, not a clinical limit. */
@@ -39,7 +39,7 @@ enum class EegContact { GOOD_ENOUGH, USABLE, POOR, OFF, NOT_CHECKED, CHECKING }
 /** Why the last thing asked did not happen. Each has its own sentence on the screen. */
 enum class EegProblem {
     NO_CONSENT, CONSENT_WITHDRAWN, BAD_CODE, WRONG_CODE, WINDOW_CLOSED, LIMIT_REACHED, KIT_REFUSED, NOT_PAIRED, LINK_TOO_SMALL, NOT_KEPT, FAILED,
-    /** The kit stopped by itself, and why (`REQ-SW03-88` (h)). */
+    /** The kit stopped by itself, and why (`REQ-SW03-89` (h)). */
     KIT_BATTERY, KIT_SELF_CHECK, KIT_SIGNAL, KIT_CURRENT, KIT_RESISTOR, KIT_ZERO, KIT_NO_ZEROS, KIT_NET_OUT,
     NET_NOT_PASSED,
     RECORDING_NOT_SEALED, RECORDING_NOT_SAVED, RECORDING_LINK_LOST, RECORDING_SOURCE_CHANGED, RECORDING_LIMIT,
@@ -120,8 +120,8 @@ internal fun contactWord(found: JsonElement): EegContact = when ((found as? Json
 internal fun contactKohm(found: JsonElement): Int? = (found as? JsonObject)?.get("kohm")?.jsonPrimitive?.intOrNull
 
 /**
- * The EEG kit as the app sees it: pairing with the code printed on the kit, the session, and the live picture (`REQ-SW03-88` to
- * `REQ-SW03-90`). The cryptography, the message reading and the filters are the shared core's (`common/npps-core/src/eeg_kit.rs`).
+ * The EEG kit as the app sees it: pairing with the code printed on the kit, the session, and the live picture (`REQ-SW03-89` to
+ * `REQ-SW03-91`). The cryptography, the message reading and the filters are the shared core's (`common/npps-core/src/eeg_kit.rs`).
  *
  * - **Only a sealed message of a session with the paired kit gives a sample.** There is no other way into [trace].
  * - **Nothing without the person's EEG consent**, their profile open and their data unlocked, asked again at every message.
@@ -223,7 +223,7 @@ class EegLiveModel(
 
     private val _netHeld = MutableStateFlow(false)
 
-    /** A protection resistor may be shorted: no live view until [EegBench.RETEST] has passed (`REQ-SW03-88` (i)). */
+    /** A protection resistor may be shorted: no live view until [EegBench.RETEST] has passed (`REQ-SW03-89` (i)). */
     val netHeld: StateFlow<Boolean> = _netHeld
     private var filters: EegFilters? = null
     private var off = emptySet<Int>()
@@ -286,7 +286,7 @@ class EegLiveModel(
         _problem.value = null
     }
 
-    /** The EEG consent was withdrawn: stop at once (`REQ-SW03-90`). */
+    /** The EEG consent was withdrawn: stop at once (`REQ-SW03-91`). */
     fun consentWithdrawn() {
         val was = _step.value != Step.IDLE || trace != null
         close()
@@ -314,7 +314,7 @@ class EegLiveModel(
 
     // ── Recording ───────────────────────────────────────────────────────
 
-    /** The person's own act: keep the signal from here on, as the kit sends it, sealed on this device (`REQ-SW03-91`). */
+    /** The person's own act: keep the signal from here on, as the kit sends it, sealed on this device (`REQ-SW03-92`). */
     fun startRecording() {
         if (_step.value != Step.RUNNING || _bench.value != null || trace == null || place != null || beginning) return
         if (!mayShow()) return consentWithdrawn()

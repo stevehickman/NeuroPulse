@@ -312,7 +312,7 @@ class NeurOneGattManager(
         if (writeEncrypted(id, life.neurone.core.models.StealthFlag.toWire(on))) central.read(id)
     }
 
-    // ── The EEG kit (`EEG_KIT_WRITE_ID`, `EEG_KIT_NOTIFY_ID`; REQ-SW03-89) ──
+    // ── The EEG kit (`EEG_KIT_WRITE_ID`, `EEG_KIT_NOTIFY_ID`; REQ-SW03-90) ──
     //
     // Whole messages of the kit's own secure channel, passed on unread. They need no encrypted link: each is a step of the pairing or
     // the session, or sealed, and the shared core refuses anything else (REQ-SIMFW-40 to -50). Nothing here logs or keeps one.
@@ -1154,7 +1154,7 @@ class NeurOneGattManager(
                 GattUuidStrings.STEALTH_ID,
                 GattUuidStrings.CHAR_WINDOW_ID, // the characterisation window (REQ-FWHUB-99)
                 GattUuidStrings.UPLOAD_CHALLENGE_ID, // the one-time upload challenge (REQ-FWHUB-97)
-                GattUuidStrings.EEG_KIT_WRITE_ID, // the EEG kit's secure channel (REQ-SW03-89)
+                GattUuidStrings.EEG_KIT_WRITE_ID, // the EEG kit's secure channel (REQ-SW03-90)
                 GattUuidStrings.EEG_KIT_NOTIFY_ID,
             )
         ).map(UUID::fromString)

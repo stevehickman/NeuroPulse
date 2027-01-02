@@ -120,7 +120,7 @@ class SealedUhdrFolder(
     suspend fun canSealNow(): Boolean = seals && key?.open()?.also { it.destroy() } != null
 
     /**
-     * Keep [bytes] sealed as [name], or throw [RecordingNotSealedException]: for a recording the app makes itself (`REQ-SW03-91`), which is
+     * Keep [bytes] sealed as [name], or throw [RecordingNotSealedException]: for a recording the app makes itself (`REQ-SW03-92`), which is
      * never kept in the clear, on any run.
      */
     suspend fun putSealed(name: String, bytes: ByteArray) {

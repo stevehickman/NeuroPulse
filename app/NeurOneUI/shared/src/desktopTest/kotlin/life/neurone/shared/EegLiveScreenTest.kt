@@ -56,7 +56,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The live EEG screen in each of its states, over the pretend kit (`REQ-SW03-88`, `REQ-SW03-90`). */
+/** The live EEG screen in each of its states, over the pretend kit (`REQ-SW03-89`, `REQ-SW03-91`). */
 @OptIn(ExperimentalTestApi::class)
 class EegLiveScreenTest {
     private val kit = PretendEegKit()
@@ -121,11 +121,11 @@ class EegLiveScreenTest {
         File(folder, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
-    // @verifies REQ-SW03-88#b
-    // @verifies REQ-SW03-88#c
-    // @verifies REQ-SW03-88#d
-    // @verifies REQ-SW03-90#a
-    // @verifies REQ-SW03-90#b
+    // @verifies REQ-SW03-89#b
+    // @verifies REQ-SW03-89#c
+    // @verifies REQ-SW03-89#d
+    // @verifies REQ-SW03-91#a
+    // @verifies REQ-SW03-91#b
     @Test
     fun the_screen_says_what_it_shows_in_every_state() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -180,8 +180,8 @@ class EegLiveScreenTest {
         picture("7-consent-withdrawn")
     }
 
-    // @verifies REQ-SW03-88#a
-    // @verifies REQ-SW03-88#b
+    // @verifies REQ-SW03-89#a
+    // @verifies REQ-SW03-89#b
     @Test
     fun each_kind_of_signal_has_its_own_band_across_the_picture() = runComposeUiTest {
         val words = mapOf(
@@ -206,7 +206,7 @@ class EegLiveScreenTest {
         return (0 until image.height).filter { y -> (0 until image.width).any { x -> pixels[x, y].let { it.red > 0.8f && it.green in 0.25f..0.45f && it.blue < 0.2f } } }.toSet()
     }
 
-    // @verifies REQ-SW03-88#f
+    // @verifies REQ-SW03-89#f
     @Test
     fun a_peak_taller_than_its_strip_is_cut_and_marked_there_and_leaves_the_others_alone() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -226,7 +226,7 @@ class EegLiveScreenTest {
         assertTrue(cutRows().isEmpty(), "none where the peak has room")
     }
 
-    // @verifies REQ-SW03-88#g
+    // @verifies REQ-SW03-89#g
     @Test
     fun the_filters_of_the_picture_are_always_named() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -244,9 +244,9 @@ class EegLiveScreenTest {
         onNodeWithText(text(Res.string.eeg_live_filter_no_hum, text(Res.string.eeg_live_band, "1", 30))).assertExists()
     }
 
-    // @verifies REQ-SW03-91#a
-    // @verifies REQ-SW03-91#g
     // @verifies REQ-SW03-92#a
+    // @verifies REQ-SW03-92#g
+    // @verifies REQ-SW03-93#a
     @Test
     fun recording_shows_its_mark_and_the_recording_plays_under_the_recorded_band() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -314,7 +314,7 @@ class EegLiveScreenTest {
         assertNull(player.playing.value)
     }
 
-    // @verifies REQ-SW03-88#h
+    // @verifies REQ-SW03-89#h
     @Test
     fun the_screen_asks_the_kit_and_shows_its_battery_and_why_it_stopped() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -379,7 +379,7 @@ class EegLiveScreenTest {
         assertEquals("StoreZeros", kit.asked.last())
     }
 
-    // @verifies REQ-SW03-91#b
+    // @verifies REQ-SW03-92#b
     @Test
     fun a_run_that_cannot_seal_offers_no_recording_and_says_why() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -400,7 +400,7 @@ class EegLiveScreenTest {
         onNodeWithText(text(Res.string.eeg_rec_start)).assertDoesNotExist()
     }
 
-    // @verifies REQ-SW03-88#e
+    // @verifies REQ-SW03-89#e
     @Test
     fun the_live_screen_has_no_words_but_its_own() = runComposeUiTest {
         mainClock.autoAdvance = false
@@ -419,7 +419,7 @@ class EegLiveScreenTest {
         assertEquals(own.toSet(), shown)
     }
 
-    // @verifies REQ-SW03-90#b
+    // @verifies REQ-SW03-91#b
     // @verifies REQ-SW03-36#b
     @Test
     fun leaving_the_screen_ends_the_session_and_it_is_kept_out_of_captures() = runComposeUiTest {
@@ -441,8 +441,8 @@ class EegLiveScreenTest {
         assertEquals(false, guard.blocked)
     }
 
-    // @verifies REQ-SW03-89#a
     // @verifies REQ-SW03-90#a
+    // @verifies REQ-SW03-91#a
     @Test
     fun over_the_apps_own_bluetooth_the_kit_is_shown_and_revoking_the_consent_in_settings_stops_it() = runComposeUiTest {
         val central = KitCentral(kit)

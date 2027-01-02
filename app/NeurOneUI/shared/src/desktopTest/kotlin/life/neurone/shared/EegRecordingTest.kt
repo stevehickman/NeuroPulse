@@ -41,7 +41,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The wearer's recordings of the EEG kit, from the kit's sealed messages to the sealed file and back (`REQ-SW03-91`, `REQ-SW03-92`). */
+/** The wearer's recordings of the EEG kit, from the kit's sealed messages to the sealed file and back (`REQ-SW03-92`, `REQ-SW03-93`). */
 class EegRecordingTest {
     private val kit = PretendEegKit()
 
@@ -107,8 +107,8 @@ class EegRecordingTest {
         kit.close()
     }
 
-    // @verifies REQ-SW03-91#a
-    // @verifies REQ-SW03-91#b
+    // @verifies REQ-SW03-92#a
+    // @verifies REQ-SW03-92#b
     @Test
     fun only_the_persons_act_records_and_what_is_on_the_disk_is_sealed_as_it_comes() {
         val model = model().running()
@@ -145,7 +145,7 @@ class EegRecordingTest {
         }
     }
 
-    // @verifies REQ-SW03-91#b
+    // @verifies REQ-SW03-92#b
     @Test
     fun a_run_that_cannot_seal_records_nothing_at_all() {
         for (into in listOf(null, recordingsOver(null), recordingsOver(SealedUhdrFolder(host, null, plainAllowed = true)), recordingsOver(SealedUhdrFolder(host, null)))) {
@@ -169,7 +169,7 @@ class EegRecordingTest {
         assertTrue(files().isEmpty())
     }
 
-    // @verifies REQ-SW03-91#c
+    // @verifies REQ-SW03-92#c
     @Test
     fun withdrawing_the_consent_ends_the_recording_and_deletes_nothing() {
         consent = false
@@ -189,8 +189,8 @@ class EegRecordingTest {
         assertNull(model.recording.value)
     }
 
-    // @verifies REQ-SW03-91#c
-    // @verifies REQ-SW03-91#d
+    // @verifies REQ-SW03-92#c
+    // @verifies REQ-SW03-92#d
     @Test
     fun a_lock_or_a_crash_leaves_sealed_parts_and_never_a_plain_one() {
         val model = model().running().recording()
@@ -210,7 +210,7 @@ class EegRecordingTest {
         }
     }
 
-    // @verifies REQ-SW03-91#c
+    // @verifies REQ-SW03-92#c
     @Test
     fun a_lost_link_another_signal_and_the_kits_end_each_end_the_recording() {
         val model = model().running().recording()
@@ -239,8 +239,8 @@ class EegRecordingTest {
         runBlocking { assertTrue(recordings.list().all { it.found!!.complete }) }
     }
 
-    // @verifies REQ-SW03-91#e
-    // @verifies REQ-SW03-91#f
+    // @verifies REQ-SW03-92#e
+    // @verifies REQ-SW03-92#f
     @Test
     fun a_recording_is_deleted_by_its_wearer_and_is_in_no_backup() = runBlocking {
         val model = model().running()
@@ -263,7 +263,7 @@ class EegRecordingTest {
         assertTrue(files().isEmpty())
     }
 
-    // @verifies REQ-SW03-91#e
+    // @verifies REQ-SW03-92#e
     @Test
     fun a_removed_profile_takes_its_recordings_with_it_and_a_stop_in_between_is_finished_later() = runBlocking {
         host.store.put("eegkit_bo_1_0.nekr.npa", ByteArray(3))
@@ -283,7 +283,7 @@ class EegRecordingTest {
         assertNull(sealing.getString(EegRecordings.ERASING))
     }
 
-    // @verifies REQ-SW03-91#e
+    // @verifies REQ-SW03-92#e
     @Test
     fun after_a_clear_begins_nothing_more_is_written() = runBlocking {
         val model = model().running().recording()
@@ -295,8 +295,8 @@ class EegRecordingTest {
         assertNull(recordings.begin())
     }
 
-    // @verifies REQ-SW03-91#c
-    // @verifies REQ-SW03-91#e
+    // @verifies REQ-SW03-92#c
+    // @verifies REQ-SW03-92#e
     @Test
     fun the_app_ends_a_recording_when_another_person_opens_and_erases_it_with_the_profile() = runBlocking {
         val disk = Host()
@@ -331,7 +331,7 @@ class EegRecordingTest {
         until("erased with the profile") { disk.store.list("").isEmpty() }
     }
 
-    // @verifies REQ-SW03-91#g
+    // @verifies REQ-SW03-92#g
     @Test
     fun an_exported_copy_is_edf_with_the_source_and_no_name() = runBlocking {
         val model = model().running().recording()
@@ -350,8 +350,8 @@ class EegRecordingTest {
         assertNull(recordings.export(one), "nor made with nobody present")
     }
 
-    // @verifies REQ-SW03-92#a
-    // @verifies REQ-SW03-92#b
+    // @verifies REQ-SW03-93#a
+    // @verifies REQ-SW03-93#b
     @Test
     fun a_recording_played_is_called_recorded_in_every_frame_and_is_the_signal_that_was_shown() {
         for (simulated in listOf(true, false)) {
@@ -403,7 +403,7 @@ class EegRecordingTest {
         }
     }
 
-    // @verifies REQ-SW03-91#a
+    // @verifies REQ-SW03-92#a
     @Test
     fun what_is_kept_is_what_the_kit_sent_with_the_gap_in_it() = runBlocking {
         val model = model().running().recording()

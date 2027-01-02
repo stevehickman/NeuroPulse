@@ -41,7 +41,7 @@ internal fun recordedFrom(source: JsonObject): EegLabel = when {
 }
 
 /**
- * The EEG kit's recordings, made by the app because the kit keeps none (`REQ-SW03-91`, the principal, 2026-12-28; for this kit alone, and
+ * The EEG kit's recordings, made by the app because the kit keeps none (`REQ-SW03-92`, the principal, 2026-12-28; for this kit alone, and
  * `REQ-SW03-27` stands for a helmet). They are the wearer's raw EEG (UHDR, `CLAUDE.md` §5.1):
  *
  * - **Sealed or not at all.** Every part goes through [SealedUhdrFolder], under the key every recording at rest is sealed under. A run

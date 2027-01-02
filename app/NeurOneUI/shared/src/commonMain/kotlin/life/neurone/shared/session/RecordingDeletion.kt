@@ -13,7 +13,7 @@ import kotlin.coroutines.cancellation.CancellationException
 /** The recordings in the folder: the files the app names after a hub session (`session_<id>.edf`), and nothing else. */
 suspend fun UhdrFolder.recordingNames(): List<String> = store.list("session_").filter(WaveformBackup::isRecordingName)
 
-/** What every file of a recording the app made from the EEG kit begins with (`REQ-SW03-91`). No backup takes one. */
+/** What every file of a recording the app made from the EEG kit begins with (`REQ-SW03-92`). No backup takes one. */
 const val EEG_KIT_RECORDING_PREFIX = "eegkit_"
 
 /** Every file a "delete the recordings on this device" reaches: the helmet's recordings, and the parts of the EEG kit's. */

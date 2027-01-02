@@ -5,7 +5,7 @@ import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.common.SecretWrapper
 
 /**
- * The key this install made for its EEG kit, and the kit's public key, which together open a session (`REQ-SW03-89`). One kit at a time.
+ * The key this install made for its EEG kit, and the kit's public key, which together open a session (`REQ-SW03-90`). One kit at a time.
  *
  * - **Kept wrapped, never in the clear**, as `InstallationProtocolSigner` keeps its seed: wrapped by the core under the data key of the
  *   store's tier, and stored under [KEY], which the store seals again. Destroying that data key (a clear, an erase) destroys it.
@@ -61,7 +61,7 @@ class EegKitKeys(
 
     /**
      * The kit stopped because a protection resistor may be shorted, and the net has not passed a check on the bench since
-     * (`REQ-SW03-88` (i)). Kept in the store as well, so closing the app does not clear it, and not cleared by [forget]: the net is the same one.
+     * (`REQ-SW03-89` (i)). Kept in the store as well, so closing the app does not clear it, and not cleared by [forget]: the net is the same one.
      */
     var netHeld: Boolean = false
         get() = field || (readable() && store.getBoolean(NET_HELD))

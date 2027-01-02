@@ -89,8 +89,8 @@ const val EEG_LIVE_PICTURE_TAG = "eeg_live_picture"
 const val EEG_RECORDING_MARK_TAG = "eeg_recording_mark"
 
 /**
- * The EEG kit: pairing, then the live picture (`REQ-SW03-88` to `REQ-SW03-90`), and the person's recordings of it (`REQ-SW03-91`,
- * `REQ-SW03-92`). It covers the app, shows no name, profile, score or reading of the signal, and leaving it ends the session. The window is kept out of captures while it is on show (`REQ-SW03-36` (b)).
+ * The EEG kit: pairing, then the live picture (`REQ-SW03-89` to `REQ-SW03-91`), and the person's recordings of it (`REQ-SW03-92`,
+ * `REQ-SW03-93`). It covers the app, shows no name, profile, score or reading of the signal, and leaving it ends the session. The window is kept out of captures while it is on show (`REQ-SW03-36` (b)).
  */
 @Composable
 fun EegLiveScreen(model: EegLiveModel, playback: EegPlayback? = null, fileTransfer: FileTransfer? = null, onDone: () -> Unit) {
@@ -305,7 +305,7 @@ private fun Live(model: EegLiveModel) {
     }
 }
 
-/** A recording shown again: the same picture, and never the word LIVE (`REQ-SW03-92`). */
+/** A recording shown again: the same picture, and never the word LIVE (`REQ-SW03-93`). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Playback(playback: EegPlayback) {
