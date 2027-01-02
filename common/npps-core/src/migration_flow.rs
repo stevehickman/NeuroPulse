@@ -33,7 +33,7 @@
 //! | `now` | none | `{seconds}` Unix time, for the pairing code's expiry (`link.rs`) |
 //! | `deriveKey` | `method`, `kdf` | `{key: hex}`, answered by the DRIVER with the core's own `deriveBundleKey` over the secret the driver holds; a host never implements it ; when the backup was started with a fixed `kdf` (the automatic backup), the driver answers with a fresh handle of the key it keeps sealed (`keyUnseal`), and that `kdf` is the one asked for |
 //! | `readKeys` | `keys` | `{values: {key: text}}`, a key this phone holds nothing for left out |
-//! | `writeKeys` | `remove`, `set` | `{ok}`: remove every key in `remove`, then write every `key: text` in `set`. With `durable: true` it is answered only once the store has it in storage; one that cannot be written is taken back and answered `{failed: true}`, never thrown |
+//! | `writeKeys` | `remove`, `set`, in a restore also `item` | `{ok}`: remove every key in `remove`, then write every `key: text` in `set`. With `durable: true` it is answered only once the store has it in storage; one that cannot be written is taken back and answered `{failed: true}`, never thrown. `item` names the item of the bundle a restore writes, and is left out of a write of the flow's own records: a driver tells the app to read its stores again by it (SWR-MG-10) |
 //! | `readItems` | `names` | `{items: {name: value}}`, a name this phone holds nothing for left out |
 //! | `applyItem` | `name`, `value` | `{ok: true}` |
 //! | `getBundle` / `putBundle` | `bundle` (hex) | `{bundle: hex or null}` / `{ok}` |
@@ -505,7 +505,8 @@ fn next_item(mut st: Value) -> R<Value> {
             st["curKind"] = json!("keys");
             st["step"] = json!("applied");
             let (remove, set) = (keys_of(&name), st["expect"].clone());
-            return effect(st, json!({ "type": "writeKeys", "remove": remove, "set": set }));
+            // Named, so a driver can tell what it restores from the flow's own records, which change nothing the app shows (SWR-MG-10).
+            return effect(st, json!({ "type": "writeKeys", "item": name, "remove": remove, "set": set }));
         }
         st["curKind"] = json!("item");
         if name == "withdrawalState" {

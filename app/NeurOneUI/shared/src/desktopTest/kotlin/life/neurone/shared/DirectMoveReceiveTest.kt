@@ -52,7 +52,12 @@ import life.neurone.core.protocol.GattUuidStrings
 import life.neurone.core.protocol.NPPBMChannelElement
 import life.neurone.core.protocol.NPValidationText
 import life.neurone.core.protocol.PersistedKeys
+import life.neurone.shared.migration.BackupKind
+import life.neurone.shared.migration.BackupStep
+import life.neurone.shared.migration.MigrationBackupModel
+import life.neurone.shared.migration.WaveformBackup
 import life.neurone.shared.resources.*
+import life.neurone.shared.session.UhdrFolder
 import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.OnboardingKeys
@@ -213,6 +218,84 @@ class DirectMoveReceiveTest {
         assertEquals(annsData, new.held())
         new.saveOneMoreOfEach()
         assertEquals(annsDataAndMore, atTheNextLaunch(store))
+    }
+
+    /** The session that ends on the phone while a move or a restore is still at its last steps, and Ann's data with it. */
+    private val endedMeanwhile = "A session that ended meanwhile"
+    private val annsDataAndThatSession = annsData.copy(sessions = annsData.sessions + endedMeanwhile)
+
+    // The old phone is told that everything is here, and may be cleared, while this one still waits for its answer. A helmet's session that
+    // ends in that time is the next save of the history, and the new phone may hold the only copy.
+    // @verifies SWR-MG-10
+    @Test fun a_session_that_ends_while_the_new_phone_waits_for_the_last_answer_joins_the_history_that_was_moved() = runComposeUiTest {
+        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+        oldPhone(place)
+        val confirmed = CompletableDeferred<Unit>()
+        val confirmation = MigrationFlow.objectNames()["confirmation"]!!.jsonPrimitive.content
+        val link = LoopbackTransport()
+        val store = InMemoryKeyValueStore()
+        val new = newPhone(TestHost(store, linkTransport = link))
+
+        val oldPhone = receive(SilentAfter(place.store, confirmation, confirmed), link)
+        waitFor("the confirmation") { confirmed.isCompleted }
+        new.sessionHistoryStore.record(sessionOf(endedMeanwhile).copy(edfSessionId = 1001))
+        oldPhone.cancel()
+        waitFor(words[Res.string.migration_restore_done_title])
+
+        assertEquals(annsDataAndThatSession, new.held())
+        assertEquals(listOf(1001L), new.sessionHistoryStore.records.mapNotNull { it.edfSessionId }, "its recording can still be fetched from the helmet")
+        assertEquals(annsDataAndThatSession, atTheNextLaunch(store), "the session was added to what was moved, and replaced none of it")
+    }
+
+    /** A folder whose recordings take until [go] to read; [reached] once the restore has come to them. */
+    private class SlowRecordings(private val inner: ObjectStore, private val reached: CompletableDeferred<Unit>, private val go: CompletableDeferred<Unit>) : ObjectStore by inner {
+        override suspend fun get(name: String): ByteArray? {
+            if (name == WaveformBackup.INDEX_NAME) { reached.complete(Unit); go.await() }
+            return inner.get(name)
+        }
+    }
+
+    private class Recordings : UhdrFolder {
+        override val store: ObjectStore = MemoryObjectStore()
+        override fun protect(name: String) {}
+    }
+
+    // A health-data backup brings the recordings after everything else, which takes as long as they are large. It carries no profile, so it
+    // goes back on the phone it is of: here one whose history was deleted since.
+    // @verifies SWR-MG-10
+    @Test fun a_session_that_ends_while_the_recordings_are_still_copied_back_joins_the_history_that_was_restored() = runComposeUiTest {
+        val folder = MemoryObjectStore()
+        val reached = CompletableDeferred<Unit>()
+        val go = CompletableDeferred<Unit>()
+        val place = MigrationPlace("a folder", SlowRecordings(folder, reached, go), ObjectStoreRoute("test", atomicClaim = true))
+        val store = InMemoryKeyValueStore()
+        val onThePhone = Recordings()
+        val phone = newPhone(object : TestHost(store, migrationPlace = place) {
+            override val uhdrFolder: UhdrFolder = onThePhone
+        })
+        phone.belongsToAnn()
+        runBlocking {
+            val recordings = Recordings().also { it.store.put("session_1.edf", ByteArray(64)) }
+            val backup = MigrationBackupModel(MigrationPlace("a folder", folder, place.route), phone.installStore, phone.migrationItems, waveforms = WaveformBackup(recordings))
+            backup.chooseKind(BackupKind.UHDR)
+            backup.continueToMethod()
+            backup.usePassphrase()
+            backup.submitPassphrase(MOVE_PASSPHRASE)
+            assertTrue(backup.step.value is BackupStep.Done, "the backup was not made: ${backup.step.value}")
+        }
+        phone.sessionHistoryStore.clearHistory()
+        assertEquals(annsData.copy(sessions = emptySet()), phone.held())
+
+        inSettings(Res.string.settings_restore_button)
+        unlock()
+        waitFor("the recordings") { reached.isCompleted }
+        phone.sessionHistoryStore.record(sessionOf(endedMeanwhile))
+        go.complete(Unit)
+        waitFor(words[Res.string.migration_restore_done_title])
+
+        assertEquals(annsDataAndThatSession, phone.held())
+        assertEquals(annsDataAndThatSession, atTheNextLaunch(store), "the session was added to what was restored, and replaced none of it")
+        assertEquals(listOf("session_1.edf"), runBlocking { onThePhone.store.list("") }, "and the recordings came back")
     }
 
     // The person who was moved has not been through onboarding on this phone, so the age question is next. What the move did is said

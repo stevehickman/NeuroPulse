@@ -139,8 +139,9 @@ class MigrationRestoreClearTest {
         left.look()
         val restoring = launch { left.submitSecret(passphrase) }
         silent.confirmed.await()
+        assertEquals(1, heard, "before the old phone was told")
         restoring.cancelAndJoin()
-        assertEquals(1, heard)
+        assertEquals(1, heard, "and only once")
         assertEquals("value-of-np.session.history", fresh.getString("np.session.history"), "it had been restored")
 
         backUp(store, filled())

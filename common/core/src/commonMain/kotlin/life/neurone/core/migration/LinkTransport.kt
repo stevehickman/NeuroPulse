@@ -249,6 +249,8 @@ class LinkReceiveSession(
     private val random: RandomSource = SystemRandomSource,
     private val clock: () -> Long = ::epochSeconds,
     private val limits: LinkLimits = LinkLimits(),
+    /** What was sent is in the store, and the other phone has not been told so yet ([MigrationFlow.run]). */
+    private val onRestored: () -> Unit = {},
 ) {
     suspend fun run(typedCode: String, secretFor: suspend (JsonObject) -> BundleSecret?): JsonObject {
         val code = Pairing.parse(typedCode) ?: return failed("wrong_code")
@@ -268,6 +270,7 @@ class LinkReceiveSession(
         return try {
             val done = MigrationFlow.run(
                 "restore", params, host, null, keys, link = TimedLink(link, limits), random = random, clock = clock, secretProvider = secretFor,
+                onRestored = onRestored,
             )
             // The core says of any place that it could not be reached. Here the place is the other phone.
             if (done["reason"]?.jsonPrimitive?.content == "route_unavailable") failed("link_failed") else done
