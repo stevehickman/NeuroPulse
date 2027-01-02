@@ -337,7 +337,7 @@ private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
             val helmetLinked by services.gattManager.allCharacteristicsResolved.collectAsState()
             // The whole window, so its label is; never over a linked helmet, whose Stop has to stay in reach (SWR-SS-09).
             if (live && !helmetLinked) {
-                Box(noBottomBar) { EegLiveScreen(services.eegLive, services.eegPlayback, services.platform.rememberFileTransfer(), onDone = { services.eegLive.open.value = false }) }
+                PageBeforeTheApp(services) { EegLiveScreen(services.eegLive, services.eegPlayback, services.platform.rememberFileTransfer(), onDone = { services.eegLive.open.value = false }) }
             } else {
                 MainScaffold(services, chosen)
             }

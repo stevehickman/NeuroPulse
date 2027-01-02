@@ -1,6 +1,10 @@
 # Question sheet for the Safety reviewer
 
-**Status:** DRAFT 2026-12-31, not sent. **From:** the hardware design work, for the principal. **To:** a human Safety reviewer, not yet named.
+**Status:** DRAFT 2026-12-31, not sent.
+
+**From:** the hardware design work, for the principal.
+
+**To:** a human Safety reviewer, not yet named.
 
 **This sheet asks. It decides nothing.** Every figure is calculated; no hardware exists and nobody has worn anything. No safety limit is changed by any answer proposed here.
 

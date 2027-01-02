@@ -29,8 +29,8 @@
 /* 4E455550-xxxx-1000-8000-00805F9B34FB, last byte first (common/npps/constants.json: SERVICE_ID, EEG_KIT_WRITE_ID, EEG_KIT_NOTIFY_ID). */
 #define UUID(id) 0xFB, 0x34, 0x9B, 0x5F, 0x80, 0x00, 0x00, 0x80, 0x00, 0x10, (id), 0x00, 0x50, 0x55, 0x45, 0x4E
 #define SERVICE_ID   1
-#define WRITE_ID     37
-#define NOTIFY_ID    38
+#define WRITE_ID     38
+#define NOTIFY_ID    39
 
 /* The same for every kit. Nothing in the advertisement or the name tells one kit, or one wearer, from another. */
 static const char NAME[] = "Kit";
