@@ -16,6 +16,16 @@ reusable) + `docs/np_pwr_budget_001.md` + `docs/reference/accessories-roadmap.md
 
 **Previous:** 2026-07-29 (rev 1, commit `79e2ccc`)
 
+> ### ⚠ 2026-12-30: the helmet rows of this list, and the dependency graph, are for a replaced design
+>
+> The design basis changed ([decision log](../docs/status/completed-decisions.md), 2026-12-30; calculated, not built).
+> **§A** (two bowls, ~80 sockets, 18 cluster clamps, four rim latches, labyrinth lip) and **§C** (the 40 mm domed tile)
+> describe the older helmet, whose shell is kept as the fallback. The new one is one shell with a light socket frame screwed inside; one flat hexagon,
+> 45 mm across flats and 14 mm deep, with one cut corner as its key, for all 31 sockets; and a catch on each
+> module, released with a tool. The 1064 nm type (TILE-T1C) is on hold, and 1170 nm comes from a separate applicator, not
+> TILE-T2D. Most of the hub (**§D**) moves off the head. **Do not draw from §A, §C or §D until this list is re-based.** No row is
+> re-dimensioned here.
+
 > **★ Principal direction 2026-08-11 — bezel height decided at `h_b` = 1.0 mm** (the calculated
 > NP-THERM-BEZEL-001 value), conditional on it allowing forced cooling airflow. **Condition tested and
 > met**: the bezel gap is a still-air conduction decoupler and is not in the forced-airflow path at
@@ -147,7 +157,7 @@ successor.**
 
 | ID | Part | Qty | Key CAD constraints |
 |----|------|----|----------------------|
-| EARCUP-HOUSING | Over-ear cup housing (planar magnetic 40mm driver + bone-conduction mount) | 2 | Separate rim-mounted subassembly (per §A datum decision — vault stack terminates at the ear cutout already excluded from the lattice); mounts to the outer-bowl (L3) rim. Own environmental seal, separate from the L1/L2/L3 helmet seam. **The ear-cup footprint is one of the two inputs that sets the active-surface boundary (ACT-1, open), which decides which boundary tiles are element-masked.** |
+| EARCUP-HOUSING | Over-ear cup housing (planar magnetic driver, size not fixed since 2026-11-15, `REQ-AUDIO-02`, + bone-conduction mount) | 2 | Separate rim-mounted subassembly (per §A datum decision — vault stack terminates at the ear cutout already excluded from the lattice); mounts to the outer-bowl (L3) rim. Own environmental seal, separate from the L1/L2/L3 helmet seam. **The ear-cup footprint is one of the two inputs that sets the active-surface boundary (ACT-1, open), which decides which boundary tiles are element-masked.** |
 | BAYONET-MOUNT | Aluminium bayonet mount (mesh frame retention) | 2 | Replaces plastic detent (plastic flattens at 500–1,000 cycles); metal-to-metal rated for device lifetime. |
 | MESH-FRAME | Snap-in mesh frame (silver-coated nylon, 40dB RF) | 2 | User-replaceable, no tools; driver-impedance monitoring detects both acoustic fouling and RF-shielding loss via the same signal. |
 | BONECONDUCT-ISOLATOR | Bone conduction piezo silicone isolator | 2 | Shore 20–30A silicone mount; piezo element is brittle, isolator absorbs impact. Note the bone-conduction **insertion-confirmation tone** was retired by NP-HFE-002 §7.2 — the transducer remains, that one use of it does not. |

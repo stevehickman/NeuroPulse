@@ -30,6 +30,14 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The software, the protocol library and `hardware/profiles/hw-v1.json` are still version 1, so
+> the results here describe what is built today, not the new helmet. No figure is recomputed and no limit changes.
+> Vascular Baseline and the two 1064 nm protocols are to leave the shipped library if Clinical agrees; until then they
+> stay, and so do their figures here.
+
 > **⚠ READ FIRST — three answers, before the analysis that produced them.**
 >
 > **1. The wall-plug path is premature for [T1](GLOSSARY.md#t1), and the margin is far wider than `NP-PWR-BUDGET-001` §4.4.4 states.** §4.4.4 argues it in tiles — the thermal ceiling (4–8) and the power ceiling (~6) are *"coincident"*, so relieving power moves the binding constraint to heat. Restated in the unit **D-4** says the argument must use, it stops being a limit and becomes a wall: **the sealed cavity supports 27.6–49.1 W of aggregate emitter power, and the existing 45 W brick already delivers 40 W of it** (§4.1). PD 240 W [EPR](GLOSSARY.md#epr) would deliver 232 W — **4.7× to 8.4× the heat the assembly can reject**; an 1,800 W mains station, **36× to 65×**. No inlet, connector, brick or base station changes that, because the residual terminates in a cavity that cannot be ventilated without breaching the [EMF](GLOSSARY.md#emf) shield. **§7.0 is the consequence: thermally achievable coverage is 2/23 under *every* candidate source — identical to today. Do not build a mains path for T1 [PBM](GLOSSARY.md#pbm).**
@@ -1426,7 +1434,7 @@ the redaction pattern needs no correlation work, while the raw value would.
 
 | Processor | Class | Can it see a rail? |
 |---|---|---|
-| [i.MX RT1062](GLOSSARY.md#imx-rt1062) main | **B** | Negotiates PD, so it knows the contract. Owns the [session runner](GLOSSARY.md#session-runner) and the governor |
+| [STM32N657](GLOSSARY.md#stm32n657) main | **B** | Negotiates PD, so it knows the contract. Owns the [session runner](GLOSSARY.md#session-runner) and the governor |
 | [STM32G071](GLOSSARY.md#stm32g071) safety MCU | **C**, bare-metal, ~1,600 lines / 9 modules | **Owns every stimulation enable [GPIO](GLOSSARY.md#gpio) and has no representation of available power** (`OI-PWR-13`) |
 
 **The tempting design puts arbitration in the safety MCU, and it is the wrong call.** PD contract

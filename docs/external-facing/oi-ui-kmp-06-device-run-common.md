@@ -131,8 +131,9 @@ No hub: mark every box *not run*, and say so once.
       cause them (hub unplugged, module not seated).
 - [ ] **Autonomous** (`SETUP_AUTONOMOUS_TITLE`): **Choose Protocol**, pick a stored protocol, upload. Record exactly what
       the hub answered: stored ("Protocol stored. Hub will run session without phone.") **or** a refusal, with the refusal text.
-      Protocol signing keys are ephemeral per process (`OI-AND-SIGN-01`), so a refusal after restarting the app is a possible
-      finding to report, not a failure of your install.
+      Android, iOS and the desktop keep one signing key per installation (`REQ-SW03-73`; this was `OI-AND-SIGN-01`), and the
+      browser signs with a new key each run. Pairing an app's key with a helmet is not built (`OI-FWHUB-49`), so a refusal is
+      expected for now: report it as a finding, not as a failure of your install.
 - [ ] A protocol that the validator refuses (for example an electrode-pair count above the hardware maximum) is refused **before**
       anything is sent (`VALIDATE_MSG_*`), with the reason shown.
 - [ ] After upload, disconnect the app and power the hub from a [USB-C PD](../GLOSSARY.md#usb-pd) power bank **with no person wearing it**. Whether the

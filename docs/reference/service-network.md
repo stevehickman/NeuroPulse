@@ -7,7 +7,7 @@
 | Tier | Examples | Service tasks | Certification | Equipment | Revenue/yr at scale | Launch timing |
 |------|----------|---------------|---------------|-----------|---------------------|---------------|
 | A — Optical centers | LensCrafters, Pearle Vision, independent opticians | S3 Rx clip manufacture + fitting (primary) · Lens replacement (standard + EC) · Calibration (secondary) | 4-hr initial · 1-hr annual online | $400–600 calibration reference (loaned) + $80–120 jig (optional with sliding rail) | $8K–35K/yr | Year 1 — already engaged via S3 program |
-| B — Electronics repair | uBreakiFix/Asurion · iFixit partners | [Zone module](../GLOSSARY.md#zone-module) [FPC](../GLOSSARY.md#fpc) swap · [DFU](../GLOSSARY.md#dfu) recovery · Storage ([eMMC](../GLOSSARY.md#emmc)) recovery: chip swap, never reads user data · Impact inspection · Fluxgate calibration | 6-hr initial · 2-hr annual practical | [ESD](../GLOSSARY.md#esd) workstation (existing) + eMMC adapter ($150–200) + DFU software (downloaded) | $4K–18K/yr | Year 2 — major metros first |
+| B — Electronics repair | uBreakiFix/Asurion · iFixit partners | [Zone module](../GLOSSARY.md#zone-module) swap · [DFU](../GLOSSARY.md#dfu) recovery · Storage ([eMMC](../GLOSSARY.md#emmc)) recovery: chip swap, never reads user data · Impact inspection · Fluxgate calibration | 6-hr initial · 2-hr annual practical | [ESD](../GLOSSARY.md#esd) workstation (existing) + eMMC adapter ($150–200) + DFU software (downloaded) | $4K–18K/yr | Year 2 — major metros first |
 | C — Retail triage | Best Buy Geek Squad · Apple Authorized Service | Warranty intake + triage · Routing to Tier A/B · Consumable sales | 2-hr initial · 30-min annual online | None — partner app access only | $1K–7K/yr | Year 1–2 broadly — legitimacy signal |
 | Depot — [NeurOne](../GLOSSARY.md#neurone) mail-in | Backstop | All tasks · Warranty swap for an equivalent unit, [T1](../GLOSSARY.md#t1) for T1 and [T2](../GLOSSARY.md#t2) for T2, with no loaner (`OI-SVC-01` C4) · Precision [fluxgate](../GLOSSARY.md#fluxgate-magnetometer) calibration | Full internal training | All in-house | Highest margin per task — backstop not primary | Day 1 |
 
@@ -15,7 +15,7 @@
 
 - Reference [photodiode](../GLOSSARY.md#photodiode) → eliminates 3-year [PBM](../GLOSSARY.md#pbm) calibration service visit
 - Sliding rail [lens mount](../GLOSSARY.md#lens-mount) → user self-install, eliminates Tier A lens installation visit
-- Lever [ZIF](../GLOSSARY.md#zif) connectors → user zone module swap, eliminates Tier B visit for upgrades
+- Zone modules the user swaps → eliminates Tier B visit for upgrades. ~~Lever [ZIF](../GLOSSARY.md#zif) connectors~~ were retired on 2026-12-10 (`OI-SVC-11`); since 2026-12-30 a module is pressed in by hand and a tool releases its own catch ([decision log](../status/completed-decisions.md), designed, not built)
 - Tool-free hub fan → user self-service
 - Automated nightly [UHDR](../GLOSSARY.md#uhdr) backup → eliminates most data recovery emergencies
 
@@ -35,6 +35,9 @@
 > adds the applicator, its supply and software. If TMS turns out to need a T2 hub variant, the hub
 > swap is a Depot task inside one cleared device family. **Modules carry over** to a T1 owner's new
 > T2 (`REQ-UPG-03`). Moving them is the same user tile swap as above, not a service event.
+
+> **Since 2026-12-30** ([decision log](../status/completed-decisions.md)) the design is one shell, not two bowls, so "bowl separation" and "outer bowl" above
+> describe the older shell. The ruling does not depend on it: T2 is only ever built as T2.
 
 **Residual mandatory service per T1 user over 5 years:** 2–5 optician visits (Rx clip, already part of their workflow) + 0–1 fluxgate calibration + 0–2 damage-driven events.
 

@@ -390,7 +390,7 @@ Forms: `CFR` · Source: [Wikipedia](https://en.wikipedia.org/wiki/Code_of_Federa
 
 ### CFRP
 
-**Carbon-fibre-reinforced polymer.** A composite of carbon fibres in a polymer matrix, stiff, light and electrically conductive. The helmet's outer bowl is a CFRP laminate, with a non-conductive window at the TMS coil site.
+**Carbon-fibre-reinforced polymer.** A composite of carbon fibres in a polymer matrix, stiff, light and electrically conductive. The helmet's outer shell is a CFRP laminate, with a non-conductive window at the TMS coil site.
 
 Forms: `CFRP` · Source: [Wikipedia: Carbon fiber reinforced polymer](https://en.wikipedia.org/wiki/Carbon_fiber_reinforced_polymer)
 
@@ -516,7 +516,7 @@ Forms: `ConsentStore` · Source: [CLAUDE.md §6.0](../CLAUDE.md#60-two-consent-s
 
 ### control hub
 
-**Control hub.** The NeurOne enclosure that holds the radios' antennas (never the headset), the hub electronics, the hub's service and accessory ports and the intranasal probe dock; its placement, externally at the headset's occipital arch outside the shielded shell, is a working assumption, not yet CAD-locked (`OI-HTOOL-01`). "The hub" in the firmware and hardware documents (`NP-FW-HUB-001`, `NP-HW-HUB-001`) means this unit and its electronics.
+**Control hub.** The NeurOne enclosure that holds the radios' antennas (never the headset), the hub electronics, the hub's service and accessory ports and the intranasal probe dock; its placement, externally at the headset's occipital arch outside the shielded shell, is a working assumption, not yet CAD-locked (`OI-HTOOL-01`), and since 2026-12-30 most of it is to move off the head. "The hub" in the firmware and hardware documents (`NP-FW-HUB-001`, `NP-HW-HUB-001`) means this unit and its electronics.
 
 Forms: `control hub` · Source: [NP-TOOL-HUB-001 §2](np_tool_hub_001.md#2-background--hub-placement-assumption)
 
@@ -1404,7 +1404,7 @@ Forms: `hygiene sleeve` · Source: [NP-HW-NASAL-001 §6](np_hw_nasal_001.md#6-th
 
 ### i.MX RT1062
 
-**NXP i.MX RT1062.** A 600 MHz Arm Cortex-M7 crossover microcontroller of NXP's i.MX RT1060 family. It was NeurOne's main processor until the principal replaced it with the STM32N657 on 2026-12-22; firmware and documents that still name it await the port (`OI-FWHUB-55`).
+**NXP i.MX RT1062.** A 600 MHz Arm Cortex-M7 crossover microcontroller of NXP's i.MX RT1060 family. It was NeurOne's main processor until the principal replaced it with the STM32N657 on 2026-12-22; code and documents that still name it describe the retired part (`OI-FWHUB-55`).
 
 Forms: `i.MX RT1062` · Source: [NXP i.MX RT1060 product page](https://www.nxp.com/products/i.MX-RT1060)
 
@@ -1748,7 +1748,7 @@ Forms: none (`MAC` also means a Bluetooth or network MAC address in these docume
 
 ### main processor
 
-**Main processor.** The STMicroelectronics STM32N657 (Cortex-M55, FreeRTOS; firmware port from the i.MX RT1062 pending) that runs SW-02, the Class B hub firmware: session orchestration, EEG signal processing and device management. It sends the safety MCU an SPI heartbeat every 200 ms and requests stimulation enables, but the safety MCU, not it, owns every enable line.
+**Main processor.** The STMicroelectronics STM32N657 (Cortex-M55, FreeRTOS; firmware port from the i.MX RT1062 not finished, `OI-FWHUB-55`) that runs SW-02, the Class B hub firmware: session orchestration, EEG signal processing and device management. It sends the safety MCU an SPI heartbeat every 200 ms and requests stimulation enables, but the safety MCU, not it, owns every enable line.
 
 Forms: `main processor`, `Main processor` · Source: [hardware-detail.md §4.1](reference/hardware-detail.md#41-processor-stack--detail)
 
@@ -2702,7 +2702,7 @@ Forms: `SiO₂` · Source: [Wikipedia: Silicon dioxide](https://en.wikipedia.org
 
 ### SKU
 
-**Stock keeping unit.** A distinct item a business stocks and sells, identified by its own code. NeurOne documents use it for each distinct product or board variant, as in "one adult SKU covers 52–62 cm heads".
+**Stock keeping unit.** A distinct item a business stocks and sells, identified by its own code. NeurOne documents use it for each distinct product or board variant, as in "one adult SKU", the single adult helmet size.
 
 Forms: `SKU` · Source: [Wikipedia](https://en.wikipedia.org/wiki/Stock_keeping_unit)
 

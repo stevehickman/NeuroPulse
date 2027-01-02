@@ -4,6 +4,11 @@
 
 ## 7.1 Critical design changes (must be in tooling specifications before first cut)
 
+> **⚠ 2026-12-30: the cluster clamp named in the rows below is replaced** ([decision log](../status/completed-decisions.md),
+> 2026-12-30; calculated, not built). A module is pressed in by hand and a tool releases its own catch. One flat 45 mm
+> hexagon with one cut corner as its key fits all 31 sockets. **The ≤ 1 N promise to take a module out is not met by the
+> catch on paper (33 N calculated) and is not loosened:** Human Factors and Safety decide it.
+
 | Change | [BOM](../GLOSSARY.md#bom) delta | Why critical |
 |--------|-----------|-------------|
 | [ITO](../GLOSSARY.md#ito) → [AgNW](../GLOSSARY.md#agnw) conductive lens coating | +$8–12/lens | ITO: 0.5% strain-to-failure, cracks on flex or point impact. AgNW: 5–10% flex, compatible with hard coat, maintains 85–90% transmission |

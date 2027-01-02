@@ -37,8 +37,9 @@
   supply only, not a chip total (`OI-PWR-14`). With the part's internal converter the same case is 141.2 mA typical and
   1,051.3 mA maximum at 125 °C (Table 35, p. 150), the figure to design the converter's parts to (`NP-EMC-SMPS-001` §2.1).
   **Not stated here until sourced or measured:** on-chip [SRAM](../GLOSSARY.md#sram), external memory, CPU load and headroom, [BOM](../GLOSSARY.md#bom) cost
-  (`OI-COST-11`, through `docs/np_cost_001.md`), chip-level power and thermal (`OI-PWR-14`). The firmware is not ported
-  (`OI-FWHUB-55`).
+  (`OI-COST-11`, through `docs/np_cost_001.md`), chip-level power and thermal (`OI-PWR-14`). The firmware port
+  is not finished: the application and the bootloader build for the STM32N657, several drivers are not written, and nothing
+  has run on the part (`OI-FWHUB-55`).
   - **Why it changed.** `OI-PRIV-32`'s [RPMB](../GLOSSARY.md#rpmb) key source (option A) needs three hardware facts about the main processor. For the RT1062,
     [NXP](../GLOSSARY.md#nxp)'s public manual gives one; the other two are only in the security reference manual (IMXRT1060SRM), under
     NDA, which NXP would not release to the principal.
@@ -114,11 +115,21 @@
 >   nothing, which is why `EMF-1` is the measurement that decides every layer's value.
 
 ### 4.4 Fit system
+
+> **⚠ The helmet's design basis changed on 2026-12-30** ([decision log](../status/completed-decisions.md), 2026-12-30; every
+> figure is calculated, nothing is built). One shell with a light socket frame screwed inside replaces the two bowls, which
+> stay as the fallback. One flat hexagonal module, 45 mm across flats and 14 mm deep, fits all 31 sockets, in place of ~80
+> sockets for a domed 40 mm one, as helmet version 2 after people have worn a trial shell. A module is pressed in by hand
+> and a tool releases its own catch, in place of the cluster clamps. EEG electrodes sit in a soft net and stimulation on
+> separate pads, if Clinical agrees (`OI-EEGNET-01`). Most of the hub moves off the head; the safety processor and its
+> cut-off, every stimulation enable line, the main processor and the storage stay on it. Where §4.3 says "outer bowl",
+> it describes the older shell. **No safety limit changes.**
+
 - Boa-style occipital dial · 10cm range · 0.5mm/click · 50,000-cycle rated · enclosed PTFE-lined cable channel (prevents hair entanglement) · [Boa](../GLOSSARY.md#boa) replacement cable + tool in box · regrease kit available ($4.99 accessory)
 - 5-position forehead bridge (5mm steps)
 - Spring-decoupled electrode pods (80–120g, ±12mm, [Shore](../GLOSSARY.md#shore-hardness) 30A silicone)
 - Temporal stability wings (snap-on, stored in hub dock)
-- 1 adult [SKU](../GLOSSARY.md#sku) covers 52–62cm heads
+- 1 adult [SKU](../GLOSSARY.md#sku) is meant to cover 52–62cm heads: unproven until people have worn a trial shell, with an aim of at least 75 % of adults (the principal, 2026-12-30; `OI-HFE-09`)
 
 ### 4.5 Power
 

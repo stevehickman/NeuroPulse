@@ -257,7 +257,7 @@ Three software items, each with assigned IEC 62304 safety class:
 | Software item | Class | Rationale |
 |---|---|---|
 | Safety MCU firmware ([STM32G071](GLOSSARY.md#stm32g071)) | **Class C** | Controls stimulation enable [GPIO](GLOSSARY.md#gpio); failure or anomalous behaviour could directly harm patient |
-| [Main processor](GLOSSARY.md#main-processor) firmware ([NXP](GLOSSARY.md#nxp) [i.MX RT1062](GLOSSARY.md#imx-rt1062)) | **Class B** | Session orchestration, [EEG](GLOSSARY.md#eeg) processing; safety MCU provides independent safety backstop |
+| [Main processor](GLOSSARY.md#main-processor) firmware ([STM32N657](GLOSSARY.md#stm32n657)) | **Class B** | Session orchestration, [EEG](GLOSSARY.md#eeg) processing; safety MCU provides independent safety backstop |
 | iOS/Android application | **Class B** | Signs session protocols; UHDR/SHDR management; safety MCU provides independent safety backstop |
 
 Class C requires unit-level traceability from requirement → design → implementation → test, and full software problem resolution process.

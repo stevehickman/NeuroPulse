@@ -17,6 +17,12 @@ temperatures still require the CFD + bench work named in §7.
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The bezel was derived for a domed 40 mm module. No figure is recomputed: ME and Thermal decide
+> whether 1.0 mm holds for the flat one. The 42 °C and 62 °C limits are unchanged.
+
 ## 1. The coupling in one sentence
 
 The sacrificial bezel height `h_b` sets the **module-face-to-scalp air gap `s`**, and that one

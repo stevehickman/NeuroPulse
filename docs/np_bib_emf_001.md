@@ -26,6 +26,13 @@
 
 ---
 
+> **⚠ 2026-12-30: the outer bowl this document names is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. Where the text says outer bowl, it describes the older shell. What the literature supports does
+> not depend on the shell. Whether the shielding stays unbroken, and the coils stay one magnetic circuit with it, has to
+> be shown for the new shell ([EMC](GLOSSARY.md#emc)). No [dB](GLOSSARY.md#db) figure is measured for either.
+
 ## 1. Why this document exists
 
 CLAUDE.md §1 lists *"5-layer [EMF](GLOSSARY.md#emf) shielding + active [Helmholtz cancellation](GLOSSARY.md#helmholtz-cancellation) (only consumer brain

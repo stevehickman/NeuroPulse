@@ -95,8 +95,9 @@ What is left is not screens but wiring on some targets, below, and retiring the 
   (cinterop over `common/npps-ffi`; its parity run needs macOS). The validator's locale keys resolve through
   `InstallValidationText` on every host.
 - `OI-UI-KMP-07` — protocol signing. Every host signs: Android and desktop with the JDK's Ed25519, iOS and the browser
-  with the common `Ed25519ProtocolSigner` (pinned to RFC 8032 and, on the JVM, to the JDK). All keys are ephemeral
-  per process (`OI-AND-SIGN-01`); persisting one is open.
+  with the common `Ed25519ProtocolSigner` (pinned to RFC 8032 and, on the JVM, to the JDK). Android, iOS and
+  the desktop keep one key per installation (`REQ-SW03-73`, built 2026-12-11; this was `OI-AND-SIGN-01`). The browser has
+  no keystore and still signs with a key drawn for that run.
 - `OI-UI-KMP-08` — plurals. Compose Multiplatform 1.7 has no plural resources, so `sync-locales --compose-res`
   writes each family as flat `_one` / `_other` strings and `pluralString` picks one. That is right while every
   locale's text is English; real Arabic or Russian plural forms need a category rule there.

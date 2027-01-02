@@ -26,6 +26,12 @@ signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures 
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. Each figure for one module or for a zone is for the 40 mm module and the older lattice. None is
+> recomputed. The optical floor itself is a property of tissue and does not move with the module.
+
 ## 1. Why this document exists
 
 PR #210 locked the inclusive zone-membership rule (a midline socket belongs to both hemisphere

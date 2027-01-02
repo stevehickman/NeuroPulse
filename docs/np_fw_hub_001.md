@@ -453,7 +453,7 @@
 
 ## 1. Scope
 
-**In scope:** the hub control program — the [SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) [FreeRTOS](GLOSSARY.md#freertos) application that runs on the [i.MX RT1062](GLOSSARY.md#imx-rt1062)
+**In scope:** the hub control program — the [SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) [FreeRTOS](GLOSSARY.md#freertos) application that runs on the [STM32N657](GLOSSARY.md#stm32n657)
 [main processor](GLOSSARY.md#main-processor). Its task structure and bring-up order; the app↔hub transport framing; the signed
 session-descriptor wire format and everything verification rejects; the module registry; the session
 runner's execution model; the [UHDR](GLOSSARY.md#uhdr)/SHDR session logger and its durability model; the safety-MCU [SPI](GLOSSARY.md#spi)
@@ -4036,7 +4036,7 @@ pipelining client · `FWHUB-DRC-04` every §4.4 rejection has a negative test ·
 
 ## 14. Deliverable summary
 
-**What the program is.** The SW-02 FreeRTOS application on the i.MX RT1062: four tasks, one
+**What the program is.** The SW-02 FreeRTOS application on the STM32N657: four tasks, one
 reassembling transport, one signed-descriptor parser, one slot registry, one session runner, one
 UHDR/SHDR logger, one SPI channel to a Class C safety MCU that owns every enable line, and nine
 module drivers behind a five-function interface.

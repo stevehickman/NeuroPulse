@@ -158,7 +158,7 @@ edit.
 
 **What counts as a measurement** (CLAUDE.md Rev 48, `OI-ACC-02`; this full statement was moved here
 from the core in Rev 56). A calendar prompt is not only forbidden here, it is **unimplementable on
-this device**. There is no battery, coin cell or `VBAT` rail (CLAUDE.md §4.5), so the RT1062's [SNVS](../GLOSSARY.md#snvs)
+this device**. There is no battery, coin cell or `VBAT` rail (CLAUDE.md §4.5), so the [main processor](../GLOSSARY.md#main-processor)'s
 [RTC](../GLOSSARY.md#rtc) has no backup domain and wall time is lost on every disconnect. A replacement prompt therefore
 qualifies in exactly one of two ways, and the row must say which:
 

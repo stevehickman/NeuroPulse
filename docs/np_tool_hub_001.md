@@ -30,6 +30,12 @@
 
 ---
 
+> **⚠ 2026-12-30: most of the hub moves off the head** ([decision log](status/completed-decisions.md), 2026-12-30;
+> decided, not built). §2's placement of the whole hub at the occipital arch is the older design. The safety processor
+> and its cut-off, every stimulation enable line, the [main processor](GLOSSARY.md#main-processor) and the storage stay on the head, and the cable's
+> data is encrypted. Which of F-01 to F-04 belongs to which part is for ME to say; Safety has not reviewed the split. No
+> dimension changes here.
+
 ## 1. Scope
 
 This document specifies the four mandatory mechanical/tooling features of the [NeurOne](GLOSSARY.md#neurone) control hub enclosure identified in `docs/status/pending-decisions.md` §13.4 and `NP-DP-001` §6.3:

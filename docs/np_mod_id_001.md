@@ -125,7 +125,7 @@ boundary with the **consent** boundary, which is the correct place for it:
 ### 4.3 Provisioning, enrolment, and rotation
 
 - **Generation.** The first device of a fleet generates a 256-bit `fleet_key`
-  from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) [TRNG](GLOSSARY.md#trng) with [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b) health tests, on the same path
+  from the [STM32N657](GLOSSARY.md#stm32n657) [TRNG](GLOSSARY.md#trng) with [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b) health tests, on the same path
   already specified for the [warranty token](GLOSSARY.md#warranty-token) (NP-FW-EMMC-002 §A.2).
 - **Storage.** Config partition, under the AES-256-XTS SHDR key — alongside the
   warranty token, and with the same properties.

@@ -5,8 +5,8 @@
  * Q_* key in tutorial/locales/*.json, and the page resolves it with t() at render. A `cite`, `read` or `files` entry
  * that is a bare repository path stays literal (a path is an identifier); one that carries a note is a key.
  *
- * Every answer was checked against the file its `cite` names, on origin/main at 5693d066 (2026-12-06). When the code or
- * the rule moves, the question is wrong: fix the English in tutorial/locales/en.json in the same change (tutorial/README.md).
+ * Every answer was checked against the file its `cite` names, on origin/main at 5693d066 (2026-12-06); what was
+ * checked again since is listed in tutorial/README.md ("Keeping it true"). When the code or the rule moves, the question is wrong: fix the English in tutorial/locales/en.json in the same change (tutorial/README.md).
  *
  * Question types:
  *   single  one right option (answer: index)

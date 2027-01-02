@@ -48,6 +48,13 @@
 > merely unperformed, it is **not performable from the record**, and the reason also invalidates a
 > larger term that OI-HUB-C08 does not scope. See §5.
 
+> **⚠ 2026-12-30: the helmet this model costs is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The 80 sockets, the 30 tiles and the two bowls of this model are the older design's. Nothing is
+> re-costed here. **The figures stay floors for the older design and must not be quoted for the new one.** No price is
+> set and none follows from the change.
+
 ---
 
 ## 1. Scope and what changed
