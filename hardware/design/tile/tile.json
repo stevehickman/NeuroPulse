@@ -1,0 +1,3655 @@
+{
+ "_generator": "hardware/design/tile/tile.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document. No limit and no protocol is changed.",
+ "units": "mm, V, mA, mW/cm²; watts are heat in the busiest tile unless a name says electrical",
+ "assumed": {
+  "railTolerancePct": 5,
+  "dropoutV": 0.3,
+  "junctionC": [
+   60,
+   80
+  ],
+  "ledSourceToFaceMm": 2.59,
+  "windowIndex": 1.58,
+  "shareOfReturnedLightRecovered": 0.5
+ },
+ "window": {
+  "passPct": {
+   "typical": 90.1,
+   "worst": 82
+  },
+  "clearSheetByMaterialPct": {
+   "silicone": 85.8,
+   "acrylic": 83.9,
+   "polycarbonate": 82
+  },
+  "straightThroughPct": {
+   "silicone": 94.4,
+   "acrylic": 92.5,
+   "polycarbonate": 90.4
+  }
+ },
+ "efficiency": [
+  {
+   "id": "xpl",
+   "name": "Cree XLamp XP-L Photo Red S Line",
+   "evidence": "read",
+   "warm": "curve read",
+   "at": [
+    {
+     "mA": 100,
+     "typ25": 0.897,
+     "typ60": 0.871,
+     "typ80": 0.849,
+     "worst60": 0.674,
+     "lowFlux60": 0.749,
+     "worst80": 0.657,
+     "lowFlux80": 0.73
+    },
+    {
+     "mA": 150,
+     "typ25": 0.886,
+     "typ60": 0.86,
+     "typ80": 0.839,
+     "worst60": 0.668,
+     "lowFlux60": 0.74,
+     "worst80": 0.65,
+     "lowFlux80": 0.721
+    },
+    {
+     "mA": 200,
+     "typ25": 0.88,
+     "typ60": 0.854,
+     "typ80": 0.832,
+     "worst60": 0.663,
+     "lowFlux60": 0.735,
+     "worst80": 0.646,
+     "lowFlux80": 0.716
+    },
+    {
+     "mA": 350,
+     "typ25": 0.87,
+     "typ60": 0.844,
+     "typ80": 0.823,
+     "worst60": 0.657,
+     "lowFlux60": 0.727,
+     "worst80": 0.64,
+     "lowFlux80": 0.708
+    }
+   ]
+  },
+  {
+   "id": "sst",
+   "name": "Luminus SST-10-IRD-B130H-V810",
+   "evidence": "read",
+   "warm": "curves read; voltage falls 1.94 mV/°C on the curve, 3 in the table, so the curve is used",
+   "at": [
+    {
+     "mA": 100,
+     "typ25": 0.616,
+     "typ60": 0.588,
+     "typ80": 0.567,
+     "worst60": 0.467,
+     "lowFlux60": 0.5,
+     "worst80": 0.45,
+     "lowFlux80": 0.482
+    },
+    {
+     "mA": 150,
+     "typ25": 0.612,
+     "typ60": 0.584,
+     "typ80": 0.563,
+     "worst60": 0.464,
+     "lowFlux60": 0.496,
+     "worst80": 0.447,
+     "lowFlux80": 0.478
+    },
+    {
+     "mA": 200,
+     "typ25": 0.607,
+     "typ60": 0.58,
+     "typ80": 0.559,
+     "worst60": 0.461,
+     "lowFlux60": 0.492,
+     "worst80": 0.444,
+     "lowFlux80": 0.475
+    },
+    {
+     "mA": 350,
+     "typ25": 0.595,
+     "typ60": 0.568,
+     "typ80": 0.547,
+     "worst60": 0.452,
+     "lowFlux60": 0.483,
+     "worst80": 0.435,
+     "lowFlux80": 0.465
+    }
+   ]
+  },
+  {
+   "id": "smbb",
+   "name": "Ushio SMBB830D-1100",
+   "evidence": "read",
+   "warm": "none in the datasheet",
+   "at": [
+    {
+     "mA": 100,
+     "typ25": 0.5,
+     "typ60": 0.5,
+     "typ80": 0.5,
+     "worst60": 0.293,
+     "lowFlux60": 0.293,
+     "worst80": 0.293,
+     "lowFlux80": 0.293
+    },
+    {
+     "mA": 150,
+     "typ25": 0.495,
+     "typ60": 0.495,
+     "typ80": 0.495,
+     "worst60": 0.291,
+     "lowFlux60": 0.291,
+     "worst80": 0.291,
+     "lowFlux80": 0.291
+    },
+    {
+     "mA": 200,
+     "typ25": 0.49,
+     "typ60": 0.49,
+     "typ80": 0.49,
+     "worst60": 0.289,
+     "lowFlux60": 0.289,
+     "worst80": 0.289,
+     "lowFlux80": 0.289
+    },
+    {
+     "mA": 350,
+     "typ25": 0.478,
+     "typ60": 0.478,
+     "typ80": 0.478,
+     "worst60": 0.283,
+     "lowFlux60": 0.283,
+     "worst80": 0.283,
+     "lowFlux80": 0.283
+    }
+   ]
+  }
+ ],
+ "boards": [
+  {
+   "id": "now",
+   "what": "Present: 91 sites, 2835 bodies",
+   "sites": 91,
+   "pitchMm": 3.8,
+   "nir": 45,
+   "red": 45,
+   "outerSourceReachMm": 17.85,
+   "leafClearanceMm": 0.13,
+   "wallAt17p2": -0.65,
+   "boardEdgeBeyondLedMm": -0.5,
+   "rowGapAtNominalBodyMm": 0.49,
+   "uniformity": [
+    {
+     "gapMm": 1,
+     "nir": {
+      "meanOfNominal": 0.87,
+      "maxOfNominal": 1.64,
+      "innerMinToMax": 0.24,
+      "edgeMinToMean": 0.09
+     },
+     "red": {
+      "meanOfNominal": 0.85,
+      "maxOfNominal": 1.61,
+      "innerMinToMax": 0.18,
+      "edgeMinToMean": 0.15
+     }
+    },
+    {
+     "gapMm": 3.7,
+     "nir": {
+      "meanOfNominal": 0.75,
+      "maxOfNominal": 1.01,
+      "innerMinToMax": 0.62,
+      "edgeMinToMean": 0.29
+     },
+     "red": {
+      "meanOfNominal": 0.73,
+      "maxOfNominal": 0.98,
+      "innerMinToMax": 0.57,
+      "edgeMinToMean": 0.38
+     }
+    },
+    {
+     "gapMm": 7.9,
+     "nir": {
+      "meanOfNominal": 0.6,
+      "maxOfNominal": 0.76,
+      "innerMinToMax": 0.68,
+      "edgeMinToMean": 0.46
+     },
+     "red": {
+      "meanOfNominal": 0.59,
+      "maxOfNominal": 0.74,
+      "innerMinToMax": 0.68,
+      "edgeMinToMean": 0.5
+     }
+    },
+    {
+     "gapMm": 11.2,
+     "nir": {
+      "meanOfNominal": 0.51,
+      "maxOfNominal": 0.65,
+      "innerMinToMax": 0.66,
+      "edgeMinToMean": 0.54
+     },
+     "red": {
+      "meanOfNominal": 0.5,
+      "maxOfNominal": 0.64,
+      "innerMinToMax": 0.67,
+      "edgeMinToMean": 0.56
+     }
+    }
+   ]
+  },
+  {
+   "id": "chosen",
+   "what": "61 sites, near-infrared underdriven",
+   "sites": 61,
+   "pitchMm": 4.4,
+   "nir": 28,
+   "red": 24,
+   "outerSourceReachMm": 16.97,
+   "leafClearanceMm": 1.38,
+   "wallAt17p2": 0.23,
+   "boardEdgeBeyondLedMm": 0.38,
+   "rowGapAtNominalBodyMm": 0.36,
+   "uniformity": [
+    {
+     "gapMm": 1,
+     "nir": {
+      "meanOfNominal": 0.8,
+      "maxOfNominal": 1.32,
+      "innerMinToMax": 0.38,
+      "edgeMinToMean": 0.21
+     },
+     "red": {
+      "meanOfNominal": 0.79,
+      "maxOfNominal": 1.41,
+      "innerMinToMax": 0.28,
+      "edgeMinToMean": 0.23
+     }
+    },
+    {
+     "gapMm": 3.7,
+     "nir": {
+      "meanOfNominal": 0.68,
+      "maxOfNominal": 0.9,
+      "innerMinToMax": 0.66,
+      "edgeMinToMean": 0.37
+     },
+     "red": {
+      "meanOfNominal": 0.67,
+      "maxOfNominal": 0.91,
+      "innerMinToMax": 0.63,
+      "edgeMinToMean": 0.4
+     }
+    },
+    {
+     "gapMm": 7.9,
+     "nir": {
+      "meanOfNominal": 0.53,
+      "maxOfNominal": 0.68,
+      "innerMinToMax": 0.66,
+      "edgeMinToMean": 0.5
+     },
+     "red": {
+      "meanOfNominal": 0.53,
+      "maxOfNominal": 0.65,
+      "innerMinToMax": 0.73,
+      "edgeMinToMean": 0.53
+     }
+    },
+    {
+     "gapMm": 11.2,
+     "nir": {
+      "meanOfNominal": 0.44,
+      "maxOfNominal": 0.57,
+      "innerMinToMax": 0.66,
+      "edgeMinToMean": 0.57
+     },
+     "red": {
+      "meanOfNominal": 0.45,
+      "maxOfNominal": 0.55,
+      "innerMinToMax": 0.71,
+      "edgeMinToMean": 0.58
+     }
+    }
+   ]
+  },
+  {
+   "id": "fourteen",
+   "what": "61 sites, 14 near-infrared",
+   "sites": 61,
+   "pitchMm": 4.4,
+   "nir": 14,
+   "red": 24,
+   "outerSourceReachMm": 16.97,
+   "leafClearanceMm": 1.38,
+   "wallAt17p2": 0.23,
+   "boardEdgeBeyondLedMm": 0.38,
+   "rowGapAtNominalBodyMm": 0.36,
+   "uniformity": [
+    {
+     "gapMm": 1,
+     "nir": {
+      "meanOfNominal": 0.78,
+      "maxOfNominal": 1.86,
+      "innerMinToMax": 0.18,
+      "edgeMinToMean": 0.18
+     },
+     "red": {
+      "meanOfNominal": 0.77,
+      "maxOfNominal": 1.32,
+      "innerMinToMax": 0.33,
+      "edgeMinToMean": 0.27
+     }
+    },
+    {
+     "gapMm": 3.7,
+     "nir": {
+      "meanOfNominal": 0.65,
+      "maxOfNominal": 0.99,
+      "innerMinToMax": 0.5,
+      "edgeMinToMean": 0.34
+     },
+     "red": {
+      "meanOfNominal": 0.65,
+      "maxOfNominal": 0.84,
+      "innerMinToMax": 0.68,
+      "edgeMinToMean": 0.46
+     }
+    },
+    {
+     "gapMm": 7.9,
+     "nir": {
+      "meanOfNominal": 0.51,
+      "maxOfNominal": 0.64,
+      "innerMinToMax": 0.67,
+      "edgeMinToMean": 0.49
+     },
+     "red": {
+      "meanOfNominal": 0.52,
+      "maxOfNominal": 0.63,
+      "innerMinToMax": 0.75,
+      "edgeMinToMean": 0.58
+     }
+    },
+    {
+     "gapMm": 11.2,
+     "nir": {
+      "meanOfNominal": 0.43,
+      "maxOfNominal": 0.54,
+      "innerMinToMax": 0.67,
+      "edgeMinToMean": 0.56
+     },
+     "red": {
+      "meanOfNominal": 0.44,
+      "maxOfNominal": 0.54,
+      "innerMinToMax": 0.72,
+      "edgeMinToMean": 0.63
+     }
+    }
+   ]
+  },
+  {
+   "id": "large",
+   "what": "37 sites, fewer LEDs",
+   "sites": 37,
+   "pitchMm": 5.9,
+   "nir": 21,
+   "red": 12,
+   "outerSourceReachMm": 17.05,
+   "leafClearanceMm": 1.3,
+   "wallAt17p2": 0.15,
+   "boardEdgeBeyondLedMm": 0.3,
+   "rowGapAtNominalBodyMm": 1.66,
+   "uniformity": [
+    {
+     "gapMm": 1,
+     "nir": {
+      "meanOfNominal": 0.78,
+      "maxOfNominal": 1.33,
+      "innerMinToMax": 0.26,
+      "edgeMinToMean": 0.21
+     },
+     "red": {
+      "meanOfNominal": 0.75,
+      "maxOfNominal": 1.88,
+      "innerMinToMax": 0.14,
+      "edgeMinToMean": 0.25
+     }
+    },
+    {
+     "gapMm": 3.7,
+     "nir": {
+      "meanOfNominal": 0.66,
+      "maxOfNominal": 0.87,
+      "innerMinToMax": 0.63,
+      "edgeMinToMean": 0.4
+     },
+     "red": {
+      "meanOfNominal": 0.64,
+      "maxOfNominal": 0.9,
+      "innerMinToMax": 0.52,
+      "edgeMinToMean": 0.47
+     }
+    },
+    {
+     "gapMm": 7.9,
+     "nir": {
+      "meanOfNominal": 0.52,
+      "maxOfNominal": 0.65,
+      "innerMinToMax": 0.7,
+      "edgeMinToMean": 0.55
+     },
+     "red": {
+      "meanOfNominal": 0.5,
+      "maxOfNominal": 0.6,
+      "innerMinToMax": 0.8,
+      "edgeMinToMean": 0.61
+     }
+    },
+    {
+     "gapMm": 11.2,
+     "nir": {
+      "meanOfNominal": 0.44,
+      "maxOfNominal": 0.54,
+      "innerMinToMax": 0.69,
+      "edgeMinToMean": 0.61
+     },
+     "red": {
+      "meanOfNominal": 0.43,
+      "maxOfNominal": 0.51,
+      "innerMinToMax": 0.77,
+      "edgeMinToMean": 0.66
+     }
+    }
+   ]
+  }
+ ],
+ "chosenSites": [
+  {
+   "site": 0,
+   "x": 0,
+   "y": 0,
+   "use": "PD"
+  },
+  {
+   "site": 1,
+   "x": -2.2,
+   "y": -3.81,
+   "use": "n3"
+  },
+  {
+   "site": 2,
+   "x": 2.2,
+   "y": -3.81,
+   "use": "n0"
+  },
+  {
+   "site": 3,
+   "x": -4.4,
+   "y": 0,
+   "use": "n2"
+  },
+  {
+   "site": 4,
+   "x": 4.4,
+   "y": 0,
+   "use": "r0"
+  },
+  {
+   "site": 5,
+   "x": -2.2,
+   "y": 3.81,
+   "use": "r1"
+  },
+  {
+   "site": 6,
+   "x": 2.2,
+   "y": 3.81,
+   "use": "n1"
+  },
+  {
+   "site": 7,
+   "x": 0,
+   "y": -7.62,
+   "use": "-"
+  },
+  {
+   "site": 8,
+   "x": -6.6,
+   "y": -3.81,
+   "use": "-"
+  },
+  {
+   "site": 9,
+   "x": 6.6,
+   "y": -3.81,
+   "use": "-"
+  },
+  {
+   "site": 10,
+   "x": -6.6,
+   "y": 3.81,
+   "use": "-"
+  },
+  {
+   "site": 11,
+   "x": 6.6,
+   "y": 3.81,
+   "use": "n2"
+  },
+  {
+   "site": 12,
+   "x": 0,
+   "y": 7.62,
+   "use": "-"
+  },
+  {
+   "site": 13,
+   "x": -4.4,
+   "y": -7.62,
+   "use": "r1"
+  },
+  {
+   "site": 14,
+   "x": 4.4,
+   "y": -7.62,
+   "use": "r1"
+  },
+  {
+   "site": 15,
+   "x": -8.8,
+   "y": 0,
+   "use": "r1"
+  },
+  {
+   "site": 16,
+   "x": 8.8,
+   "y": 0,
+   "use": "-"
+  },
+  {
+   "site": 17,
+   "x": -4.4,
+   "y": 7.62,
+   "use": "r0"
+  },
+  {
+   "site": 18,
+   "x": 4.4,
+   "y": 7.62,
+   "use": "-"
+  },
+  {
+   "site": 19,
+   "x": -11,
+   "y": -3.81,
+   "use": "n1"
+  },
+  {
+   "site": 20,
+   "x": 11,
+   "y": -3.81,
+   "use": "r1"
+  },
+  {
+   "site": 21,
+   "x": -11,
+   "y": 3.81,
+   "use": "n3"
+  },
+  {
+   "site": 22,
+   "x": 11,
+   "y": 3.81,
+   "use": "n0"
+  },
+  {
+   "site": 23,
+   "x": -2.2,
+   "y": -11.43,
+   "use": "n1"
+  },
+  {
+   "site": 24,
+   "x": 2.2,
+   "y": -11.43,
+   "use": "r0"
+  },
+  {
+   "site": 25,
+   "x": -8.8,
+   "y": -7.62,
+   "use": "-"
+  },
+  {
+   "site": 26,
+   "x": 8.8,
+   "y": -7.62,
+   "use": "n1"
+  },
+  {
+   "site": 27,
+   "x": -8.8,
+   "y": 7.62,
+   "use": "n0"
+  },
+  {
+   "site": 28,
+   "x": 8.8,
+   "y": 7.62,
+   "use": "r1"
+  },
+  {
+   "site": 29,
+   "x": -2.2,
+   "y": 11.43,
+   "use": "n2"
+  },
+  {
+   "site": 30,
+   "x": 2.2,
+   "y": 11.43,
+   "use": "r1"
+  },
+  {
+   "site": 31,
+   "x": -6.6,
+   "y": -11.43,
+   "use": "n0"
+  },
+  {
+   "site": 32,
+   "x": 6.6,
+   "y": -11.43,
+   "use": "n3"
+  },
+  {
+   "site": 33,
+   "x": -13.2,
+   "y": 0,
+   "use": "r0"
+  },
+  {
+   "site": 34,
+   "x": 13.2,
+   "y": 0,
+   "use": "n3"
+  },
+  {
+   "site": 35,
+   "x": -6.6,
+   "y": 11.43,
+   "use": "n1"
+  },
+  {
+   "site": 36,
+   "x": 6.6,
+   "y": 11.43,
+   "use": "n3"
+  },
+  {
+   "site": 37,
+   "x": 0,
+   "y": -15.24,
+   "use": "n2"
+  },
+  {
+   "site": 38,
+   "x": -13.2,
+   "y": -7.62,
+   "use": "r0"
+  },
+  {
+   "site": 39,
+   "x": 13.2,
+   "y": -7.62,
+   "use": "n2"
+  },
+  {
+   "site": 40,
+   "x": -13.2,
+   "y": 7.62,
+   "use": "n2"
+  },
+  {
+   "site": 41,
+   "x": 13.2,
+   "y": 7.62,
+   "use": "r0"
+  },
+  {
+   "site": 42,
+   "x": 0,
+   "y": 15.24,
+   "use": "r0"
+  },
+  {
+   "site": 43,
+   "x": -4.4,
+   "y": -15.24,
+   "use": "r0"
+  },
+  {
+   "site": 44,
+   "x": 4.4,
+   "y": -15.24,
+   "use": "r1"
+  },
+  {
+   "site": 45,
+   "x": -11,
+   "y": -11.43,
+   "use": "n3"
+  },
+  {
+   "site": 46,
+   "x": 11,
+   "y": -11.43,
+   "use": "r0"
+  },
+  {
+   "site": 47,
+   "x": -11,
+   "y": 11.43,
+   "use": "r0"
+  },
+  {
+   "site": 48,
+   "x": 11,
+   "y": 11.43,
+   "use": "n1"
+  },
+  {
+   "site": 49,
+   "x": -4.4,
+   "y": 15.24,
+   "use": "n3"
+  },
+  {
+   "site": 50,
+   "x": 4.4,
+   "y": 15.24,
+   "use": "n0"
+  },
+  {
+   "site": 51,
+   "x": -15.4,
+   "y": -3.81,
+   "use": "n2"
+  },
+  {
+   "site": 52,
+   "x": 15.4,
+   "y": -3.81,
+   "use": "r0"
+  },
+  {
+   "site": 53,
+   "x": -15.4,
+   "y": 3.81,
+   "use": "r1"
+  },
+  {
+   "site": 54,
+   "x": 15.4,
+   "y": 3.81,
+   "use": "r1"
+  },
+  {
+   "site": 55,
+   "x": -8.8,
+   "y": -15.24,
+   "use": "r1"
+  },
+  {
+   "site": 56,
+   "x": 8.8,
+   "y": -15.24,
+   "use": "n0"
+  },
+  {
+   "site": 57,
+   "x": -17.6,
+   "y": 0,
+   "use": "n0"
+  },
+  {
+   "site": 58,
+   "x": 17.6,
+   "y": 0,
+   "use": "n1"
+  },
+  {
+   "site": 59,
+   "x": -8.8,
+   "y": 15.24,
+   "use": "r1"
+  },
+  {
+   "site": 60,
+   "x": 8.8,
+   "y": 15.24,
+   "use": "r0"
+  }
+ ],
+ "strings": {
+  "nir": [
+   {
+    "level": 400,
+    "strings": 4,
+    "mAPerString": 100,
+    "voltsPerLed": 2.855,
+    "stringVoltsCold": 20.5,
+    "fitsLowRail": true,
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.833
+   },
+   {
+    "level": 322.4,
+    "strings": 4,
+    "mAPerString": 81,
+    "voltsPerLed": 2.847,
+    "stringVoltsCold": 20.4,
+    "fitsLowRail": true,
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.83
+   },
+   {
+    "level": 121,
+    "strings": 4,
+    "mAPerString": 31,
+    "voltsPerLed": 2.808,
+    "stringVoltsCold": 20.1,
+    "fitsLowRail": true,
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.819
+   },
+   {
+    "level": 60,
+    "strings": 4,
+    "mAPerString": 15,
+    "voltsPerLed": 2.78,
+    "stringVoltsCold": 19.9,
+    "fitsLowRail": true,
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.811
+   },
+   {
+    "level": 36,
+    "strings": 4,
+    "mAPerString": 9,
+    "voltsPerLed": 2.76,
+    "stringVoltsCold": 19.8,
+    "fitsLowRail": true,
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.805
+   },
+   {
+    "level": 22,
+    "strings": 4,
+    "mAPerString": 6,
+    "voltsPerLed": 2.741,
+    "stringVoltsCold": 19.7,
+    "fitsLowRail": true,
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.799
+   }
+  ],
+  "red": [
+   {
+    "level": 400,
+    "strings": 2,
+    "mAPerString": 130,
+    "voltsPerLed": 1.749,
+    "stringVoltsCold": 21.4,
+    "fitsLowRail": true,
+    "efficiency": 0.864,
+    "shareOfFeedReachingLeds": 0.874
+   },
+   {
+    "level": 322.4,
+    "strings": 2,
+    "mAPerString": 105,
+    "voltsPerLed": 1.735,
+    "stringVoltsCold": 21.2,
+    "fitsLowRail": true,
+    "efficiency": 0.87,
+    "shareOfFeedReachingLeds": 0.868
+   },
+   {
+    "level": 121,
+    "strings": 2,
+    "mAPerString": 41,
+    "voltsPerLed": 1.674,
+    "stringVoltsCold": 20.5,
+    "fitsLowRail": true,
+    "efficiency": 0.871,
+    "shareOfFeedReachingLeds": 0.837
+   },
+   {
+    "level": 60,
+    "strings": 2,
+    "mAPerString": 21,
+    "voltsPerLed": 1.629,
+    "stringVoltsCold": 19.9,
+    "fitsLowRail": true,
+    "efficiency": 0.871,
+    "shareOfFeedReachingLeds": 0.815
+   },
+   {
+    "level": 36,
+    "strings": 2,
+    "mAPerString": 13,
+    "voltsPerLed": 1.597,
+    "stringVoltsCold": 19.5,
+    "fitsLowRail": true,
+    "efficiency": 0.871,
+    "shareOfFeedReachingLeds": 0.799
+   },
+   {
+    "level": 22,
+    "strings": 2,
+    "mAPerString": 8,
+    "voltsPerLed": 1.566,
+    "stringVoltsCold": 19.2,
+    "fitsLowRail": true,
+    "efficiency": 0.871,
+    "shareOfFeedReachingLeds": 0.783
+   }
+  ],
+  "nirFourteen": {
+   "strings": 2,
+   "mAPerString": 201,
+   "voltsPerLed": 2.888,
+   "stringVoltsCold": 20.7,
+   "fitsLowRail": true,
+   "efficiency": 0.579,
+   "shareOfFeedReachingLeds": 0.842
+  },
+  "nirEightInSeries": {
+   "strings": 4,
+   "mAPerString": 88,
+   "voltsPerLed": 2.85,
+   "stringVoltsCold": 23.3,
+   "fitsLowRail": false,
+   "efficiency": 0.588,
+   "shareOfFeedReachingLeds": 0.95
+  },
+  "nirHighBin7": {
+   "strings": 4,
+   "mAPerString": 118,
+   "voltsPerLed": 3.062,
+   "stringVoltsCold": 21.9,
+   "fitsLowRail": true,
+   "efficiency": 0.466,
+   "shareOfFeedReachingLeds": 0.893
+  },
+  "redHighBin12": {
+   "strings": 2,
+   "mAPerString": 144,
+   "voltsPerLed": 2.036,
+   "stringVoltsCold": 24.8,
+   "fitsLowRail": false,
+   "efficiency": 0.668,
+   "shareOfFeedReachingLeds": 1.018
+  }
+ },
+ "regulator": {
+  "feedAmpsBothPeaks": 0.66,
+  "perContactOf3": 0.22,
+  "perContactOneLost": 0.33,
+  "regulatorWattsPerStringPeak": {
+   "nir": 0.52,
+   "red": 0.55
+  },
+  "oneLedShorted": {
+   "nir": 0.81,
+   "red": 0.77
+  }
+ },
+ "oneStringOpen": [
+  {
+   "string": "n0",
+   "left": 0.75,
+   "atGap3p7": 0.5
+  },
+  {
+   "string": "n1",
+   "left": 0.75,
+   "atGap3p7": 0.54
+  },
+  {
+   "string": "n2",
+   "left": 0.75,
+   "atGap3p7": 0.61
+  },
+  {
+   "string": "n3",
+   "left": 0.75,
+   "atGap3p7": 0.56
+  },
+  {
+   "string": "r0",
+   "left": 0.5,
+   "atGap3p7": 0.38
+  },
+  {
+   "string": "r1",
+   "left": 0.5,
+   "atGap3p7": 0.4
+  }
+ ],
+ "builds": [
+  {
+   "id": "typical",
+   "name": "Typical LEDs, junction 60 °C",
+   "nirPerString": 7,
+   "redPerString": 12,
+   "nirLeds": 28,
+   "redLeds": 24
+  },
+  {
+   "id": "warm",
+   "name": "Typical LEDs, junction 80 °C",
+   "nirPerString": 7,
+   "redPerString": 12,
+   "nirLeds": 28,
+   "redLeds": 24
+  },
+  {
+   "id": "worst",
+   "name": "Worst datasheet flux and voltage, 60 °C, worst window",
+   "nirPerString": 7,
+   "redPerString": 10,
+   "nirLeds": 28,
+   "redLeds": 20
+  },
+  {
+   "id": "lowFlux",
+   "name": "Worst flux at typical voltage, 60 °C",
+   "nirPerString": 7,
+   "redPerString": 12,
+   "nirLeds": 28,
+   "redLeds": 24
+  },
+  {
+   "id": "worstHot",
+   "name": "Worst flux, voltage and window, 80 °C",
+   "nirPerString": 7,
+   "redPerString": 10,
+   "nirLeds": 28,
+   "redLeds": 20
+  },
+  {
+   "id": "noLoss",
+   "name": "Typical LEDs, 60 °C, window loss left out (as before)",
+   "nirPerString": 7,
+   "redPerString": 12,
+   "nirLeds": 28,
+   "redLeds": 24
+  },
+  {
+   "id": "second",
+   "name": "Next best near-infrared LED, Ushio SMBB830D-1100",
+   "nirPerString": 14,
+   "redPerString": 12,
+   "nirLeds": 28,
+   "redLeds": 24
+  },
+  {
+   "id": "secondWorst",
+   "name": "The same at its minimum flux",
+   "nirPerString": 12,
+   "redPerString": 10,
+   "nirLeds": 24,
+   "redLeds": 20
+  }
+ ],
+ "protocols": [
+  {
+   "name": "Gamma Focus",
+   "file": "01-gamma-focus.npps",
+   "tiles": 27,
+   "skip": "",
+   "averageTermOf1": 0.648,
+   "ask": {
+    "designTarget": 3.55,
+    "typical": 1.492,
+    "warm": 1.636,
+    "worst": 2.637,
+    "lowFlux": 1.97,
+    "worstHot": 2.833,
+    "noLoss": 1.18,
+    "second": 1.862,
+    "secondWorst": 3.772
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.513,
+     "m25": 0.399,
+     "a30": 0.384,
+     "m30": 0.273
+    },
+    "structurePost": {
+     "a25": 0.519,
+     "m25": 0.404,
+     "a30": 0.389,
+     "m30": 0.276
+    },
+    "frontFan": {
+     "a25": 0.691,
+     "m25": 0.555,
+     "a30": 0.515,
+     "m30": 0.38
+    }
+   }
+  },
+  {
+   "name": "Alpha Calm",
+   "file": "02-alpha-calm.npps",
+   "tiles": 34,
+   "skip": "",
+   "averageTermOf1": 0.607,
+   "ask": {
+    "designTarget": 3.328,
+    "typical": 1.401,
+    "warm": 1.536,
+    "worst": 2.473,
+    "lowFlux": 1.849,
+    "worstHot": 2.656,
+    "noLoss": 1.11,
+    "second": 1.749,
+    "secondWorst": 3.544
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.456,
+     "m25": 0.354,
+     "a30": 0.342,
+     "m30": 0.242
+    },
+    "structurePost": {
+     "a25": 0.46,
+     "m25": 0.358,
+     "a30": 0.345,
+     "m30": 0.244
+    },
+    "frontFan": {
+     "a25": 0.545,
+     "m25": 0.436,
+     "a30": 0.409,
+     "m30": 0.3
+    }
+   }
+  },
+  {
+   "name": "Deep Sleep",
+   "file": "03-deep-sleep.npps",
+   "tiles": 16,
+   "skip": "",
+   "averageTermOf1": 0.486,
+   "ask": {
+    "designTarget": 2.663,
+    "typical": 1.133,
+    "warm": 1.241,
+    "worst": 1.987,
+    "lowFlux": 1.49,
+    "worstHot": 2.132,
+    "noLoss": 0.899,
+    "second": 1.414,
+    "secondWorst": 2.854
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.671,
+     "m25": 0.524,
+     "a30": 0.505,
+     "m30": 0.36
+    },
+    "structurePost": {
+     "a25": 0.683,
+     "m25": 0.534,
+     "a30": 0.513,
+     "m30": 0.366
+    },
+    "frontFan": {
+     "a25": 0.765,
+     "m25": 0.612,
+     "a30": 0.574,
+     "m30": 0.421
+    }
+   }
+  },
+  {
+   "name": "Memory Boost",
+   "file": "04-memory-boost.npps",
+   "tiles": 6,
+   "skip": "1064 nm, not a T1-A channel",
+   "averageTermOf1": 0.25,
+   "ask": {
+    "designTarget": 5.994,
+    "typical": 3.399,
+    "warm": 3.707,
+    "worst": 5.145,
+    "lowFlux": 4.453,
+    "worstHot": 5.542,
+    "noLoss": 2.807,
+    "second": 4.558,
+    "secondWorst": 9.05
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 1.061,
+     "m25": 0.84,
+     "a30": 0.794,
+     "m30": 0.575
+    },
+    "structurePost": {
+     "a25": 1.093,
+     "m25": 0.865,
+     "a30": 0.817,
+     "m30": 0.592
+    },
+    "frontFan": {
+     "a25": 1.381,
+     "m25": 1.122,
+     "a30": 1.021,
+     "m30": 0.762
+    }
+   }
+  },
+  {
+   "name": "Anxiety Relief",
+   "file": "05-anxiety-relief.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.526,
+   "ask": {
+    "designTarget": 2.884,
+    "typical": 1.223,
+    "warm": 1.339,
+    "worst": 2.149,
+    "lowFlux": 1.609,
+    "worstHot": 2.307,
+    "noLoss": 0.969,
+    "second": 1.526,
+    "secondWorst": 3.084
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.711,
+     "m25": 0.561,
+     "a30": 0.531,
+     "m30": 0.382
+    },
+    "structurePost": {
+     "a25": 0.724,
+     "m25": 0.571,
+     "a30": 0.54,
+     "m30": 0.389
+    },
+    "frontFan": {
+     "a25": 0.971,
+     "m25": 0.789,
+     "a30": 0.718,
+     "m30": 0.536
+    }
+   }
+  },
+  {
+   "name": "Flow State",
+   "file": "06-flow-state.npps",
+   "tiles": 30,
+   "skip": "",
+   "averageTermOf1": 0.648,
+   "ask": {
+    "designTarget": 3.55,
+    "typical": 1.492,
+    "warm": 1.636,
+    "worst": 2.637,
+    "lowFlux": 1.97,
+    "worstHot": 2.833,
+    "noLoss": 1.18,
+    "second": 1.862,
+    "secondWorst": 3.772
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.509,
+     "m25": 0.396,
+     "a30": 0.382,
+     "m30": 0.271
+    },
+    "structurePost": {
+     "a25": 0.515,
+     "m25": 0.401,
+     "a30": 0.386,
+     "m30": 0.274
+    },
+    "frontFan": {
+     "a25": 0.635,
+     "m25": 0.508,
+     "a30": 0.476,
+     "m30": 0.349
+    }
+   }
+  },
+  {
+   "name": "Vascular Baseline",
+   "file": "07-vascular-baseline.npps",
+   "tiles": 34,
+   "skip": "",
+   "averageTermOf1": 2.592,
+   "ask": {
+    "designTarget": 14.202,
+    "typical": 5.967,
+    "warm": 6.544,
+    "worst": 10.549,
+    "lowFlux": 7.881,
+    "worstHot": 11.332,
+    "noLoss": 4.719,
+    "second": 7.449,
+    "secondWorst": 15.09
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.456,
+     "m25": 0.354,
+     "a30": 0.342,
+     "m30": 0.242
+    },
+    "structurePost": {
+     "a25": 0.46,
+     "m25": 0.358,
+     "a30": 0.345,
+     "m30": 0.244
+    },
+    "frontFan": {
+     "a25": 0.545,
+     "m25": 0.436,
+     "a30": 0.409,
+     "m30": 0.3
+    }
+   }
+  },
+  {
+   "name": "ADHD Focus",
+   "file": "08-adhd-focus.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.567,
+   "ask": {
+    "designTarget": 3.107,
+    "typical": 1.312,
+    "warm": 1.438,
+    "worst": 2.312,
+    "lowFlux": 1.729,
+    "worstHot": 2.481,
+    "noLoss": 1.04,
+    "second": 1.638,
+    "secondWorst": 3.315
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.711,
+     "m25": 0.561,
+     "a30": 0.531,
+     "m30": 0.382
+    },
+    "structurePost": {
+     "a25": 0.724,
+     "m25": 0.571,
+     "a30": 0.54,
+     "m30": 0.389
+    },
+    "frontFan": {
+     "a25": 0.971,
+     "m25": 0.789,
+     "a30": 0.718,
+     "m30": 0.536
+    }
+   }
+  },
+  {
+   "name": "Focus Prime",
+   "file": "13-focus-prime.npps",
+   "tiles": 34,
+   "skip": "",
+   "averageTermOf1": 0.648,
+   "ask": {
+    "designTarget": 3.55,
+    "typical": 1.492,
+    "warm": 1.636,
+    "worst": 2.637,
+    "lowFlux": 1.97,
+    "worstHot": 2.833,
+    "noLoss": 1.18,
+    "second": 1.862,
+    "secondWorst": 3.772
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.456,
+     "m25": 0.354,
+     "a30": 0.342,
+     "m30": 0.242
+    },
+    "structurePost": {
+     "a25": 0.46,
+     "m25": 0.358,
+     "a30": 0.345,
+     "m30": 0.244
+    },
+    "frontFan": {
+     "a25": 0.545,
+     "m25": 0.436,
+     "a30": 0.409,
+     "m30": 0.3
+    }
+   }
+  },
+  {
+   "name": "Gamma + Theta",
+   "file": "14-gamma-theta-coupled.npps",
+   "tiles": 30,
+   "skip": "",
+   "averageTermOf1": 0.607,
+   "ask": {
+    "designTarget": 3.328,
+    "typical": 1.401,
+    "warm": 1.536,
+    "worst": 2.473,
+    "lowFlux": 1.849,
+    "worstHot": 2.656,
+    "noLoss": 1.11,
+    "second": 1.749,
+    "secondWorst": 3.544
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.51,
+     "m25": 0.397,
+     "a30": 0.382,
+     "m30": 0.271
+    },
+    "structurePost": {
+     "a25": 0.516,
+     "m25": 0.402,
+     "a30": 0.386,
+     "m30": 0.274
+    },
+    "frontFan": {
+     "a25": 0.637,
+     "m25": 0.51,
+     "a30": 0.478,
+     "m30": 0.351
+    }
+   }
+  },
+  {
+   "name": "Full T1 Immersive",
+   "file": "15-full-t1-immersive.npps",
+   "tiles": 34,
+   "skip": "",
+   "averageTermOf1": 0.607,
+   "ask": {
+    "designTarget": 3.328,
+    "typical": 1.401,
+    "warm": 1.536,
+    "worst": 2.473,
+    "lowFlux": 1.849,
+    "worstHot": 2.656,
+    "noLoss": 1.11,
+    "second": 1.749,
+    "secondWorst": 3.544
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.456,
+     "m25": 0.354,
+     "a30": 0.342,
+     "m30": 0.242
+    },
+    "structurePost": {
+     "a25": 0.46,
+     "m25": 0.358,
+     "a30": 0.345,
+     "m30": 0.244
+    },
+    "frontFan": {
+     "a25": 0.545,
+     "m25": 0.436,
+     "a30": 0.409,
+     "m30": 0.3
+    }
+   }
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "file": "clinical-01-pbm-alzheimers-chun.npps",
+   "tiles": 27,
+   "skip": "",
+   "averageTermOf1": 0.228,
+   "ask": {
+    "designTarget": 1.358,
+    "typical": 1.015,
+    "warm": 1.107,
+    "worst": 1.538,
+    "lowFlux": 1.331,
+    "worstHot": 1.658,
+    "noLoss": 0.838,
+    "second": 1.361,
+    "secondWorst": 2.698
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.513,
+     "m25": 0.399,
+     "a30": 0.384,
+     "m30": 0.273
+    },
+    "structurePost": {
+     "a25": 0.519,
+     "m25": 0.404,
+     "a30": 0.389,
+     "m30": 0.276
+    },
+    "frontFan": {
+     "a25": 0.691,
+     "m25": 0.555,
+     "a30": 0.515,
+     "m30": 0.38
+    }
+   }
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "file": "clinical-01-pbm-alzheimers-wozniak.npps",
+   "tiles": 27,
+   "skip": "",
+   "averageTermOf1": 0.091,
+   "ask": {
+    "designTarget": 0.548,
+    "typical": 0.419,
+    "warm": 0.457,
+    "worst": 0.632,
+    "lowFlux": 0.548,
+    "worstHot": 0.68,
+    "noLoss": 0.346,
+    "second": 0.573,
+    "secondWorst": 1.117
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.513,
+     "m25": 0.399,
+     "a30": 0.384,
+     "m30": 0.273
+    },
+    "structurePost": {
+     "a25": 0.519,
+     "m25": 0.404,
+     "a30": 0.389,
+     "m30": 0.276
+    },
+    "frontFan": {
+     "a25": 0.691,
+     "m25": 0.555,
+     "a30": 0.515,
+     "m30": 0.38
+    }
+   }
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "file": "clinical-02-pbm-mci.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.215,
+   "ask": {
+    "designTarget": 1.29,
+    "typical": 0.966,
+    "warm": 1.053,
+    "worst": 1.463,
+    "lowFlux": 1.265,
+    "worstHot": 1.576,
+    "noLoss": 0.797,
+    "second": 1.295,
+    "secondWorst": 2.568
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.711,
+     "m25": 0.561,
+     "a30": 0.531,
+     "m30": 0.382
+    },
+    "structurePost": {
+     "a25": 0.724,
+     "m25": 0.571,
+     "a30": 0.54,
+     "m30": 0.389
+    },
+    "frontFan": {
+     "a25": 0.971,
+     "m25": 0.789,
+     "a30": 0.718,
+     "m30": 0.536
+    }
+   },
+   "small": {
+    "asDesigned": {
+     "a25": 1.478,
+     "m25": 1.17,
+     "a30": 1.108,
+     "m30": 0.802
+    },
+    "structurePost": {
+     "a25": 1.545,
+     "m25": 1.224,
+     "a30": 1.157,
+     "m30": 0.838
+    },
+    "frontFan": {
+     "a25": 1.919,
+     "m25": 1.559,
+     "a30": 1.419,
+     "m30": 1.059
+    }
+   }
+  },
+  {
+   "name": "Alzheimer's 1064 nm",
+   "file": "clinical-03-pbm-alzheimers-1064.npps",
+   "tiles": 27,
+   "skip": "1064 nm, not a T1-A channel",
+   "averageTermOf1": 0.1,
+   "ask": {
+    "designTarget": 5.994,
+    "typical": 1.391,
+    "warm": 1.516,
+    "worst": 2.096,
+    "lowFlux": 1.818,
+    "worstHot": 2.257,
+    "noLoss": 1.151,
+    "second": 1.924,
+    "secondWorst": 3.71
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.513,
+     "m25": 0.399,
+     "a30": 0.384,
+     "m30": 0.273
+    },
+    "structurePost": {
+     "a25": 0.519,
+     "m25": 0.404,
+     "a30": 0.389,
+     "m30": 0.276
+    },
+    "frontFan": {
+     "a25": 0.691,
+     "m25": 0.555,
+     "a30": 0.515,
+     "m30": 0.38
+    }
+   }
+  },
+  {
+   "name": "Depression, Cassano",
+   "file": "clinical-04-pbm-depression-cassano.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.102,
+   "ask": {
+    "designTarget": 0.652,
+    "typical": 0.514,
+    "warm": 0.56,
+    "worst": 0.77,
+    "lowFlux": 0.67,
+    "worstHot": 0.829,
+    "noLoss": 0.426,
+    "second": 0.752,
+    "secondWorst": 1.411
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.711,
+     "m25": 0.561,
+     "a30": 0.531,
+     "m30": 0.382
+    },
+    "structurePost": {
+     "a25": 0.724,
+     "m25": 0.571,
+     "a30": 0.54,
+     "m30": 0.389
+    },
+    "frontFan": {
+     "a25": 0.971,
+     "m25": 0.789,
+     "a30": 0.718,
+     "m30": 0.536
+    }
+   },
+   "small": {
+    "asDesigned": {
+     "a25": 1.478,
+     "m25": 1.17,
+     "a30": 1.108,
+     "m30": 0.802
+    },
+    "structurePost": {
+     "a25": 1.545,
+     "m25": 1.224,
+     "a30": 1.157,
+     "m30": 0.838
+    },
+    "frontFan": {
+     "a25": 1.919,
+     "m25": 1.559,
+     "a30": 1.419,
+     "m30": 1.059
+    }
+   }
+  },
+  {
+   "name": "Depression, Schiffer",
+   "file": "clinical-04-pbm-depression-schiffer.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.753,
+   "ask": {
+    "designTarget": 4.527,
+    "typical": 3.399,
+    "warm": 3.707,
+    "worst": 5.145,
+    "lowFlux": 4.453,
+    "worstHot": 5.542,
+    "noLoss": 2.807,
+    "second": 4.558,
+    "secondWorst": 9.05
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.932,
+     "m25": 0.737,
+     "a30": 0.697,
+     "m30": 0.504
+    },
+    "structurePost": {
+     "a25": 0.955,
+     "m25": 0.756,
+     "a30": 0.714,
+     "m30": 0.516
+    },
+    "frontFan": {
+     "a25": 1.23,
+     "m25": 1,
+     "a30": 0.909,
+     "m30": 0.679
+    }
+   },
+   "small": {
+    "asDesigned": {
+     "a25": 2.06,
+     "m25": 1.635,
+     "a30": 1.549,
+     "m30": 1.125
+    },
+    "structurePost": {
+     "a25": 2.198,
+     "m25": 1.745,
+     "a30": 1.652,
+     "m30": 1.2
+    },
+    "frontFan": {
+     "a25": 2.546,
+     "m25": 2.07,
+     "a30": 1.883,
+     "m30": 1.406
+    }
+   }
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "file": "clinical-05-pbm-anxiety-maiello.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.082,
+   "ask": {
+    "designTarget": 0.543,
+    "typical": 0.43,
+    "warm": 0.468,
+    "worst": 0.644,
+    "lowFlux": 0.56,
+    "worstHot": 0.693,
+    "noLoss": 0.357,
+    "second": 0.636,
+    "secondWorst": 1.187
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.711,
+     "m25": 0.561,
+     "a30": 0.531,
+     "m30": 0.382
+    },
+    "structurePost": {
+     "a25": 0.724,
+     "m25": 0.571,
+     "a30": 0.54,
+     "m30": 0.389
+    },
+    "frontFan": {
+     "a25": 0.971,
+     "m25": 0.789,
+     "a30": 0.718,
+     "m30": 0.536
+    }
+   },
+   "small": {
+    "asDesigned": {
+     "a25": 1.478,
+     "m25": 1.17,
+     "a30": 1.108,
+     "m30": 0.802
+    },
+    "structurePost": {
+     "a25": 1.545,
+     "m25": 1.224,
+     "a30": 1.157,
+     "m30": 0.838
+    },
+    "frontFan": {
+     "a25": 1.919,
+     "m25": 1.559,
+     "a30": 1.419,
+     "m30": 1.059
+    }
+   }
+  },
+  {
+   "name": "Anxiety, Wang",
+   "file": "clinical-05-pbm-anxiety-wang.npps",
+   "tiles": 6,
+   "skip": "",
+   "averageTermOf1": 0.892,
+   "ask": {
+    "designTarget": 5.614,
+    "typical": 4.192,
+    "warm": 4.573,
+    "worst": 6.354,
+    "lowFlux": 5.495,
+    "worstHot": 6.853,
+    "noLoss": 3.461,
+    "second": 5.619,
+    "secondWorst": 11.14
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 1.061,
+     "m25": 0.84,
+     "a30": 0.794,
+     "m30": 0.575
+    },
+    "structurePost": {
+     "a25": 1.093,
+     "m25": 0.865,
+     "a30": 0.817,
+     "m30": 0.592
+    },
+    "frontFan": {
+     "a25": 1.381,
+     "m25": 1.122,
+     "a30": 1.021,
+     "m30": 0.762
+    }
+   },
+   "small": {
+    "asDesigned": {
+     "a25": 1.998,
+     "m25": 1.586,
+     "a30": 1.502,
+     "m30": 1.091
+    },
+    "structurePost": {
+     "a25": 2.127,
+     "m25": 1.69,
+     "a30": 1.598,
+     "m30": 1.162
+    },
+    "frontFan": {
+     "a25": 2.444,
+     "m25": 1.986,
+     "a30": 1.808,
+     "m30": 1.349
+    }
+   }
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "file": "clinical-06-pbm-tbi.npps",
+   "tiles": 27,
+   "skip": "",
+   "averageTermOf1": 0.066,
+   "ask": {
+    "designTarget": 0.398,
+    "typical": 0.318,
+    "warm": 0.346,
+    "worst": 0.475,
+    "lowFlux": 0.414,
+    "worstHot": 0.511,
+    "noLoss": 0.264,
+    "second": 0.478,
+    "secondWorst": 0.886
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.513,
+     "m25": 0.399,
+     "a30": 0.384,
+     "m30": 0.273
+    },
+    "structurePost": {
+     "a25": 0.519,
+     "m25": 0.404,
+     "a30": 0.389,
+     "m30": 0.276
+    },
+    "frontFan": {
+     "a25": 0.691,
+     "m25": 0.555,
+     "a30": 0.515,
+     "m30": 0.38
+    }
+   }
+  },
+  {
+   "name": "Autism",
+   "file": "clinical-07-pbm-autism.npps",
+   "tiles": 4,
+   "skip": "850 nm, no channel",
+   "averageTermOf1": 0.05,
+   "ask": {
+    "designTarget": 0.365,
+    "typical": 0.282,
+    "warm": 0.307,
+    "worst": 0.424,
+    "lowFlux": 0.368,
+    "worstHot": 0.457,
+    "noLoss": 0.233,
+    "second": 0.394,
+    "secondWorst": 0.756
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 1.535,
+     "m25": 1.221,
+     "a30": 1.144,
+     "m30": 0.833
+    },
+    "structurePost": {
+     "a25": 1.606,
+     "m25": 1.279,
+     "a30": 1.197,
+     "m30": 0.872
+    },
+    "frontFan": {
+     "a25": 1.829,
+     "m25": 1.485,
+     "a30": 1.353,
+     "m30": 1.009
+    }
+   }
+  },
+  {
+   "name": "Parkinson's",
+   "file": "clinical-08-pbm-parkinsons.npps",
+   "tiles": 5,
+   "skip": "",
+   "averageTermOf1": 0.404,
+   "ask": {
+    "designTarget": 2.219,
+    "typical": 0.953,
+    "warm": 1.043,
+    "worst": 1.662,
+    "lowFlux": 1.251,
+    "worstHot": 1.782,
+    "noLoss": 0.757,
+    "second": 1.19,
+    "secondWorst": 2.391
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 1.349,
+     "m25": 1.067,
+     "a30": 1.01,
+     "m30": 0.731
+    },
+    "structurePost": {
+     "a25": 1.405,
+     "m25": 1.112,
+     "a30": 1.051,
+     "m30": 0.76
+    },
+    "frontFan": {
+     "a25": 1.749,
+     "m25": 1.421,
+     "a30": 1.294,
+     "m30": 0.966
+    }
+   }
+  }
+ ],
+ "passes": [
+  {
+   "leds": "designTarget",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [],
+   "m25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "designTarget",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "designTarget",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [],
+   "m25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "designTarget",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "designTarget",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "designTarget",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "typical",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "typical",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "typical",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "typical",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "typical",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  {
+   "leds": "typical",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  {
+   "leds": "warm",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "warm",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "warm",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "warm",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "warm",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ]
+  },
+  {
+   "leds": "warm",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ]
+  },
+  {
+   "leds": "worst",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "worst",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "worst",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "worst",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "worst",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "worst",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "lowFlux",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [],
+   "m25": [
+    "Anxiety, Maiello"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "lowFlux",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "lowFlux",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [],
+   "m25": [
+    "Anxiety, Maiello"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "lowFlux",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "lowFlux",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "lowFlux",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "worstHot",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "worstHot",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "worstHot",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "worstHot",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "worstHot",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "worstHot",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "noLoss",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ]
+  },
+  {
+   "leds": "noLoss",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ]
+  },
+  {
+   "leds": "noLoss",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  {
+   "leds": "noLoss",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  {
+   "leds": "noLoss",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Anxiety Relief",
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  {
+   "leds": "noLoss",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Anxiety Relief",
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ]
+  },
+  {
+   "leds": "second",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "second",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "second",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "second",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "second",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "second",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "secondWorst",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "secondWorst",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "secondWorst",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "secondWorst",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "a30": [],
+   "m25": [
+    "Anxiety, Maiello"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "secondWorst",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [],
+   "a30": [],
+   "m25": [],
+   "m30": []
+  },
+  {
+   "leds": "secondWorst",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "a30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m25": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ],
+   "m30": []
+  }
+ ],
+ "shareOfAuthoredLightThatFitsPct": [
+  {
+   "name": "Gamma Focus",
+   "room25": 35,
+   "room30": 26
+  },
+  {
+   "name": "Alpha Calm",
+   "room25": 33,
+   "room30": 25
+  },
+  {
+   "name": "Deep Sleep",
+   "room25": 60,
+   "room30": 45
+  },
+  {
+   "name": "Anxiety Relief",
+   "room25": 59,
+   "room30": 44
+  },
+  {
+   "name": "Flow State",
+   "room25": 35,
+   "room30": 26
+  },
+  {
+   "name": "Vascular Baseline",
+   "room25": 8,
+   "room30": 6
+  },
+  {
+   "name": "ADHD Focus",
+   "room25": 55,
+   "room30": 41
+  },
+  {
+   "name": "Focus Prime",
+   "room25": 31,
+   "room30": 23
+  },
+  {
+   "name": "Gamma + Theta",
+   "room25": 37,
+   "room30": 28
+  },
+  {
+   "name": "Full T1 Immersive",
+   "room25": 33,
+   "room30": 25
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "room25": 51,
+   "room30": 38
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "room25": 100,
+   "room30": 93
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "room25": 75,
+   "room30": 56
+  },
+  {
+   "name": "Depression, Cassano",
+   "room25": 100,
+   "room30": 100
+  },
+  {
+   "name": "Depression, Schiffer",
+   "room25": 28,
+   "room30": 21
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "room25": 100,
+   "room30": 100
+  },
+  {
+   "name": "Anxiety, Wang",
+   "room25": 26,
+   "room30": 19
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "room25": 100,
+   "room30": 100
+  },
+  {
+   "name": "Parkinson's",
+   "room25": 100,
+   "room30": 100
+  }
+ ],
+ "leastNirProductPct": [
+  {
+   "name": "Alzheimer's, Chun",
+   "ownZones": {
+    "room25": 73,
+    "room30": 81
+   }
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "ownZones": {
+    "room25": 46.7,
+    "room30": 55.2
+   }
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "ownZones": {
+    "room25": 61.6,
+    "room30": 70.4
+   },
+   "smallZones": {
+    "room25": 39.6,
+    "room30": 47.7
+   }
+  },
+  {
+   "name": "Depression, Cassano",
+   "ownZones": {
+    "room25": 42.9,
+    "room30": 51.5
+   },
+   "smallZones": {
+    "room25": 24.6,
+    "room30": 30.8
+   }
+  },
+  {
+   "name": "Depression, Schiffer",
+   "ownZones": {
+    "room25": 88.9,
+    "room30": 95.2
+   },
+   "smallZones": {
+    "room25": 66.1,
+    "room30": 74.5
+   }
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "ownZones": {
+    "room25": 38,
+    "room30": 46.2
+   },
+   "smallZones": {
+    "room25": 21.3,
+    "room30": 26.9
+   }
+  },
+  {
+   "name": "Anxiety, Wang",
+   "ownZones": {
+    "room25": 90.5,
+    "room30": 96.5
+   },
+   "smallZones": {
+    "room25": 73.2,
+    "room30": 81.1
+   }
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "ownZones": {
+    "room25": 38.8,
+    "room30": 46.9
+   }
+  }
+ ],
+ "leastLedEfficiencyByWindowLoss": [
+  {
+   "windowLossPct": 0,
+   "leastLedPctAt30": {
+    "Alzheimer's, Woźniak-Mitał": 55,
+    "Depression, Cassano": 52,
+    "Anxiety, Maiello": 46,
+    "Brain injury, Naeser": 47
+   }
+  },
+  {
+   "windowLossPct": 5,
+   "leastLedPctAt30": {
+    "Alzheimer's, Woźniak-Mitał": 58,
+    "Depression, Cassano": 54,
+    "Anxiety, Maiello": 49,
+    "Brain injury, Naeser": 49
+   }
+  },
+  {
+   "windowLossPct": 8,
+   "leastLedPctAt30": {
+    "Alzheimer's, Woźniak-Mitał": 60,
+    "Depression, Cassano": 56,
+    "Anxiety, Maiello": 50,
+    "Brain injury, Naeser": 51
+   }
+  },
+  {
+   "windowLossPct": 10,
+   "leastLedPctAt30": {
+    "Alzheimer's, Woźniak-Mitał": 61,
+    "Depression, Cassano": 57,
+    "Anxiety, Maiello": 51,
+    "Brain injury, Naeser": 52
+   }
+  },
+  {
+   "windowLossPct": 15,
+   "leastLedPctAt30": {
+    "Alzheimer's, Woźniak-Mitał": 65,
+    "Depression, Cassano": 61,
+    "Anxiety, Maiello": 54,
+    "Brain injury, Naeser": 55
+   }
+  }
+ ],
+ "leastRedProductPctParkinsons30": [
+  {
+   "withNirProductPct": 55.00000000000001,
+   "leastRedProductPct": 67
+  },
+  {
+   "withNirProductPct": 52,
+   "leastRedProductPct": 72
+  },
+  {
+   "withNirProductPct": 47,
+   "leastRedProductPct": 85
+  }
+ ],
+ "benchTest": {
+  "decidesOn": "LED efficiency at a 60 °C junction, 5 to 120 mA, times the share the window passes",
+  "goPct": 52,
+  "stopUnderPct": 47,
+  "cases": [
+   {
+    "leds": "typical LEDs",
+    "window": "typical",
+    "ledPct": 58.8,
+    "windowPassPct": 90.1,
+    "productPct": 53,
+    "outcome": "go",
+    "fitAt30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ],
+    "fitAt25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ]
+   },
+   {
+    "leds": "typical LEDs",
+    "window": "worst",
+    "ledPct": 58.8,
+    "windowPassPct": 82,
+    "productPct": 48.2,
+    "outcome": "part",
+    "fitAt30": [
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ],
+    "fitAt25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ]
+   },
+   {
+    "leds": "least light, typical volts",
+    "window": "typical",
+    "ledPct": 50,
+    "windowPassPct": 90.1,
+    "productPct": 45,
+    "outcome": "stop",
+    "fitAt30": [],
+    "fitAt25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ]
+   },
+   {
+    "leds": "least light, typical volts",
+    "window": "worst",
+    "ledPct": 50,
+    "windowPassPct": 82,
+    "productPct": 41,
+    "outcome": "stop",
+    "fitAt30": [],
+    "fitAt25": [
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ]
+   },
+   {
+    "leds": "least light, most volts",
+    "window": "typical",
+    "ledPct": 46.7,
+    "windowPassPct": 90.1,
+    "productPct": 42.1,
+    "outcome": "stop",
+    "fitAt30": [],
+    "fitAt25": [
+     "Anxiety, Maiello",
+     "Brain injury, Naeser"
+    ]
+   },
+   {
+    "leds": "least light, most volts",
+    "window": "worst",
+    "ledPct": 46.7,
+    "windowPassPct": 82,
+    "productPct": 38.3,
+    "outcome": "stop",
+    "fitAt30": [],
+    "fitAt25": [
+     "Anxiety, Maiello"
+    ]
+   }
+  ]
+ }
+}

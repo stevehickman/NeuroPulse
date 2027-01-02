@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 370" width="680" height="370" font-family="system-ui, sans-serif" font-size="12"><title>Neck moment</title><rect width="680" height="370" fill="#ffffff"/>
+<text x="20.0" y="24.0" fill="#191919" font-size="16" font-weight="600">Moment the helmet puts on the neck, sitting still</text>
+<text x="20.0" y="43.0"  fill="#666666">N·m about the joint of skull and neck. Part fit, goggles and ear cups on. The head alone: 1.2, 2.0, 2.6.</text>
+<line x1="60.0" y1="300.0" x2="640.0" y2="300.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="52.0" y="304.0"  fill="#666666" text-anchor="end">0.0</text>
+<line x1="60.0" y1="235.0" x2="640.0" y2="235.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="52.0" y="239.0"  fill="#666666" text-anchor="end">0.5</text>
+<line x1="60.0" y1="170.0" x2="640.0" y2="170.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="52.0" y="174.0"  fill="#666666" text-anchor="end">1.0</text>
+<line x1="60.0" y1="105.0" x2="640.0" y2="105.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="52.0" y="109.0"  fill="#666666" text-anchor="end">1.5</text>
+<path d="M95 300V281.9q0 -4 4 -4h36q4 0 4 4V300Z" fill="#257de0"/>
+<text x="117.0" y="271.9" fill="#191919" text-anchor="middle" font-size="11">0.17</text>
+<path d="M141 300V278.0q0 -4 4 -4h36q4 0 4 4V300Z" fill="#f47230"/>
+<text x="163.0" y="268.0" fill="#191919" text-anchor="middle" font-size="11">0.20</text>
+<path d="M187 300V271.5q0 -4 4 -4h36q4 0 4 4V300Z" fill="#00b894"/>
+<text x="209.0" y="261.5" fill="#191919" text-anchor="middle" font-size="11">0.25</text>
+<text x="163.0" y="320.0"  fill="#666666" text-anchor="middle">upright</text>
+<path d="M285 300V193.5q0 -4 4 -4h36q4 0 4 4V300Z" fill="#257de0"/>
+<text x="307.0" y="183.5" fill="#191919" text-anchor="middle" font-size="11">0.85</text>
+<path d="M331 300V192.2q0 -4 4 -4h36q4 0 4 4V300Z" fill="#f47230"/>
+<text x="353.0" y="182.2" fill="#191919" text-anchor="middle" font-size="11">0.86</text>
+<path d="M377 300V187.0q0 -4 4 -4h36q4 0 4 4V300Z" fill="#00b894"/>
+<text x="399.0" y="177.0" fill="#191919" text-anchor="middle" font-size="11">0.90</text>
+<text x="353.0" y="320.0"  fill="#666666" text-anchor="middle">20° forward</text>
+<path d="M475 300V118.1q0 -4 4 -4h36q4 0 4 4V300Z" fill="#257de0"/>
+<text x="497.0" y="108.1" fill="#191919" text-anchor="middle" font-size="11">1.43</text>
+<path d="M521 300V119.4q0 -4 4 -4h36q4 0 4 4V300Z" fill="#f47230"/>
+<text x="543.0" y="109.4" fill="#191919" text-anchor="middle" font-size="11">1.42</text>
+<path d="M567 300V115.5q0 -4 4 -4h36q4 0 4 4V300Z" fill="#00b894"/>
+<text x="589.0" y="105.5" fill="#191919" text-anchor="middle" font-size="11">1.45</text>
+<text x="543.0" y="320.0"  fill="#666666" text-anchor="middle">40° forward</text>
+<rect x="70" y="340" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="88.0" y="350.0" fill="#191919" >Now, 2,150 g</text>
+<rect x="260" y="340" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="278.0" y="350.0" fill="#191919" >Hexagon 45 mm, 2,130 g</text>
+<rect x="450" y="340" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="468.0" y="350.0" fill="#191919" >Hexagon 50 mm, 2,110 g</text>
+</svg>

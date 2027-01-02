@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 537" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#191919"><rect width="940" height="537" fill="#ffffff"/><text x="24" y="32" font-size="18" font-weight="bold">Where the grams can come from</text><text x="24" y="52" fill="#666666">Everything on, 20 tiles, 16 mm sockets. Nominal, calculated, nothing weighed. The scale starts at 1.6 kg.</text>
+<path d="M380 84V501" stroke="#e7e7e7" />
+<text x="380" y="78" text-anchor="middle" fill="#666666">1.6</text>
+<path d="M460 84V501" stroke="#666666" stroke-dasharray="5 4"/>
+<text x="460" y="78" text-anchor="middle" fill="#666666">target 1.7</text>
+<path d="M540 84V501" stroke="#e7e7e7" />
+<text x="540" y="78" text-anchor="middle" fill="#666666">1.8</text>
+<path d="M620 84V501" stroke="#e7e7e7" />
+<text x="620" y="78" text-anchor="middle" fill="#666666">1.9</text>
+<path d="M700 84V501" stroke="#666666" stroke-dasharray="5 4"/>
+<text x="700" y="78" text-anchor="middle" fill="#666666">ceiling 2.0</text>
+<path d="M780 84V501" stroke="#e7e7e7" />
+<text x="780" y="78" text-anchor="middle" fill="#666666">2.1</text>
+<path d="M860 84V501" stroke="#e7e7e7" />
+<text x="860" y="78" text-anchor="middle" fill="#666666">2.2</text>
+<text x="368" y="106" text-anchor="end" font-weight="bold">Present design</text>
+<rect x="380" y="92" width="440" height="19" rx="3" fill="#257de0"/>
+<text x="827" y="106" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-weight="bold">2.15 kg</text>
+<text x="368" y="133" text-anchor="end" >Fit parts designed to 125 g</text>
+<rect x="773.2" y="119" width="44" height="19" rx="3" fill="#00b894"/>
+<text x="824.2" y="133" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−55 g</text>
+<text x="368" y="160" text-anchor="end" >Frame in glass-filled PA12, not PBT</text>
+<rect x="737.2" y="146" width="36" height="19" rx="3" fill="#00b894"/>
+<text x="780.2" y="160" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−45 g</text>
+<text x="368" y="187" text-anchor="end" >11 mm posts, plated foil at each landing</text>
+<rect x="714" y="173" width="23.2" height="19" rx="3" fill="#00b894"/>
+<text x="744.2" y="187" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−29 g</text>
+<text x="368" y="214" text-anchor="end" >Blanks formed from 0.4 mm sheet</text>
+<rect x="699.6" y="200" width="14.4" height="19" rx="3" fill="#00b894"/>
+<text x="721" y="214" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−18 g</text>
+<text x="368" y="241" text-anchor="end" >Cable plug at the clothing clip</text>
+<rect x="689.2" y="227" width="10.4" height="19" rx="3" fill="#00b894"/>
+<text x="706.6" y="241" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−13 g</text>
+<text x="368" y="268" text-anchor="end" >Tile driver boards 0.5 mm, not 0.8</text>
+<rect x="679.6" y="254" width="9.6" height="19" rx="3" fill="#00b894"/>
+<text x="696.2" y="268" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−12 g</text>
+<text x="368" y="295" text-anchor="end" font-weight="bold">Set (a): no loss of function</text>
+<rect x="380" y="281" width="296" height="19" rx="3" fill="#257de0"/>
+<text x="683" y="295" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-weight="bold">1.97 kg</text>
+<text x="368" y="322" text-anchor="end" >Mu-metal 0.1 mm, not 0.2</text>
+<rect x="603.6" y="308" width="76" height="19" rx="3" fill="#f47230"/>
+<text x="686.6" y="322" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−95 g</text>
+<text x="368" y="349" text-anchor="end" >Carbon skins 0.5 mm on 1.5 mm of foam</text>
+<rect x="546" y="335" width="57.6" height="19" rx="3" fill="#f47230"/>
+<text x="610.6" y="349" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−72 g</text>
+<text x="368" y="376" text-anchor="end" >Plastic round the mu-metal 0.15 mm, not 0.3</text>
+<rect x="529.2" y="362" width="16.8" height="19" rx="3" fill="#f47230"/>
+<text x="553" y="376" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−21 g</text>
+<text x="368" y="403" text-anchor="end" font-weight="bold">Set (b): the principal decides</text>
+<rect x="380" y="389" width="152" height="19" rx="3" fill="#257de0"/>
+<text x="539" y="403" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-weight="bold">1.79 kg</text>
+<text x="368" y="430" text-anchor="end" >Planar in-ear phones, bone elements on short arms</text>
+<rect x="479.6" y="416" width="49.6" height="19" rx="3" fill="#6a4ce2"/>
+<text x="536.2" y="430" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−62 g</text>
+<text x="368" y="457" text-anchor="end" >Contacts in the 20 used sockets only</text>
+<rect x="462.8" y="443" width="16.8" height="19" rx="3" fill="#6a4ce2"/>
+<text x="486.6" y="457" stroke="#ffffff" stroke-width="4" paint-order="stroke" >−21 g</text>
+<text x="368" y="484" text-anchor="end" font-weight="bold">Set (b+): sound and sockets cut too</text>
+<rect x="380" y="470" width="80" height="19" rx="3" fill="#257de0"/>
+<text x="467" y="484" stroke="#ffffff" stroke-width="4" paint-order="stroke" font-weight="bold">1.70 kg</text>
+</svg>

@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1000" height="700" fill="#fff"/>
+<text x="24" y="34" font-size="19" font-weight="bold">Driver board: first placement</text>
+<text x="24" y="54" >To scale, 12 times. Seen from the head, so the parts are on the near side. 54 parts, 0.5 mm board. Placement only, no tracks.</text>
+<path d="M612 436.6 L612 333.4 L485.9 115 L174.1 115 L18.2 385 L174.1 655 L485.9 655 Z" fill="#eef2f5" stroke="#333" stroke-width="0.8"/>
+<path d="M598.8 399.4 L598.8 370.6 L468.6 145 L432 145 L432 154.6 L228 154.6 L228 145 L191.4 145 L52.9 385 L191.4 625 L228 625 L228 615.4 L432 615.4 L432 625 L468.6 625 Z" fill="#68af88" fill-opacity="0.35" stroke="#333" stroke-width="0.8"/>
+<circle cx="330" cy="385" r="78" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<circle cx="330" cy="385" r="72" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<text x="330" y="389" text-anchor="middle">Heat post</text>
+<path d="M210 262 L450 262 L450 148 L210 148 Z" fill="#fff" stroke="#777" stroke-dasharray="5 4"/>
+<circle cx="238.6" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="269" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="299.5" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="330" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="360.5" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="391" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="421.4" cy="235.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="238.6" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="269" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="299.5" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="330" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="360.5" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="391" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="421.4" cy="205" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="253.8" cy="174.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="284.3" cy="174.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="314.8" cy="174.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="345.2" cy="174.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="375.7" cy="174.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="406.2" cy="174.5" r="8" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<circle cx="253.8" cy="174.5" r="10.5" fill="none" stroke="#1d4f91" stroke-width="2"/>
+<circle cx="406.2" cy="174.5" r="10.5" fill="none" stroke="#1d4f91" stroke-width="2"/>
+<circle cx="84" cy="385" r="18" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<circle cx="453" cy="598" r="18" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<circle cx="207" cy="598" r="18" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<path d="M125.6 436.5 L98.6 452.1 L156.2 551.9 L183.2 536.3 Z" fill="#e8d9f2" stroke="#333" stroke-width="0.8"/>
+<path d="M486 349 L534 349 L534 301 L486 301 Z" fill="#bcd3ee" stroke="#555" stroke-width="0.7"/>
+<text x="510" y="328.5" text-anchor="middle" font-size="9.5">U1</text>
+<path d="M480.6 459.4 L515.4 459.4 L515.4 430.6 L480.6 430.6 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<text x="498" y="448.5" text-anchor="middle" font-size="9.5">Ref</text>
+<path d="M510 409 L534 409 L534 385 L510 385 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<text x="522" y="400.5" text-anchor="middle" font-size="9.5">Avg</text>
+<path d="M462 427 L486 427 L486 403 L462 403 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<text x="474" y="418.5" text-anchor="middle" font-size="9.5">Avg</text>
+<path d="M154.8 280 L193.2 280 L193.2 250 L154.8 250 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<text x="174" y="268.5" text-anchor="middle" font-size="9.5">24 V</text>
+<path d="M130.8 328 L169.2 328 L169.2 298 L130.8 298 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<text x="150" y="316.5" text-anchor="middle" font-size="9.5">24 V</text>
+<path d="M258 505 L282 505 L282 481 L258 481 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<text x="270" y="496.5" text-anchor="middle" font-size="9.5">Amp</text>
+<path d="M390 505 L414 505 L414 481 L390 481 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<text x="402" y="496.5" text-anchor="middle" font-size="9.5">Amp</text>
+<path d="M203.4 319 L216.6 319 L216.6 307 L203.4 307 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M215.4 295 L228.6 295 L228.6 283 L215.4 283 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M219 532 L243 532 L243 508 L219 508 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<text x="231" y="523.5" text-anchor="middle" font-size="9.5">T</text>
+<path d="M192.6 545.2 L203.4 545.2 L203.4 518.8 L192.6 518.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M237 482.2 L255 482.2 L255 473.8 L237 473.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M228 494.2 L246 494.2 L246 485.8 L228 485.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M214.8 505 L223.2 505 L223.2 487 L214.8 487 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M220.8 564.4 L247.2 564.4 L247.2 553.6 L220.8 553.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M261 518.2 L279 518.2 L279 509.8 L261 509.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M247.8 526 L256.2 526 L256.2 508 L247.8 508 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M261 530.2 L279 530.2 L279 521.8 L261 521.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M291 562 L315 562 L315 538 L291 538 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<text x="303" y="553.5" text-anchor="middle" font-size="9.5">T</text>
+<path d="M262.8 582.4 L289.2 582.4 L289.2 571.6 L262.8 571.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M288 509.2 L306 509.2 L306 500.8 L288 500.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M285 521.2 L303 521.2 L303 512.8 L285 512.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M282 533.2 L300 533.2 L300 524.8 L282 524.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M307.8 588.4 L334.2 588.4 L334.2 577.6 L307.8 577.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M315 515.2 L333 515.2 L333 506.8 L315 506.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M315 527.2 L333 527.2 L333 518.8 L315 518.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M318 539.2 L336 539.2 L336 530.8 L318 530.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M366 559 L390 559 L390 535 L366 535 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<text x="378" y="550.5" text-anchor="middle" font-size="9.5">T</text>
+<path d="M352.8 585.4 L379.2 585.4 L379.2 574.6 L352.8 574.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M345 512.2 L363 512.2 L363 503.8 L345 503.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M345 524.2 L363 524.2 L363 515.8 L345 515.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M345 536.2 L363 536.2 L363 527.8 L345 527.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M397.8 570.4 L424.2 570.4 L424.2 559.6 L397.8 559.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M376.8 508 L385.2 508 L385.2 490 L376.8 490 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M378 521.2 L396 521.2 L396 512.8 L378 512.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M393 533.2 L411 533.2 L411 524.8 L393 524.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M432 520 L456 520 L456 496 L432 496 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<text x="444" y="511.5" text-anchor="middle" font-size="9.5">T</text>
+<path d="M436.8 549.4 L463.2 549.4 L463.2 538.6 L436.8 538.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M396 476.2 L414 476.2 L414 467.8 L396 467.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M418.8 505 L427.2 505 L427.2 487 L418.8 487 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M411 518.2 L429 518.2 L429 509.8 L411 509.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M469.8 516.4 L496.2 516.4 L496.2 505.6 L469.8 505.6 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M417 470.2 L435 470.2 L435 461.8 L417 461.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M426 482.2 L444 482.2 L444 473.8 L426 473.8 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M448.8 490 L457.2 490 L457.2 472 L448.8 472 Z" fill="#f1c98d" stroke="#555" stroke-width="0.7"/>
+<path d="M472.8 322 L481.2 322 L481.2 304 L472.8 304 Z" fill="#bcd3ee" stroke="#555" stroke-width="0.7"/>
+<path d="M472.8 343 L481.2 343 L481.2 325 L472.8 325 Z" fill="#bcd3ee" stroke="#555" stroke-width="0.7"/>
+<path d="M465 356.2 L483 356.2 L483 347.8 L465 347.8 Z" fill="#bcd3ee" stroke="#555" stroke-width="0.7"/>
+<path d="M486 362.2 L504 362.2 L504 353.8 L486 353.8 Z" fill="#bcd3ee" stroke="#555" stroke-width="0.7"/>
+<path d="M477 374.2 L495 374.2 L495 365.8 L477 365.8 Z" fill="#bcd3ee" stroke="#555" stroke-width="0.7"/>
+<path d="M466.8 454 L475.2 454 L475.2 436 L466.8 436 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<path d="M454.8 454 L463.2 454 L463.2 436 L454.8 436 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<path d="M459 467.2 L477 467.2 L477 458.8 L459 458.8 Z" fill="#cfe6c8" stroke="#555" stroke-width="0.7"/>
+<path d="M406.2 174.5 L682 124 L686 124" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="406.2" cy="174.5" r="2.2" fill="#222" />
+<text x="690" y="128" >Seat contact and its return, ringed</text>
+<path d="M448.8 241 L682 154 L686 154" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="448.8" cy="241" r="2.2" fill="#222" />
+<text x="690" y="158" >Contact field, 20 pads on the board behind</text>
+<path d="M530.4 317.8 L682 276 L686 276" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="530.4" cy="317.8" r="2.2" fill="#222" />
+<text x="690" y="280" >U1, module processor</text>
+<path d="M612 385 L682 385 L686 385" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="612" cy="385" r="2.2" fill="#222" />
+<text x="690" y="389" >Cut corner, the key</text>
+<path d="M511.8 437.8 L682 436 L686 436" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="511.8" cy="437.8" r="2.2" fill="#222" />
+<text x="690" y="440" >Fixed reference and averaging limiters</text>
+<path d="M452.4 500.8 L682 476 L686 476" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="452.4" cy="500.8" r="2.2" fill="#222" />
+<text x="690" y="480" >T, transistors for two strings each</text>
+<path d="M453 598 L682 596 L686 596" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="453" cy="598" r="2.2" fill="#222" />
+<text x="690" y="600" >Screw boss, one of three</text>
+<path d="M134.9 518.2 L62 681 L66 681" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="134.9" cy="518.2" r="2.2" fill="#222" />
+<text x="70" y="685" >Flexible link to the light board, 19 ways</text>
+<path d="M690 509 L703 509 L703 522 L690 522 Z" fill="#f1c98d" stroke="#333" stroke-width="0.8"/>
+<text x="708" y="520" >Power</text>
+<path d="M788 509 L801 509 L801 522 L788 522 Z" fill="#bcd3ee" stroke="#333" stroke-width="0.8"/>
+<text x="806" y="520" >Logic</text>
+<path d="M886 509 L899 509 L899 522 L886 522 Z" fill="#cfe6c8" stroke="#333" stroke-width="0.8"/>
+<text x="904" y="520" >Quiet parts</text>
+<path d="M690 640 L810 640" fill="none" stroke="#222" stroke-width="2"/>
+<text x="820" y="644" >10 mm</text>
+</svg>

@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 585" width="1010" height="585" font-family="system-ui, sans-serif" font-size="12"><title>Emitting share by module size and shape</title><rect width="1010" height="585" fill="#ffffff"/>
+<text x="20.0" y="24.0" fill="#191919" font-size="16" font-weight="600">Share of the usable inner face that emits light, by module size</text>
+<text x="20.0" y="43.0"  fill="#666666">Size: width of the hexagon with the same area, mm. Number by each point: sockets. Bar: spread of three searches. Grey: the other shapes.</text>
+<text x="45.0" y="75.0" fill="#191919" font-weight="600">Hexagon</text>
+<line x1="45.0" y1="260.0" x2="250.0" y2="260.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="264.0"  fill="#666666" text-anchor="end">40%</text>
+<line x1="45.0" y1="205.3" x2="250.0" y2="205.3" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="209.3"  fill="#666666" text-anchor="end">50%</text>
+<line x1="45.0" y1="150.6" x2="250.0" y2="150.6" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="154.6"  fill="#666666" text-anchor="end">60%</text>
+<line x1="45.0" y1="95.9" x2="250.0" y2="95.9" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="99.9"  fill="#666666" text-anchor="end">70%</text>
+<text x="84.0" y="276.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="132.9" y="276.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="181.7" y="276.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="230.5" y="276.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M59.6 218.4L84.0 193.3L108.5 168.1L132.9 164.8L157.3 151.2L181.7 138.6L206.1 114.0L230.5 126.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 231.0L84.0 207.0L108.5 180.7L132.9 167.0L157.3 161.0L181.7 133.7L206.1 122.7L230.5 133.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 237.0L84.0 207.0L108.5 189.5L132.9 163.8L157.3 151.2L181.7 145.2L206.1 116.2L230.5 143.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 233.2L84.0 198.8L108.5 176.3L132.9 174.1L157.3 145.2L181.7 125.5L206.1 111.2L230.5 117.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 233.8L84.0 204.8L108.5 176.3L132.9 168.7L157.3 139.7L181.7 120.5L206.1 124.4L230.5 113.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 238.7L84.0 211.9L108.5 188.4L132.9 165.4L157.3 156.1L181.7 139.1L206.1 128.2L230.5 117.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 223.4L84.0 191.6L108.5 181.3L132.9 152.8L157.3 144.6L181.7 128.8L206.1 118.4L230.5 108.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 218.4L84.0 194.4L108.5 179.6L132.9 159.9L157.3 143.5L181.7 127.7L206.1 117.3L230.5 107.4" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="59.6" y1="218.4" x2="59.6" y2="224.2" stroke="#257de0" stroke-width="2" />
+<circle cx="59.6" cy="218.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 25: 90 sockets, 47.6 %</title></circle>
+<text x="59.6" y="209.4" fill="#191919" text-anchor="middle" font-size="11">90</text>
+<line x1="84.0" y1="194.4" x2="84.0" y2="198.9" stroke="#257de0" stroke-width="2" />
+<circle cx="84.0" cy="194.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 30: 63 sockets, 52 %</title></circle>
+<text x="84.0" y="185.4" fill="#191919" text-anchor="middle" font-size="11">63</text>
+<line x1="108.5" y1="179.6" x2="108.5" y2="186.1" stroke="#257de0" stroke-width="2" />
+<circle cx="108.5" cy="179.6" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 35: 46 sockets, 54.7 %</title></circle>
+<text x="108.5" y="170.6" fill="#191919" text-anchor="middle" font-size="11">46</text>
+<line x1="132.9" y1="159.9" x2="132.9" y2="168.8" stroke="#257de0" stroke-width="2" />
+<circle cx="132.9" cy="159.9" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 40: 36 sockets, 58.3 %</title></circle>
+<text x="132.9" y="150.9" fill="#191919" text-anchor="middle" font-size="11">36</text>
+<line x1="157.3" y1="143.5" x2="157.3" y2="155.1" stroke="#257de0" stroke-width="2" />
+<circle cx="157.3" cy="143.5" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 45: 29 sockets, 61.3 %</title></circle>
+<text x="157.3" y="134.5" fill="#191919" text-anchor="middle" font-size="11">29</text>
+<line x1="181.7" y1="127.7" x2="181.7" y2="142.3" stroke="#257de0" stroke-width="2" />
+<circle cx="181.7" cy="127.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 50: 24 sockets, 64.2 %</title></circle>
+<text x="181.7" y="118.7" fill="#191919" text-anchor="middle" font-size="11">24</text>
+<line x1="206.1" y1="117.3" x2="206.1" y2="135.3" stroke="#257de0" stroke-width="2" />
+<circle cx="206.1" cy="117.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 55: 20 sockets, 66.1 %</title></circle>
+<text x="206.1" y="108.3" fill="#191919" text-anchor="middle" font-size="11">20</text>
+<line x1="230.5" y1="107.4" x2="230.5" y2="151.1" stroke="#257de0" stroke-width="2" />
+<circle cx="230.5" cy="107.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hexagon 60: 17 sockets, 67.9 %</title></circle>
+<text x="230.5" y="98.4" fill="#191919" text-anchor="middle" font-size="11">17</text>
+<circle cx="132.9" cy="178.0" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<line x1="135.9" y1="182.0" x2="146.9" y2="204.0" stroke="#666666" stroke-width="1" />
+<text x="142.9" y="217.0" fill="#191919" font-size="11">today, 34</text>
+<text x="284.0" y="75.0" fill="#191919" font-weight="600">Circle</text>
+<line x1="284.0" y1="260.0" x2="489.0" y2="260.0" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="284.0" y1="205.3" x2="489.0" y2="205.3" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="284.0" y1="150.6" x2="489.0" y2="150.6" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="284.0" y1="95.9" x2="489.0" y2="95.9" stroke="#e4e4e4" stroke-width="1" />
+
+<text x="323.0" y="276.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="371.9" y="276.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="420.7" y="276.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="469.5" y="276.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M298.6 218.4L323.0 194.4L347.5 179.6L371.9 159.9L396.3 143.5L420.7 127.7L445.1 117.3L469.5 107.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 231.0L323.0 207.0L347.5 180.7L371.9 167.0L396.3 161.0L420.7 133.7L445.1 122.7L469.5 133.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 237.0L323.0 207.0L347.5 189.5L371.9 163.8L396.3 151.2L420.7 145.2L445.1 116.2L469.5 143.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 233.2L323.0 198.8L347.5 176.3L371.9 174.1L396.3 145.2L420.7 125.5L445.1 111.2L469.5 117.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 233.8L323.0 204.8L347.5 176.3L371.9 168.7L396.3 139.7L420.7 120.5L445.1 124.4L469.5 113.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 238.7L323.0 211.9L347.5 188.4L371.9 165.4L396.3 156.1L420.7 139.1L445.1 128.2L469.5 117.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 223.4L323.0 191.6L347.5 181.3L371.9 152.8L396.3 144.6L420.7 128.8L445.1 118.4L469.5 108.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 218.4L323.0 193.3L347.5 168.1L371.9 164.8L396.3 151.2L420.7 138.6L445.1 114.0L469.5 126.0" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="298.6" y1="218.4" x2="298.6" y2="221.4" stroke="#257de0" stroke-width="2" />
+<circle cx="298.6" cy="218.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 25: 88 sockets, 47.6 %</title></circle>
+<text x="298.6" y="209.4" fill="#191919" text-anchor="middle" font-size="11">88</text>
+<line x1="323.0" y1="193.3" x2="323.0" y2="202.5" stroke="#257de0" stroke-width="2" />
+<circle cx="323.0" cy="193.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 30: 62 sockets, 52.2 %</title></circle>
+<text x="323.0" y="184.3" fill="#191919" text-anchor="middle" font-size="11">62</text>
+<line x1="347.5" y1="168.1" x2="347.5" y2="174.7" stroke="#257de0" stroke-width="2" />
+<circle cx="347.5" cy="168.1" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 35: 47 sockets, 56.8 %</title></circle>
+<text x="347.5" y="159.1" fill="#191919" text-anchor="middle" font-size="11">47</text>
+<line x1="371.9" y1="164.8" x2="371.9" y2="164.8" stroke="#257de0" stroke-width="2" />
+<circle cx="371.9" cy="164.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 40: 35 sockets, 57.4 %</title></circle>
+<text x="371.9" y="155.8" fill="#191919" text-anchor="middle" font-size="11">35</text>
+<line x1="396.3" y1="151.2" x2="396.3" y2="151.2" stroke="#257de0" stroke-width="2" />
+<circle cx="396.3" cy="151.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 45: 28 sockets, 59.9 %</title></circle>
+<text x="396.3" y="142.2" fill="#191919" text-anchor="middle" font-size="11">28</text>
+<line x1="420.7" y1="138.6" x2="420.7" y2="153.4" stroke="#257de0" stroke-width="2" />
+<circle cx="420.7" cy="138.6" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 50: 23 sockets, 62.2 %</title></circle>
+<text x="420.7" y="129.6" fill="#191919" text-anchor="middle" font-size="11">23</text>
+<line x1="445.1" y1="114.0" x2="445.1" y2="114.0" stroke="#257de0" stroke-width="2" />
+<circle cx="445.1" cy="114.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 55: 20 sockets, 66.7 %</title></circle>
+<text x="445.1" y="105.0" fill="#191919" text-anchor="middle" font-size="11">20</text>
+<line x1="469.5" y1="126.0" x2="469.5" y2="126.0" stroke="#257de0" stroke-width="2" />
+<circle cx="469.5" cy="126.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>circle 60: 16 sockets, 64.5 %</title></circle>
+<text x="469.5" y="117.0" fill="#191919" text-anchor="middle" font-size="11">16</text>
+<text x="523.0" y="75.0" fill="#191919" font-weight="600">Square</text>
+<line x1="523.0" y1="260.0" x2="728.0" y2="260.0" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="523.0" y1="205.3" x2="728.0" y2="205.3" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="523.0" y1="150.6" x2="728.0" y2="150.6" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="523.0" y1="95.9" x2="728.0" y2="95.9" stroke="#e4e4e4" stroke-width="1" />
+
+<text x="562.0" y="276.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="610.9" y="276.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="659.7" y="276.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="708.5" y="276.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M537.6 218.4L562.0 194.4L586.5 179.6L610.9 159.9L635.3 143.5L659.7 127.7L684.1 117.3L708.5 107.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 218.4L562.0 193.3L586.5 168.1L610.9 164.8L635.3 151.2L659.7 138.6L684.1 114.0L708.5 126.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 237.0L562.0 207.0L586.5 189.5L610.9 163.8L635.3 151.2L659.7 145.2L684.1 116.2L708.5 143.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 233.2L562.0 198.8L586.5 176.3L610.9 174.1L635.3 145.2L659.7 125.5L684.1 111.2L708.5 117.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 233.8L562.0 204.8L586.5 176.3L610.9 168.7L635.3 139.7L659.7 120.5L684.1 124.4L708.5 113.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 238.7L562.0 211.9L586.5 188.4L610.9 165.4L635.3 156.1L659.7 139.1L684.1 128.2L708.5 117.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 223.4L562.0 191.6L586.5 181.3L610.9 152.8L635.3 144.6L659.7 128.8L684.1 118.4L708.5 108.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 231.0L562.0 207.0L586.5 180.7L610.9 167.0L635.3 161.0L659.7 133.7L684.1 122.7L708.5 133.7" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="537.6" y1="231.0" x2="537.6" y2="239.4" stroke="#257de0" stroke-width="2" />
+<circle cx="537.6" cy="231.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 25: 89 sockets, 45.3 %</title></circle>
+<text x="537.6" y="222.0" fill="#191919" text-anchor="middle" font-size="11">89</text>
+<line x1="562.0" y1="207.0" x2="562.0" y2="220.1" stroke="#257de0" stroke-width="2" />
+<circle cx="562.0" cy="207.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 30: 62 sockets, 49.7 %</title></circle>
+<text x="562.0" y="198.0" fill="#191919" text-anchor="middle" font-size="11">62</text>
+<line x1="586.5" y1="180.7" x2="586.5" y2="199.7" stroke="#257de0" stroke-width="2" />
+<circle cx="586.5" cy="180.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 35: 47 sockets, 54.5 %</title></circle>
+<text x="586.5" y="171.7" fill="#191919" text-anchor="middle" font-size="11">47</text>
+<line x1="610.9" y1="167.0" x2="610.9" y2="175.7" stroke="#257de0" stroke-width="2" />
+<circle cx="610.9" cy="167.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 40: 36 sockets, 57 %</title></circle>
+<text x="610.9" y="158.0" fill="#191919" text-anchor="middle" font-size="11">36</text>
+<line x1="635.3" y1="161.0" x2="635.3" y2="161.0" stroke="#257de0" stroke-width="2" />
+<circle cx="635.3" cy="161.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 45: 28 sockets, 58.1 %</title></circle>
+<text x="635.3" y="152.0" fill="#191919" text-anchor="middle" font-size="11">28</text>
+<line x1="659.7" y1="133.7" x2="659.7" y2="148.1" stroke="#257de0" stroke-width="2" />
+<circle cx="659.7" cy="133.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 50: 24 sockets, 63.1 %</title></circle>
+<text x="659.7" y="124.7" fill="#191919" text-anchor="middle" font-size="11">24</text>
+<line x1="684.1" y1="122.7" x2="684.1" y2="140.5" stroke="#257de0" stroke-width="2" />
+<circle cx="684.1" cy="122.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 55: 20 sockets, 65.1 %</title></circle>
+<text x="684.1" y="113.7" fill="#191919" text-anchor="middle" font-size="11">20</text>
+<line x1="708.5" y1="133.7" x2="708.5" y2="133.7" stroke="#257de0" stroke-width="2" />
+<circle cx="708.5" cy="133.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>square 60: 16 sockets, 63.1 %</title></circle>
+<text x="708.5" y="124.7" fill="#191919" text-anchor="middle" font-size="11">16</text>
+<text x="762.0" y="75.0" fill="#191919" font-weight="600">Triangle</text>
+<line x1="762.0" y1="260.0" x2="967.0" y2="260.0" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="762.0" y1="205.3" x2="967.0" y2="205.3" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="762.0" y1="150.6" x2="967.0" y2="150.6" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="762.0" y1="95.9" x2="967.0" y2="95.9" stroke="#e4e4e4" stroke-width="1" />
+
+<text x="801.0" y="276.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="849.9" y="276.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="898.7" y="276.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="947.5" y="276.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M776.6 218.4L801.0 194.4L825.5 179.6L849.9 159.9L874.3 143.5L898.7 127.7L923.1 117.3L947.5 107.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 218.4L801.0 193.3L825.5 168.1L849.9 164.8L874.3 151.2L898.7 138.6L923.1 114.0L947.5 126.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 231.0L801.0 207.0L825.5 180.7L849.9 167.0L874.3 161.0L898.7 133.7L923.1 122.7L947.5 133.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 233.2L801.0 198.8L825.5 176.3L849.9 174.1L874.3 145.2L898.7 125.5L923.1 111.2L947.5 117.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 233.8L801.0 204.8L825.5 176.3L849.9 168.7L874.3 139.7L898.7 120.5L923.1 124.4L947.5 113.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 238.7L801.0 211.9L825.5 188.4L849.9 165.4L874.3 156.1L898.7 139.1L923.1 128.2L947.5 117.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 223.4L801.0 191.6L825.5 181.3L849.9 152.8L874.3 144.6L898.7 128.8L923.1 118.4L947.5 108.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 237.0L801.0 207.0L825.5 189.5L849.9 163.8L874.3 151.2L898.7 145.2L923.1 116.2L947.5 143.0" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="776.6" y1="237.0" x2="776.6" y2="242.2" stroke="#257de0" stroke-width="2" />
+<circle cx="776.6" cy="237.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 25: 94 sockets, 44.2 %</title></circle>
+<text x="776.6" y="228.0" fill="#191919" text-anchor="middle" font-size="11">94</text>
+<line x1="801.0" y1="207.0" x2="801.0" y2="215.2" stroke="#257de0" stroke-width="2" />
+<circle cx="801.0" cy="207.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 30: 66 sockets, 49.7 %</title></circle>
+<text x="801.0" y="198.0" fill="#191919" text-anchor="middle" font-size="11">66</text>
+<line x1="825.5" y1="189.5" x2="825.5" y2="195.5" stroke="#257de0" stroke-width="2" />
+<circle cx="825.5" cy="189.5" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 35: 48 sockets, 52.9 %</title></circle>
+<text x="825.5" y="180.5" fill="#191919" text-anchor="middle" font-size="11">48</text>
+<line x1="849.9" y1="163.8" x2="849.9" y2="180.3" stroke="#257de0" stroke-width="2" />
+<circle cx="849.9" cy="163.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 40: 38 sockets, 57.6 %</title></circle>
+<text x="849.9" y="154.8" fill="#191919" text-anchor="middle" font-size="11">38</text>
+<line x1="874.3" y1="151.2" x2="874.3" y2="162.1" stroke="#257de0" stroke-width="2" />
+<circle cx="874.3" cy="151.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 45: 30 sockets, 59.9 %</title></circle>
+<text x="874.3" y="142.2" fill="#191919" text-anchor="middle" font-size="11">30</text>
+<line x1="898.7" y1="145.2" x2="898.7" y2="159.1" stroke="#257de0" stroke-width="2" />
+<circle cx="898.7" cy="145.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 50: 24 sockets, 61 %</title></circle>
+<text x="898.7" y="136.2" fill="#191919" text-anchor="middle" font-size="11">24</text>
+<line x1="923.1" y1="116.2" x2="923.1" y2="133.4" stroke="#257de0" stroke-width="2" />
+<circle cx="923.1" cy="116.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 55: 21 sockets, 66.3 %</title></circle>
+<text x="923.1" y="107.2" fill="#191919" text-anchor="middle" font-size="11">21</text>
+<line x1="947.5" y1="143.0" x2="947.5" y2="143.0" stroke="#257de0" stroke-width="2" />
+<circle cx="947.5" cy="143.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>triangle 60: 16 sockets, 61.4 %</title></circle>
+<text x="947.5" y="134.0" fill="#191919" text-anchor="middle" font-size="11">16</text>
+<text x="45.0" y="325.0" fill="#191919" font-weight="600">Rhombus</text>
+<line x1="45.0" y1="510.0" x2="250.0" y2="510.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="514.0"  fill="#666666" text-anchor="end">40%</text>
+<line x1="45.0" y1="455.3" x2="250.0" y2="455.3" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="459.3"  fill="#666666" text-anchor="end">50%</text>
+<line x1="45.0" y1="400.6" x2="250.0" y2="400.6" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="404.6"  fill="#666666" text-anchor="end">60%</text>
+<line x1="45.0" y1="345.9" x2="250.0" y2="345.9" stroke="#e4e4e4" stroke-width="1" />
+<text x="39.0" y="349.9"  fill="#666666" text-anchor="end">70%</text>
+<text x="84.0" y="526.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="132.9" y="526.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="181.7" y="526.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="230.5" y="526.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M59.6 468.4L84.0 444.4L108.5 429.6L132.9 409.9L157.3 393.5L181.7 377.7L206.1 367.3L230.5 357.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 468.4L84.0 443.3L108.5 418.1L132.9 414.8L157.3 401.2L181.7 388.6L206.1 364.0L230.5 376.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 481.0L84.0 457.0L108.5 430.7L132.9 417.0L157.3 411.0L181.7 383.7L206.1 372.7L230.5 383.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 487.0L84.0 457.0L108.5 439.5L132.9 413.8L157.3 401.2L181.7 395.2L206.1 366.2L230.5 393.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 483.8L84.0 454.8L108.5 426.3L132.9 418.7L157.3 389.7L181.7 370.5L206.1 374.4L230.5 363.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 488.7L84.0 461.9L108.5 438.4L132.9 415.4L157.3 406.1L181.7 389.1L206.1 378.2L230.5 367.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 473.4L84.0 441.6L108.5 431.3L132.9 402.8L157.3 394.6L181.7 378.8L206.1 368.4L230.5 358.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M59.6 483.2L84.0 448.8L108.5 426.3L132.9 424.1L157.3 395.2L181.7 375.5L206.1 361.3L230.5 367.8" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="59.6" y1="483.2" x2="59.6" y2="488.5" stroke="#257de0" stroke-width="2" />
+<circle cx="59.6" cy="483.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 25: 92 sockets, 44.9 %</title></circle>
+<text x="59.6" y="474.2" fill="#191919" text-anchor="middle" font-size="11">92</text>
+<line x1="84.0" y1="448.8" x2="84.0" y2="457.2" stroke="#257de0" stroke-width="2" />
+<circle cx="84.0" cy="448.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 30: 66 sockets, 51.2 %</title></circle>
+<text x="84.0" y="439.8" fill="#191919" text-anchor="middle" font-size="11">66</text>
+<line x1="108.5" y1="426.3" x2="108.5" y2="432.5" stroke="#257de0" stroke-width="2" />
+<circle cx="108.5" cy="426.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 35: 49 sockets, 55.3 %</title></circle>
+<text x="108.5" y="417.3" fill="#191919" text-anchor="middle" font-size="11">49</text>
+<line x1="132.9" y1="424.1" x2="132.9" y2="424.1" stroke="#257de0" stroke-width="2" />
+<circle cx="132.9" cy="424.1" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 40: 36 sockets, 55.7 %</title></circle>
+<text x="132.9" y="415.1" fill="#191919" text-anchor="middle" font-size="11">36</text>
+<line x1="157.3" y1="395.2" x2="157.3" y2="417.4" stroke="#257de0" stroke-width="2" />
+<circle cx="157.3" cy="395.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 45: 30 sockets, 61 %</title></circle>
+<text x="157.3" y="386.2" fill="#191919" text-anchor="middle" font-size="11">30</text>
+<line x1="181.7" y1="375.5" x2="181.7" y2="389.6" stroke="#257de0" stroke-width="2" />
+<circle cx="181.7" cy="375.5" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 50: 25 sockets, 64.6 %</title></circle>
+<text x="181.7" y="366.5" fill="#191919" text-anchor="middle" font-size="11">25</text>
+<line x1="206.1" y1="361.3" x2="206.1" y2="396.3" stroke="#257de0" stroke-width="2" />
+<circle cx="206.1" cy="361.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 55: 21 sockets, 67.2 %</title></circle>
+<text x="206.1" y="352.3" fill="#191919" text-anchor="middle" font-size="11">21</text>
+<line x1="230.5" y1="367.8" x2="230.5" y2="389.0" stroke="#257de0" stroke-width="2" />
+<circle cx="230.5" cy="367.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rhombus 60: 17 sockets, 66 %</title></circle>
+<text x="230.5" y="358.8" fill="#191919" text-anchor="middle" font-size="11">17</text>
+<text x="284.0" y="325.0" fill="#191919" font-weight="600">Rectangle</text>
+<line x1="284.0" y1="510.0" x2="489.0" y2="510.0" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="284.0" y1="455.3" x2="489.0" y2="455.3" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="284.0" y1="400.6" x2="489.0" y2="400.6" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="284.0" y1="345.9" x2="489.0" y2="345.9" stroke="#e4e4e4" stroke-width="1" />
+
+<text x="323.0" y="526.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="371.9" y="526.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="420.7" y="526.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="469.5" y="526.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M298.6 468.4L323.0 444.4L347.5 429.6L371.9 409.9L396.3 393.5L420.7 377.7L445.1 367.3L469.5 357.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 468.4L323.0 443.3L347.5 418.1L371.9 414.8L396.3 401.2L420.7 388.6L445.1 364.0L469.5 376.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 481.0L323.0 457.0L347.5 430.7L371.9 417.0L396.3 411.0L420.7 383.7L445.1 372.7L469.5 383.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 487.0L323.0 457.0L347.5 439.5L371.9 413.8L396.3 401.2L420.7 395.2L445.1 366.2L469.5 393.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 483.2L323.0 448.8L347.5 426.3L371.9 424.1L396.3 395.2L420.7 375.5L445.1 361.3L469.5 367.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 488.7L323.0 461.9L347.5 438.4L371.9 415.4L396.3 406.1L420.7 389.1L445.1 378.2L469.5 367.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 473.4L323.0 441.6L347.5 431.3L371.9 402.8L396.3 394.6L420.7 378.8L445.1 368.4L469.5 358.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M298.6 483.8L323.0 454.8L347.5 426.3L371.9 418.7L396.3 389.7L420.7 370.5L445.1 374.4L469.5 363.4" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="298.6" y1="483.8" x2="298.6" y2="483.8" stroke="#257de0" stroke-width="2" />
+<circle cx="298.6" cy="483.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 25: 89 sockets, 44.8 %</title></circle>
+<text x="298.6" y="474.8" fill="#191919" text-anchor="middle" font-size="11">89</text>
+<line x1="323.0" y1="454.8" x2="323.0" y2="463.5" stroke="#257de0" stroke-width="2" />
+<circle cx="323.0" cy="454.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 30: 63 sockets, 50.1 %</title></circle>
+<text x="323.0" y="445.8" fill="#191919" text-anchor="middle" font-size="11">63</text>
+<line x1="347.5" y1="426.3" x2="347.5" y2="432.6" stroke="#257de0" stroke-width="2" />
+<circle cx="347.5" cy="426.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 35: 48 sockets, 55.3 %</title></circle>
+<text x="347.5" y="417.3" fill="#191919" text-anchor="middle" font-size="11">48</text>
+<line x1="371.9" y1="418.7" x2="371.9" y2="427.3" stroke="#257de0" stroke-width="2" />
+<circle cx="371.9" cy="418.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 40: 36 sockets, 56.7 %</title></circle>
+<text x="371.9" y="409.7" fill="#191919" text-anchor="middle" font-size="11">36</text>
+<line x1="396.3" y1="389.7" x2="396.3" y2="401.0" stroke="#257de0" stroke-width="2" />
+<circle cx="396.3" cy="389.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 45: 30 sockets, 62 %</title></circle>
+<text x="396.3" y="380.7" fill="#191919" text-anchor="middle" font-size="11">30</text>
+<line x1="420.7" y1="370.5" x2="420.7" y2="399.2" stroke="#257de0" stroke-width="2" />
+<circle cx="420.7" cy="370.5" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 50: 25 sockets, 65.5 %</title></circle>
+<text x="420.7" y="361.5" fill="#191919" text-anchor="middle" font-size="11">25</text>
+<line x1="445.1" y1="374.4" x2="445.1" y2="392.1" stroke="#257de0" stroke-width="2" />
+<circle cx="445.1" cy="374.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 55: 20 sockets, 64.8 %</title></circle>
+<text x="445.1" y="365.4" fill="#191919" text-anchor="middle" font-size="11">20</text>
+<line x1="469.5" y1="363.4" x2="469.5" y2="363.4" stroke="#257de0" stroke-width="2" />
+<circle cx="469.5" cy="363.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>rectangle 60: 17 sockets, 66.8 %</title></circle>
+<text x="469.5" y="354.4" fill="#191919" text-anchor="middle" font-size="11">17</text>
+<text x="523.0" y="325.0" fill="#191919" font-weight="600">Long rectangle</text>
+<line x1="523.0" y1="510.0" x2="728.0" y2="510.0" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="523.0" y1="455.3" x2="728.0" y2="455.3" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="523.0" y1="400.6" x2="728.0" y2="400.6" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="523.0" y1="345.9" x2="728.0" y2="345.9" stroke="#e4e4e4" stroke-width="1" />
+
+<text x="562.0" y="526.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="610.9" y="526.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="659.7" y="526.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="708.5" y="526.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M537.6 468.4L562.0 444.4L586.5 429.6L610.9 409.9L635.3 393.5L659.7 377.7L684.1 367.3L708.5 357.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 468.4L562.0 443.3L586.5 418.1L610.9 414.8L635.3 401.2L659.7 388.6L684.1 364.0L708.5 376.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 481.0L562.0 457.0L586.5 430.7L610.9 417.0L635.3 411.0L659.7 383.7L684.1 372.7L708.5 383.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 487.0L562.0 457.0L586.5 439.5L610.9 413.8L635.3 401.2L659.7 395.2L684.1 366.2L708.5 393.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 483.2L562.0 448.8L586.5 426.3L610.9 424.1L635.3 395.2L659.7 375.5L684.1 361.3L708.5 367.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 483.8L562.0 454.8L586.5 426.3L610.9 418.7L635.3 389.7L659.7 370.5L684.1 374.4L708.5 363.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 473.4L562.0 441.6L586.5 431.3L610.9 402.8L635.3 394.6L659.7 378.8L684.1 368.4L708.5 358.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M537.6 488.7L562.0 461.9L586.5 438.4L610.9 415.4L635.3 406.1L659.7 389.1L684.1 378.2L708.5 367.3" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="537.6" y1="488.7" x2="537.6" y2="494.0" stroke="#257de0" stroke-width="2" />
+<circle cx="537.6" cy="488.7" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 25: 90 sockets, 43.9 %</title></circle>
+<text x="537.6" y="479.7" fill="#191919" text-anchor="middle" font-size="11">90</text>
+<line x1="562.0" y1="461.9" x2="562.0" y2="466.1" stroke="#257de0" stroke-width="2" />
+<circle cx="562.0" cy="461.9" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 30: 63 sockets, 48.8 %</title></circle>
+<text x="562.0" y="452.9" fill="#191919" text-anchor="middle" font-size="11">63</text>
+<line x1="586.5" y1="438.4" x2="586.5" y2="450.7" stroke="#257de0" stroke-width="2" />
+<circle cx="586.5" cy="438.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 35: 47 sockets, 53.1 %</title></circle>
+<text x="586.5" y="429.4" fill="#191919" text-anchor="middle" font-size="11">47</text>
+<line x1="610.9" y1="415.4" x2="610.9" y2="423.9" stroke="#257de0" stroke-width="2" />
+<circle cx="610.9" cy="415.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 40: 37 sockets, 57.3 %</title></circle>
+<text x="610.9" y="406.4" fill="#191919" text-anchor="middle" font-size="11">37</text>
+<line x1="635.3" y1="406.1" x2="635.3" y2="417.2" stroke="#257de0" stroke-width="2" />
+<circle cx="635.3" cy="406.1" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 45: 29 sockets, 59 %</title></circle>
+<text x="635.3" y="397.1" fill="#191919" text-anchor="middle" font-size="11">29</text>
+<line x1="659.7" y1="389.1" x2="659.7" y2="403.3" stroke="#257de0" stroke-width="2" />
+<circle cx="659.7" cy="389.1" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 50: 24 sockets, 62.1 %</title></circle>
+<text x="659.7" y="380.1" fill="#191919" text-anchor="middle" font-size="11">24</text>
+<line x1="684.1" y1="378.2" x2="684.1" y2="378.2" stroke="#257de0" stroke-width="2" />
+<circle cx="684.1" cy="378.2" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 55: 20 sockets, 64.1 %</title></circle>
+<text x="684.1" y="369.2" fill="#191919" text-anchor="middle" font-size="11">20</text>
+<line x1="708.5" y1="367.3" x2="708.5" y2="367.3" stroke="#257de0" stroke-width="2" />
+<circle cx="708.5" cy="367.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long rectangle 60: 17 sockets, 66.1 %</title></circle>
+<text x="708.5" y="358.3" fill="#191919" text-anchor="middle" font-size="11">17</text>
+<text x="762.0" y="325.0" fill="#191919" font-weight="600">Long hexagon</text>
+<line x1="762.0" y1="510.0" x2="967.0" y2="510.0" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="762.0" y1="455.3" x2="967.0" y2="455.3" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="762.0" y1="400.6" x2="967.0" y2="400.6" stroke="#e4e4e4" stroke-width="1" />
+
+<line x1="762.0" y1="345.9" x2="967.0" y2="345.9" stroke="#e4e4e4" stroke-width="1" />
+
+<text x="801.0" y="526.0"  fill="#666666" text-anchor="middle">30</text>
+<text x="849.9" y="526.0"  fill="#666666" text-anchor="middle">40</text>
+<text x="898.7" y="526.0"  fill="#666666" text-anchor="middle">50</text>
+<text x="947.5" y="526.0"  fill="#666666" text-anchor="middle">60</text>
+<path d="M776.6 468.4L801.0 444.4L825.5 429.6L849.9 409.9L874.3 393.5L898.7 377.7L923.1 367.3L947.5 357.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 468.4L801.0 443.3L825.5 418.1L849.9 414.8L874.3 401.2L898.7 388.6L923.1 364.0L947.5 376.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 481.0L801.0 457.0L825.5 430.7L849.9 417.0L874.3 411.0L898.7 383.7L923.1 372.7L947.5 383.7" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 487.0L801.0 457.0L825.5 439.5L849.9 413.8L874.3 401.2L898.7 395.2L923.1 366.2L947.5 393.0" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 483.2L801.0 448.8L825.5 426.3L849.9 424.1L874.3 395.2L898.7 375.5L923.1 361.3L947.5 367.8" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 483.8L801.0 454.8L825.5 426.3L849.9 418.7L874.3 389.7L898.7 370.5L923.1 374.4L947.5 363.4" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 488.7L801.0 461.9L825.5 438.4L849.9 415.4L874.3 406.1L898.7 389.1L923.1 378.2L947.5 367.3" fill="none" stroke="#d2d2d2" stroke-width="1"/>
+<path d="M776.6 473.4L801.0 441.6L825.5 431.3L849.9 402.8L874.3 394.6L898.7 378.8L923.1 368.4L947.5 358.0" fill="none" stroke="#257de0" stroke-width="2"/>
+<line x1="776.6" y1="473.4" x2="776.6" y2="476.2" stroke="#257de0" stroke-width="2" />
+<circle cx="776.6" cy="473.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 25: 89 sockets, 46.7 %</title></circle>
+<text x="776.6" y="464.4" fill="#191919" text-anchor="middle" font-size="11">89</text>
+<line x1="801.0" y1="441.6" x2="801.0" y2="455.1" stroke="#257de0" stroke-width="2" />
+<circle cx="801.0" cy="441.6" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 30: 64 sockets, 52.5 %</title></circle>
+<text x="801.0" y="432.6" fill="#191919" text-anchor="middle" font-size="11">64</text>
+<line x1="825.5" y1="431.3" x2="825.5" y2="431.3" stroke="#257de0" stroke-width="2" />
+<circle cx="825.5" cy="431.3" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 35: 46 sockets, 54.4 %</title></circle>
+<text x="825.5" y="422.3" fill="#191919" text-anchor="middle" font-size="11">46</text>
+<line x1="849.9" y1="402.8" x2="849.9" y2="411.6" stroke="#257de0" stroke-width="2" />
+<circle cx="849.9" cy="402.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 40: 37 sockets, 59.6 %</title></circle>
+<text x="849.9" y="393.8" fill="#191919" text-anchor="middle" font-size="11">37</text>
+<line x1="874.3" y1="394.6" x2="874.3" y2="406.1" stroke="#257de0" stroke-width="2" />
+<circle cx="874.3" cy="394.6" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 45: 29 sockets, 61.1 %</title></circle>
+<text x="874.3" y="385.6" fill="#191919" text-anchor="middle" font-size="11">29</text>
+<line x1="898.7" y1="378.8" x2="898.7" y2="393.3" stroke="#257de0" stroke-width="2" />
+<circle cx="898.7" cy="378.8" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 50: 24 sockets, 64 %</title></circle>
+<text x="898.7" y="369.8" fill="#191919" text-anchor="middle" font-size="11">24</text>
+<line x1="923.1" y1="368.4" x2="923.1" y2="368.4" stroke="#257de0" stroke-width="2" />
+<circle cx="923.1" cy="368.4" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 55: 20 sockets, 65.9 %</title></circle>
+<text x="923.1" y="359.4" fill="#191919" text-anchor="middle" font-size="11">20</text>
+<line x1="947.5" y1="358.0" x2="947.5" y2="358.0" stroke="#257de0" stroke-width="2" />
+<circle cx="947.5" cy="358.0" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>long hexagon 60: 17 sockets, 67.8 %</title></circle>
+<text x="947.5" y="349.0" fill="#191919" text-anchor="middle" font-size="11">17</text>
+</svg>

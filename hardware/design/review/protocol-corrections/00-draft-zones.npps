@@ -1,0 +1,67 @@
+# DRAFT zones for Clinical review. NOT part of the shipped library and not loaded by any app.
+# Socket numbers are those of the 45 mm helmet (hardware/design/helmet45/structure/layout45.json), written here as
+# hardware_version 2. No such hardware profile exists yet, so nothing can compile against them. Placement on real heads
+# is not tested (REG-1).
+
+zone "Draft: F3, two modules" {
+    description: "The two modules nearest F3, which falls between them. 30.6 cm² of light."
+    hardware_version 2 {
+        sockets: [7, 9]
+    }
+}
+
+zone "Draft: F4, two modules" {
+    description: "The two modules nearest F4, which falls between them. 30.6 cm² of light."
+    hardware_version 2 {
+        sockets: [8, 10]
+    }
+}
+
+zone "Draft: F3, one module" {
+    description: "The module nearest F3 (centre about 24 mm away on the median head)."
+    hardware_version 2 {
+        sockets: [7]
+    }
+}
+
+zone "Draft: F4, one module" {
+    description: "The module nearest F4 (centre about 24 mm away on the median head)."
+    hardware_version 2 {
+        sockets: [8]
+    }
+}
+
+zone "Draft: F5, one module" {
+    description: "The module nearest F5, taken halfway between F3 and F7."
+    hardware_version 2 {
+        sockets: [3]
+    }
+}
+
+zone "Draft: Fp2, one module" {
+    description: "The module nearest Fp2 (centre about 20 mm away on the median head)."
+    hardware_version 2 {
+        sockets: [2]
+    }
+}
+
+zone "Draft: Forehead" {
+    description: "Six modules over the forehead. 91.7 cm² of light; Maiello lit 80."
+    hardware_version 2 {
+        sockets: [1, 2, 3, 4, 7, 8]
+    }
+}
+
+zone "Draft: Naeser set A" {
+    description: "Midline hairline, left and right forehead, midline back of the head, crown."
+    hardware_version 2 {
+        sockets: [1, 2, 11, 14, 29]
+    }
+}
+
+zone "Draft: Naeser set B" {
+    description: "Left and right behind the hairline, temples, above and behind the ears."
+    hardware_version 2 {
+        sockets: [5, 6, 7, 8, 27, 28]
+    }
+}

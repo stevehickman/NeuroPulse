@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1070 325" width="1070" height="325" font-family="system-ui, sans-serif" font-size="12"><title>Flat modules on a curved face</title><rect width="1070" height="325" fill="#ffffff"/>
+<text x="20.0" y="24.0" fill="#191919" font-size="16" font-weight="600">How one flat module meets a changing curve</text>
+<text x="20.0" y="43.0"  fill="#666666">Section through three neighbours, to scale, at the tight, typical and flat places of the inner face (radius 68, 81 and 119 mm).</text>
+<path d="M54.9 242.1A176.8 176.8 0 0 1 315.1 242.1" fill="none" stroke="#191919" stroke-width="1.5"/>
+<path d="M70.2 256.2A156.0 156.0 0 0 1 299.8 256.2" fill="none" stroke="#f47230" stroke-width="2"/>
+<polygon points="42.3,249.2 127.4,189.4 105.0,157.5 19.9,217.2" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="46.1,243.3 120.6,191.0 117.6,186.7 43.1,239.0" fill="#257de0"/>
+<polygon points="133.0,187.6 237.0,187.6 237.0,148.6 133.0,148.6" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="139.5,185.0 230.5,185.0 230.5,179.8 139.5,179.8" fill="#257de0"/>
+<polygon points="242.6,189.4 327.7,249.2 350.1,217.2 265.0,157.5" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="249.4,191.0 323.9,243.3 326.9,239.0 252.4,186.7" fill="#257de0"/>
+<text x="185.0" y="70.0" fill="#191919" text-anchor="middle" font-weight="600">Tight</text>
+<text x="185.0" y="88.0"  fill="#666666" text-anchor="middle">lean between neighbours 35°</text>
+<text x="185.0" y="104.0"  fill="#666666" text-anchor="middle">gap 1 mm at the face, 11.3 mm at the back</text>
+<path d="M400.8 233.3A210.6 210.6 0 0 1 669.2 233.3" fill="none" stroke="#191919" stroke-width="1.5"/>
+<path d="M414.1 249.3A189.8 189.8 0 0 1 655.9 249.3" fill="none" stroke="#f47230" stroke-width="2"/>
+<polygon points="387.8,239.7 478.5,188.8 459.4,154.8 368.7,205.7" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="392.2,234.3 471.5,189.7 469.0,185.2 389.7,229.7" fill="#257de0"/>
+<polygon points="483.0,187.6 587.0,187.6 587.0,148.6 483.0,148.6" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="489.5,185.0 580.5,185.0 580.5,179.8 489.5,179.8" fill="#257de0"/>
+<polygon points="591.5,188.8 682.2,239.7 701.3,205.7 610.6,154.8" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="598.5,189.7 677.8,234.3 680.3,229.7 601.0,185.2" fill="#257de0"/>
+<text x="535.0" y="70.0" fill="#191919" text-anchor="middle" font-weight="600">Typical</text>
+<text x="535.0" y="88.0"  fill="#666666" text-anchor="middle">lean between neighbours 29°</text>
+<text x="535.0" y="104.0"  fill="#666666" text-anchor="middle">gap 1 mm at the face, 9.4 mm at the back</text>
+<path d="M745.6 218.2A309.4 309.4 0 0 1 1024.4 218.2" fill="none" stroke="#191919" stroke-width="1.5"/>
+<path d="M755.0 236.8A288.6 288.6 0 0 1 1015.0 236.8" fill="none" stroke="#f47230" stroke-width="2"/>
+<polygon points="732.0,223.5 829.8,188.2 816.6,151.5 718.7,186.8" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="737.2,218.8 822.8,187.9 821.0,183.0 735.4,213.9" fill="#257de0"/>
+<polygon points="833.0,187.6 937.0,187.6 937.0,148.6 833.0,148.6" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="839.5,185.0 930.5,185.0 930.5,179.8 839.5,179.8" fill="#257de0"/>
+<polygon points="940.2,188.2 1038.0,223.5 1051.3,186.8 953.4,151.5" fill="#eaf2fc" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="947.2,187.9 1032.8,218.8 1034.6,213.9 949.0,183.0" fill="#257de0"/>
+<text x="885.0" y="70.0" fill="#191919" text-anchor="middle" font-weight="600">Flat</text>
+<text x="885.0" y="88.0"  fill="#666666" text-anchor="middle">lean between neighbours 20°</text>
+<text x="885.0" y="104.0"  fill="#666666" text-anchor="middle">gap 1 mm at the face, 6.4 mm at the back</text>
+<line x1="30.0" y1="305.0" x2="58.0" y2="305.0" stroke="#191919" stroke-width="1.5" />
+<text x="66.0" y="309.0" fill="#191919" >fixed inner face</text>
+<line x1="200.0" y1="305.0" x2="228.0" y2="305.0" stroke="#f47230" stroke-width="2" />
+<text x="236.0" y="309.0" fill="#191919" >scalp, 8 mm inside (typical)</text>
+<rect x="450" y="299" width="28" height="12" fill="#eaf2fc" stroke="#257de0"/>
+<text x="486.0" y="309.0" fill="#191919" >module, 40 mm by 14 mm</text>
+<rect x="680" y="299" width="28" height="12" fill="#257de0"/>
+<text x="716.0" y="309.0" fill="#191919" >emitting field, 35 mm</text>
+</svg>

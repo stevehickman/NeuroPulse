@@ -1,0 +1,1535 @@
+{
+ "_generator": "hardware/design/structure/structure.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document.",
+ "sizes": {
+  "window": 0.75,
+  "body": 16,
+  "floor": 1.5,
+  "gap": 5.25,
+  "L3": 0.1,
+  "L2": 0.5,
+  "L1": 2.5,
+  "spread": 0.4,
+  "wall": 0.7,
+  "wallTop": 2.5,
+  "skin": 0.7,
+  "floorOpen": 0.5,
+  "rib": 0.7,
+  "ribDepth": 12,
+  "rim": 0.8,
+  "clear": 0.3,
+  "clearCatch": 0.15,
+  "board": 0.8,
+  "pinAbove": 2.16,
+  "pinBelow": 3.05,
+  "stroke": 1.27,
+  "offset": 12.5,
+  "leafW": 12,
+  "leafTop": 0.5,
+  "leafRoot": 1.2,
+  "cap": -0.5,
+  "lipGap": 0.3,
+  "lipTop": 0.8,
+  "hookR": 3.5,
+  "root": 11.8,
+  "protrude": 0.65,
+  "lipR": 13,
+  "screws": 12,
+  "floorHole": 16.4,
+  "tileWall": 0.8,
+  "tileBack": 1,
+  "tileWindow": 0.5,
+  "plateHub": 1.7,
+  "plateRim": 0.4,
+  "ledHigh": 2.48,
+  "ledGap": 0.25,
+  "lightBoard": 0.4,
+  "ledReach": 16.97,
+  "ledBase": 0.64,
+  "skirtIn": 17.2,
+  "skirtOut": 17.7,
+  "skirtHalf": 7.3,
+  "boardEdge": 17.35,
+  "notchHalf": 7.45,
+  "wallIn": 17.45,
+  "wallOutFoot": 18.2,
+  "wallOutTop": 18.3,
+  "driverEdge": 17.3,
+  "leadDeg": 35,
+  "hookTip": 1.1,
+  "padsProud": 0.25,
+  "seatStep": 0.15,
+  "seatStepTol": 0.05,
+  "spacer": 1,
+  "spacerBox": [
+   8.5,
+   17.1,
+   9.1
+  ],
+  "capIn": 1.4,
+  "capOut": 1.5,
+  "capOverlap": 4,
+  "pinDia": 1.2,
+  "collarR": 12.8,
+  "collarT": 0.8,
+  "springT": 3,
+  "driverAt": 9.2,
+  "driverT": 0.8,
+  "contactOpen": [
+   8.2,
+   17.4,
+   9.4
+  ],
+  "lipReliefDepth": 0.5,
+  "lipReliefHigh": 1.1,
+  "skinAt": 1.3,
+  "wallMeetsSkin": 2,
+  "webGap": 1,
+  "webTo": 1.6,
+  "blankRingEnd": 16.75,
+  "keyCut": 20.6,
+  "keyBoard": 19.7,
+  "keyDriver": 19.5,
+  "keyPip": {
+   "d": 2,
+   "at": 22.5,
+   "top": 0.3
+  }
+ },
+ "sockets": 34,
+ "standardTiles": 20,
+ "wedgeBetweenTiles": [
+  {
+   "r": 0,
+   "least": 1.8,
+   "median": 2.74
+  },
+  {
+   "r": 2.5,
+   "least": 2.4,
+   "median": 3.77
+  },
+  {
+   "r": 5,
+   "least": 3.01,
+   "median": 4.74
+  },
+  {
+   "r": 7,
+   "least": 3.41,
+   "median": 5.54
+  },
+  {
+   "r": 13,
+   "least": 4.61,
+   "median": 7.89
+  },
+  {
+   "r": 16,
+   "least": 5.21,
+   "median": 9.11
+  }
+ ],
+ "catchRoomLeast": 3.99,
+ "catchFlatOfSocket": [
+  0,
+  0,
+  2,
+  0,
+  0,
+  2,
+  1,
+  2,
+  1,
+  0,
+  0,
+  0,
+  1,
+  2,
+  0,
+  2,
+  1,
+  2,
+  1,
+  0,
+  0,
+  2,
+  1,
+  1,
+  2,
+  1,
+  2,
+  0,
+  2,
+  1,
+  2,
+  1,
+  2,
+  1
+ ],
+ "frame": {
+  "material": "PBT with 30 % glass, 1.53 g/cm3",
+  "wall": 0.7,
+  "floor": 1.5,
+  "floorOpenPct": 50,
+  "skin": 0.7,
+  "ribs": "0.7 x 12",
+  "model": {
+   "nodes": 264,
+   "beams": 477,
+   "ribsBetweenPockets": 153
+  },
+  "rimLength": 748,
+  "screws": [
+   {
+    "azimuthDeg": 12,
+    "at": [
+     129,
+     27,
+     48
+    ]
+   },
+   {
+    "azimuthDeg": 42,
+    "at": [
+     88,
+     87,
+     48
+    ]
+   },
+   {
+    "azimuthDeg": 78,
+    "at": [
+     19,
+     108,
+     44
+    ]
+   },
+   {
+    "azimuthDeg": 108,
+    "at": [
+     -30,
+     106,
+     65
+    ]
+   },
+   {
+    "azimuthDeg": 132,
+    "at": [
+     -74,
+     91,
+     16
+    ]
+   },
+   {
+    "azimuthDeg": 162,
+    "at": [
+     -113,
+     37,
+     -3
+    ]
+   },
+   {
+    "azimuthDeg": 198,
+    "at": [
+     -113,
+     -37,
+     -3
+    ]
+   },
+   {
+    "azimuthDeg": 228,
+    "at": [
+     -74,
+     -91,
+     16
+    ]
+   },
+   {
+    "azimuthDeg": 252,
+    "at": [
+     -30,
+     -106,
+     65
+    ]
+   },
+   {
+    "azimuthDeg": 282,
+    "at": [
+     19,
+     -108,
+     44
+    ]
+   },
+   {
+    "azimuthDeg": 318,
+    "at": [
+     88,
+     -87,
+     48
+    ]
+   },
+   {
+    "azimuthDeg": 348,
+    "at": [
+     129,
+     -27,
+     48
+    ]
+   }
+  ],
+  "allPostSprings": {
+   "force": 126,
+   "shortTerm": {
+    "most": 0.01,
+    "socket": 16,
+    "greatestScrewLoadN": 7,
+    "stressMPa": 4
+   },
+   "longTermMm": 0.02
+  },
+  "oneTilePushed45N": {
+   "most": 0.14,
+   "socket": 15,
+   "stressMPa": 15
+  },
+  "wholeHelmetDrop200g": {
+   "most": 0.25,
+   "socket": 16,
+   "greatestScrewLoadN": 131,
+   "stressMPa": 64
+  },
+  "floorOpening": {
+   "capHole": 16.4,
+   "overContacts": {
+    "from": 8.2,
+    "to": 17.4,
+    "halfLength": 9.4
+   },
+   "joined": true,
+   "openPct": 50,
+   "note": "the floor no longer carries the contacts; the board and its spacer do"
+  },
+  "wallsRunTo": "the skin, r = 2.0",
+  "floorUnderContacts": {
+   "span": 31.8,
+   "clampedMm": 0.05,
+   "simplySupportedMm": 0.25
+  },
+  "alternatives": [
+   {
+    "name": "8 screws",
+    "allPostSpringsMm": 0.02,
+    "onePushed45N": {
+     "most": 0.16,
+     "socket": 16,
+     "stressMPa": 17
+    }
+   },
+   {
+    "name": "16 screws",
+    "allPostSpringsMm": 0.01,
+    "onePushed45N": {
+     "most": 0.14,
+     "socket": 15,
+     "stressMPa": 15
+    }
+   },
+   {
+    "name": "Joints between segments at 30 % stiffness",
+    "allPostSpringsMm": 0.02,
+    "onePushed45N": {
+     "most": 0.18,
+     "socket": 21,
+     "stressMPa": 41
+    }
+   },
+   {
+    "name": "Walls 1.2, ribs and skin 1.0",
+    "allPostSpringsMm": 0.01,
+    "onePushed45N": {
+     "most": 0.1,
+     "socket": 16,
+     "stressMPa": 11
+    }
+   },
+   {
+    "name": "Walls, ribs and skin 0.5",
+    "allPostSpringsMm": 0.02,
+    "onePushed45N": {
+     "most": 0.18,
+     "socket": 15,
+     "stressMPa": 21
+    }
+   },
+   {
+    "name": "PC/ABS, not PBT",
+    "allPostSpringsMm": 0.05,
+    "onePushed45N": {
+     "most": 0.54,
+     "socket": 15,
+     "stressMPa": 15
+    }
+   }
+  ]
+ },
+ "contacts": {
+  "flatness": {
+   "seatUnderContacts": {
+    "inTheSum": 0.05,
+    "worstCaseAllows": 0.056,
+    "rssAllows": 0.41,
+    "over": "18.8 x 9.2 at the contact opening"
+   },
+   "seatContactStillClosesIfSeatIsOff": 0.16,
+   "domeOnFlat": {
+    "over18": 0.467,
+    "acrossContactField": 0.47,
+    "acrossFlats40": 2.33,
+    "acrossCorners46": 3.12
+   },
+   "wallForLip": {
+    "bowInTheSum": 0.15,
+    "spareAtWidestGap": 0.06
+   },
+   "note": "the lip presses sideways, so the seat's flatness does not load it; the walls' straightness does"
+  },
+  "part": "Mill-Max 0921-1, spring 72, three rows at 2.54 mm (7 + 7 + 6)",
+  "padsProud": 0.25,
+  "tolerancesMm": {
+   "backToPads": 0.1,
+   "seatToPinBase": 0.1,
+   "pinHeight": 0.1,
+   "boardFlatness": 0.05,
+   "hookToBack": 0.1
+  },
+  "spacer": {
+   "thick": 1,
+   "box": [
+    8.5,
+    17.1,
+    9.1
+   ],
+   "material": "FR4, bonded on the board's head side, inside the floor opening, 2.1 holes"
+  },
+  "sagUnderSprings": {
+   "boardAlone0p8": {
+    "clamped": 0.11,
+    "resting": 0.54
+   },
+   "boardWithSpacer": {
+    "clamped": 0.01,
+    "resting": 0.05
+   },
+   "tileBackWithRibs": 0.007
+  },
+  "direction": "pads on the tile's back, springs on the frame's board, field toward the catch flat named in interfaces/board-envelopes.json",
+  "seatPair": {
+   "seat": "contact 19, SEAT#, last contact of the row of six, pad set back",
+   "return": "contact 6, PGND, first contact of the row of six, pad not set back"
+  },
+  "deflection": {
+   "nominal": 0.81,
+   "rssRange": [
+    0.55,
+    1.02
+   ],
+   "worstRange": [
+    0.31,
+    1.26
+   ],
+   "strokeAvailable": 1.27,
+   "wanted": 0.3,
+   "leastExact": 0.306,
+   "greatestExact": 1.26,
+   "missesWorstBy": 0
+  },
+  "forceEachN": {
+   "nominal": 0.49,
+   "rss": [
+    0.38,
+    0.57
+   ],
+   "worst": [
+    0.28,
+    0.68
+   ],
+   "makerToleranceN": 0.2
+  },
+  "forceTileN": {
+   "nominal": 9.7,
+   "stackWorst": 13.5,
+   "everyPinHighToo": 17.4
+  },
+  "hookLoadN": {
+   "nominal": {
+    "near": 9.4,
+    "far": 3.3
+   },
+   "worst": {
+    "near": 16,
+    "far": 5.1
+   }
+  },
+  "seatPad": {
+   "recess": 0.15,
+   "tolerance": 0.05,
+   "deflectionNominal": 0.66,
+   "rssLeast": 0.39,
+   "worstLeast": 0.11,
+   "forceWorstN": 0.19,
+   "orderMarginNominal": 0.15,
+   "orderMarginRss": 0,
+   "orderMarginWorst": -0.1,
+   "before": {
+    "recess": 0.3,
+    "worstLeast": -0.044
+   },
+   "onPrintedNylon": {
+    "printedSizesMm": 0.2,
+    "whichSizes": "back to pads, seat to pin base, hook to back",
+    "powerWorst": 0.01,
+    "seatWorst": -0.19
+   },
+   "tiltInPocketDeg": 2.5,
+   "tiltLift15mm": 0.64,
+   "readsSeatedOnlyIf": "SEAT# shows the tile's 1 kohm to PGND, steadily. Open, shorted or changing reads as not seated",
+   "longerPinWouldNeed": {
+    "step": 0.3,
+    "usableStroke": 1.4,
+    "nominalTravel": 0.95,
+    "longestTipToTail": 6.35
+   }
+  },
+  "breakAwayMs": {
+   "seatOpensAt": 1.48,
+   "powerOpensAt": 1.64,
+   "gapNominal": 0.16,
+   "gapWorst": -0.1
+  }
+ },
+ "catch": {
+  "leaf": {
+   "width": 12,
+   "thickness": [
+    0.5,
+    1.2
+   ],
+   "free": 12.3,
+   "rootToHook": 8.3
+  },
+  "hook": {
+   "protrudes": 0.65,
+   "engages": {
+    "nominal": 0.5,
+    "least": 0.25
+   },
+   "faceAt": 3.5
+  },
+  "squeezeEachSideN": 6.3,
+  "capTravel": 1.6,
+  "strainPct": 1.06,
+  "travelAtLightBoard": 0.75,
+  "leftToLightSources": 1.38,
+  "notchInLightBoard": 1.15,
+  "squeezedLeafLeaves": {
+   "nominal": {
+    "windowSkirt": 0.2,
+    "fingerLipToWindowFront": 0.3,
+    "wallFoot": 0.23,
+    "wallAtDriverBoard": 0.48,
+    "lightSources": 1.38
+   },
+   "stiffRoot1p5": {
+    "windowSkirt": 0.11,
+    "fingerLipToWindowFront": 0.3,
+    "wallFoot": 0.14,
+    "wallAtDriverBoard": 0.24,
+    "lightSources": 1.29
+   }
+  },
+  "pressOnEachCapToDragItN": {
+   "grip0p5": 13,
+   "grip0p8": 8
+  },
+  "frictionAddsN": 1.3,
+  "pressThatUnloadsHooksN": 12.7,
+  "insertPeakN": 30,
+  "insertWorstN": 38,
+  "bucklingN": 58,
+  "loads": {
+   "contactsAndPost": 16,
+   "withHairPull20N": 26,
+   "withDrop200g": 36.6,
+   "dropForceOnTile": 41
+  },
+  "marginOnBuckling": {
+   "hair": 2.2,
+   "drop": 1.6
+  },
+  "bearingMPa": {
+   "nominal": 3.1,
+   "drop": 12.2
+  },
+  "headPressOnCapN": 0.6
+ },
+ "tileBody": {
+  "wallInsideFace": {
+   "atDriverBoard": 17.98,
+   "atPlate2": 17.46,
+   "atLightSources0p4": 17.18
+  },
+  "squeezedLeafInsideFace": {
+   "r0": 17.9,
+   "r0.4": 17.98,
+   "r2": 18.26,
+   "r2.6": 18.35,
+   "r3.2": 18.43,
+   "r3.6": 18.48,
+   "r5": 18.63,
+   "r8.6": 18.79
+  },
+  "beside": {
+   "windowSkirt": [
+    17.2,
+    17.7
+   ],
+   "lightBoardEdge": 17.35,
+   "wall": [
+    17.45,
+    18.2,
+    18.3
+   ],
+   "wallStartsAt": 3.2
+  },
+  "depths": {
+   "windowBack": 0.5,
+   "domeTops": 0.75,
+   "lightSource": 2.59,
+   "lightBoardFace": 3.23,
+   "plate": [
+    3.63,
+    4.03,
+    5.33
+   ],
+   "driverBoard": [
+    9.2,
+    10
+   ],
+   "leftForDriverPartsAtHub": 3.87
+  },
+  "mustStayOutside": {
+   "driverBoard": 17.3,
+   "plate": 16.5,
+   "lightSources": 16.97
+  },
+  "rootMomentNmm": 77,
+  "backStressMPa": {
+   "flatBack": 33,
+   "twoRibs": 16,
+   "strengthAbout": 50
+  },
+  "ribs": "two at each leaf, 0.8 wide, 2.5 high; the pair on the contact side also carries the contact field",
+  "backSagUnderContactsMm": {
+   "withRibs": 0.007,
+   "clamped": 0.03,
+   "resting": 0.1
+  },
+  "windowSagIfPressedInMiddleMm": 6.8
+ },
+ "seal": {
+  "lip": {
+   "thickness": 0.5,
+   "length": 1.6,
+   "reach": 1,
+   "atDepth": 13,
+   "relief": {
+    "deep": 0.5,
+    "high": 1.1,
+    "side": "head side of the groove"
+   }
+  },
+  "nominal": {
+   "squeeze": 0.7,
+   "kPa": 30,
+   "ringN": 1.3
+  },
+  "widestGap": {
+   "squeeze": 0.25,
+   "kPa": 11,
+   "ringN": 0.4
+  },
+  "closedGap": {
+   "squeeze": 1,
+   "kPa": 43,
+   "ringN": 1.8
+  },
+  "splashKPa": 8,
+  "waterHeadAtWidest": 1102
+ },
+ "key": {
+  "form": "one corner cut flat, over the whole depth of module and pocket",
+  "atDeg": 90,
+  "cutAt": 20.6,
+  "cutOff": 2.49,
+  "cutWidth": 8.6,
+  "pocketAt": 20.9,
+  "clearance": 0.3,
+  "toleranceEach": 0.1,
+  "otherCornersRoundedAtMost": 1,
+  "socketMark": {
+   "d": 2,
+   "at": 22.5,
+   "top": 0.3
+  },
+  "boards": {
+   "lightBoardAndWindowEndAt": 19.7,
+   "driverBoardEndsAt": 19.5,
+   "nearestLedReaches": 19.33,
+   "emittingFieldLostMm2": 0.45
+  },
+  "overlapAtWrongTurn": {
+   "nominal": 2.04,
+   "least": 1.41
+  },
+  "wrongTurns": [
+   {
+    "turnDeg": 60,
+    "deepestPointAt": 11.9,
+    "padsReachAtMost": 9.9,
+    "capReaches": 14.6,
+    "leftToPinTips": 6.2
+   },
+   {
+    "turnDeg": 120,
+    "deepestPointAt": 12.1,
+    "padsReachAtMost": 10,
+    "capReaches": 14.5,
+    "leftToPinTips": 6.1
+   },
+   {
+    "turnDeg": 180,
+    "deepestPointAt": 11.9,
+    "padsReachAtMost": 9.8,
+    "capReaches": 15.1,
+    "leftToPinTips": 6.3
+   },
+   {
+    "turnDeg": 240,
+    "deepestPointAt": 12.7,
+    "padsReachAtMost": 10.6,
+    "capReaches": 15.1,
+    "leftToPinTips": 5.5
+   },
+   {
+    "turnDeg": 300,
+    "deepestPointAt": 13,
+    "padsReachAtMost": 10.9,
+    "capReaches": 15.5,
+    "leftToPinTips": 5.1
+   }
+  ],
+  "leastLeftToPins": 5.1,
+  "force": {
+   "bearingAreaLeastMm2": 2.56,
+   "at45N": {
+    "keyWallMPa": 18,
+    "frameMPa": 15
+   },
+   "at100N": {
+    "keyWallMPa": 39,
+    "frameMPa": 33
+   },
+   "moduleCornerYieldsAtN": 128,
+   "keyWallBreaksAtN": 333,
+   "keyWallBucklesAtMPa": 294,
+   "pressHomeWorstN": 38
+  },
+  "contactSideOfSocket": [
+   3,
+   3,
+   2,
+   0,
+   0,
+   5,
+   1,
+   2,
+   4,
+   0,
+   0,
+   0,
+   4,
+   2,
+   3,
+   5,
+   4,
+   5,
+   1,
+   3,
+   0,
+   5,
+   1,
+   4,
+   2,
+   1,
+   5,
+   3,
+   5,
+   1,
+   5,
+   4,
+   5,
+   1
+  ]
+ },
+ "depth": {
+  "needsOfEveryModule": [
+   {
+    "body": 14,
+    "back": 14.75,
+    "needs": {
+     "windowAndAir": 0.75,
+     "driverPartsAndBoard": 3.5,
+     "contactRibsBackAndPads": 3.75
+    },
+    "leftForSourcePlateAndCooler": 6.75,
+    "t1aUses": 4.58
+   },
+   {
+    "body": 16,
+    "back": 16.75,
+    "needs": {
+     "windowAndAir": 0.75,
+     "driverPartsAndBoard": 3.5,
+     "contactRibsBackAndPads": 3.75
+    },
+    "leftForSourcePlateAndCooler": 8.75,
+    "t1aUses": 4.58
+   }
+  ]
+ },
+ "post": {
+  "options": [
+   {
+    "post": 11.5,
+    "cap": 15,
+    "KperW": 4.19,
+    "ifThreeLayersHalfAsBadAgain": 4.79,
+    "withHub1p3": 4.32,
+    "gramsATile": 5.85
+   },
+   {
+    "post": 12,
+    "cap": 15,
+    "KperW": 4.1,
+    "ifThreeLayersHalfAsBadAgain": 4.7,
+    "withHub1p3": 4.22,
+    "gramsATile": 6.26
+   },
+   {
+    "post": 12.5,
+    "cap": 15,
+    "KperW": 4.01,
+    "ifThreeLayersHalfAsBadAgain": 4.61,
+    "withHub1p3": 4.12,
+    "gramsATile": 6.68
+   },
+   {
+    "post": 13,
+    "cap": 15,
+    "KperW": 3.93,
+    "ifThreeLayersHalfAsBadAgain": 4.53,
+    "withHub1p3": 4.03,
+    "gramsATile": 7.11
+   },
+   {
+    "post": 12.5,
+    "cap": 18,
+    "KperW": 3.68,
+    "ifThreeLayersHalfAsBadAgain": 4.19,
+    "withHub1p3": 3.79,
+    "gramsATile": 6.89
+   },
+   {
+    "post": 13,
+    "cap": 18,
+    "KperW": 3.6,
+    "ifThreeLayersHalfAsBadAgain": 4.11,
+    "withHub1p3": 3.7,
+    "gramsATile": 7.32
+   }
+  ],
+  "firstDrawnFlatPlate": {
+   "KperW": 4.51,
+   "plateStep": 0.53
+  },
+  "chosen": {
+   "d": 13,
+   "insert": 20,
+   "spool": true,
+   "steps": [
+    {
+     "part": "Light board's insulation",
+     "KperW": 0.21
+    },
+    {
+     "part": "Joint to the post",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 13 across, 13.3 of 15.3 long",
+     "KperW": 0.6
+    },
+    {
+     "part": "Sliding cap, 4 overlap, 0.1 of grease",
+     "KperW": 0.2
+    },
+    {
+     "part": "Cap end, spreading",
+     "KperW": 0.1
+    },
+    {
+     "part": "Pad, 0.5, on the 15 cap",
+     "KperW": 0.47
+    },
+    {
+     "part": "Shield fabric (L3)",
+     "KperW": 0.57
+    },
+    {
+     "part": "Mu-metal (L2), uncut",
+     "KperW": 0.06
+    },
+    {
+     "part": "Filler in place of the PETG",
+     "KperW": 0.32
+    },
+    {
+     "part": "Aluminium insert, spool form",
+     "KperW": 0.26
+    },
+    {
+     "part": "Bond to the spreader",
+     "KperW": 0.32
+    },
+    {
+     "part": "Tile plate, sideways to the post",
+     "KperW": 0.32
+    }
+   ],
+   "total": 3.53,
+   "hotSpot": 0.4,
+   "withHotSpot": 3.93,
+   "target": 4.29,
+   "marginPct": 8,
+   "gramsRodAndCap": 7.11,
+   "gramsInsertNet": 0.33,
+   "length": 15.3
+  },
+  "before14mm": 3.94,
+  "guessesHalfAsLargeAgain": 4.53,
+  "capRoom": {
+   "nearestRow": 9.96,
+   "flangeEdge": 8.97,
+   "holeEdge": 9.07,
+   "sidewaysMovement": 0.6,
+   "leastWeb": 0.5,
+   "cap15": {
+    "cap": 15,
+    "sideRoomToOpening": 0.7,
+    "sideRoomToContactFlange": 1.47,
+    "openingItNeeds": 16.2,
+    "webLeftBesideContactHoles": 0.97,
+    "clears": true
+   },
+   "cap16": {
+    "cap": 16,
+    "sideRoomToOpening": 0.2,
+    "sideRoomToContactFlange": 0.97,
+    "openingItNeeds": 17.2,
+    "webLeftBesideContactHoles": 0.47,
+    "clears": false
+   },
+   "cap18": {
+    "cap": 18,
+    "sideRoomToOpening": -0.8,
+    "sideRoomToContactFlange": -0.03,
+    "openingItNeeds": 19.2,
+    "webLeftBesideContactHoles": -0.53,
+    "clears": false
+   },
+   "greatestRoundCap": 15.9,
+   "heightOfCapPlateOverPinTails": {
+    "nominal": 0.6,
+    "pressedIn": -0.54,
+    "pressedInTailFromFarFace": -1.34
+   },
+   "driverHole": 14,
+   "postRoomInDriverHole": 0.5
+  }
+ },
+ "temperatures": {
+  "gridFault": {
+   "case": "Six spread tiles of 34, post 3.87 K/W without the plate step",
+   "oldRule": {
+    "room25": 53.6,
+    "room30": 56.4
+   },
+   "sameCellsJoinedByBorder": {
+    "room25": 37.3,
+    "room30": 40.2
+   },
+   "fineMesh": {
+    "room25": 37,
+    "room30": 39.9
+   },
+   "independentSolver": {
+    "room25": 37,
+    "room30": 39.8
+   }
+  },
+  "standard20": {
+   "worstSixSockets": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ],
+   "independentSolverPostAsFirstDrawn": {
+    "room25": 39.7,
+    "room30": 42.7
+   },
+   "herePostAsFirstDrawn": {
+    "worstSix": {
+     "room25": 39.5,
+     "room30": 42.6
+    },
+    "wattsATileWorstSix": {
+     "room25": 1.63,
+     "room30": 1.22
+    }
+   },
+   "before14mm": {
+    "worstSix": {
+     "room25": 39.1,
+     "room30": 42.2
+    },
+    "wattsATileWorstSix": {
+     "room25": 1.68,
+     "room30": 1.27
+    }
+   },
+   "hereChosenPost": {
+    "worstSix": {
+     "room25": 39,
+     "room30": 42.1
+    },
+    "wattsATileWorstSix": {
+     "room25": 1.72,
+     "room30": 1.28
+    }
+   }
+  },
+  "all34Fitted": {
+   "worstSix": {
+    "room25": 39.3,
+    "room30": 42.2
+   },
+   "oneBoardOfSix": {
+    "room25": 38.8,
+    "room30": 41.7
+   }
+  }
+ },
+ "stacks": {
+  "boardsSpace": 5.15,
+  "heat": {
+   "parts": {
+    "shell": 0.5,
+    "frame": 0.3,
+    "screwBoss": 0.1,
+    "frameBending": 0.02,
+    "tilePlay": 0.2
+   },
+   "worst": 1.12,
+   "rss": 0.62,
+   "capStroke": 2.9,
+   "capInward": 1.4,
+   "capOutward": 1.5,
+   "marginWorst": 0.28,
+   "retention": "collar on the post seats the spring; a 1.2 pin across the post in two slots of the cap stops it",
+   "needs": 2.24,
+   "overlapLeast": 2.88,
+   "atLeastOverlapKperW": 4.04
+  },
+  "pinsToShell": {
+   "nominal": 2.1,
+   "worst": 1.18,
+   "ifTailIsMeasuredFromFarFace": 0.38
+  }
+ },
+ "envelope": [
+  {
+   "tile": 16,
+   "movedOut": 0,
+   "stack": 27,
+   "length": 270,
+   "breadth": 224,
+   "crown": 173,
+   "outsideCm2": 1145
+  },
+  {
+   "tile": 16,
+   "movedOut": 1,
+   "stack": 28,
+   "length": 272,
+   "breadth": 226,
+   "crown": 174,
+   "outsideCm2": 1163
+  },
+  {
+   "tile": 14,
+   "movedOut": 0,
+   "stack": 25,
+   "length": 266,
+   "breadth": 220,
+   "crown": 171,
+   "outsideCm2": 1109
+  }
+ ],
+ "mass": {
+  "rows": [
+   {
+    "part": "Tiles",
+    "low": 188,
+    "nominal": 234,
+    "high": 313,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "Tile changes since lighter.md: domed LEDs, deeper ledge, window skirt",
+    "low": 14,
+    "nominal": 25,
+    "high": 40,
+    "basis": "52 LEDs of about 0.04 g for 90 of 0.01 g (A); 0.25 g of plastic"
+   },
+   {
+    "part": "Heat plate, hub 1.7 thick and not 1.3",
+    "low": 8,
+    "nominal": 12,
+    "high": 16,
+    "basis": "keeps the longer heat path at the old figure"
+   },
+   {
+    "part": "Tile catches (two leaves on each tile)",
+    "low": 7,
+    "nominal": 9,
+    "high": 14,
+    "basis": "POM leaves; the hook's ledge is part of the frame"
+   },
+   {
+    "part": "Blanks",
+    "low": 47,
+    "nominal": 59,
+    "high": 88,
+    "basis": "0.8 face, 0.7 skirt, lip, seat insert, two leaves"
+   },
+   {
+    "part": "Heat posts and caps, on tiles",
+    "low": 128,
+    "nominal": 142,
+    "high": 171,
+    "basis": "13 post, 15 cap"
+   },
+   {
+    "part": "Heat inserts in the shell, all 34",
+    "low": 9,
+    "nominal": 11,
+    "high": 16,
+    "basis": "net of the carbon and foam they replace"
+   },
+   {
+    "part": "Socket frame",
+    "low": 204,
+    "nominal": 240,
+    "high": 324,
+    "basis": "walls, floors, skin, ribs, rim ring; from the model"
+   },
+   {
+    "part": "Frame screws, inserts, edge trim, cable seal",
+    "low": 20,
+    "nominal": 33,
+    "high": 60,
+    "basis": "twelve titanium M3 with inserts; 22 g of trim (A)"
+   },
+   {
+    "part": "Controller boards, tails, contacts",
+    "low": 90,
+    "nominal": 122,
+    "high": 186,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "Contact spacers, 1.0 FR4, all 34",
+    "low": 4,
+    "nominal": 6,
+    "high": 9,
+    "basis": "9 x 18.6 less 20 holes"
+   },
+   {
+    "part": "Shield L3, palladium fabric",
+    "low": 6,
+    "nominal": 8,
+    "high": 13,
+    "basis": "weight.json, not changed"
+   },
+   {
+    "part": "Shield L2, mu-metal and PETG",
+    "low": 218,
+    "nominal": 232,
+    "high": 247,
+    "basis": "weight.json, not changed"
+   },
+   {
+    "part": "Shield L1, carbon sandwich",
+    "low": 273,
+    "nominal": 298,
+    "high": 360,
+    "basis": "weight.json, less 0.10 mm of its 0.15 mm glue; the carbon is not changed"
+   },
+   {
+    "part": "Heat spreader, bonds, overwrap",
+    "low": 57,
+    "nominal": 71,
+    "high": 106,
+    "basis": "weight.json"
+   },
+   {
+    "part": "Cancellation coils, fluxgates",
+    "low": 41,
+    "nominal": 61,
+    "high": 99,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "Head end of the hub cable",
+    "low": 72,
+    "nominal": 87,
+    "high": 115,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "EEG board and cables",
+    "low": 20,
+    "nominal": 30,
+    "high": 52,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "EEG net",
+    "low": 29,
+    "nominal": 42,
+    "high": 71,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "Reserved hang point and its solid patch",
+    "low": 3,
+    "nominal": 3,
+    "high": 4,
+    "basis": "section 11"
+   },
+   {
+    "part": "Fit parts and side pads",
+    "low": 120,
+    "nominal": 180,
+    "high": 280,
+    "basis": "weight.json; no design exists"
+   },
+   {
+    "part": "Goggles and arms",
+    "low": 44,
+    "nominal": 66,
+    "high": 109,
+    "basis": "lighter.json, recommended"
+   },
+   {
+    "part": "Ear cups and arms",
+    "low": 90,
+    "nominal": 131,
+    "high": 214,
+    "basis": "lighter.json, recommended"
+   }
+  ],
+  "per": {
+   "tileInUse": 21,
+   "pocketWall": 2.34,
+   "floor": 1.59,
+   "skin": 25,
+   "ribsAndRim": 70,
+   "frame": 240,
+   "narrowGapsFilled": {
+    "sides": 9,
+    "grams": 0.8
+   },
+   "wallsUpToSkin": 2.5,
+   "leafPair": 0.44,
+   "blank": 4.2
+  },
+  "plateHubExtra": 0.62,
+  "totals": {
+   "tiles20": {
+    "bare": {
+     "low": 1560,
+     "nominal": 1910,
+     "high": 2580,
+     "likely": [
+      1800,
+      2100
+     ]
+    },
+    "all": {
+     "low": 1690,
+     "nominal": 2100,
+     "high": 2910,
+     "likely": [
+      1990,
+      2320
+     ]
+    }
+   },
+   "tiles34": {
+    "bare": {
+     "low": 1750,
+     "nominal": 2140,
+     "high": 2880,
+     "likely": [
+      2020,
+      2370
+     ]
+    },
+    "all": {
+     "low": 1890,
+     "nominal": 2340,
+     "high": 3210,
+     "likely": [
+      2210,
+      2590
+     ]
+    }
+   },
+   "before14": {
+    "tiles20": {
+     "bare": {
+      "low": 1510,
+      "nominal": 1850,
+      "high": 2510,
+      "likely": [
+       1740,
+       2040
+      ]
+     },
+     "all": {
+      "low": 1640,
+      "nominal": 2040,
+      "high": 2830,
+      "likely": [
+       1930,
+       2260
+      ]
+     }
+    },
+    "tiles34": {
+     "bare": {
+      "low": 1690,
+      "nominal": 2070,
+      "high": 2790,
+      "likely": [
+       1940,
+       2290
+      ]
+     },
+     "all": {
+      "low": 1820,
+      "nominal": 2260,
+      "high": 3110,
+      "likely": [
+       2130,
+       2510
+      ]
+     }
+    }
+   }
+  },
+  "savings": [
+   {
+    "what": "Pocket walls 0.7, not 1.2",
+    "grams": 57,
+    "cost": "Thin to mould 16 deep; a pushed tile moves more; no UL94 V-0 claim at this thickness"
+   },
+   {
+    "what": "Floors half open",
+    "grams": 54,
+    "cost": "The tile's lip is the only seal; nothing behind it stops water"
+   },
+   {
+    "what": "Skin and ribs 0.7, not 1.0",
+    "grams": 35,
+    "cost": "Easier to dent between tiles"
+   },
+   {
+    "what": "Heat inserts as spools, not solid",
+    "grams": 34,
+    "cost": "0.21 K/W more, inside the target; a machined or bonded part"
+   },
+   {
+    "what": "Two leaves on the tile, not a separate catch part",
+    "grams": 53,
+    "cost": "The leaf must fit beside the light board"
+   },
+   {
+    "what": "Blanks hollow: 0.8 face, 0.7 skirt",
+    "grams": 7,
+    "cost": "Easier to dent; same lip and catch as a tile"
+   },
+   {
+    "what": "Sandwich cured in one step, 0.05 of glue",
+    "grams": 14,
+    "cost": "Needs a lay-up trial; a dry bond line would weaken the shell"
+   }
+  ],
+  "savedInAll": 254,
+  "faceOpenCm2": 235
+ },
+ "hang": {
+  "balance": {
+   "x": -13,
+   "z": 72
+  },
+  "at": {
+   "x": -31,
+   "y": 0,
+   "z": 170
+  },
+  "toNearestLandingCentre": 23,
+  "tiltIfHungFreeDeg": -11,
+  "designLoadN": 168,
+  "basis": "four times the coupler's 42 N, support-arm.md section 6",
+  "loadActsAboveShell": 15,
+  "shellNormalOffVerticalDeg": 12,
+  "cases": [
+   {
+    "degFromShellNormal": 12,
+    "pullN": 164,
+    "sideN": 35,
+    "momentNmm": 521,
+    "skinPunchMPa": 4.4,
+    "skinBendingMPa": 21,
+    "glueShearMPa": 0.3,
+    "threadPullN": 261,
+    "threadShearMPa": 21,
+    "foamShearWithoutPatchMPa": 1.9,
+    "solidPatchRadius": 16.5
+   },
+   {
+    "degFromShellNormal": 45,
+    "pullN": 119,
+    "sideN": 119,
+    "momentNmm": 1782,
+    "skinPunchMPa": 7.4,
+    "skinBendingMPa": 27,
+    "glueShearMPa": 0.9,
+    "threadPullN": 449,
+    "threadShearMPa": 36,
+    "foamShearWithoutPatchMPa": 3.2,
+    "solidPatchRadius": 20.5
+   },
+   {
+    "degFromShellNormal": 57,
+    "pullN": 92,
+    "sideN": 141,
+    "momentNmm": 2112,
+    "skinPunchMPa": 7.8,
+    "skinBendingMPa": 27,
+    "glueShearMPa": 1.1,
+    "threadPullN": 483,
+    "threadShearMPa": 39,
+    "foamShearWithoutPatchMPa": 3.4,
+    "solidPatchRadius": 21
+   }
+  ],
+  "threadShearMPa": 39,
+  "skinPunchMPa": 7.8,
+  "foamStrengthUsedMPa": 1.3,
+  "solidPatch": {
+   "radius": 21,
+   "grams": 2
+  },
+  "insertGrams": 1.2,
+  "grams": 3.2
+ },
+ "testPiece": {
+  "sockets": [
+   9,
+   12,
+   19
+  ],
+  "leastRoomAt2p5": 2.51,
+  "anglesDeg": [
+   22,
+   12,
+   17
+  ],
+  "places": {
+   "note": "radius = distance between centres over the angle between their directions",
+   "flat": {
+    "sockets": [
+     9,
+     12,
+     19
+    ],
+    "anglesDeg": [
+     22,
+     12,
+     17
+    ],
+    "meanAngleDeg": 17,
+    "radiusOfFaceMm": 145
+   },
+   "typical": {
+    "sockets": [
+     15,
+     20,
+     21
+    ],
+    "anglesDeg": [
+     23,
+     23,
+     29
+    ],
+    "meanAngleDeg": 25,
+    "radiusOfFaceMm": 100
+   },
+   "tight": {
+    "sockets": [
+     1,
+     4,
+     6
+    ],
+    "anglesDeg": [
+     35,
+     27,
+     31
+    ],
+    "meanAngleDeg": 31,
+    "radiusOfFaceMm": 82
+   },
+   "kinds": 13
+  },
+  "heatLimitKperW": 3.89,
+  "heatLimitBasis": "the full-shell target less the part of the sum for the hot spot over an insert, which a 34 mm disc cannot show",
+  "heatExpectedKperW": 3.53
+ }
+}

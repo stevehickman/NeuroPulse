@@ -724,6 +724,45 @@ class AppServices(
     val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock, heldChanges)
 
     /**
+     * The EEG kit's recordings (`REQ-SW03-92`): sealed in the folder every recording is kept in, and none at all on a run that cannot seal
+     * one, the browser included.
+     */
+    val eegRecordings = life.neurone.shared.eeg.EegRecordings(
+        recordingsFolder, keyValueStore,
+        person = { openProfile.id.takeIf { protectedStorage.isReadable } }, scope = scope,
+    )
+    val eegPlayback = life.neurone.shared.eeg.EegPlayback(eegRecordings, nowMs, scope)
+
+    /**
+     * The EEG kit and its live picture (`REQ-SW03-89` to `REQ-SW03-91`). Its label says simulated wherever the host's radio is a
+     * simulator's. No kit has stated its contact current yet, so the contact words are "not checked".
+     */
+    val eegLive = life.neurone.shared.eeg.EegLiveModel(
+        link = life.neurone.shared.eeg.GattEegKitLink(gattManager, platform.simulatedHub),
+        keys = life.neurone.shared.eeg.EegKitKeys(keyValueStore, encrypted, readable = { protectedStorage.isReadable }),
+        consent = { keyValueStore.getBoolean(life.neurone.shared.ui.OnboardingKeys.BIPA_ACCEPTED) },
+        personPresent = { openProfile.id != null && protectedStorage.isReadable },
+        nowMs = nowMs,
+        recordings = eegRecordings,
+        scope = scope,
+    ).also { live ->
+        // Another person, or none, or a locked app: whose signal it was is no longer who is here. A recording under way ends with it.
+        openProfile.onChanged { live.stop(); eegPlayback.stop() }
+        presenceLock?.onStateChanged {
+            if (it != life.neurone.core.common.PresenceState.UNLOCKED) { live.stop(); eegPlayback.stop() }
+            else scope.launch { eegRecordings.finishErasing() }
+        }
+    }
+    init { scope.launch { eegRecordings.finishErasing() } }
+
+    /** Record the open person's answer to the EEG release (`REQ-SW03-37`). A withdrawal stops the EEG at once (`REQ-SW03-91`). */
+    fun setEegConsent(granted: Boolean) {
+        keyValueStore.putBoolean(life.neurone.shared.ui.OnboardingKeys.BIPA_ACCEPTED, granted)
+        if (!granted) eegLive.consentWithdrawn()
+        protocolLibrary.updateEEGConsent(granted)
+    }
+
+    /**
      * Firmware updates (`DI-PERF-21`, `REQ-SW03-74`): the manifest and image are the ones this app release carries
      * ([PlatformServices.firmwareSource], Android and iOS; the user's ruling B, 2026-12-10, `OI-OTA-01`), and go to the hub over
      * [gattManager]. Nothing is fetched. A host with no source (the desktop and the browser, whose delivery is not settled) has the
@@ -750,7 +789,14 @@ class AppServices(
      * The clear's two platform steps (SWR-MG-06, SWR-MG-09), written once: destroy the data key in the keystore, and drop the
      * link to the helmet and forget it. Null when the data is not sealed, so there is no key to destroy.
      */
-    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it::destroyKey, gattManager::forgetHub, platform.gatedKeyStore) }
+    val clearActions: ClearActions? = encrypted?.let { SharedClearActions(it::destroyKey, gattManager::forgetHub, platform.gatedKeyStore, before = ::haltEegRecording) }
+
+    /** Before a clear or an erase: the EEG stops, and nothing of it is written after the key is gone. */
+    private suspend fun haltEegRecording() {
+        eegLive.stop()
+        eegPlayback.stop()
+        eegRecordings.halt()
+    }
 
     /** The clear once the person has confirmed it, which ends this run as an erase does (SWR-MG-06): restarted in place, or closed by the person. */
     val clearing = life.neurone.shared.migration.ClearingPhone(scope, platform.restartAfterErase.takeIf { platform.endRunAfterErase == null })
@@ -796,6 +842,7 @@ class AppServices(
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {
+                    haltEegRecording()
                     // An upload still waited for would be recorded in the emptied store (`SWR-MG-17` (c)), so it is recorded now.
                     runCatching { uploadRecorder.settle() }
                     researchAnalyticsGate.resetForErase() +
@@ -991,6 +1038,7 @@ class AppServices(
         reminders.forEach { heldWithdrawalAlerts?.cancel(it) }
         limitsStore.deleteProfile(id)
         personView.forgetProfile(id)
+        eegRecordings.eraseFor(id)
         // The last profile gone, the install is given a new one, unnamed, as a new install is: its person starts at the age declaration.
         if (limitsStore.profiles.isEmpty()) {
             val first = life.neurone.core.protocol.NPIndividualProfile(name = "")

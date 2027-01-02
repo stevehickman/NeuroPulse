@@ -49,7 +49,7 @@ record says so, so it does not read as "no known hazardous anomaly".
 
 ## 2. Direct dependencies
 
-The core (`common/npps-core/Cargo.toml`) names sixteen third-party crates, and the first-party `neurone-npps-boot` (§2b). The [FFI](GLOSSARY.md#ffi) crate adds none to the tree: it names `zeroize` directly (`common/npps-ffi/Cargo.toml`, `OI-PRIV-12`), the version the core already pins, to wipe a buffer in `npps_free`. The JNI crate adds `jni`.
+The core (`common/npps-core/Cargo.toml`) names fifteen third-party crates, and the first-party `neurone-npps-boot` (§2b) and `neurone-npps-channel` (§2c). The [FFI](GLOSSARY.md#ffi) crate adds none to the tree: it names `zeroize` directly (`common/npps-ffi/Cargo.toml`, `OI-PRIV-12`), the version the core already pins, to wipe a buffer in `npps_free`. The JNI crate adds `jni`.
 
 | Crate | Version | Features | Role in the core | Licence |
 |-------|---------|----------|------------------|---------|
@@ -69,9 +69,9 @@ The core (`common/npps-core/Cargo.toml`) names sixteen third-party crates, and t
 | hmac | 0.12.1 | default (and default features off in `neurone-npps-boot`, §2b) | HMAC-SHA-256 over the two SPAKE2 messages: each phone's proof that it holds the shared key (`link.rs`), each side's proof in the hub pairing (`hub_pairing.rs`), and the key chain and the signature of the AWS Signature Version 4 signer (`sigv4.rs`; checked against four of Amazon's published S3 signing examples) | MIT OR Apache-2.0 |
 | hkdf | 0.12.4 | default | HKDF-SHA-256: the two directions' keys of the sealed link, from the shared key (`link.rs`); the proof key and the two directions' keys of the hub pairing (`hub_pairing.rs`) | MIT OR Apache-2.0 |
 | ed25519-dalek | 2.2.0 | `alloc`, `zeroize`; default features **off** (no `std`, no `rand_core`, no `pkcs8` or `serde` feature) | Ed25519 ([RFC 8032](GLOSSARY.md#rfc-8032)): the public key of a seed, the signature of the hub descriptor's signed region, and the strict verification of a [study descriptor](GLOSSARY.md#study-descriptor)'s signature (`primitives.rs`), and the signature and strict verification of a superseded notice, with its key id the SHA-256 of the public key (`current_device.rs`, `SWR-MG-34`, `OI-PRIV-68`; no new crate and no new version). Verification uses `verify_strict`, which also refuses a weak or small-order key, **except in `tier_record.rs`**, which refuses a small-order key itself (`is_weak`) and then uses the plain `verify`. It accepts only records that the [safety MCU](GLOSSARY.md#safety-mcu)'s Monocypher check also accepts, and it accepts every genuine one. It is not the same check: Monocypher's is cofactored, so the [MCU](GLOSSARY.md#mcu) also accepts some signatures that this one refuses. No genuine record carries one (`OI-UPG-10`). The secret is created inside the call from a seed the driver supplied, and the signing key is zeroized when dropped | BSD-3-Clause |
-| x25519-dalek | 2.0.1 | default features **off**; no feature of its own (`hpke` already brings this version, with `static_secrets`) | The bare X25519 function of RFC 7748 and its base point, for the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`): each side's static public key, and the static-static secret with which each proves it holds the key it sends. Named directly on 2026-12-11; the version and the tree are unchanged. RUSTSEC-2026-0620 does not reach x-only multiplication (§6.1b). **Prototype grade there** (design question 4) | BSD-3-Clause |
+| x25519-dalek | 2.0.1 | default features **off**; no feature of its own (`hpke` already brings this version, with `static_secrets`) | The bare X25519 function of RFC 7748 and its base point, for the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`): each side's static public key, and the static-static secret with which each proves it holds the key it sends. Named directly on 2026-12-11, and by `neurone-npps-channel` (§2c) instead of the core since 2026-12-27, with `zeroize` on; the version is unchanged. RUSTSEC-2026-0620 does not reach x-only multiplication (§6.1b). **Prototype grade there** (design question 4) | BSD-3-Clause |
 
-**The hub pairing is prototype grade** (`hub_pairing.rs`; the principal, 2026-11-13, `OI-SIMFW-71` design question 4): of the crates it uses (`spake2`, `x25519-dalek`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize`, `rand_core`), only `aes-gcm` has a stated audit, and none of it ships before the independent review. It adds no crate and no version to the tree: `x25519-dalek` 2.0.1 was already in it through `hpke`, and the core now names it. The Noise crates checked for the stage after it (NP-SIM-FW-001 §38.4) are not in the tree; one joins this record when it is added.
+**The hub pairing is prototype grade** (`hub_pairing.rs`; the principal, 2026-11-13, `OI-SIMFW-71` design question 4): of the crates it uses (`spake2`, `x25519-dalek`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize`, `rand_core`), only `aes-gcm` has a stated audit, and none of it ships before the independent review. It adds no crate and no version to the tree: `x25519-dalek` 2.0.1 was already in it through `hpke`, and `neurone-npps-channel` names it. The session after the pairing uses `clatter` (§2c).
 
 The JNI crate (`common/npps-jni`) also links `jni` 0.21.1 (MIT / Apache-2.0), the JNI surface. The first-party core contains
 no `unsafe` block; the FFI and JNI crates do, at the foreign-function boundary, as that is what they are.
@@ -153,6 +153,36 @@ leaves the image's end, and so the 48 KiB budget, unchanged at 43,160 of 49,152 
 
 **No crate here is copyleft.** `ring`'s notice obligations (ISC, and the BoringSSL-derived parts under ISC) apply to a distribution of the gateway binary. The RustSec scan for these crates is §6.1's (Rev 19 entry).
 
+### 2c. The secure channel's crate, `neurone-npps-channel` (`OI-SIMFW-71`)
+
+> **Rev {NP-SOUP-RUST-001 to} ({date}) — new.** **Prototype-grade cryptography pending outside review (`OI-SIMFW-84`):
+> nothing that uses this crate ships before that review.**
+
+`common/npps-channel` is first-party and `no_std`: the hub pairing (moved out of the core), the session between a paired
+app and the hub, and the live [EEG](GLOSSARY.md#eeg) message (NP-SIM-FW-001 §38, §39). The core and the firmware can both link it. It names, each
+with default features off, `aes-gcm`, `hkdf`, `hmac`, `sha2`, `spake2`, `rand_core`, `x25519-dalek` and `zeroize`, all at the versions of §2, and one crate
+that is new to this record:
+
+| Crate | Version | Features | Role | Licence |
+|-------|---------|----------|------|---------|
+| clatter | 2.3.0 (pinned `=2.3.0`) | `use-25519`, `use-aes-gcm`, `use-sha`; default features **off** (no `std`, no `alloc`, no operating-system randomness, no post-quantum crates) | The Noise handshake `Noise_IK_25519_AESGCM_SHA256` that starts each session, and its two transport ciphers (`hub_session.rs`, `REQ-SIMFW-43`, `REQ-SIMFW-44`). The ephemeral key is always given to it, so it never draws random bytes. **Prototype grade:** its README says that it "has not received any formal audit" | MIT |
+
+It brings `arrayvec` 0.7.9, `displaydoc` 0.2.7, `thiserror-no-std` 2.0.2, `thiserror-impl-no-std` 2.0.2 and `syn` 1.0.109, all MIT OR Apache-2.0;
+`displaydoc`, `thiserror-impl-no-std` and `syn` run at build time only. On `thumbv8m.main-none-eabihf` the tree has no `getrandom`
+(`cargo tree`, 2026-12-27).
+
+**Why `clatter`.** The two crates that passed the principal's condition are compared in NP-SIM-FW-001 §38.4; it needs no
+heap, and `snow` would add a second major version of each cipher and curve crate.
+
+**Checked:** one published vector for the pattern; both ends against each other with lost, repeated, altered, cut and reordered
+messages (`common/npps-channel/tests/`). **Read in its source:** it does not refuse an all-zero X25519 result (the Noise
+specification leaves that to the application; the paired static keys still bind the session), it does not wipe its [HMAC](GLOSSARY.md#hmac) and hash states, and it
+expands the AES key again for each message, which costs time.
+
+**The RustSec database**, main branch, downloaded on 2026-12-27 (1,675 advisories): none for `clatter`, `arrayvec`, `displaydoc`,
+`thiserror-no-std`, `thiserror-impl-no-std` or `syn`. The names and versions were compared by hand; `cargo audit` was not run,
+and OSV could not be reached, so the entry GHSA-253q-9q78-63x4 (fixed in 2.2.0) stands as read on 2026-12-11.
+
 ## 3. Class
 
 The core serves the app items classified Class B in `NP-SW-001` §6.3 (the `SWR-*` rows carry "B ([SW-03](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04))"), and this record
@@ -171,12 +201,46 @@ pass `--locked`, so the versions below are the versions shipped and a dependency
 `common/Cargo.lock`. The Windows project (`app/windows/NeurOne/NeurOne.csproj`), which stated the same in a comment but ran no
 cargo itself, is deleted (`OI-UI-KMP-05`, 2026-11-24): the Windows app is the shared desktop app, whose JNI library the Gradle build makes.
 
-Four server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`), the [SHDR](GLOSSARY.md#shdr) fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`), the warranty registry service (`infra/warranty/registry/Cargo.lock`, `OI-PRIV-109`) and the study request delivery service (`infra/portal/delivery/Cargo.lock`, `OI-PRIV-68`). Each adds `serde_json` only, so none brings a crate this record does not list; the gateway's TLS crates are §2a's. The [PostgreSQL](GLOSSARY.md#postgresql) client the ingest and the registry use is NeurOne's own code on the standard library, a crate of its own with no dependency (`infra/pg`, moved out of the ingest when the registry needed it), because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). The registry's Ed25519, SHA-256 and signed forms are the core's (`warranty_registry.rs`, on the `ed25519-dalek` and `sha2` already listed), and so are the delivery service's Oblivious HTTP and its check of a superseded notice (`ohttp.rs`, `current_device.rs`); its lock file holds a subset of the gateway's crates, at the gateway's versions. `fleet-infra-ci.yml` builds and tests the gateway and the ingest, `warranty-nojoin-ci.yml` the registry and `portal-infra-ci.yml` the delivery service, each with `--locked`.
+Four server crates outside the apps have lock files of their own and depend on the core by path: the Oblivious HTTP gateway (`infra/fleet/gateway/Cargo.lock`), the [SHDR](GLOSSARY.md#shdr) fleet ingest (`infra/fleet/ingest/Cargo.lock`, `OI-PRIV-76`), the warranty registry service (`infra/warranty/registry/Cargo.lock`, `OI-PRIV-109`) and the study request delivery service (`infra/portal/delivery/Cargo.lock`, `OI-PRIV-68`). Each adds `serde_json` only, so none brings a crate this record does not list (the crates of §2c joined all four on 2026-12-27); the gateway's TLS crates are §2a's. The [PostgreSQL](GLOSSARY.md#postgresql) client the ingest and the registry use is NeurOne's own code on the standard library, a crate of its own with no dependency (`infra/pg`, moved out of the ingest when the registry needed it), because a driver crate would bring third-party password and TLS cryptography (`CLAUDE.md` §22). The registry's Ed25519, SHA-256 and signed forms are the core's (`warranty_registry.rs`, on the `ed25519-dalek` and `sha2` already listed), and so are the delivery service's Oblivious HTTP and its check of a superseded notice (`ohttp.rs`, `current_device.rs`); its lock file holds a subset of the gateway's crates, at the gateway's versions. `fleet-infra-ci.yml` builds and tests the gateway and the ingest, `warranty-nojoin-ci.yml` the registry and `portal-infra-ci.yml` the delivery service, each with `--locked`.
+
+### 4a. The EEG kit's program, `firmware/eeg_kit`
+
+> **Rev {NP-SOUP-RUST-001 to} ({date}) — new.** **It has never run on a chip, and its cryptography is `neurone-npps-channel`'s
+> (§2c), prototype grade pending outside review.**
+
+The program (NP-FW-HUB-001 §8.2a) has a lock file of its own (`firmware/eeg_kit/Cargo.lock`), with the versions of
+`common/Cargo.lock` for every crate in both. For the chip only it names two more: `cortex-m` 0.7.10, the processor's own
+registers and its critical section, and `cortex-m-rt` 0.7.7, the start-up code and vector table. Both are MIT OR Apache-2.0.
+
+They bring `bare-metal` 0.2.5, `bitfield` 0.13.2, `cortex-m-macros` 0.7.8, `cortex-m-rt-macros` 0.7.7, `critical-section` 1.2.0,
+`embedded-hal` 0.2.7 and 1.0.0, `nb` 0.1.3 and 1.1.0, `rustc_version` 0.2.3, `semver` 0.9.0, `semver-parser` 0.7.0, `vcell` 0.1.3,
+`volatile-register` 0.2.2 (all MIT OR Apache-2.0) and `void` 1.0.2 (MIT). A fault in them stops the program or never lets it start; the kit has no stimulation. **Not checked:** the RustSec
+database for these crates, and their issue trackers. 
+
+**ST's [Bluetooth](GLOSSARY.md#bluetooth) library: proprietary software of unknown content.** A build with the radio also links files that are
+in no lock file and not in this repository. `build.rs` pins them by commit:
+
+| Part of STM32CubeWBA V1.11.0 (`da8c6fe9667bdff57c2adb8bf7a76757846f3cbd`) | Commit | Licence | What is linked |
+|---|---|---|---|
+| `Middlewares/ST/STM32_WPAN`, V2.11.0 | `fbcadc7651628c0999afac2defc420eb270774a1` | SLA0044 Rev 6 | Compiled only: `stm32wba_ble_stack_full.a` and `LinkLayer_BLE_Peripheral_Only_V3_0.a`. As source, compiled where it lies: ST's thin calls into the two |
+| `Projects/NUCLEO-WBA55CG/Applications` | the package's | SLA0044 Rev 6 | One table of transmit powers for this board |
+| `Drivers/CMSIS/Device/ST/STM32WBAxx`, V1.11.0, and the package's [CMSIS](GLOSSARY.md#cmsis) core | `dd23cde71fa3c6a104908922d5efe6bee770cc10` | Apache-2.0 | Register names only |
+
+- **The licence** allows use on ST's own processors only and forbids putting open-source terms on ST's files. The principal accepted it on 2026-12-28 for this
+  demonstrator only. The same program holds MIT and Apache-2.0 crates; a lawyer reads the two together before anything is sold. ST leaves it to the user to
+  find out whether the library is fit, safe and secure.
+- **Nobody here can read the compiled code**, and none of it was taken apart. It has all the kit's memory within reach: nothing separates it from the keys.
+  What protects the [EEG](GLOSSARY.md#eeg) is that only sealed bytes are handed to it (`REQ-FWEEG-07` (b)), and that holds only while the library is not hostile.
+- **A fault in it** stops the program, loses the link or loses messages, which the app sees as gaps. The kit has no stimulation.
+- **Not checked:** ST's list of known faults for this version, and published security notices.
+
+`common/npps-kit-test`, a test that runs this program against the core, has a lock file too. It names no crate or version that the two
+lock files do not, and nothing links it.
 
 ## 5. Transitive inventory
 
 Every crate in `common/Cargo.lock` reachable from `neurone-npps-core` through normal and build dependencies, over all
-targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (Rev 6 adds the seven in the Ed25519 row's tree; Rev 9 adds the eight in the `hpke` row's tree: `hpke`, `rand_core` 0.9.5, `x25519-dalek`, `chacha20poly1305`, `chacha20`, `poly1305`, `getrandom` and `zeroize_derive`; `qrcodegen` 1.8.0 joins for the QR code of a creator's key; `rqrr` 0.11.0 and its six crates join for reading one). The `jni` crate and its dependencies add 25 more
+targets: **84** package versions, three of them first-party. Generated with `cargo metadata --locked` on 2026-10-16 (Rev 6 adds the seven in the Ed25519 row's tree; Rev 9 adds the eight in the `hpke` row's tree: `hpke`, `rand_core` 0.9.5, `x25519-dalek`, `chacha20poly1305`, `chacha20`, `poly1305`, `getrandom` and `zeroize_derive`; `qrcodegen` 1.8.0 joins for the QR code of a creator's key; `rqrr` 0.11.0 and its six crates join for reading one). Recounted on 2026-12-27, when the six of §2c joined: the table then lacked ten that were already in the tree (`rqrr`'s six crates, `rustc_version`, `semver`, `syn` 2.0.119 and `wasi`), and they are in it now. The `jni` crate and its dependencies add 25 more
 (the same crates sit in the tree `NP-SOUP-BTLE-001` §4 inventories, which also links `jni`). The proc-macro and build-script crates (`proc-macro2`, `quote`, `syn`, `serde_derive`,
 `version_check`) run at build time and are not in the shipped library.
 
@@ -186,6 +250,7 @@ targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (
 | aes | 0.8.4 | MIT OR Apache-2.0 |
 | aes-gcm | 0.10.3 | Apache-2.0 OR MIT |
 | argon2 | 0.5.3 | MIT OR Apache-2.0 |
+| arrayvec | 0.7.9 | MIT OR Apache-2.0 |
 | base64ct | 1.8.3 | Apache-2.0 OR MIT |
 | blake2 | 0.10.6 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
@@ -193,28 +258,36 @@ targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (
 | chacha20 | 0.9.1 | Apache-2.0 OR MIT |
 | chacha20poly1305 | 0.10.1 | Apache-2.0 OR MIT |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
+| clatter | 2.3.0 | MIT |
+| cmac | 0.7.2 | MIT OR Apache-2.0 |
 | const-oid | 0.9.6 | Apache-2.0 OR MIT |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
-| cmac | 0.7.2 | MIT OR Apache-2.0 |
 | ctr | 0.9.2 | MIT OR Apache-2.0 |
 | curve25519-dalek | 4.1.3 | BSD-3-Clause |
 | curve25519-dalek-derive | 0.1.1 | MIT/Apache-2.0 |
 | dbl | 0.3.2 | MIT OR Apache-2.0 |
 | der | 0.7.10 | Apache-2.0 OR MIT |
 | digest | 0.10.7 | MIT OR Apache-2.0 |
+| displaydoc | 0.2.7 | MIT OR Apache-2.0 |
 | ed25519 | 2.2.3 | Apache-2.0 OR MIT |
 | ed25519-dalek | 2.2.0 | BSD-3-Clause |
 | fiat-crypto | 0.2.9 | MIT OR Apache-2.0 OR BSD-1-Clause |
+| foldhash | 0.2.0 | Zlib |
+| g2gen | 1.2.2 | MIT/Apache-2.0 |
+| g2p | 1.2.2 | MIT/Apache-2.0 |
+| g2poly | 1.2.2 | MIT/Apache-2.0 |
 | generic-array | 0.14.7 | MIT |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 |
 | ghash | 0.5.1 | Apache-2.0 OR MIT |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 |
 | hkdf | 0.12.4 | MIT OR Apache-2.0 |
 | hmac | 0.12.1 | MIT OR Apache-2.0 |
 | hpke | 0.13.0 | MIT/Apache-2.0 |
 | inout | 0.1.4 | MIT OR Apache-2.0 |
 | itoa | 1.0.18 | MIT OR Apache-2.0 |
 | libc | 0.2.190 | MIT OR Apache-2.0 |
+| lru | 0.18.5 | MIT |
 | memchr | 2.8.3 | Unlicense OR MIT |
 | opaque-debug | 0.3.1 | MIT OR Apache-2.0 |
 | password-hash | 0.5.0 | MIT OR Apache-2.0 |
@@ -223,10 +296,12 @@ targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (
 | polyval | 0.6.2 | Apache-2.0 OR MIT |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | qrcodegen | 1.8.0 | MIT |
-| rqrr | 0.11.0 | MIT OR Apache-2.0 (the part derived from quirc is ISC); no copyleft |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | rand_core | 0.6.4 | MIT OR Apache-2.0 |
 | rand_core | 0.9.5 | MIT OR Apache-2.0 |
+| rqrr | 0.11.0 | MIT OR Apache-2.0 (the part derived from quirc is ISC); no copyleft |
+| rustc_version | 0.4.1 | MIT OR Apache-2.0 |
+| semver | 1.0.28 | MIT OR Apache-2.0 |
 | serde | 1.0.229 | MIT OR Apache-2.0 |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
@@ -236,13 +311,18 @@ targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (
 | spake2 | 0.4.0 | MIT OR Apache-2.0 |
 | spki | 0.7.3 | Apache-2.0 OR MIT |
 | subtle | 2.6.1 | BSD-3-Clause |
+| syn | 1.0.109 | MIT OR Apache-2.0 |
+| syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.6 | MIT OR Apache-2.0 |
+| thiserror-impl-no-std | 2.0.2 | MIT OR Apache-2.0 |
+| thiserror-no-std | 2.0.2 | MIT OR Apache-2.0 |
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | unicode-ident | 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-normalization | 0.1.25 | MIT OR Apache-2.0 |
 | universal-hash | 0.5.1 | MIT OR Apache-2.0 |
 | version_check | 0.9.5 | MIT/Apache-2.0 |
+| wasi | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | x25519-dalek | 2.0.1 | BSD-3-Clause |
 | zeroize | 1.9.1 | Apache-2.0 OR MIT |
 | zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
@@ -317,6 +397,7 @@ On 2026-11-29 RustSec published **RUSTSEC-2026-0620** ("Scalar Multiplication Ar
 - **`hpke` and the Oblivious HTTP construction (Rev 10).** Checked against RFC 9180 Appendix A.1.1 (the sender, from the vector's input keying material fed through the core's entropy path, reproduces the published `enc`, every ciphertext and every export; the receiver opens it), against RFC 9458 Appendix A (the published request opens to the published message with the published encapsulated key and exported secret, the published response keys and ciphertext are reproduced, and the published response opens), and against Mozilla's `ohttp` crate in both directions through the gateway. **Not covered:** the `ohttp` crate's `rust-hpke` backend is the same `hpke` crate, so the interoperability test cannot show a fault in that crate (only the RFC 9180 vector can, for this suite alone); the RFC 9458 vector does not exercise the core's sealing side (its ephemeral key is a private key, and the core derives its own from entropy); no third-party gateway or relay product was tried; and `ohttp` with its NSS backend, which would be independent, was not built.
 - **`qrcodegen` (QR code of a creator's key):** `cargo audit` 0.23.0 against the advisory database at commit `7720381ba` (2026-12-05, 1,617 advisories) scanned `common/Cargo.lock` (163 packages) and reports **no advisory for `qrcodegen`**. Its one vulnerability is the accepted RUSTSEC-2026-0620 on `curve25519-dalek` (§6.1b), and its one warning is a yanked `pin-project-lite` 0.2.17, which is not a crate this change added. The lock files of `infra/fleet/ingest` and `infra/fleet/gateway` were not scanned. No independent QR decoder is run against the crate's output in CI.
 - **`rqrr` (reading a creator's key code):** `cargo audit` 0.23.0 against the same database (1,617 advisories) scanned `common/Cargo.lock` (170 packages with `rqrr` and its six new dependencies) and reports **no advisory for `rqrr`, `g2p`, `g2gen`, `g2poly`, `lru`, `hashbrown` or `foldhash`**; the one vulnerability is still the accepted RUSTSEC-2026-0620. The two fleet lock files were rebuilt and `cargo test --locked` builds on both. No photograph of a real screen was read here.
+- **`clatter` and its five support crates (§2c):** RustSec only, by name and version; no `cargo audit` run, no reading of its issue tracker, and no independent review.
 - **No check of the licence texts** against the declared [SPDX](GLOSSARY.md#spdx) identifiers.
 - **No run on iOS, Android, Windows or in a browser of the cryptographic path.** The Rust tests run on Linux; the
   WebAssembly path is exercised by the web test; the JNI and C ABI paths are exercised by CI.
@@ -333,7 +414,8 @@ On 2026-11-29 RustSec published **RUSTSEC-2026-0620** ("Scalar Multiplication Ar
 | serde_json | Rejects or mis-parses a request | An operation refuses a valid request, or reads a field as another type | Parsing errors return an error and no answer; the tests of each operation. Recursion depth is the crate's default limit |
 | spake2 | A password-authenticated exchange that leaks the password, or accepts a wrong one | A bystander on the same network pairs with the old phone and is sent the (encrypted) bundle and the claim, or learns the code offline. **In the hub pairing:** someone who reaches the hub's link ([BLE](GLOSSARY.md#ble), or a [USB-C](GLOSSARY.md#usb-c) cable on an unattended hub) gets an app into the hub's pairing table, trusted by every later session | Both phones check the other's MAC over the two messages before any bundle byte moves; the session cost a try whatever happens; the bundle is still sealed under the person's own secret, so a paired bystander holds ciphertext only. In the hub pairing the app checks the hub's MAC first and the hub checks the app's before it takes any key; the hub counts every attempt it answers until the code is proved and refuses at ten (`UC-349`), and answers only in a window a physical action opens (`hub_pairing.rs`, `tests/hub_pairing.rs`). The construction is not independently reviewed (§6.2), and the hub pairing is prototype grade until it is |
 | hmac / hkdf | A wrong MAC or a key derived the same for both directions | A proof that does not prove, or a sealed link whose two directions share a keystream | The MAC is verified in constant time (`verify_slice`); the two directions use distinct [HKDF](GLOSSARY.md#hkdf) labels and distinct keys, tested by the link tests. The hub pairing's proof key and two directions' keys have distinct labels too, and a wrong proof or an altered seal is refused (`tests/hub_pairing.rs`) |
-| x25519-dalek | A wrong X25519 result, or a low-order key taken | A good app's or hub's hold proof fails and pairing is refused; or an exchange gives a value anyone can compute, so the proof of holding a key proves nothing | The RFC 7748 §6.1 vectors are checked (`common/npps-core/src/tests/hub_pairing.rs`); an all-zero result is refused (RFC 7748 §6.1), tested with two points of small order (u = 0 and u = 1); RUSTSEC-2026-0620 does not reach x-only multiplication (§6.1b) |
+| x25519-dalek | A wrong X25519 result, or a low-order key taken | A good app's or hub's hold proof fails and pairing is refused; or an exchange gives a value anyone can compute, so the proof of holding a key proves nothing | The RFC 7748 §6.1 vectors are checked (`common/npps-channel/src/tests/hub_pairing.rs`); an all-zero result is refused (RFC 7748 §6.1), tested with two points of small order (u = 0 and u = 1); RUSTSEC-2026-0620 does not reach x-only multiplication (§6.1b) |
+| clatter | A handshake that accepts an end without its key, or gives the same keys twice; or a seal opened although it was altered | Someone in range, or on the cable, takes the place of the hub or of the wearer's app: they read the wearer's EEG ([UHDR](GLOSSARY.md#uhdr)), or put false data in a recording | One published vector for the pattern; tests with the wrong key at either end, every kind of altered and cut message, a replayed start and two sessions' messages mixed (`common/npps-channel/tests/hub_session.rs`); prototype grade until the outside review (`OI-SIMFW-84`) |
 | qrcodegen | A wrong module (a code that does not decode, or decodes to another text) | A colleague's scan fills the trusted-keys field with a key that is not the creator's; the field shows that key's fingerprint, which the person compares before trusting it, so a wrong code is caught by the step it exists to shorten, and trusting a key is never done by the scan alone | The crate's own tests and the finder-pattern and determinism tests in `qr.rs`. No independent decoder is run in this repository's CI (§6.2) |
 | rqrr | A code read as another text, or a picture that makes the reader loop or allocate without end | A scan fills the trusted-keys field with text that is no key, or with another key; the screen accepts only 64 hexadecimal digits, shows that key's fingerprint, and trusts nothing by the scan alone. A picture is bounded to 2,000,000 pixels before it reaches the reader (`UC-257`) | The round-trip test in `qr.rs` (the core's own code read back by this reader) and the size refusals. No camera picture of a real screen has been read in CI (§6.2) |
 | hpke | A wrong key schedule, or a request that opens for a party that does not hold the gateway's key | A helmet's SHDR record, with its device token, is readable by the relay or a bystander, or a gateway refuses a good record; the sender's address is no longer hidden from the party that reads the record | The sealing is tested end to end against the same core's gateway side (`ohttp.rs`, `FleetOhttpTests`, `infra/fleet/gateway`): a wrong key, a tampered request and a tampered answer all fail to open. Also checked against RFC 9180 and RFC 9458 vectors and an independent implementation, with the limits in §6.2 (Rev 10) |

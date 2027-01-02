@@ -1,0 +1,47 @@
+[package]
+name = "neurone-eeg-kit"
+version = "0.1.0"
+edition = "2021"
+description = "The firmware of the demonstrator's EEG kit: a NUCLEO-WBA55CG with an ADS1299 and an ADS1299-4. NEVER RUN ON A CHIP; not to be worn before the human safety review. NP-FW-HUB-001 §8.2a."
+publish = false
+
+[lib]
+name = "neurone_eeg_kit"
+
+[[bin]]
+name = "eeg-kit"
+path = "src/main.rs"
+test = false
+
+[features]
+# Join ST's Bluetooth LE libraries through radio/ and include/np_kit_radio.h. They are not in this repository and nothing fetches them: ST's
+# licence (SLA0044) allows them on ST's own chips only. `build.rs` says where it looks for them. Without the feature the program has no
+# radio and says so with its light.
+st-radio = ["dep:aes"]
+
+[dependencies]
+# The secure channel, the EEG message and the kit's messages: the same code the apps run. First-party.
+neurone-npps-channel = { path = "../../common/npps-channel" }
+# Both already in the channel's own tree; the same versions.
+rand_core = { version = "0.6", default-features = false }
+zeroize = { version = "1", default-features = false }
+aes = { version = "0.8", default-features = false, optional = true }
+
+[target.'cfg(target_os = "none")'.dependencies]
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = { version = "0.7", features = ["device"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = 1
+
+# The tests run a minute of a session in a second or two only when optimised.
+[profile.dev]
+opt-level = 2
+panic = "abort"
+
+# Its own workspace root: firmware for one bench kit, not a member of the apps' workspace.
+[workspace]

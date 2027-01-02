@@ -1,0 +1,995 @@
+{
+ "_generator": "hardware/design/helmet45/module-850/module-850.ts",
+ "_status": "Calculated, not measured. A plan, not a released design. Pairs are typical LEDs, worst LEDs the maker may ship.",
+ "leds": {
+  "nir": {
+   "name": "Luminus SST-10-IRD-B130H-W850",
+   "peakNm": 850,
+   "perString": 7,
+   "mW": [
+    640,
+    559.3
+   ],
+   "v": [
+    2.9,
+    3.2
+   ],
+   "share100": 0.288,
+   "dv100": -0.077,
+   "warm60": 0.935,
+   "dvWarm": -0.068
+  },
+  "red": {
+   "name": "Luminus SST-10-R-B130",
+   "peakNm": 630,
+   "perString": 8,
+   "mW": [
+    415,
+    339.15752941176476
+   ],
+   "v": [
+    2.1,
+    2.6
+   ],
+   "share100": 0.3,
+   "dv100": -0.205,
+   "warm60": 0.72,
+   "dvWarm": -0.055
+  }
+ },
+ "strings": {
+  "nir": 7,
+  "red": 1,
+  "volts": {
+   "nirCold": 19.8,
+   "nirColdWorst": 21.9,
+   "redCold": 15.2,
+   "redColdWorst": 20.8,
+   "leastForAString": 22.5
+  },
+  "currentsMa": {
+   "capForThat": 53.5,
+   "papiTrialsWatts": 35,
+   "papiTrialsIrradianceAt7p9": [
+    153,
+    175.1
+   ],
+   "wholeFaceAt400": 76.4,
+   "naeserNir": 3.6,
+   "naeserRed": 7.4,
+   "feedAmpsAt400": 0.53
+  }
+ },
+ "counts": {
+  "nir": 49,
+  "red": 8,
+  "empty": 14,
+  "sensors": 4
+ },
+ "patches": [
+  {
+   "patch": 1,
+   "middle": [
+    0.6,
+    -0.4
+   ],
+   "reachMm": 7.4
+  },
+  {
+   "patch": 2,
+   "middle": [
+    13.2,
+    5.1
+   ],
+   "reachMm": 4.4
+  },
+  {
+   "patch": 3,
+   "middle": [
+    0,
+    12.7
+   ],
+   "reachMm": 4.4
+  },
+  {
+   "patch": 4,
+   "middle": [
+    -13.2,
+    5.1
+   ],
+   "reachMm": 4.4
+  },
+  {
+   "patch": 5,
+   "middle": [
+    -12.5,
+    -5.8
+   ],
+   "reachMm": 6
+  },
+  {
+   "patch": 6,
+   "middle": [
+    -0.6,
+    -13.4
+   ],
+   "reachMm": 6
+  },
+  {
+   "patch": 7,
+   "middle": [
+    12.5,
+    -5.8
+   ],
+   "reachMm": 6
+  }
+ ],
+ "places": [
+  {
+   "place": "Fp2",
+   "module": 2,
+   "at": [
+    -17.4,
+    10.3
+   ],
+   "nearestPatch": 4,
+   "offMm": 6.7,
+   "fromModuleMiddleMm": 20.2
+  },
+  {
+   "place": "Fp1",
+   "module": 1,
+   "at": [
+    17.4,
+    10.3
+   ],
+   "nearestPatch": 2,
+   "offMm": 6.7,
+   "fromModuleMiddleMm": 20.2
+  },
+  {
+   "place": "F5",
+   "module": 3,
+   "at": [
+    -17.5,
+    4.5
+   ],
+   "nearestPatch": 4,
+   "offMm": 4.3,
+   "fromModuleMiddleMm": 18.1
+  },
+  {
+   "place": "F6",
+   "module": 4,
+   "at": [
+    17.5,
+    4.5
+   ],
+   "nearestPatch": 2,
+   "offMm": 4.3,
+   "fromModuleMiddleMm": 18.1
+  }
+ ],
+ "papi": [
+  {
+   "gapMm": 1,
+   "trialsWatts": {
+    "meanInTrialsArea": 176,
+    "brightest": 262
+   },
+   "trialsIrradiance": {
+    "needsMw": 648,
+    "brightest": 424
+   },
+   "shareInTrialsAreaPct": 62,
+   "halfBrightCm2": 1.1
+  },
+  {
+   "gapMm": 3.7,
+   "trialsWatts": {
+    "meanInTrialsArea": 116,
+    "brightest": 158
+   },
+   "trialsIrradiance": {
+    "needsMw": 987,
+    "brightest": 391
+   },
+   "shareInTrialsAreaPct": 40,
+   "halfBrightCm2": 1.4
+  },
+  {
+   "gapMm": 7.9,
+   "trialsWatts": {
+    "meanInTrialsArea": 65,
+    "brightest": 81
+   },
+   "trialsIrradiance": {
+    "needsMw": 1748,
+    "brightest": 353
+   },
+   "shareInTrialsAreaPct": 23,
+   "halfBrightCm2": 2.3
+  }
+ ],
+ "papiOver4Cm2": [
+  {
+   "gapMm": 1,
+   "meanOver4Cm2": 86
+  },
+  {
+   "gapMm": 3.7,
+   "meanOver4Cm2": 69
+  },
+  {
+   "gapMm": 7.9,
+   "meanOver4Cm2": 47
+  }
+ ],
+ "patchMwThatPuts400InTheBrightestSpotBorderTouching": 611,
+ "narrowerLens": [
+  {
+   "degrees": 90,
+   "papi": [
+    {
+     "gapMm": 1,
+     "trialsWatts": {
+      "meanInTrialsArea": 217,
+      "brightest": 341
+     },
+     "trialsIrradiance": {
+      "needsMw": 526,
+      "brightest": 448
+     },
+     "shareInTrialsAreaPct": 76,
+     "halfBrightCm2": 1
+    },
+    {
+     "gapMm": 3.7,
+     "trialsWatts": {
+      "meanInTrialsArea": 156,
+      "brightest": 222
+     },
+     "trialsIrradiance": {
+      "needsMw": 730,
+      "brightest": 406
+     },
+     "shareInTrialsAreaPct": 55,
+     "halfBrightCm2": 1.2
+    },
+    {
+     "gapMm": 7.9,
+     "trialsWatts": {
+      "meanInTrialsArea": 96,
+      "brightest": 124
+     },
+     "trialsIrradiance": {
+      "needsMw": 1189,
+      "brightest": 369
+     },
+     "shareInTrialsAreaPct": 34,
+     "halfBrightCm2": 1.8
+    }
+   ],
+   "wholeFace": [
+    {
+     "gapMm": 1,
+     "average": 0.93,
+     "evenPct": 8,
+     "spot": 1.68
+    },
+    {
+     "gapMm": 3.7,
+     "average": 0.86,
+     "evenPct": 20,
+     "spot": 1.419
+    },
+    {
+     "gapMm": 7.9,
+     "average": 0.74,
+     "evenPct": 35,
+     "spot": 1.124
+    }
+   ]
+  },
+  {
+   "degrees": 50,
+   "papi": [
+    {
+     "gapMm": 1,
+     "trialsWatts": {
+      "meanInTrialsArea": 268,
+      "brightest": 602
+     },
+     "trialsIrradiance": {
+      "needsMw": 426,
+      "brightest": 641
+     },
+     "shareInTrialsAreaPct": 94,
+     "halfBrightCm2": 0.5
+    },
+    {
+     "gapMm": 3.7,
+     "trialsWatts": {
+      "meanInTrialsArea": 226,
+      "brightest": 336
+     },
+     "trialsIrradiance": {
+      "needsMw": 504,
+      "brightest": 424
+     },
+     "shareInTrialsAreaPct": 79,
+     "halfBrightCm2": 1.1
+    },
+    {
+     "gapMm": 7.9,
+     "trialsWatts": {
+      "meanInTrialsArea": 169,
+      "brightest": 244
+     },
+     "trialsIrradiance": {
+      "needsMw": 676,
+      "brightest": 412
+     },
+     "shareInTrialsAreaPct": 59,
+     "halfBrightCm2": 1.2
+    }
+   ],
+   "wholeFace": [
+    {
+     "gapMm": 1,
+     "average": 0.97,
+     "evenPct": 0,
+     "spot": 2.147
+    },
+    {
+     "gapMm": 3.7,
+     "average": 0.94,
+     "evenPct": 5,
+     "spot": 1.686
+    },
+    {
+     "gapMm": 7.9,
+     "average": 0.89,
+     "evenPct": 18,
+     "spot": 1.512
+    }
+   ]
+  }
+ ],
+ "wholeFace": {
+  "nir": [
+   {
+    "gapMm": 1,
+    "average": 0.87,
+    "evenPct": 15,
+    "spot": 1.475
+   },
+   {
+    "gapMm": 3.7,
+    "average": 0.76,
+    "evenPct": 28,
+    "spot": 1.187
+   },
+   {
+    "gapMm": 7.9,
+    "average": 0.61,
+    "evenPct": 42,
+    "spot": 0.89
+   }
+  ],
+  "red": [
+   {
+    "gapMm": 1,
+    "average": 0.73,
+    "evenPct": 3,
+    "spot": 3.614
+   },
+   {
+    "gapMm": 3.7,
+    "average": 0.6,
+    "evenPct": 14,
+    "spot": 1.568
+   },
+   {
+    "gapMm": 7.9,
+    "average": 0.49,
+    "evenPct": 39,
+    "spot": 0.826
+   }
+  ]
+ },
+ "standardModuleRegrouped": {
+  "patchMiddle": [
+   -13.2,
+   5.1
+  ],
+  "offF5Mm": 4.4,
+  "at": [
+   {
+    "gapMm": 1,
+    "trialsWatts": {
+     "meanInTrialsArea": 130,
+     "brightest": 159
+    },
+    "trialsIrradiance": {
+     "needsMw": 582,
+     "brightest": 380
+    },
+    "shareInTrialsAreaPct": 42,
+    "halfBrightCm2": 1.1
+   },
+   {
+    "gapMm": 3.7,
+    "trialsWatts": {
+     "meanInTrialsArea": 81,
+     "brightest": 96
+    },
+    "trialsIrradiance": {
+     "needsMw": 926,
+     "brightest": 367
+    },
+    "shareInTrialsAreaPct": 26,
+    "halfBrightCm2": 1.4
+   },
+   {
+    "gapMm": 7.9,
+    "trialsWatts": {
+     "meanInTrialsArea": 44,
+     "brightest": 49
+    },
+    "trialsIrradiance": {
+     "needsMw": 1729,
+     "brightest": 349
+    },
+    "shareInTrialsAreaPct": 14,
+    "halfBrightCm2": 2.3
+   }
+  ],
+  "wholeFace810": [
+   {
+    "gapMm": 1,
+    "average": 0.86,
+    "evenPct": 14,
+    "spot": 1.796
+   },
+   {
+    "gapMm": 3.7,
+    "average": 0.75,
+    "evenPct": 34,
+    "spot": 1.232
+   },
+   {
+    "gapMm": 7.9,
+    "average": 0.61,
+    "evenPct": 53,
+    "spot": 0.809
+   }
+  ],
+  "wholeFaceRed": [
+   {
+    "gapMm": 1,
+    "average": 0.83,
+    "evenPct": 14,
+    "spot": 1.637
+   },
+   {
+    "gapMm": 3.7,
+    "average": 0.72,
+    "evenPct": 32,
+    "spot": 1.194
+   },
+   {
+    "gapMm": 7.9,
+    "average": 0.59,
+    "evenPct": 51,
+    "spot": 0.855
+   }
+  ],
+  "mirrorToo": 4.4
+ },
+ "plateKperW": {
+  "underOnePatch": 2.6,
+  "wholeFace": 0.67
+ },
+ "heat": [
+  {
+   "name": "Papi, the trial's 0.4 W, one patch",
+   "modules": [
+    2
+   ],
+   "heatW": [
+    0.44,
+    0.56
+   ],
+   "face24C": [
+    31.7,
+    32.3
+   ],
+   "face30C": [
+    35,
+    35.6
+   ]
+  },
+  {
+   "name": "Papi, the trial's 285 mW/cm2 over its 1.4 cm2, 3.7 mm gap, one patch",
+   "modules": [
+    2
+   ],
+   "heatW": [
+    1.09,
+    1.39
+   ],
+   "face24C": [
+    34.8,
+    36.2
+   ],
+   "face30C": [
+    38.1,
+    39.6
+   ]
+  },
+  {
+   "name": "Papi, the same at 7.9 mm gap",
+   "modules": [
+    2
+   ],
+   "heatW": [
+    1.92,
+    2.45
+   ],
+   "face24C": [
+    38.8,
+    41.3
+   ],
+   "face30C": [
+    42.1,
+    44.7
+   ]
+  },
+  {
+   "name": "Naeser set A, whole faces, both colours",
+   "modules": [
+    11,
+    1,
+    2,
+    29,
+    14
+   ],
+   "heatW": [
+    0.45,
+    0.57
+   ],
+   "face24C": [
+    33.5,
+    34.5
+   ],
+   "face30C": [
+    36.6,
+    37.6
+   ]
+  },
+  {
+   "name": "Naeser set B",
+   "modules": [
+    7,
+    8,
+    5,
+    6,
+    27,
+    28
+   ],
+   "heatW": [
+    0.45,
+    0.57
+   ],
+   "face24C": [
+    33.6,
+    34.5
+   ],
+   "face30C": [
+    36.7,
+    37.6
+   ]
+  },
+  {
+   "name": "Autism trial, 50 mW from one patch in each of six modules",
+   "modules": [
+    5,
+    6,
+    15,
+    16,
+    7,
+    8
+   ],
+   "heatW": [
+    0.06,
+    0.07
+   ],
+   "face24C": [
+    30,
+    30.1
+   ],
+   "face30C": [
+    33.3,
+    33.5
+   ]
+  }
+ ],
+ "sites": [
+  {
+   "x": -2.19,
+   "y": 1.27,
+   "use": "PD"
+  },
+  {
+   "x": 2.19,
+   "y": 1.27,
+   "use": "patch 1"
+  },
+  {
+   "x": 0,
+   "y": -2.53,
+   "use": "patch 1"
+  },
+  {
+   "x": 0,
+   "y": 5.07,
+   "use": "patch 1"
+  },
+  {
+   "x": -4.39,
+   "y": -2.53,
+   "use": "NTC"
+  },
+  {
+   "x": 4.39,
+   "y": -2.53,
+   "use": "patch 1"
+  },
+  {
+   "x": -6.58,
+   "y": 1.27,
+   "use": "patch 1"
+  },
+  {
+   "x": 6.58,
+   "y": 1.27,
+   "use": "patch 1"
+  },
+  {
+   "x": -2.19,
+   "y": -6.34,
+   "use": "patch 1"
+  },
+  {
+   "x": 2.19,
+   "y": -6.34,
+   "use": "CUT"
+  },
+  {
+   "x": -4.39,
+   "y": 5.07,
+   "use": "red"
+  },
+  {
+   "x": 4.39,
+   "y": 5.07,
+   "use": "FACE"
+  },
+  {
+   "x": -6.58,
+   "y": -6.34,
+   "use": "empty"
+  },
+  {
+   "x": 6.58,
+   "y": -6.34,
+   "use": "empty"
+  },
+  {
+   "x": -8.78,
+   "y": -2.53,
+   "use": "patch 5"
+  },
+  {
+   "x": 8.78,
+   "y": -2.53,
+   "use": "patch 7"
+  },
+  {
+   "x": -2.19,
+   "y": 8.87,
+   "use": "patch 3"
+  },
+  {
+   "x": 2.19,
+   "y": 8.87,
+   "use": "patch 3"
+  },
+  {
+   "x": 0,
+   "y": -10.14,
+   "use": "patch 6"
+  },
+  {
+   "x": -8.78,
+   "y": 5.07,
+   "use": "patch 4"
+  },
+  {
+   "x": 8.78,
+   "y": 5.07,
+   "use": "patch 2"
+  },
+  {
+   "x": -4.39,
+   "y": -10.14,
+   "use": "patch 6"
+  },
+  {
+   "x": 4.39,
+   "y": -10.14,
+   "use": "patch 6"
+  },
+  {
+   "x": -10.97,
+   "y": 1.27,
+   "use": "patch 4"
+  },
+  {
+   "x": 10.98,
+   "y": 1.27,
+   "use": "patch 2"
+  },
+  {
+   "x": -6.58,
+   "y": 8.87,
+   "use": "empty"
+  },
+  {
+   "x": 6.58,
+   "y": 8.87,
+   "use": "empty"
+  },
+  {
+   "x": -10.97,
+   "y": -6.34,
+   "use": "patch 5"
+  },
+  {
+   "x": 10.98,
+   "y": -6.34,
+   "use": "patch 7"
+  },
+  {
+   "x": 0,
+   "y": 12.67,
+   "use": "patch 3"
+  },
+  {
+   "x": -8.78,
+   "y": -10.14,
+   "use": "patch 5"
+  },
+  {
+   "x": 8.78,
+   "y": -10.14,
+   "use": "patch 7"
+  },
+  {
+   "x": -13.17,
+   "y": -2.53,
+   "use": "patch 5"
+  },
+  {
+   "x": 13.17,
+   "y": -2.53,
+   "use": "patch 7"
+  },
+  {
+   "x": -4.39,
+   "y": 12.67,
+   "use": "patch 3"
+  },
+  {
+   "x": 4.39,
+   "y": 12.67,
+   "use": "patch 3"
+  },
+  {
+   "x": -2.19,
+   "y": -13.94,
+   "use": "patch 6"
+  },
+  {
+   "x": 2.19,
+   "y": -13.94,
+   "use": "patch 6"
+  },
+  {
+   "x": -13.17,
+   "y": 5.07,
+   "use": "patch 4"
+  },
+  {
+   "x": 13.17,
+   "y": 5.07,
+   "use": "patch 2"
+  },
+  {
+   "x": -10.97,
+   "y": 8.87,
+   "use": "patch 4"
+  },
+  {
+   "x": 10.98,
+   "y": 8.87,
+   "use": "patch 2"
+  },
+  {
+   "x": -6.58,
+   "y": -13.94,
+   "use": "empty"
+  },
+  {
+   "x": 6.58,
+   "y": -13.94,
+   "use": "empty"
+  },
+  {
+   "x": -15.36,
+   "y": 1.27,
+   "use": "patch 4"
+  },
+  {
+   "x": 15.36,
+   "y": 1.27,
+   "use": "patch 2"
+  },
+  {
+   "x": -8.78,
+   "y": 12.67,
+   "use": "empty"
+  },
+  {
+   "x": 8.78,
+   "y": 12.67,
+   "use": "empty"
+  },
+  {
+   "x": -13.17,
+   "y": -10.14,
+   "use": "patch 5"
+  },
+  {
+   "x": 13.17,
+   "y": -10.14,
+   "use": "patch 7"
+  },
+  {
+   "x": -15.36,
+   "y": -6.34,
+   "use": "patch 5"
+  },
+  {
+   "x": 15.36,
+   "y": -6.34,
+   "use": "patch 7"
+  },
+  {
+   "x": -2.19,
+   "y": 16.47,
+   "use": "patch 3"
+  },
+  {
+   "x": 2.19,
+   "y": 16.47,
+   "use": "patch 3"
+  },
+  {
+   "x": 0,
+   "y": -17.74,
+   "use": "patch 6"
+  },
+  {
+   "x": -10.97,
+   "y": -13.94,
+   "use": "empty"
+  },
+  {
+   "x": 10.98,
+   "y": -13.94,
+   "use": "red"
+  },
+  {
+   "x": -17.56,
+   "y": -2.53,
+   "use": "patch 5"
+  },
+  {
+   "x": 17.56,
+   "y": -2.53,
+   "use": "patch 7"
+  },
+  {
+   "x": -15.36,
+   "y": 8.87,
+   "use": "patch 4"
+  },
+  {
+   "x": 15.36,
+   "y": 8.87,
+   "use": "patch 2"
+  },
+  {
+   "x": -6.58,
+   "y": 16.47,
+   "use": "empty"
+  },
+  {
+   "x": 6.58,
+   "y": 16.47,
+   "use": "empty"
+  },
+  {
+   "x": -4.39,
+   "y": -17.74,
+   "use": "patch 6"
+  },
+  {
+   "x": 4.39,
+   "y": -17.74,
+   "use": "red"
+  },
+  {
+   "x": -17.56,
+   "y": 5.07,
+   "use": "patch 4"
+  },
+  {
+   "x": 17.56,
+   "y": 5.07,
+   "use": "patch 2"
+  },
+  {
+   "x": -13.17,
+   "y": 12.67,
+   "use": "empty"
+  },
+  {
+   "x": 13.17,
+   "y": 12.67,
+   "use": "empty"
+  },
+  {
+   "x": -8.78,
+   "y": -17.74,
+   "use": "red"
+  },
+  {
+   "x": 8.78,
+   "y": -17.74,
+   "use": "empty"
+  },
+  {
+   "x": -19.75,
+   "y": 1.27,
+   "use": "red"
+  },
+  {
+   "x": 19.76,
+   "y": 1.27,
+   "use": "red"
+  },
+  {
+   "x": -10.97,
+   "y": 16.47,
+   "use": "red"
+  },
+  {
+   "x": 10.98,
+   "y": 16.47,
+   "use": "red"
+  }
+ ]
+}

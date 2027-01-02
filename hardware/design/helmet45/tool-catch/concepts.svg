@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1130" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1240" height="1130" fill="#fff"/>
+<text x="24" y="34" font-size="19" font-weight="bold">Nine ways to hold and release a module</text>
+<text x="24" y="55" >Sketches to scale, 7.5 times unless a sketch says otherwise. In the sections the head is at the top. Red: what holds. Blue: the tool, or what is moved by hand.</text>
+<path d="M22 80 L414 80 L414 420 L22 420 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="34" y="102" font-weight="bold" font-size="14">A. Finger catch, as drawn today</text>
+<text x="34" y="360" font-weight="bold" fill="#333">Works if a nail can grip it. Not proven</text>
+<text x="34" y="378" font-size="12.5">Takes no tool. Needs room beside the module or a sharp</text>
+<text x="34" y="394" font-size="12.5">nail, and 2.5 mm of border at the catch.</text>
+<path d="M243 183.3 L267 183.3 L267 188.5 L248.3 188.5 L248.3 294.3 L207 294.3 L207 283.4 L243 283.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M132 172 L240.8 172 L240.8 176.5 L132 176.5 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M222 164.5 L240.8 164.5 L240.8 172 L222 172 Z" fill="#51606e" stroke="#333" stroke-width="0.8"/>
+<path d="M229.5 176.5 L235.5 176.5 L235.5 254.5 L229.5 254.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M132 274.8 L240.8 274.8 L240.8 282.6 L132 282.6 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M229.5 254.5 L240.8 254.5 L240.8 274.8 L229.5 274.8 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M132 196 L228 196 L228 199 L132 199 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M132 199 L225.8 199 L225.8 205 L132 205 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M137.1 196.2 L137.1 191.4 L137.3 191.4 L137.7 187.9 L139 184.5 L141 181.7 L143.6 179.5 L146.7 178.1 L150 177.6 L153.3 178.1 L156.4 179.5 L159 181.7 L161 184.5 L162.3 187.9 L162.8 191.4 L162.9 191.4 L162.9 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M167.9 196.2 L167.9 191.4 L168 191.4 L168.4 187.9 L169.7 184.5 L171.7 181.7 L174.4 179.5 L177.5 178.1 L180.8 177.6 L184 178.1 L187.1 179.5 L189.8 181.7 L191.8 184.5 L193.1 187.9 L193.5 191.4 L193.6 191.4 L193.6 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M198.6 196.2 L198.6 191.4 L198.8 191.4 L199.2 187.9 L200.5 184.5 L202.5 181.7 L205.1 179.5 L208.2 178.1 L211.5 177.6 L214.8 178.1 L217.9 179.5 L220.5 181.7 L222.5 184.5 L223.8 187.9 L224.3 191.4 L224.4 191.4 L224.4 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M222 164.5 L240.8 164.5 L240.8 196 L222 196 Z" fill="#fafafa" />
+<path d="M233.3 254.5 L235.5 169.8 L222 169.8 L222 165.3 L240.8 165.3 L240.8 198.3 L245.6 198.3 L245.6 206.5 L240 217 L240 254.5 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M255.8 142 L231.7 153.2" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
+<path d="M223.5 157 L229.6 148.7 L233.8 157.7 Z" fill="#2f6fb3" />
+<text x="259.5" y="139" >nail</text>
+<path d="M422 80 L814 80 L814 420 L422 420 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="434" y="102" font-weight="bold" font-size="14">B. Pins through holes in the face</text>
+<text x="434" y="360" font-weight="bold" fill="#333">Rejected</text>
+<text x="434" y="378" font-size="12.5">A 1.5 mm key needs a 2.2 mm hole. Only 0.8 is free between</text>
+<text x="434" y="394" font-size="12.5">LEDs. It would open the sealed inside, with 24 V, to sweat.</text>
+<path d="M643 183.3 L667 183.3 L667 188.5 L648.3 188.5 L648.3 294.3 L607 294.3 L607 283.4 L643 283.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M532 172 L640.8 172 L640.8 176.5 L532 176.5 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M622 164.5 L640.8 164.5 L640.8 172 L622 172 Z" fill="#51606e" stroke="#333" stroke-width="0.8"/>
+<path d="M629.5 176.5 L635.5 176.5 L635.5 254.5 L629.5 254.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M532 274.8 L640.8 274.8 L640.8 282.6 L532 282.6 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M629.5 254.5 L640.8 254.5 L640.8 274.8 L629.5 274.8 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M532 196 L628 196 L628 199 L532 199 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M532 199 L625.8 199 L625.8 205 L532 205 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M537.1 196.2 L537.1 191.4 L537.3 191.4 L537.7 187.9 L539 184.5 L541 181.7 L543.6 179.5 L546.7 178.1 L550 177.6 L553.3 178.1 L556.4 179.5 L559 181.7 L561 184.5 L562.3 187.9 L562.8 191.4 L562.9 191.4 L562.9 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M567.9 196.2 L567.9 191.4 L568 191.4 L568.4 187.9 L569.7 184.5 L571.7 181.7 L574.4 179.5 L577.5 178.1 L580.8 177.6 L584 178.1 L587.1 179.5 L589.8 181.7 L591.8 184.5 L593.1 187.9 L593.5 191.4 L593.7 191.4 L593.7 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M598.6 196.2 L598.6 191.4 L598.8 191.4 L599.2 187.9 L600.5 184.5 L602.5 181.7 L605.1 179.5 L608.2 178.1 L611.5 177.6 L614.8 178.1 L617.9 179.5 L620.5 181.7 L622.5 184.5 L623.8 187.9 L624.3 191.4 L624.4 191.4 L624.4 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M636.3 254.5 L636.3 209.5 L645.3 213.3 L645.3 220.8 L640.8 232 L640.8 254.5 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M604.8 119.5 L617.5 119.5 L617.5 228.3 L604.8 228.3 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M625.8 119.5 L625.8 140.5" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
+<path d="M625.8 149.5 L620.8 140.5 L630.8 140.5 Z" fill="#2f6fb3" />
+<path d="M822 80 L1214 80 L1214 420 L822 420 Z" fill="#eef6ee" stroke="#bbb" stroke-width="1"/>
+<text x="834" y="102" font-weight="bold" font-size="14">C. Slots in the edge, opened from the front</text>
+<text x="834" y="360" font-weight="bold" fill="#22682f">Recommended</text>
+<text x="834" y="378" font-size="12.5">Slots outside the seal and the wall. A 0.9 mm hex key frees one</text>
+<text x="834" y="394" font-size="12.5">side at a time. A supplied U tool frees both and lifts.</text>
+<path d="M1043 183.3 L1067 183.3 L1067 188.5 L1048.3 188.5 L1048.3 294.3 L1007 294.3 L1007 283.4 L1043 283.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M932 172 L1035.1 172 L1035.1 176.5 L932 176.5 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M1022 164.5 L1035.1 164.5 L1035.1 172 L1022 172 Z" fill="#51606e" stroke="#333" stroke-width="0.8"/>
+<path d="M1029.5 176.5 L1035.1 176.5 L1035.1 254.5 L1029.5 254.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M932 274.8 L1040.8 274.8 L1040.8 282.6 L932 282.6 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M1029.5 254.5 L1040.8 254.5 L1040.8 274.8 L1029.5 274.8 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M932 196 L1028 196 L1028 199 L932 199 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M932 199 L1025.8 199 L1025.8 205 L932 205 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M937.1 196.2 L937.1 191.4 L937.3 191.4 L937.7 187.9 L939 184.5 L941 181.7 L943.6 179.5 L946.7 178.1 L950 177.6 L953.3 178.1 L956.4 179.5 L959 181.7 L961 184.5 L962.3 187.9 L962.8 191.4 L962.9 191.4 L962.9 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M967.9 196.2 L967.9 191.4 L968 191.4 L968.4 187.9 L969.7 184.5 L971.7 181.7 L974.4 179.5 L977.5 178.1 L980.8 177.6 L984 178.1 L987.1 179.5 L989.8 181.7 L991.8 184.5 L993.1 187.9 L993.5 191.4 L993.7 191.4 L993.7 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M998.6 196.2 L998.6 191.4 L998.8 191.4 L999.2 187.9 L1000.5 184.5 L1002.5 181.7 L1005.1 179.5 L1008.2 178.1 L1011.5 177.6 L1014.8 178.1 L1017.9 179.5 L1020.5 181.7 L1022.5 184.5 L1023.8 187.9 L1024.3 191.4 L1024.4 191.4 L1024.4 196.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M1034.8 260.5 L1035.1 210.3 L1040 210.3 L1040 213.3 L1045.6 213.3 L1045.6 220 L1040 231.3 L1040 260.5 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M1043 188.5 L1048.3 188.5 L1048.3 212.5 L1043 212.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M1037.8 112 L1042.6 112 L1042.6 210.3 L1037.8 210.3 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M1053.5 119.5 L1053.5 144.3" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
+<path d="M1053.5 153.3 L1048.5 144.3 L1058.5 144.3 Z" fill="#2f6fb3" />
+<path d="M22 428 L414 428 L414 768 L22 768 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="34" y="450" font-weight="bold" font-size="14">D. Turning cams at the corners, hex key</text>
+<text x="34" y="708" font-weight="bold" fill="#333">Rejected</text>
+<text x="34" y="726" font-size="12.5">Two or three turns for each module, and no click without the</text>
+<text x="34" y="742" font-size="12.5">key. A half-turned cam looks closed. Seen from the front.</text>
+<path d="M302.2 597.5 L302.2 562.5 L259.7 488.8 L154.3 488.8 L101.7 580 L154.3 671.2 L259.7 671.2 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M301 597.2 L301 562.8 L259 490 L155 490 L103.1 580 L155 670 L259 670 Z" fill="#51606e" stroke="#333" stroke-width="0.8"/>
+<path d="M295 587.6 L295 572.4 L253.2 500 L160.8 500 L114.6 580 L160.8 660 L253.2 660 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<circle cx="253.8" cy="498.9" r="12" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<circle cx="253.8" cy="498.9" r="3.6" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<circle cx="113.4" cy="580" r="12" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<circle cx="113.4" cy="580" r="3.6" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<circle cx="253.8" cy="661.1" r="12" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<circle cx="253.8" cy="661.1" r="3.6" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<text x="327" y="488" >4 times</text>
+<path d="M422 428 L814 428 L814 768 L422 768 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="434" y="450" font-weight="bold" font-size="14">E. Thin blade in the gap that is there</text>
+<text x="434" y="708" font-weight="bold" fill="#333">Rejected</text>
+<text x="434" y="726" font-size="12.5">The gap is 0.3 mm and can be 0 on one side. A blade that</text>
+<text x="434" y="742" font-size="12.5">thin does not push a leaf 0.7 mm, and could cut the seal.</text>
+<path d="M643 531.3 L667 531.3 L667 536.5 L648.3 536.5 L648.3 642.3 L607 642.3 L607 631.4 L643 631.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M532 520 L640.8 520 L640.8 524.5 L532 524.5 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M622 512.5 L640.8 512.5 L640.8 520 L622 520 Z" fill="#51606e" stroke="#333" stroke-width="0.8"/>
+<path d="M629.5 524.5 L635.5 524.5 L635.5 602.5 L629.5 602.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M532 622.8 L640.8 622.8 L640.8 630.6 L532 630.6 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M629.5 602.5 L640.8 602.5 L640.8 622.8 L629.5 622.8 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M532 544 L628 544 L628 547 L532 547 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M532 547 L625.8 547 L625.8 553 L532 553 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M537.1 544.2 L537.1 539.4 L537.3 539.4 L537.7 535.9 L539 532.5 L541 529.7 L543.6 527.5 L546.7 526.1 L550 525.6 L553.3 526.1 L556.4 527.5 L559 529.7 L561 532.5 L562.3 535.9 L562.8 539.4 L562.9 539.4 L562.9 544.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M567.9 544.2 L567.9 539.4 L568 539.4 L568.4 535.9 L569.7 532.5 L571.7 529.7 L574.4 527.5 L577.5 526.1 L580.8 525.6 L584 526.1 L587.1 527.5 L589.8 529.7 L591.8 532.5 L593.1 535.9 L593.5 539.4 L593.7 539.4 L593.7 544.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M598.6 544.2 L598.6 539.4 L598.8 539.4 L599.2 535.9 L600.5 532.5 L602.5 529.7 L605.1 527.5 L608.2 526.1 L611.5 525.6 L614.8 526.1 L617.9 527.5 L620.5 529.7 L622.5 532.5 L623.8 535.9 L624.3 539.4 L624.4 539.4 L624.4 544.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M636.3 602.5 L636.3 557.5 L645.3 561.3 L645.3 568.8 L640.8 580 L640.8 602.5 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M640.9 460 L642.9 460 L642.9 559 L640.9 559 Z" fill="#2f6fb3" />
+<path d="M653.5 467.5 L653.5 492.3" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
+<path d="M653.5 501.3 L648.5 492.3 L658.5 492.3 Z" fill="#2f6fb3" />
+<path d="M822 428 L1214 428 L1214 768 L822 768 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="834" y="450" font-weight="bold" font-size="14">F. Suction cup or magnet, spring detent</text>
+<text x="834" y="708" font-weight="bold" fill="#333">Rejected as the lock</text>
+<text x="834" y="726" font-size="12.5">A detent that holds 38 N in a drop must be pulled with more.</text>
+<text x="834" y="742" font-size="12.5">Magnets upset the field sensors. A cup is fine for lifting only.</text>
+<path d="M1043 531.3 L1067 531.3 L1067 536.5 L1048.3 536.5 L1048.3 642.3 L1007 642.3 L1007 631.4 L1043 631.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M932 520 L1040.8 520 L1040.8 524.5 L932 524.5 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M1022 512.5 L1040.8 512.5 L1040.8 520 L1022 520 Z" fill="#51606e" stroke="#333" stroke-width="0.8"/>
+<path d="M1029.5 524.5 L1035.5 524.5 L1035.5 602.5 L1029.5 602.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M932 622.8 L1040.8 622.8 L1040.8 630.6 L932 630.6 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M1029.5 602.5 L1040.8 602.5 L1040.8 622.8 L1029.5 622.8 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M932 544 L1028 544 L1028 547 L932 547 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M932 547 L1025.8 547 L1025.8 553 L932 553 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M937.1 544.2 L937.1 539.4 L937.3 539.4 L937.7 535.9 L939 532.5 L941 529.7 L943.6 527.5 L946.7 526.1 L950 525.6 L953.3 526.1 L956.4 527.5 L959 529.7 L961 532.5 L962.3 535.9 L962.8 539.4 L962.9 539.4 L962.9 544.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M967.9 544.2 L967.9 539.4 L968 539.4 L968.4 535.9 L969.7 532.5 L971.7 529.7 L974.4 527.5 L977.5 526.1 L980.8 525.6 L984 526.1 L987.1 527.5 L989.8 529.7 L991.8 532.5 L993.1 535.9 L993.5 539.4 L993.7 539.4 L993.7 544.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M998.6 544.2 L998.6 539.4 L998.8 539.4 L999.2 535.9 L1000.5 532.5 L1002.5 529.7 L1005.1 527.5 L1008.2 526.1 L1011.5 525.6 L1014.8 526.1 L1017.9 527.5 L1020.5 529.7 L1022.5 532.5 L1023.8 535.9 L1024.3 539.4 L1024.4 539.4 L1024.4 544.2 Z" fill="#f3d35c" stroke="#7a5b00" stroke-width="0.6"/>
+<path d="M932 490 L962 490 L999.5 517 L999.5 519.6 L932 519.6 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<circle cx="1043.8" cy="580" r="6" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M943.3 487 L943.3 461.5" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
+<path d="M943.3 452.5 L948.3 461.5 L938.3 461.5 Z" fill="#2f6fb3" />
+<path d="M22 776 L414 776 L414 1116 L22 1116 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="34" y="798" font-weight="bold" font-size="14">G. One screw through the middle</text>
+<text x="34" y="1056" font-weight="bold" fill="#333">Rejected</text>
+<text x="34" y="1074" font-size="12.5">The heat post is there. It costs the middle light places, needs</text>
+<text x="34" y="1090" font-size="12.5">a sealed hole, and the module cannot be put in without a tool.</text>
+<path d="M77 864 L347 864 L347 952.5 L77 952.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M92 864 L332 864 L332 867.6 L92 867.6 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M93.2 883.2 L330.8 883.2 L330.8 885.6 L93.2 885.6 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M176 888 L248 888 L248 984 L176 984 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M203 864 L221 864 L221 1008 L203 1008 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M207.8 816 L216.2 816 L216.2 871.2 L207.8 871.2 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<text x="327" y="836" >6 times</text>
+<path d="M422 776 L814 776 L814 1116 L422 1116 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="434" y="798" font-weight="bold" font-size="14">H. Cluster clamp with one lever</text>
+<text x="434" y="1056" font-weight="bold" fill="#333">Rejected in this shell</text>
+<text x="434" y="1074" font-size="12.5">The old plate sat behind the modules, reached with the bowls</text>
+<text x="434" y="1090" font-size="12.5">open. Here a bar in front must hold 106 N against five modules.</text>
+<path d="M656.6 926 L629.3 878.8 L574.7 878.8 L547.4 926 L574.7 973.3 L629.3 973.3 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M740.6 877.7 L713.3 830.5 L658.7 830.5 L631.4 877.7 L658.7 925 L713.3 925 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M572.6 877.7 L545.3 830.5 L490.7 830.5 L463.4 877.7 L490.7 925 L545.3 925 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M572.6 974.3 L545.3 927.1 L490.7 927.1 L463.4 974.3 L490.7 1021.6 L545.3 1021.6 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M740.6 974.3 L713.3 927.1 L658.7 927.1 L631.4 974.3 L658.7 1021.6 L713.3 1021.6 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M557.9 980.6 L564.2 980.6 L564.2 871.4 L557.9 871.4 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M639.8 980.6 L646.1 980.6 L646.1 871.4 L639.8 871.4 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M560 931.3 L644 931.3 L644 920.8 L560 920.8 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<text x="727" y="836" >2.1 times</text>
+<path d="M822 776 L1214 776 L1214 1116 L822 1116 Z" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="834" y="798" font-weight="bold" font-size="14">I. Carrier of several modules, one catch</text>
+<text x="834" y="1056" font-weight="bold" fill="#333">Rejected</text>
+<text x="834" y="1074" font-size="12.5">Its modules point up to 36° away from one line. A heat post cap</text>
+<text x="834" y="1090" font-size="12.5">is stuck in its hole past 6.5°. Boards would come out with it.</text>
+<path d="M872 938.1 L933.3 959.1 L926.2 980 L864.9 959 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M843.4 871.8 L996.6 924.2 L979.4 974.5 L826.2 922 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M851.9 874.7 L988.1 921.3 L987.2 924.1 L851 877.4 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M820.8 921.1 L869.5 937.8 L867.8 942.5 L819.1 925.9 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M935.5 960.4 L984.2 977.1 L982.6 981.9 L933.9 965.2 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M1093.7 959.1 L1155 938.1 L1162.1 959 L1100.8 980 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M1030.4 924.2 L1183.6 871.8 L1200.8 922 L1047.6 974.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M1038.9 921.3 L1175.1 874.7 L1176 877.4 L1039.8 924.1 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M1042.8 977.1 L1091.5 960.4 L1093.1 965.2 L1044.4 981.9 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M1157.5 937.8 L1206.2 921.1 L1207.9 925.9 L1159.2 942.5 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M1013 886 L1013 830" fill="none" stroke="#2f6fb3" stroke-width="2.4"/>
+<path d="M1013 821 L1018 830 L1008 830 Z" fill="#2f6fb3" />
+<text x="1127" y="836" >3.6 times</text>
+</svg>

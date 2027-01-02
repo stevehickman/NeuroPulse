@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 512" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#191919">
+<title>Cost of each stage, old budget and new</title>
+<rect width="940" height="512" fill="#ffffff"/>
+<text x="24" y="30" font-size="18" font-weight="bold">Cost of each stage: the redesign changes little</text>
+<text x="24" y="51" fill="#555555">Two helmets, US dollars, with duty, sales tax and contingency</text>
+<rect x="24" y="66" width="12" height="12" fill="#a9b4c0"/><text x="42" y="77">Old, likely</text>
+<rect x="130" y="66" width="12" height="12" fill="#174f8c"/><text x="148" y="77">New, likely</text>
+<path d="M240 64 V80" stroke="#191919" stroke-width="3"/><text x="250" y="77">Planning figure, about 80 % sure</text>
+<path d="M230 96 V472" stroke="#9c9c9c"/>
+<text x="230" y="492" text-anchor="middle" fill="#555555">$0k</text>
+<path d="M315 96 V472" stroke="#e6e6e6"/>
+<text x="315" y="492" text-anchor="middle" fill="#555555">$50k</text>
+<path d="M400 96 V472" stroke="#e6e6e6"/>
+<text x="400" y="492" text-anchor="middle" fill="#555555">$100k</text>
+<path d="M485 96 V472" stroke="#e6e6e6"/>
+<text x="485" y="492" text-anchor="middle" fill="#555555">$150k</text>
+<path d="M570 96 V472" stroke="#e6e6e6"/>
+<text x="570" y="492" text-anchor="middle" fill="#555555">$200k</text>
+<path d="M655 96 V472" stroke="#e6e6e6"/>
+<text x="655" y="492" text-anchor="middle" fill="#555555">$250k</text>
+<path d="M740 96 V472" stroke="#e6e6e6"/>
+<text x="740" y="492" text-anchor="middle" fill="#555555">$300k</text>
+<text x="218" y="134" text-anchor="end">1. Early tests</text>
+<rect x="230" y="108" width="79.7" height="19" fill="#a9b4c0"/>
+<path d="M362.6 107 v21" stroke="#191919" stroke-width="3"/>
+<text x="371.6" y="122" stroke="#ffffff" stroke-width="4" paint-order="stroke">$47,000, plan $78,000</text>
+<rect x="230" y="131" width="80.1" height="19" fill="#174f8c"/>
+<path d="M362.6 130 v21" stroke="#191919" stroke-width="3"/>
+<text x="371.6" y="145" stroke="#ffffff" stroke-width="4" paint-order="stroke">$47,000, plan $78,000</text>
+<text x="218" y="196" text-anchor="end">2. Demonstrator, EEG only</text>
+<rect x="230" y="170" width="95.1" height="19" fill="#a9b4c0"/>
+<path d="M377.9 169 v21" stroke="#191919" stroke-width="3"/>
+<text x="386.9" y="184" stroke="#ffffff" stroke-width="4" paint-order="stroke">$56,000, plan $87,000</text>
+<rect x="230" y="193" width="98.3" height="19" fill="#174f8c"/>
+<path d="M383 192 v21" stroke="#191919" stroke-width="3"/>
+<text x="392" y="207" stroke="#ffffff" stroke-width="4" paint-order="stroke">$58,000, plan $90,000</text>
+<text x="218" y="258" text-anchor="end">3A-3B. Helmet 1, on the bench</text>
+<rect x="230" y="232" width="280.1" height="19" fill="#a9b4c0"/>
+<path d="M694.1 231 v21" stroke="#191919" stroke-width="3"/>
+<text x="703.1" y="246" stroke="#ffffff" stroke-width="4" paint-order="stroke">$165,000, plan $273,000</text>
+<rect x="230" y="255" width="284.7" height="19" fill="#174f8c"/>
+<path d="M700.9 254 v21" stroke="#191919" stroke-width="3"/>
+<text x="709.9" y="269" stroke="#ffffff" stroke-width="4" paint-order="stroke">$167,000, plan $277,000</text>
+<text x="218" y="320" text-anchor="end">3C. Helmet 1, built</text>
+<rect x="230" y="294" width="209.1" height="19" fill="#a9b4c0"/>
+<path d="M570 293 v21" stroke="#191919" stroke-width="3"/>
+<text x="579" y="308" stroke="#ffffff" stroke-width="4" paint-order="stroke">$123,000, plan $200,000</text>
+<rect x="230" y="317" width="209.3" height="19" fill="#174f8c"/>
+<path d="M568.3 316 v21" stroke="#191919" stroke-width="3"/>
+<text x="577.3" y="331" stroke="#ffffff" stroke-width="4" paint-order="stroke">$123,000, plan $199,000</text>
+<text x="218" y="382" text-anchor="end">4. Helmet 2</text>
+<rect x="230" y="356" width="64.5" height="19" fill="#a9b4c0"/>
+<path d="M335.4 355 v21" stroke="#191919" stroke-width="3"/>
+<text x="344.4" y="370" stroke="#ffffff" stroke-width="4" paint-order="stroke">$38,000, plan $62,000</text>
+<rect x="230" y="379" width="61.6" height="19" fill="#174f8c"/>
+<path d="M328.6 378 v21" stroke="#191919" stroke-width="3"/>
+<text x="337.6" y="393" stroke="#ffffff" stroke-width="4" paint-order="stroke">$36,000, plan $58,000</text>
+<text x="218" y="444" text-anchor="end">5. Testing</text>
+<rect x="230" y="418" width="175.9" height="19" fill="#a9b4c0"/>
+<path d="M522.4 417 v21" stroke="#191919" stroke-width="3"/>
+<text x="531.4" y="432" stroke="#ffffff" stroke-width="4" paint-order="stroke">$103,000, plan $172,000</text>
+<rect x="230" y="441" width="175.3" height="19" fill="#174f8c"/>
+<path d="M520.7 440 v21" stroke="#191919" stroke-width="3"/>
+<text x="529.7" y="455" stroke="#ffffff" stroke-width="4" paint-order="stroke">$103,000, plan $171,000</text>
+</svg>

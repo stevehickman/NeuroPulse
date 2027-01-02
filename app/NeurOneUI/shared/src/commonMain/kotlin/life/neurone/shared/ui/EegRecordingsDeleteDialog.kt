@@ -21,8 +21,8 @@ import life.neurone.shared.migration.BackupRecordingsRemoval
 import life.neurone.shared.migration.FolderRemoval
 import life.neurone.shared.resources.*
 import life.neurone.shared.session.UhdrFolder
+import life.neurone.shared.session.allRecordingFiles
 import life.neurone.shared.session.deleteRecordings
-import life.neurone.shared.session.recordingNames
 import org.jetbrains.compose.resources.stringResource
 
 // Deleting the EEG recordings on this device, as an act of its own (REQ-SW03-37 (b); OI-PRIV-80, the principal, 2026-12-01).
@@ -59,7 +59,7 @@ fun EegRecordingsDeleteDialog(
         step = if (backupsOnly) {
             DeleteStep.Result(null, backups?.retry().orEmpty())
         } else {
-            val held = runCatching { folder.recordingNames().size }.getOrDefault(0)
+            val held = runCatching { folder.allRecordingFiles().size }.getOrDefault(0)
             if (held > 0) DeleteStep.Confirm else DeleteStep.None
         }
     }

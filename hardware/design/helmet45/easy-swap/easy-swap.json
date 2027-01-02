@@ -1,0 +1,316 @@
+{
+ "_generator": "hardware/design/helmet45/easy-swap/easy-swap.ts",
+ "_status": "Study, calculated, not measured. Not a controlled document. Nothing here is adopted.",
+ "moduleVersion": "4.2, 2026-12-30",
+ "leverPassesOn": 0.8,
+ "moduleSays": {
+  "pushToolN": 33.27,
+  "pressHomeN": 17.33,
+  "pressHomeWorstN": 24.89
+ },
+ "now": {
+  "release": {
+   "most": 42.62,
+   "mostAt": 2.66,
+   "workMJ": 56.8,
+   "loadedMm": 2.66
+  },
+  "releaseWithoutNib": {
+   "most": 36.03,
+   "mostAt": 2.25,
+   "workMJ": 40.59,
+   "loadedMm": 2.25
+  },
+  "press": {
+   "most": 17.33,
+   "mostAt": 5.05,
+   "workMJ": 32.02,
+   "loadedMm": 4.85,
+   "atTheHooks": 9.98,
+   "atTheEnd": 17.33
+  },
+  "pressWorst": {
+   "most": 24.89,
+   "mostAt": 5.05,
+   "workMJ": 42.23,
+   "loadedMm": 4.85,
+   "atTheHooks": 9.98,
+   "atTheEnd": 24.89
+  }
+ },
+ "soft": {
+  "release10deg": {
+   "most": 31.12,
+   "mostAt": 5.5,
+   "workMJ": 85.59,
+   "loadedMm": 5.5
+  },
+  "release10degSlippery": {
+   "most": 20.11,
+   "mostAt": 5.5,
+   "workMJ": 55.31,
+   "loadedMm": 5.5
+  },
+  "releaseSlipperyOnly": {
+   "most": 30.66,
+   "mostAt": 2.66,
+   "workMJ": 40.86,
+   "loadedMm": 2.66
+  },
+  "press17Pins": {
+   "most": 15.75,
+   "mostAt": 5.05,
+   "workMJ": 31.1,
+   "loadedMm": 4.85,
+   "atTheHooks": 9.98,
+   "atTheEnd": 15.75
+  },
+  "pressSpring62": {
+   "most": 12.27,
+   "mostAt": 5.05,
+   "workMJ": 29.07,
+   "loadedMm": 4.85,
+   "atTheHooks": 9.98,
+   "atTheEnd": 12.27
+  },
+  "pressSpring62Slippery": {
+   "most": 10.39,
+   "mostAt": 5.61,
+   "workMJ": 20.99,
+   "loadedMm": 5.4,
+   "atTheHooks": 7.73,
+   "atTheEnd": 10.39
+  },
+  "pressHooksHeldOpen": {
+   "most": 13.58,
+   "mostAt": 5.05,
+   "workMJ": 10.65,
+   "loadedMm": 1.5,
+   "atTheHooks": 0,
+   "atTheEnd": 13.58
+  },
+  "pressHooksHeldOpenWorst": {
+   "most": 21.14,
+   "mostAt": 5.05,
+   "workMJ": 20.86,
+   "loadedMm": 1.5,
+   "atTheHooks": 0,
+   "atTheEnd": 21.14
+  }
+ },
+ "table": {
+  "release": {
+   "directN": 42.62,
+   "at3": {
+    "handN": 17.76,
+    "handStrokeMm": 7.99
+   },
+   "at5": {
+    "handN": 10.65,
+    "handStrokeMm": 13.32
+   },
+   "at10": {
+    "handN": 5.33,
+    "handStrokeMm": 26.64
+   },
+   "atOneNewton": {
+    "evenLeverRatio": 53.27,
+    "evenLeverStrokeMm": 141.94,
+    "bestCamStrokeMm": 70.99
+   }
+  },
+  "press": {
+   "directN": 17.33,
+   "at3": {
+    "handN": 7.22,
+    "handStrokeMm": 14.55
+   },
+   "at5": {
+    "handN": 4.33,
+    "handStrokeMm": 24.25
+   },
+   "at10": {
+    "handN": 2.17,
+    "handStrokeMm": 48.5
+   },
+   "atOneNewton": {
+    "evenLeverRatio": 21.67,
+    "evenLeverStrokeMm": 105.07,
+    "bestCamStrokeMm": 40.02
+   }
+  },
+  "pressWorst": {
+   "directN": 24.89,
+   "at3": {
+    "handN": 10.37,
+    "handStrokeMm": 14.55
+   },
+   "at5": {
+    "handN": 6.22,
+    "handStrokeMm": 24.25
+   },
+   "at10": {
+    "handN": 3.11,
+    "handStrokeMm": 48.5
+   },
+   "atOneNewton": {
+    "evenLeverRatio": 31.12,
+    "evenLeverStrokeMm": 150.9,
+    "bestCamStrokeMm": 52.78
+   }
+  }
+ },
+ "room": {
+  "armMm": 80,
+  "pivotAboveFaceMm": 25,
+  "lowestAngleInTheBestDirectionDeg": {
+   "least": 0,
+   "most": 15
+  },
+  "lowestAngleInTheWorstDirectionMostDeg": 39
+ },
+ "arm": {
+  "armMm": 80,
+  "swingDeg": 60,
+  "strokeMm": 83.78,
+  "oneEvenRatio": {
+   "release": {
+    "ratio": 31.44,
+    "handN": 1.69
+   },
+   "press": {
+    "ratio": 17.27,
+    "handN": 1.25
+   },
+   "pressWorst": {
+    "ratio": 17.27,
+    "handN": 1.8
+   }
+  },
+  "shapedCam": {
+   "release": {
+    "handN": 0.85,
+    "handNIfOnlyHalfIsPassedOn": 1.36
+   },
+   "press": {
+    "handN": 0.48,
+    "handNIfOnlyHalfIsPassedOn": 0.76
+   },
+   "pressWorst": {
+    "handN": 0.63,
+    "handNIfOnlyHalfIsPassedOn": 1.01
+   }
+  }
+ },
+ "cluster": {
+  "documentsSay": "36.0 to 60.0 N for the pins of six modules (NP-HW-EEGNET-001 OI-EEGNET-20)",
+  "sameModulesN": 76.46,
+  "sameModulesWorstN": 126.86,
+  "handAt10to1": 9.56,
+  "handAt10to1Worst": 15.86,
+  "ratioForOneNewton": 95.58,
+  "ratioForOneNewtonWorst": 158.58,
+  "travelMm": 2.5,
+  "travelNote": "1.5 for the caps of the posts and 1.0 to clear (J)",
+  "strokeAt10to1Mm": 25,
+  "strokeForOneNewtonMm": 238.95
+ },
+ "claws": {
+  "flats": "two opposite flats that carry no catch, each with a slot of its own",
+  "eachSideWorstN": 21.31,
+  "clawWide": 3,
+  "clawThick": 0.5,
+  "hookOut": 0.5,
+  "windowR": [
+   4,
+   5.5
+  ],
+  "slotDeep": 1.05,
+  "spareWhileSlippingIn": 0.05,
+  "bearingMPa": 17.76
+ },
+ "slotFit": {
+  "slot": {
+   "floorAt": 21.75,
+   "toR": 10.35,
+   "shortOfTheSealLipBy": 1.95
+  },
+  "wallBehindTheSlot": 0.8,
+  "lightBoardAndPlateMustEndAt": 20.75,
+  "theyEndNowAt": 21,
+  "furthestLedThere": 20.1,
+  "driverBoardEndsAt": 20,
+  "window": {
+   "wide": 3.3,
+   "r": [
+    4,
+    5.5
+   ]
+  },
+  "lintelHigh": 2,
+  "lintelBendingMPa": 18.84,
+  "lintelShearMPa": 11.42,
+  "clawBearingMPa": 17.76,
+  "clawWayToANeighbourLeastMm": 0.21,
+  "behindTheWindowToANeighbourLeastMm": 1.56,
+  "socketsWithANeighbourCatchBehindOnePair": [
+   5,
+   6
+  ],
+  "socketsWithNoFreePair": 0,
+  "slotSpareForTheClaw": 0.05
+ },
+ "gripsModule": {
+  "undercut": {
+   "r": [
+    0.8,
+    2
+   ],
+   "from": 21.75,
+   "to": 21.2
+  },
+  "wallBehindReachesR": 2.8,
+  "lightBoardAtR": 3.23,
+  "wallBehindReachesIn": 20.4,
+  "windowSkirtEndsAt": 20.2,
+  "bearingMPa": 15.79
+ },
+ "tools": {
+  "steepBlades": {
+   "most": 42.62,
+   "at5": {
+    "handN": 10.65,
+    "handStrokeMm": 13.32
+   },
+   "cam84mm": 0.85
+  },
+  "uToolBlades": {
+   "most": 33.27,
+   "workMJ": 75.91,
+   "at5": {
+    "handN": 8.32,
+    "handStrokeMm": 22.81
+   },
+   "cam84mm": 1.13
+  }
+ },
+ "body50AcrossClearsNeighboursByMm": 5.34,
+ "minPin": {
+  "worstLowMm": 0.31,
+  "spring72N": 0.28,
+  "spring62N": 0.17,
+  "nominal72N": 0.49,
+  "nominal62N": 0.3
+ },
+ "tool": {
+  "gramsJudged": [
+   80,
+   120
+  ],
+  "weightN": [
+   0.78,
+   1.18
+  ],
+  "moduleWeightN": 0.21
+ }
+}

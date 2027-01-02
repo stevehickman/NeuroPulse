@@ -1,0 +1,23 @@
+# DRAFT for Clinical review, 2026-12-31. NOT part of the shipped library and not loaded by any app.
+# Would replace protocols/predefined/clinical-04-pbm-depression-cassano.npps. See README.md here.
+protocol "PBM — Depression (Cassano 2018, low-irradiance CW)" {
+    id: "30000004-0000-0000-0000-000000000000"
+    family_id: "9e5352da-fbe6-41a8-9738-c55f1eaf6a63"
+    description: "Cassano 2018 (ELATED-2, double-blind, n=21): 823 nm continuous light at F3 and F4 together, one 28.7 cm² window each, 36.2 mW/cm², 30 min (65.2 J/cm²), twice a week for 8 weeks."
+    author: "NeurOne"
+    version: "1.0"
+    readonly: true
+    tags: ["pbm", "clinical", "depression", "dlpfc", "cw", "cassano2018"]
+    conditions: ["Major Depressive Disorder"]
+    references: [["Cassano 2018, ELATED-2, read in full", "https://pmc.ncbi.nlm.nih.gov/articles/PMC7864111"]]
+    duration: 30m
+
+    pbm_transcranial {
+        # The abstract says 36.2 mW/cm² and 65.2 J/cm²; the methods text says 33.2. 36.2 × 1800 s = 65.2,
+        # so 36.2 is the consistent one. The trial stepped from 20 to 25 to 30 min; this is the last step.
+        wavelength: "823nm"
+        irradiance: 36.2mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: F3, two modules", "Draft: F4, two modules"]
+    }
+}

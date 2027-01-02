@@ -470,6 +470,18 @@
           "hub": true
         },
         {
+          "name": "EEG_KIT_WRITE_ID",
+          "value": 38,
+          "int": true,
+          "note": "WRITE, one whole message of the EEG kit's secure channel from the app: a pairing step, a session step or a sealed message (common/npps-channel hub_pairing.rs, hub_session.rs; NP-SIM-FW-001 section 40). Published by the EEG kit and by no helmet, so not a hub characteristic."
+        },
+        {
+          "name": "EEG_KIT_NOTIFY_ID",
+          "value": 39,
+          "int": true,
+          "note": "NOTIFY, one whole message of the EEG kit's secure channel to the app, as EEG_KIT_WRITE_ID. Published by the EEG kit and by no helmet."
+        },
+        {
           "name": "STEALTH_ID",
           "value": 34,
           "int": true,

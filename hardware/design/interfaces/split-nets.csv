@@ -1,0 +1,47 @@
+interface,connector,pin,net,direction,voltage,current,source,status,open_item
+split_cable,"cable, 14 contacts and shield",1,PGND_CABLE,return,0 V,2.1 A at 50 W over two contacts; 3.1 A at 74 W on T2,split-architecture.md §4.1 (new),provisional,
+split_cable,"cable, 14 contacts and shield",2,V24_CABLE,off-head to head,24 V,2.1 A at 50 W over two contacts; 3.1 A at 74 W on T2,split-architecture.md §4.1 (new),provisional,OI-HUB-C19
+split_cable,"cable, 14 contacts and shield",3,V24_CABLE,off-head to head,24 V,2.1 A at 50 W over two contacts; 3.1 A at 74 W on T2,split-architecture.md §4.1 (new),provisional,OI-HUB-C19
+split_cable,"cable, 14 contacts and shield",4,PGND_CABLE,return,0 V,2.1 A at 50 W over two contacts; 3.1 A at 74 W on T2,split-architecture.md §4.1 (new),provisional,
+split_cable,"cable, 14 contacts and shield",5,USB_OK+,off-head to head,"differential tone, edges mean USB power present",logic,split-architecture.md §4.1 (new),provisional,OI-PWRSRC-11
+split_cable,"cable, 14 contacts and shield",6,USB_OK-,off-head to head,"differential tone, edges mean USB power present",logic,split-architecture.md §4.1 (new),provisional,OI-PWRSRC-11
+split_cable,"cable, 14 contacts and shield",7,LINK_RTN,return,"0 V, cable side of the isolators only",as V_LINK,split-architecture.md §4.1 (new),provisional,
+split_cable,"cable, 14 contacts and shield",8,V_LINK,off-head to head,"3.3 V, last to mate and first to break",missing; also shows that the head is plugged in,split-architecture.md §4.1 (new),provisional,
+split_cable,"cable, 14 contacts and shield",9,LNK_UP+,off-head to head,"differential serial, encrypted records",10 Mbit/s,split-architecture.md §4.1 (new),provisional,OI-SIMFW-71
+split_cable,"cable, 14 contacts and shield",10,LNK_UP-,off-head to head,"differential serial, encrypted records",10 Mbit/s,split-architecture.md §4.1 (new),provisional,OI-SIMFW-71
+split_cable,"cable, 14 contacts and shield",11,LNK_DN+,head to off-head,"differential serial, encrypted records",10 Mbit/s,split-architecture.md §4.1 (new),provisional,OI-SIMFW-71
+split_cable,"cable, 14 contacts and shield",12,LNK_DN-,head to off-head,"differential serial, encrypted records",10 Mbit/s,split-architecture.md §4.1 (new),provisional,OI-SIMFW-71
+split_cable,"cable, 14 contacts and shield",13,USB_DP_C,bidirectional,"USB 2.0, 90 ohm pair",12 or 480 Mbit/s,split-architecture.md §4.1 (new),provisional,OI-SIMFW-71
+split_cable,"cable, 14 contacts and shield",14,USB_DM_C,bidirectional,"USB 2.0, 90 ohm pair",12 or 480 Mbit/s,split-architecture.md §4.1 (new),provisional,OI-SIMFW-71
+split_cable,"cable, 14 contacts and shield",shell,CABLE_SHLD,shield,not tied to the shell until the DRL question is settled,,split-architecture.md §4.1 (new),missing,
+head_entry,head eFuse output,,V24_HEAD,eFuse to vault switch and AUX converter,24 V,2.1 A at 50 W,split-architecture.md §3 (new),provisional,
+head_entry,diode and hold-up capacitor,,V24_LOGIC,V24_HEAD to logic converters only,24 V falling to 8 V after a cut,missing,split-architecture.md §4.4 (new),provisional,OI-PWRSRC-11
+head_entry,AUX converter,,AUX_5V,converter to the five output switches,5 V,missing,split-architecture.md §3 (new),provisional,OI-HUB-C23
+head_entry,safety rail regulator,,V3V3_SAFE,"regulator from 5 V to safety MCU, gates and comparators",3.3 V,missing,split-architecture.md §9 N5 (new),provisional,
+head_entry,over-voltage latch,,OVP_LATCHED,latch to eFuse shutdown,holds until 24 V is removed,logic,split-architecture.md §9 N5 (new),provisional,OI-PWRSRC-11
+head_entry,tone detector,,USB_OK,detector to stop latch,"3.3 V, LOW means stop, pull-down",logic,split-architecture.md §4.1 (new); replaces CABLE_LOST at the latch,provisional,OI-PWRSRC-11
+head_entry,24 V supervisor on the head,,PWR_BAD,supervisor to permit buffers and stop latch,"3.3 V, HIGH means feed lost, pull-up",logic,"split-architecture.md §7.2; senses V24_HEAD, not VBUS",provisional,OI-PWRSRC-11
+head_entry,24 V supervisor on the head,PD1,PWR_FAIL#,supervisor to both MCUs,"3.3 V, LOW means feed lost, pull-down",logic,"split-architecture.md §7.2; senses V24_HEAD, not VBUS",provisional,OI-PWRSRC-11
+head_entry,link transceiver to main MCU,,LINK_RXD,isolator to main MCU,3.3 V,10 Mbit/s,split-architecture.md §4.3 (new),provisional,
+head_entry,link transceiver to main MCU,,LINK_TXD,main MCU to isolator,3.3 V,10 Mbit/s,split-architecture.md §4.3 (new),provisional,
+head_entry,USB isolator to main MCU,,USB_DP,bidirectional,USB 2.0,12 or 480 Mbit/s,split-architecture.md §4.3; now behind the isolator,provisional,
+head_entry,USB isolator to main MCU,,USB_DM,bidirectional,USB 2.0,12 or 480 Mbit/s,split-architecture.md §4.3; now behind the isolator,provisional,
+head_entry,"test supply, version 2 only",,AUX_TEST,3.3 V through 330 ohm and a diode to the AUX rail,"about 3 V, on only while AUX_FEED_EN is LOW",10 mA maximum,split-architecture.md §9 N2 (new); needs the 2026-09-25 decision reopened,provisional,OI-HUB-C23
+head_entry,contact check detector,,IMP_DEMOD,IMP_EXC to the two-way switch,"3.3 V, 1 kHz",logic,split-architecture.md §9 N6 (new),provisional,OI-SWCI-34
+off_head,USB-C receptacle,,VBUS,source to off-head unit,5-20 V,3 A T1; reserve 5 A T2,split-architecture.md §3; moved from the hub,decided,OI-PWRSRC-18
+off_head,USB-C receptacle,,CC1,bidirectional,PD signalling,logic,split-architecture.md §3; moved from the hub,missing,OI-PWRSRC-18
+off_head,USB-C receptacle,,CC2,bidirectional,PD signalling,logic,split-architecture.md §3; moved from the hub,missing,OI-PWRSRC-18
+off_head,PD controller,,PD_INT#,PD controller to off-head processor,3.3 V active-low,logic,split-architecture.md §3; moved from the hub,missing,OI-PWRSRC-18
+off_head,PD controller,,PD_OK,PD controller to tone gate,"3.3 V, HIGH means a PD contract is valid, pull-down",logic,split-architecture.md §3 (new),provisional,OI-PWRSRC-18
+off_head,VBUS supervisor,,VBUS_OK,supervisor to tone gate,"3.3 V, HIGH means present, pull-down",logic,split-architecture.md §4.1 (new),provisional,OI-PWRSRC-11
+off_head,CC comparators,,CABLE_LOST,comparators to tone gate,"3.3 V, HIGH means no cable, pull-up",logic,split-architecture.md §4.1; moved from the hub,provisional,OI-PWRSRC-11
+off_head,temperature comparator,,UNIT_COOL,comparator to tone gate,"3.3 V, HIGH means in range, pull-down",logic,split-architecture.md §6.2 (new),provisional,OI-HUB-C24
+off_head,boost converter,,V24_SRC,converter to cable output switch,24 V,2.1 A at 50 W,split-architecture.md §3,provisional,OI-HUB-C19
+off_head,22 F store,,VSTORE,charger and store,2.7 V for one cell; voltage not in any document,missing,split-architecture.md §2.3,missing,OI-PWRSRC-11
+off_head,output switch,,V24_OUT_EN,presence and VBUS timer to output switch,"3.3 V active-high, pull-down",logic,split-architecture.md §4.4 (new),provisional,OI-PWRSRC-11
+off_head,"fan connector, no part chosen",,FAN_PWR,off-head board to fan,missing,missing,split-architecture.md §2.3; moved from the hub,missing,
+off_head,"fan connector, no part chosen",,FAN_PWM,off-head processor to fan,missing,missing,split-architecture.md §2.3; moved from the hub,missing,
+off_head,"fan connector, no part chosen",,FAN_TACH,fan to off-head processor,missing,missing,split-architecture.md §2.3; moved from the hub,missing,
+off_head,"fan connector, no part chosen",,FAN_RTN,return,missing,missing,split-architecture.md §2.3; moved from the hub,missing,
+t2_reserve,TMS port on the head board,,TMS_PERMIT,head board to applicator,"3.3 V active-high, pull-down",logic,split-architecture.md §10; must not cross the cable,provisional,OI-TMS-06
+t2_reserve,TMS port on the head board,,TMS_PULSE_PRE,head board to applicator,missing,at least 5 ms ahead of each pulse,split-architecture.md §10; must not cross the cable,missing,OI-TMS-06

@@ -1,0 +1,85 @@
+{
+ "_generator": "hardware/design/helmet45/parts/parts45.ts",
+ "_status": "Working draft, not a controlled document. No prices.",
+ "fit": {
+  "modules": 16,
+  "blanks": 15,
+  "sockets": 31
+ },
+ "lines": {
+  "total": 253,
+  "same": 190,
+  "changed": 53,
+  "new": 9,
+  "removed": 1,
+  "registerLinesNotInOneHelmet": 65
+ },
+ "quantityNotSet": [
+  "PR-0063 Non-magnetic screws",
+  "PR-0088 Electrode gel tips",
+  "PR-0096 Antenna",
+  "PR-0098 Motion sensor",
+  "PR-0120 Stimulation output disconnect",
+  "PR-0147 Side pads",
+  "PR-0148 Chin or neck strap",
+  "PR-0193 Hygiene sleeve",
+  "PR-0212 Accessory lead strain relief",
+  "PR-0220 Electrode hydration caps"
+ ],
+ "purchase": {
+  "outOfDate": 67,
+  "check": 11
+ },
+ "firstPurchases": [
+  {
+   "item": "LED coupon panel and stencil (M1, M2)",
+   "state": "valid",
+   "why": "Same two LEDs; the coupon holds one LED, whatever the module"
+  },
+  {
+   "item": "LEDs for the bench test (L1, L2)",
+   "state": "valid",
+   "why": "Same two parts"
+  },
+  {
+   "item": "Clear sheets and holder (M4, M5)",
+   "state": "valid",
+   "why": "Same window thickness, 0.5"
+  },
+  {
+   "item": "Contact sample (P1)",
+   "state": "valid",
+   "why": "Same pin, same spring, 20 a socket"
+  },
+  {
+   "item": "Test pieces (T1 to T9, P8, P11)",
+   "state": "not valid",
+   "why": "Drawn for the 40 mm module, 16 deep"
+  },
+  {
+   "item": "Trial shell (M3)",
+   "state": "not valid",
+   "why": "Use trial-shell45.stl with the two soft edges"
+  },
+  {
+   "item": "Ballast, foam, tape, scale (W1, W2, W5 to W8)",
+   "state": "valid",
+   "why": "Piece counts change, not what is bought"
+  },
+  {
+   "item": "Processor and reader boards (A1, A2)",
+   "state": "valid",
+   "why": "Not touched by the module size"
+  },
+  {
+   "item": "Pad, epoxy, fine thermocouples (P2 to P4)",
+   "state": "valid",
+   "why": "For the heat path test, when it is redrawn"
+  },
+  {
+   "item": "Instruments (G, Q rows)",
+   "state": "valid",
+   "why": "Only the 40.0 mm gauge in Q7 becomes 45.0"
+  }
+ ]
+}

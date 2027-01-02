@@ -1,0 +1,31 @@
+{
+ "_generator": "hardware/design/helmet45/vents/insert.py",
+ "_status": "Calculated. Nothing is to be printed or ordered before the principal releases purchases.",
+ "shellHoleR": 20.0,
+ "bodyR": 19.7,
+ "flangeR": 23.5,
+ "deepMm": 6.0,
+ "standsProudMm": {
+  "middle": 2.6,
+  "atEdgeOfFlatTop": 4.3
+ },
+ "slot": {
+  "clearMm": 2.0,
+  "alongTheFaceMm": 2.83,
+  "wallMm": 0.9,
+  "bulgeMm": 3.2,
+  "cellMm": 8.0
+ },
+ "cells": 32,
+ "reachesBehindTheShellMm": 1.1,
+ "clearCm2": 4.15,
+ "openAtTheFaceCm2": 5.87,
+ "volumeCm3": 5.26,
+ "solids": 1,
+ "valid": true,
+ "size": [
+  46.7,
+  47.0,
+  8.7
+ ]
+}

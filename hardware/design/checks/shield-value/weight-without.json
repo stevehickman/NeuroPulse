@@ -1,0 +1,155 @@
+{
+ "_generator": "hardware/design/checks/shield-value/weight-without.ts",
+ "_status": "Calculated, not weighed. Working draft.",
+ "leftOutG": 275.7,
+ "fits": [
+  {
+   "name": "Standard fit, goggles and ear cups on",
+   "withThem": {
+    "g": 1950,
+    "p5": 1930,
+    "p50": 2060,
+    "p95": 2200,
+    "chanceUnder2000Pct": 23,
+    "chanceUnder1700Pct": 0,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -4,
+     "aboveMm": 60
+    },
+    "skullJointNmMedian": [
+     0.27,
+     0.85,
+     1.33
+    ]
+   },
+   "withoutThem": {
+    "g": 1670,
+    "p5": 1650,
+    "p50": 1770,
+    "p95": 1900,
+    "chanceUnder2000Pct": 100,
+    "chanceUnder1700Pct": 16,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -3,
+     "aboveMm": 56
+    },
+    "skullJointNmMedian": [
+     0.25,
+     0.73,
+     1.11
+    ]
+   }
+  },
+  {
+   "name": "Standard fit, nothing on it",
+   "withThem": {
+    "g": 1750,
+    "p5": 1730,
+    "p50": 1850,
+    "p95": 1980,
+    "chanceUnder2000Pct": 97,
+    "chanceUnder1700Pct": 2,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -9,
+     "aboveMm": 68
+    },
+    "skullJointNmMedian": [
+     0.17,
+     0.74,
+     1.22
+    ]
+   },
+   "withoutThem": {
+    "g": 1480,
+    "p5": 1450,
+    "p50": 1560,
+    "p95": 1690,
+    "chanceUnder2000Pct": 100,
+    "chanceUnder1700Pct": 97,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -8,
+     "aboveMm": 65
+    },
+    "skullJointNmMedian": [
+     0.15,
+     0.62,
+     1.01
+    ]
+   }
+  },
+  {
+   "name": "All 31 filled, goggles and ear cups on",
+   "withThem": {
+    "g": 2230,
+    "p5": 2210,
+    "p50": 2360,
+    "p95": 2520,
+    "chanceUnder2000Pct": 0,
+    "chanceUnder1700Pct": 0,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -13,
+     "aboveMm": 61
+    },
+    "skullJointNmMedian": [
+     0.11,
+     0.8,
+     1.39
+    ]
+   },
+   "withoutThem": {
+    "g": 1960,
+    "p5": 1930,
+    "p50": 2070,
+    "p95": 2220,
+    "chanceUnder2000Pct": 20,
+    "chanceUnder1700Pct": 0,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -13,
+     "aboveMm": 58
+    },
+    "skullJointNmMedian": [
+     0.1,
+     0.68,
+     1.17
+    ]
+   }
+  },
+  {
+   "name": "All 31 filled, nothing on it",
+   "withThem": {
+    "g": 2030,
+    "p5": 2010,
+    "p50": 2150,
+    "p95": 2300,
+    "chanceUnder2000Pct": 4,
+    "chanceUnder1700Pct": 0,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -18,
+     "aboveMm": 68
+    },
+    "skullJointNmMedian": [
+     0.01,
+     0.69,
+     1.28
+    ]
+   },
+   "withoutThem": {
+    "g": 1760,
+    "p5": 1730,
+    "p50": 1860,
+    "p95": 2000,
+    "chanceUnder2000Pct": 95,
+    "chanceUnder1700Pct": 2,
+    "balanceFromEarCanalsMedianMm": {
+     "forwardMm": -18,
+     "aboveMm": 66
+    },
+    "skullJointNmMedian": [
+     0,
+     0.57,
+     1.07
+    ]
+   }
+  }
+ ]
+}

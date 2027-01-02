@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 689" width="840" height="689" font-family="system-ui, sans-serif" font-size="12"><title>Emitting share, one shape against two</title><rect width="840" height="689" fill="#ffffff"/>
+<text x="20.0" y="26.0" fill="#191919" font-size="16" font-weight="600">A second shape adds a few points at most</text>
+<text x="20.0" y="45.0"  fill="#666666">Share of the old usable inner face (656 cm²) that emits light. Each dot is one of three searches; the number is the best.</text>
+<line x1="285.0" y1="76.0" x2="285.0" y2="635.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="285.0" y="651.0"  fill="#666666" text-anchor="middle">50 %</text>
+<line x1="402.5" y1="76.0" x2="402.5" y2="635.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="402.5" y="651.0"  fill="#666666" text-anchor="middle">55 %</text>
+<line x1="520.0" y1="76.0" x2="520.0" y2="635.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="520.0" y="651.0"  fill="#666666" text-anchor="middle">60 %</text>
+<line x1="637.5" y1="76.0" x2="637.5" y2="635.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="637.5" y="651.0"  fill="#666666" text-anchor="middle">65 %</text>
+<line x1="755.0" y1="76.0" x2="755.0" y2="635.0" stroke="#e4e4e4" stroke-width="1" />
+<text x="755.0" y="651.0"  fill="#666666" text-anchor="middle">70 %</text>
+<line x1="402.5" y1="76.0" x2="402.5" y2="635.0" stroke="#191919" stroke-width="1" />
+<text x="402.5" y="71.0" fill="#191919" text-anchor="middle" font-size="11">today, 34 sockets</text>
+<text x="20.0" y="86.0" fill="#191919" font-weight="600">Large module: hexagon 40</text>
+<text x="275.0" y="107.0" fill="#191919" text-anchor="end">one shape only</text>
+<line x1="441.0" y1="103.0" x2="479.1" y2="103.0" stroke="#f47230" stroke-width="2" />
+<circle cx="441.0" cy="103" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex40: 56.64 %</title></circle>
+<circle cx="479.1" cy="103" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex40: 58.26 %</title></circle>
+<circle cx="479.1" cy="103" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex40: 58.26 %</title></circle>
+<text x="489.1" y="107.0"  fill="#666666">58.3 %, 36 sockets</text>
+<text x="275.0" y="128.0" fill="#191919" text-anchor="end">+ pentagon, 23.1 a side</text>
+<line x1="493.2" y1="124.0" x2="525.9" y2="124.0" stroke="#257de0" stroke-width="2" />
+<circle cx="493.2" cy="124" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + pent23.1: 58.86 %</title></circle>
+<circle cx="510.8" cy="124" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + pent23.1: 59.61 %</title></circle>
+<circle cx="525.9" cy="124" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + pent23.1: 60.25 %</title></circle>
+<text x="535.9" y="128.0"  fill="#666666">60.3 %, 36 + 2 sockets</text>
+<text x="275.0" y="149.0" fill="#191919" text-anchor="end">+ hexagon, 25 across flats</text>
+<line x1="466.0" y1="145.0" x2="516.2" y2="145.0" stroke="#257de0" stroke-width="2" />
+<circle cx="466.0" cy="145" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + hex25: 57.7 %</title></circle>
+<circle cx="491.6" cy="145" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + hex25: 58.79 %</title></circle>
+<circle cx="516.2" cy="145" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + hex25: 59.84 %</title></circle>
+<text x="526.2" y="149.0"  fill="#666666">59.8 %, 36 + 3 sockets</text>
+<text x="275.0" y="170.0" fill="#191919" text-anchor="end">+ half of a 40 hexagon</text>
+<line x1="472.1" y1="166.0" x2="510.1" y2="166.0" stroke="#257de0" stroke-width="2" />
+<circle cx="472.1" cy="166" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + half40: 57.96 %</title></circle>
+<circle cx="494.6" cy="166" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + half40: 58.92 %</title></circle>
+<circle cx="510.1" cy="166" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + half40: 59.58 %</title></circle>
+<text x="520.1" y="170.0"  fill="#666666">59.6 %, 36 + 2 sockets</text>
+<text x="275.0" y="191.0" fill="#191919" text-anchor="end">+ triangle, 40 a side</text>
+<line x1="471.6" y1="187.0" x2="494.4" y2="187.0" stroke="#257de0" stroke-width="2" />
+<circle cx="471.6" cy="187" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + tri40: 57.94 %</title></circle>
+<circle cx="479.1" cy="187" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + tri40: 58.26 %</title></circle>
+<circle cx="494.4" cy="187" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex40 + tri40: 58.91 %</title></circle>
+<text x="504.4" y="191.0"  fill="#666666">58.9 %, 34 + 6 sockets</text>
+<text x="20.0" y="221.0" fill="#191919" font-weight="600">Large module: hexagon 45</text>
+<text x="275.0" y="242.0" fill="#191919" text-anchor="end">one shape only</text>
+<line x1="550.5" y1="238.0" x2="550.5" y2="238.0" stroke="#f47230" stroke-width="2" />
+<circle cx="550.5" cy="238" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex45: 61.3 %</title></circle>
+<circle cx="550.5" cy="238" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex45: 61.3 %</title></circle>
+<circle cx="550.5" cy="238" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex45: 61.3 %</title></circle>
+<text x="560.5" y="242.0"  fill="#666666">61.3 %, 29 sockets</text>
+<text x="275.0" y="263.0" fill="#191919" text-anchor="end">+ hexagon, 25 across flats</text>
+<line x1="538.1" y1="259.0" x2="600.1" y2="259.0" stroke="#257de0" stroke-width="2" />
+<circle cx="538.1" cy="259" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + hex25: 60.77 %</title></circle>
+<circle cx="600.1" cy="259" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + hex25: 63.41 %</title></circle>
+<circle cx="600.1" cy="259" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + hex25: 63.41 %</title></circle>
+<text x="610.1" y="263.0"  fill="#666666">63.4 %, 29 + 4 sockets</text>
+<text x="275.0" y="284.0" fill="#191919" text-anchor="end">+ rectangle, 45 by 20</text>
+<line x1="543.7" y1="280.0" x2="593.6" y2="280.0" stroke="#257de0" stroke-width="2" />
+<circle cx="543.7" cy="280" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + rect45x20: 61.01 %</title></circle>
+<circle cx="565.4" cy="280" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + rect45x20: 61.93 %</title></circle>
+<circle cx="593.6" cy="280" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + rect45x20: 63.13 %</title></circle>
+<text x="603.6" y="284.0"  fill="#666666">63.1 %, 29 + 2 sockets</text>
+<text x="275.0" y="305.0" fill="#191919" text-anchor="end">+ half of a 45 hexagon</text>
+<line x1="542.3" y1="301.0" x2="592.1" y2="301.0" stroke="#257de0" stroke-width="2" />
+<circle cx="542.3" cy="301" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + half45: 60.95 %</title></circle>
+<circle cx="550.5" cy="301" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + half45: 61.3 %</title></circle>
+<circle cx="592.1" cy="301" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + half45: 63.07 %</title></circle>
+<text x="602.1" y="305.0"  fill="#666666">63.1 %, 29 + 2 sockets</text>
+<text x="275.0" y="326.0" fill="#191919" text-anchor="end">+ hexagon, 30 across flats</text>
+<line x1="539.5" y1="322.0" x2="589.3" y2="322.0" stroke="#257de0" stroke-width="2" />
+<circle cx="539.5" cy="322" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + hex30: 60.83 %</title></circle>
+<circle cx="567.5" cy="322" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + hex30: 62.02 %</title></circle>
+<circle cx="589.3" cy="322" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + hex30: 62.95 %</title></circle>
+<text x="599.3" y="326.0"  fill="#666666">63.0 %, 29 + 2 sockets</text>
+<text x="275.0" y="347.0" fill="#191919" text-anchor="end">+ rhombus, 30 a side, 60 degrees</text>
+<line x1="537.2" y1="343.0" x2="588.6" y2="343.0" stroke="#257de0" stroke-width="2" />
+<circle cx="537.2" cy="343" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + rho30: 60.73 %</title></circle>
+<circle cx="587.0" cy="343" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + rho30: 62.85 %</title></circle>
+<circle cx="588.6" cy="343" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + rho30: 62.92 %</title></circle>
+<text x="598.6" y="347.0"  fill="#666666">62.9 %, 25 + 13 sockets</text>
+<text x="275.0" y="368.0" fill="#191919" text-anchor="end">+ pentagon, 26 a side</text>
+<line x1="550.5" y1="364.0" x2="579.7" y2="364.0" stroke="#257de0" stroke-width="2" />
+<circle cx="550.5" cy="364" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + pent26: 61.3 %</title></circle>
+<circle cx="574.5" cy="364" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + pent26: 62.32 %</title></circle>
+<circle cx="579.7" cy="364" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex45 + pent26: 62.54 %</title></circle>
+<text x="589.7" y="368.0"  fill="#666666">62.5 %, 24 + 9 sockets</text>
+<text x="20.0" y="398.0" fill="#191919" font-weight="600">Large module: hexagon 50</text>
+<text x="275.0" y="419.0" fill="#191919" text-anchor="end">one shape only</text>
+<line x1="618.7" y1="415.0" x2="618.7" y2="415.0" stroke="#f47230" stroke-width="2" />
+<circle cx="618.7" cy="415" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex50: 64.2 %</title></circle>
+<circle cx="618.7" cy="415" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex50: 64.2 %</title></circle>
+<circle cx="618.7" cy="415" r="4" fill="#f47230" stroke="#fff" stroke-width="1.5"><title>hex50: 64.2 %</title></circle>
+<text x="628.7" y="419.0"  fill="#666666">64.2 %, 24 sockets</text>
+<text x="275.0" y="440.0" fill="#191919" text-anchor="end">+ pentagon, 28.9 a side</text>
+<line x1="587.7" y1="436.0" x2="666.4" y2="436.0" stroke="#257de0" stroke-width="2" />
+<circle cx="587.7" cy="436" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + pent28.9: 62.88 %</title></circle>
+<circle cx="618.7" cy="436" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + pent28.9: 64.2 %</title></circle>
+<circle cx="666.4" cy="436" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + pent28.9: 66.23 %</title></circle>
+<text x="676.4" y="440.0"  fill="#666666">66.2 %, 21 + 6 sockets</text>
+<text x="275.0" y="461.0" fill="#191919" text-anchor="end">+ hexagon, 35 across flats</text>
+<line x1="618.7" y1="457.0" x2="646.7" y2="457.0" stroke="#257de0" stroke-width="2" />
+<circle cx="618.7" cy="457" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex35: 64.2 %</title></circle>
+<circle cx="625.8" cy="457" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex35: 64.5 %</title></circle>
+<circle cx="646.7" cy="457" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex35: 65.39 %</title></circle>
+<text x="656.7" y="461.0"  fill="#666666">65.4 %, 24 + 1 sockets</text>
+<text x="275.0" y="482.0" fill="#191919" text-anchor="end">+ hexagon, 25 across flats</text>
+<line x1="631.2" y1="478.0" x2="643.6" y2="478.0" stroke="#257de0" stroke-width="2" />
+<circle cx="631.2" cy="478" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex25: 64.73 %</title></circle>
+<circle cx="642.9" cy="478" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex25: 65.23 %</title></circle>
+<circle cx="643.6" cy="478" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex25: 65.26 %</title></circle>
+<text x="653.6" y="482.0"  fill="#666666">65.3 %, 24 + 2 sockets</text>
+<text x="275.0" y="503.0" fill="#191919" text-anchor="end">+ hexagon, 30 across flats</text>
+<line x1="618.7" y1="499.0" x2="638.2" y2="499.0" stroke="#257de0" stroke-width="2" />
+<circle cx="618.7" cy="499" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex30: 64.2 %</title></circle>
+<circle cx="633.5" cy="499" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex30: 64.83 %</title></circle>
+<circle cx="638.2" cy="499" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + hex30: 65.03 %</title></circle>
+<text x="648.2" y="503.0"  fill="#666666">65.0 %, 24 + 1 sockets</text>
+<text x="275.0" y="524.0" fill="#191919" text-anchor="end">+ half of a 50 hexagon</text>
+<line x1="618.7" y1="520.0" x2="636.6" y2="520.0" stroke="#257de0" stroke-width="2" />
+<circle cx="618.7" cy="520" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + half50: 64.2 %</title></circle>
+<circle cx="618.7" cy="520" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + half50: 64.2 %</title></circle>
+<circle cx="636.6" cy="520" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>hex50 + half50: 64.96 %</title></circle>
+<text x="646.6" y="524.0"  fill="#666666">65.0 %, 23 + 3 sockets</text>
+<text x="20.0" y="554.0" fill="#191919" font-weight="600">Other pairs</text>
+<text x="275.0" y="575.0" fill="#191919" text-anchor="end">square 37 + triangle, 37.2 a side</text>
+<line x1="498.6" y1="571.0" x2="537.4" y2="571.0" stroke="#257de0" stroke-width="2" />
+<circle cx="498.6" cy="571" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>sq37.2 + tri37.2: 59.09 %</title></circle>
+<circle cx="498.6" cy="571" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>sq37.2 + tri37.2: 59.09 %</title></circle>
+<circle cx="537.4" cy="571" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>sq37.2 + tri37.2: 60.74 %</title></circle>
+<text x="547.4" y="575.0"  fill="#666666">60.7 %, 35 + 10 sockets</text>
+<text x="275.0" y="596.0" fill="#191919" text-anchor="end">octagon 45 + square 18.6</text>
+<line x1="461.5" y1="592.0" x2="512.2" y2="592.0" stroke="#257de0" stroke-width="2" />
+<circle cx="461.5" cy="592" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>oct45 + sq18.6: 57.51 %</title></circle>
+<circle cx="511.1" cy="592" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>oct45 + sq18.6: 59.62 %</title></circle>
+<circle cx="512.2" cy="592" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>oct45 + sq18.6: 59.67 %</title></circle>
+<text x="522.2" y="596.0"  fill="#666666">59.7 %, 27 + 18 sockets</text>
+<text x="275.0" y="617.0" fill="#191919" text-anchor="end">square 37 + square, 22 a side</text>
+<line x1="473.0" y1="613.0" x2="489.5" y2="613.0" stroke="#257de0" stroke-width="2" />
+<circle cx="473.0" cy="613" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>sq37.2 + sq22: 58 %</title></circle>
+<circle cx="489.5" cy="613" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>sq37.2 + sq22: 58.7 %</title></circle>
+<circle cx="489.5" cy="613" r="4" fill="#257de0" stroke="#fff" stroke-width="1.5"><title>sq37.2 + sq22: 58.7 %</title></circle>
+<text x="499.5" y="617.0"  fill="#666666">58.7 %, 36 + 4 sockets</text>
+<circle cx="292" cy="669" r="4" fill="#f47230"/>
+<text x="302.0" y="673.0" fill="#191919" >one shape</text>
+<circle cx="392" cy="669" r="4" fill="#257de0"/>
+<text x="402.0" y="673.0" fill="#191919" >two shapes</text>
+</svg>

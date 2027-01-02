@@ -1,0 +1,703 @@
+{
+ "_generator": "hardware/design/lighter-2/lighter-2.ts",
+ "_status": "Calculated, not weighed. Working file, not a controlled document.",
+ "copiedOn": "2026-12-29",
+ "listed": [
+  {
+   "part": "20 light tiles, 16 mm deep",
+   "low": 188,
+   "nominal": 234,
+   "high": 313,
+   "from": "lighter.json, tile option T2"
+  },
+  {
+   "part": "Tile changes: domed LEDs, ledge, window skirt",
+   "low": 14,
+   "nominal": 25,
+   "high": 40,
+   "from": "structure.json"
+  },
+  {
+   "part": "Tile catches",
+   "low": 7,
+   "nominal": 9,
+   "high": 14,
+   "from": "structure.json"
+  },
+  {
+   "part": "Heat posts and caps, 20",
+   "low": 130,
+   "nominal": 145,
+   "high": 174,
+   "from": "structure.json, 7.26 g each at 16 mm; band -10, +20 %"
+  },
+  {
+   "part": "Blanks, 14",
+   "low": 48,
+   "nominal": 59,
+   "high": 87,
+   "from": "structure.json, plus 2 mm more skirt, which its 16 mm total leaves out"
+  },
+  {
+   "part": "Socket frame",
+   "low": 204,
+   "nominal": 239,
+   "high": 319,
+   "from": "structure.json, walls 2 mm deeper"
+  },
+  {
+   "part": "Frame screws, edge trim, cable seal",
+   "low": 20,
+   "nominal": 33,
+   "high": 60,
+   "from": "structure.json"
+  },
+  {
+   "part": "Controller boards, tails, contacts",
+   "low": 90,
+   "nominal": 122,
+   "high": 186,
+   "from": "lighter.json, option B1"
+  },
+  {
+   "part": "Contact spacers, 34",
+   "low": 4,
+   "nominal": 6,
+   "high": 9,
+   "from": "structure.json"
+  },
+  {
+   "part": "Heat inserts in the shell, 34",
+   "low": 9,
+   "nominal": 11,
+   "high": 16,
+   "from": "structure.json"
+  },
+  {
+   "part": "Shield Layer 3, palladium cloth",
+   "low": 6,
+   "nominal": 8,
+   "high": 13,
+   "from": "structure.json, scaled to the larger shell"
+  },
+  {
+   "part": "Shield Layer 2, mu-metal 0.2 in plastic 0.3",
+   "low": 218,
+   "nominal": 232,
+   "high": 247,
+   "from": "structure.json, scaled"
+  },
+  {
+   "part": "Shield Layer 1 and structure, carbon sandwich",
+   "low": 274,
+   "nominal": 298,
+   "high": 360,
+   "from": "structure.json, scaled"
+  },
+  {
+   "part": "Heat spreader, bonds, cover film",
+   "low": 57,
+   "nominal": 71,
+   "high": 106,
+   "from": "structure.json, scaled"
+  },
+  {
+   "part": "Cancellation coils, field sensors",
+   "low": 41,
+   "nominal": 61,
+   "high": 99,
+   "from": "lighter.json, option K1"
+  },
+  {
+   "part": "Head electronics and cable end",
+   "low": 72,
+   "nominal": 87,
+   "high": 115,
+   "from": "lighter.json, option H1"
+  },
+  {
+   "part": "EEG board, wiring node, cables",
+   "low": 20,
+   "nominal": 30,
+   "high": 52,
+   "from": "lighter.json, option E1"
+  },
+  {
+   "part": "EEG net",
+   "low": 29,
+   "nominal": 42,
+   "high": 71,
+   "from": "lighter.json, option N1"
+  },
+  {
+   "part": "Hang point and patch",
+   "low": 3,
+   "nominal": 3,
+   "high": 4,
+   "from": "structure.json"
+  },
+  {
+   "part": "Fit parts and side pads",
+   "low": 120,
+   "nominal": 180,
+   "high": 280,
+   "from": "weight.json, an allowance; no design"
+  },
+  {
+   "part": "Goggles and arms",
+   "low": 44,
+   "nominal": 66,
+   "high": 109,
+   "from": "lighter.json, option G1"
+  },
+  {
+   "part": "Ear cups and arms",
+   "low": 90,
+   "nominal": 131,
+   "high": 214,
+   "from": "lighter.json, option C1"
+  }
+ ],
+ "listedTotal": 2093,
+ "missing": [
+  {
+   "part": "Full controller plates, not the stiff areas only",
+   "low": 6,
+   "nominal": 12,
+   "high": 18,
+   "from": "board-envelopes.md section 2 says 6 to 18"
+  },
+  {
+   "part": "Copper in the controller boards",
+   "low": 2,
+   "nominal": 8,
+   "high": 14,
+   "from": "160 cm2, four layers of 35 um, 40 % left (A); no copper weight is on file"
+  },
+  {
+   "part": "Screws and inserts, boards to frame, 68",
+   "low": 4,
+   "nominal": 8,
+   "high": 16,
+   "from": "two a socket, 0.12 g each (A)"
+  },
+  {
+   "part": "Lap joints and glue between the seven frame pieces",
+   "low": 3,
+   "nominal": 8,
+   "high": 18,
+   "from": "about 1.2 m of 6 mm lap (A)"
+  },
+  {
+   "part": "Insulating film inside the shell",
+   "low": 0,
+   "nominal": 7,
+   "high": 11,
+   "from": "50 um over about 1,050 cm2; structure.md section 7 names the film, not its size"
+  },
+  {
+   "part": "Glue for the palladium cloth, rim bond",
+   "low": 2,
+   "nominal": 5,
+   "high": 10,
+   "from": "25 to 50 um (A)"
+  },
+  {
+   "part": "Outside finish and labels",
+   "low": 0,
+   "nominal": 5,
+   "high": 12,
+   "from": "beyond the cover film already counted (A)"
+  },
+  {
+   "part": "Layer 5 filter plate at the cable entry",
+   "low": 1,
+   "nominal": 3,
+   "high": 8,
+   "from": "the plate only; its chokes are in the head electronics (A)"
+  },
+  {
+   "part": "Run control, power and in-use lights",
+   "low": 1,
+   "nominal": 3,
+   "high": 6,
+   "from": "no size on file (A)"
+  }
+ ],
+ "missingTotal": 59,
+ "countedTwice": [
+  {
+   "part": "Counted twice: tail plugs and node connectors; cable seal and strain relief",
+   "low": -12,
+   "nominal": -6,
+   "high": 0,
+   "from": "comparing lighter.json options B1, E1 and H1 (A)"
+  }
+ ],
+ "saves": [
+  {
+   "id": "fit",
+   "set": "a",
+   "what": "Fit parts designed to 125 g",
+   "grams": 55
+  },
+  {
+   "id": "frame",
+   "set": "a",
+   "what": "Frame in glass-filled PA12, not PBT",
+   "grams": 45
+  },
+  {
+   "id": "posts",
+   "set": "a",
+   "what": "11 mm posts, plated foil at each landing",
+   "grams": 29
+  },
+  {
+   "id": "blanks",
+   "set": "a",
+   "what": "Blanks formed from 0.4 mm sheet",
+   "grams": 18
+  },
+  {
+   "id": "plug",
+   "set": "a",
+   "what": "Cable plug at the clothing clip",
+   "grams": 13
+  },
+  {
+   "id": "driver",
+   "set": "a",
+   "what": "Tile driver boards 0.5 mm, not 0.8",
+   "grams": 12
+  },
+  {
+   "id": "mu",
+   "set": "b",
+   "what": "Mu-metal 0.1 mm, not 0.2",
+   "grams": 95
+  },
+  {
+   "id": "skins",
+   "set": "b",
+   "what": "Carbon skins 0.5 mm on 1.5 mm of foam",
+   "grams": 72
+  },
+  {
+   "id": "films",
+   "set": "b",
+   "what": "Plastic round the mu-metal 0.15 mm, not 0.3",
+   "grams": 21
+  },
+  {
+   "id": "phones",
+   "set": "c",
+   "what": "Planar in-ear phones, bone elements on short arms",
+   "grams": 62
+  },
+  {
+   "id": "contacts",
+   "set": "c",
+   "what": "Contacts in the 20 used sockets only",
+   "grams": 21
+  }
+ ],
+ "builds": [
+  {
+   "id": "now",
+   "name": "Present design, everything on",
+   "low": 1690,
+   "likely": [
+    2030,
+    2360
+   ],
+   "nominal": 2150,
+   "high": 3000,
+   "fromEarCanals": {
+    "forwardMm": -10,
+    "aboveMm": 64
+   },
+   "skullJointNm": [
+    0.17,
+    0.85,
+    1.42
+   ],
+   "neckBaseNm": [
+    -0.05,
+    1.46,
+    2.8
+   ]
+  },
+  {
+   "id": "now-",
+   "name": "Present design, no goggles or cups",
+   "low": 1560,
+   "likely": [
+    1850,
+    2150
+   ],
+   "nominal": 1950,
+   "high": 2680,
+   "fromEarCanals": {
+    "forwardMm": -15,
+    "aboveMm": 72
+   },
+   "skullJointNm": [
+    0.07,
+    0.74,
+    1.32
+   ],
+   "neckBaseNm": [
+    -0.13,
+    1.3,
+    2.57
+   ]
+  },
+  {
+   "id": "a",
+   "name": "Set (a), everything on",
+   "low": 1560,
+   "likely": [
+    1870,
+    2170
+   ],
+   "nominal": 1970,
+   "high": 2770,
+   "fromEarCanals": {
+    "forwardMm": -9,
+    "aboveMm": 65
+   },
+   "skullJointNm": [
+    0.18,
+    0.81,
+    1.33
+   ],
+   "neckBaseNm": [
+    -0.02,
+    1.37,
+    2.6
+   ]
+  },
+  {
+   "id": "ac",
+   "name": "Set (a), ear cups only",
+   "low": 1520,
+   "likely": [
+    1810,
+    2100
+   ],
+   "nominal": 1910,
+   "high": 2670,
+   "fromEarCanals": {
+    "forwardMm": -13,
+    "aboveMm": 67
+   },
+   "skullJointNm": [
+    0.1,
+    0.72,
+    1.26
+   ],
+   "neckBaseNm": [
+    -0.1,
+    1.27,
+    2.48
+   ]
+  },
+  {
+   "id": "a-",
+   "name": "Set (a), no goggles or cups",
+   "low": 1430,
+   "likely": [
+    1690,
+    1950
+   ],
+   "nominal": 1780,
+   "high": 2450,
+   "fromEarCanals": {
+    "forwardMm": -14,
+    "aboveMm": 74
+   },
+   "skullJointNm": [
+    0.08,
+    0.7,
+    1.23
+   ],
+   "neckBaseNm": [
+    -0.1,
+    1.21,
+    2.37
+   ]
+  },
+  {
+   "id": "b",
+   "name": "Set (b), everything on",
+   "low": 1370,
+   "likely": [
+    1690,
+    1990
+   ],
+   "nominal": 1790,
+   "high": 2590,
+   "fromEarCanals": {
+    "forwardMm": -9,
+    "aboveMm": 63
+   },
+   "skullJointNm": [
+    0.17,
+    0.72,
+    1.19
+   ],
+   "neckBaseNm": [
+    -0.01,
+    1.24,
+    2.34
+   ]
+  },
+  {
+   "id": "bc",
+   "name": "Set (b), ear cups only",
+   "low": 1330,
+   "likely": [
+    1620,
+    1920
+   ],
+   "nominal": 1720,
+   "high": 2480,
+   "fromEarCanals": {
+    "forwardMm": -13,
+    "aboveMm": 65
+   },
+   "skullJointNm": [
+    0.09,
+    0.64,
+    1.11
+   ],
+   "neckBaseNm": [
+    -0.09,
+    1.13,
+    2.22
+   ]
+  },
+  {
+   "id": "bg",
+   "name": "Set (b), goggles only",
+   "low": 1280,
+   "likely": [
+    1560,
+    1840
+   ],
+   "nominal": 1660,
+   "high": 2370,
+   "fromEarCanals": {
+    "forwardMm": -9,
+    "aboveMm": 70
+   },
+   "skullJointNm": [
+    0.15,
+    0.7,
+    1.17
+   ],
+   "neckBaseNm": [
+    -0.02,
+    1.17,
+    2.23
+   ]
+  },
+  {
+   "id": "b-",
+   "name": "Set (b), no goggles or cups",
+   "low": 1240,
+   "likely": [
+    1500,
+    1770
+   ],
+   "nominal": 1590,
+   "high": 2260,
+   "fromEarCanals": {
+    "forwardMm": -14,
+    "aboveMm": 72
+   },
+   "skullJointNm": [
+    0.07,
+    0.62,
+    1.09
+   ],
+   "neckBaseNm": [
+    -0.09,
+    1.07,
+    2.11
+   ]
+  },
+  {
+   "id": "c",
+   "name": "Set (b+), everything on",
+   "low": 1310,
+   "likely": [
+    1610,
+    1890
+   ],
+   "nominal": 1700,
+   "high": 2460,
+   "fromEarCanals": {
+    "forwardMm": -9,
+    "aboveMm": 66
+   },
+   "skullJointNm": [
+    0.15,
+    0.7,
+    1.16
+   ],
+   "neckBaseNm": [
+    -0.02,
+    1.19,
+    2.25
+   ]
+  },
+  {
+   "id": "c-",
+   "name": "Set (b+), no goggles or phones",
+   "low": 1220,
+   "likely": [
+    1480,
+    1750
+   ],
+   "nominal": 1570,
+   "high": 2240,
+   "fromEarCanals": {
+    "forwardMm": -14,
+    "aboveMm": 72
+   },
+   "skullJointNm": [
+    0.07,
+    0.61,
+    1.07
+   ],
+   "neckBaseNm": [
+    -0.09,
+    1.06,
+    2.08
+   ]
+  },
+  {
+   "id": "x",
+   "name": "Set (b+), no mu-metal or coils: NOT advised",
+   "low": 1170,
+   "likely": [
+    1440,
+    1710
+   ],
+   "nominal": 1530,
+   "high": 2230,
+   "fromEarCanals": {
+    "forwardMm": -9,
+    "aboveMm": 64
+   },
+   "skullJointNm": [
+    0.14,
+    0.62,
+    1.03
+   ],
+   "neckBaseNm": [
+    -0.01,
+    1.06,
+    2
+   ]
+  }
+ ],
+ "checks": {
+  "frame": {
+   "note": "movement is taken to rise as 1/stiffness, which reproduces structure.json's own PC/ABS case: 0.16 x 9000/2400 = 0.60 against 0.59",
+   "PBT": {
+    "density": 1.53,
+    "MPa": 9000,
+    "pushed45N": 0.16,
+    "drop200g": 0.26
+   },
+   "PA12": {
+    "density": 1.24,
+    "MPaDry": 6800,
+    "MPaDamp": 5500,
+    "pushed45N": 0.26,
+    "drop200g": 0.34,
+    "postSpringsLongTerm": 0.07
+   }
+  },
+  "shell": {
+   "bendingStiffnessPct": 84,
+   "inPlaneStiffnessPct": 67,
+   "oneSkinBendingStrengthPct": 44,
+   "sheetReflectionDb": {
+    "skins075": 69,
+    "skins05": 66,
+    "carbonConductivitySperM": 10000,
+    "note": "bare sheet, no seams or openings; thin-sheet formula"
+   }
+  },
+  "muMetal": {
+   "gramsAt02": 191,
+   "gramsPlastic": 42,
+   "lossIfThicknessGovernsDb": 6
+  },
+  "posts": [
+   {
+    "post": 13,
+    "foil": false,
+    "KperW": 4.03,
+    "target": 4.29,
+    "gramsEach": 7.26,
+    "ifUncertainLayersHalfAsBadAgain": 4.63
+   },
+   {
+    "post": 12,
+    "foil": false,
+    "KperW": 4.21,
+    "target": 4.29,
+    "gramsEach": 6.37,
+    "ifUncertainLayersHalfAsBadAgain": 4.82
+   },
+   {
+    "post": 11,
+    "foil": false,
+    "KperW": 4.44,
+    "target": 4.29,
+    "gramsEach": 5.56,
+    "ifUncertainLayersHalfAsBadAgain": 5.04
+   },
+   {
+    "post": 12,
+    "foil": true,
+    "KperW": 3.84,
+    "target": 4.29,
+    "gramsEach": 6.37,
+    "ifUncertainLayersHalfAsBadAgain": 4.25
+   },
+   {
+    "post": 11,
+    "foil": true,
+    "KperW": 4.06,
+    "target": 4.29,
+    "gramsEach": 5.56,
+    "ifUncertainLayersHalfAsBadAgain": 4.47
+   },
+   {
+    "post": 10,
+    "foil": true,
+    "KperW": 4.34,
+    "target": 4.29,
+    "gramsEach": 4.81,
+    "ifUncertainLayersHalfAsBadAgain": 4.75
+   }
+  ]
+ },
+ "protocols": {
+  "counted": 68,
+  "useGoggles": [
+   "10-ptsd-emdr-support.npps",
+   "09-retinal-health.npps"
+  ],
+  "useSound": 13,
+  "useBoth": [
+   "10-ptsd-emdr-support.npps"
+  ]
+ }
+}

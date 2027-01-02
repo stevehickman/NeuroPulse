@@ -1,0 +1,70 @@
+* Battery cut-off: Q2 open above about 7.6 V. Cells switched on at t = 1 ms. How high does the board get?
+* Q2 AO3401A: 0.9 V threshold, 0.65 nF at the gate.
+.param VB=16.8 KL=1 VT=2.495 TC=25 RBB=750 RKK=2.2k
+Vb raw 0 PWL(0 0 1m 0 1.01m {VB})
+Rs raw bat 0.5
+R11 bat ref 20.5k
+R36 ref 0 10k
+Cr rf 0 200p
+Rr ref rf 10k
+* TL431 below its threshold: TI SLVS543S figure 6-4, read by eye, times KL. 1.75 is the sheet's worst Imin (0.7 mA) over its typical one.
+Bk k 0 I=(KL*pwl(v(rf), 0,0, 1.0,0, 1.25,20u, 1.5,50u, 1.75,100u, 2.0,165u, 2.25,255u, 2.495,400u, 9,400u) + 0.7*(v(rf)-{VT}+abs(v(rf)-{VT})))*(0.5+0.5*tanh((v(k)-1.8)*8))
+Ck k 0 100p
+R63 b k {RKK}
+R62 bat b {RBB}
+Q3 g b bat pnp1 temp={TC}
+.model pnp1 PNP(IS=1e-14 BF=150 CJE=8p CJC=5p TF=300p)
+R61 bat g 1meg
+R60 g 0 100k
+M2 out g bat bat p1
+.model p1 PMOS(LEVEL=1 VTO=-0.9 KP=10 CGSO=0 CGDO=0)
+Cgs bat g 0.6n
+Cgd g out 0.08n
+Rl out 0 60
+Cl out 0 30u
+.options method=gear reltol=0.003
+.tran 5u 20m 0 5u
+.control
+set noaskquit
+foreach vb 5.2 7.32 8.2 9.2 16.8
+alterparam VB=$vb
+reset
+run
+echo CASE cells $vb V
+meas tran vomax max v(out) from=0 to=20m
+meas tran voend avg v(out) from=18m to=20m
+end
+* now a slow rise from 4 to 9 V: where does it open? Set 1: draft C's 4.7k and 4.7k. Set 2: the review's 750 and 2.2k. Set 3: 560 and 2.2k.
+* vt 2.438: lowest reference (grade, full temperature range, cathode voltage). 2.541: highest.
+foreach set 1 2 3
+if $set = 1
+alterparam RBB=4.7k
+alterparam RKK=4.7k
+end
+if $set = 2
+alterparam RBB=750
+alterparam RKK=2.2k
+end
+if $set = 3
+alterparam RBB=560
+alterparam RKK=2.2k
+end
+foreach kl 0 1 1.75 2.2
+foreach t 0 25 60
+foreach vt 2.438 2.541
+alterparam TC=$t
+alterparam KL=$kl
+alterparam VT=$vt
+reset
+alter @vb[pwl] = [ 0 4 1 9 ]
+tran 1m 1 0 1m
+echo RAMP set $set leakage times $kl at $t C reference $vt V
+meas tran atfresh find v(out) when v(bat)=7.32 rise=1
+meas tran opens find v(bat) when v(out)=3 fall=1
+end
+end
+end
+end
+quit
+.endc
+.end

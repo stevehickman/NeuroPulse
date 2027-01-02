@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 720" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1080" height="720" fill="#fff"/>
+<text x="24" y="34" font-size="19" font-weight="bold">Circuit: eight strings, one regulator for each</text>
+<text x="24" y="54" >Block diagram. The whole module lights together. Contact numbers are those of NP-HW-HEXTILE-001; the count stays at 20.</text>
+<rect x="24" y="90" width="180" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="36" y="111" font-weight="bold" font-size="14">Contacts 1 to 6</text>
+<text x="36" y="129" fill="#555">24 V, three contacts</text>
+<text x="36" y="146" fill="#555">Power ground, three</text>
+<rect x="24" y="262" width="180" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="36" y="283" font-weight="bold" font-size="14">Contacts 7 to 12</text>
+<text x="36" y="301" fill="#555">3.3 V, ground, data bus</text>
+<text x="36" y="318" fill="#555">SYNC, ALERT#</text>
+<rect x="24" y="480" width="180" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="36" y="501" font-weight="bold" font-size="14">Contacts 13 to 16</text>
+<text x="36" y="519" fill="#555">Two light sensors,</text>
+<text x="36" y="536" fill="#555">temperature sensor</text>
+<rect x="24" y="620" width="180" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="36" y="641" font-weight="bold" font-size="14">Contacts 17 to 20</text>
+<text x="36" y="659" fill="#555">17, 18 not used; 20 face</text>
+<text x="36" y="676" fill="#555">sensor; 19 SEAT#, 1 kΩ</text>
+<rect x="290" y="90" width="260" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="302" y="111" font-weight="bold" font-size="14">Fixed reference</text>
+<text x="302" y="129" fill="#555">Sets the current cap by resistors</text>
+<text x="302" y="146" fill="#555">No firmware can raise it</text>
+<rect x="290" y="250" width="260" height="83" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="302" y="271" font-weight="bold" font-size="14">Module processor U1</text>
+<text x="302" y="289" fill="#555">Sets the level of each colour</text>
+<text x="302" y="306" fill="#555">Reads the eight sense voltages</text>
+<text x="302" y="323" fill="#555">Holds identity and calibration</text>
+<rect x="290" y="420" width="260" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="302" y="441" font-weight="bold" font-size="14">Averaging limiters, two</text>
+<text x="302" y="459" fill="#555">Cap the time average</text>
+<text x="302" y="476" fill="#555">Circuit open: OI-HEXTILE-30</text>
+<rect x="650" y="90" width="400" height="66" rx="5" fill="#f5effa" stroke="#6d3aa8" stroke-width="1.4"/>
+<text x="662" y="111" font-weight="bold" font-size="14">Light board</text>
+<text x="662" y="129" fill="#555">Near-infrared, 5 strings of 7, 105 mA each at the peak</text>
+<text x="662" y="146" fill="#555">Red, 3 strings of 12, 113 mA each at the peak</text>
+<rect x="650" y="220" width="400" height="66" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="662" y="241" font-weight="bold" font-size="14">Eight current regulators</text>
+<text x="662" y="259" fill="#555">Amplifier, transistor and sense resistor for each string</text>
+<text x="662" y="276" fill="#555">Peak loss, 25.2 V feed: 0.54 W near-infrared, 0.49 W red</text>
+<rect x="650" y="350" width="400" height="49" rx="5" fill="#f3f5f9" stroke="#52627a" stroke-width="1.4"/>
+<text x="662" y="371" font-weight="bold" font-size="14">Two channel switches</text>
+<text x="662" y="389" fill="#555">One for each colour, in series with its regulators</text>
+<rect x="650" y="460" width="400" height="83" rx="5" fill="#fdf3e4" stroke="#c47a22" stroke-width="1.4"/>
+<text x="662" y="481" font-weight="bold" font-size="14">70 °C cutoff with its own sensor</text>
+<text x="662" y="499" fill="#555">On the light board, over the plate</text>
+<text x="662" y="516" fill="#555">Pulls down the reference and the switch gates</text>
+<text x="662" y="533" fill="#555">Works if the temperature sensor or U1 fails</text>
+<rect x="650" y="610" width="400" height="49" rx="5" fill="#eef6f2" stroke="#2a7f62" stroke-width="1.4"/>
+<text x="662" y="631" font-weight="bold" font-size="14">Light sensors, two temperature sensors</text>
+<text x="662" y="649" fill="#555">Straight to the controller board, not through U1</text>
+<path d="M204 112 L240 112 L240 78 L850 78 L850 90" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M850 90 L845 80 L855 80 Z" fill="#222" />
+<text x="530" y="74" fill="#555">24 V, 0.29 A in each of three contacts at both peaks</text>
+<path d="M850 156 L850 220" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M850 220 L845 210 L855 210 Z" fill="#222" />
+<path d="M850 286 L850 350" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M850 350 L845 340 L855 340 Z" fill="#222" />
+<path d="M1050 375 L1066 375 L1066 190 L240 190 L240 136 L204 136" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M204 136 L214 131 L214 141 Z" fill="#222" />
+<text x="890" y="184" fill="#555">power ground</text>
+<path d="M550 122 L605 122 L605 238 L650 238" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M650 238 L640 243 L640 233 Z" fill="#222" />
+<path d="M204 292 L290 292" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M290 292 L280 297 L280 287 Z" fill="#222" />
+<path d="M550 262 L650 262" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M650 262 L640 267 L640 257 Z" fill="#222" />
+<text x="582" y="279" fill="#555">level</text>
+<path d="M650 276 L628 276 L628 318 L550 318" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="4 3"/>
+<path d="M550 318 L560 313 L560 323 Z" fill="#222" />
+<text x="570" y="335" fill="#555">sense</text>
+<path d="M420 333 L420 420" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M420 420 L415 410 L425 410 Z" fill="#222" />
+<path d="M550 446 L605 446 L605 374 L650 374" fill="none" stroke="#222" stroke-width="1.6" />
+<path d="M650 374 L640 379 L640 369 Z" fill="#222" />
+<path d="M720 460 L720 399" fill="none" stroke="#c47a22" stroke-width="1.6" />
+<path d="M720 399 L725 409 L715 409 Z" fill="#c47a22" />
+<path d="M970 460 L970 286" fill="none" stroke="#c47a22" stroke-width="1.6" />
+<path d="M970 286 L975 296 L965 296 Z" fill="#c47a22" />
+<text x="978" y="330" fill="#9a5a10">cutoff</text>
+<path d="M650 510 L236 510 L236 312 L204 312" fill="none" stroke="#c47a22" stroke-width="1.6" stroke-dasharray="4 3"/>
+<path d="M204 312 L214 307 L214 317 Z" fill="#c47a22" />
+<text x="300" y="528" fill="#9a5a10">the cutoff also pulls ALERT# low</text>
+<path d="M650 638 L420 638 L420 552 L114 552 L114 546" fill="none" stroke="#2a7f62" stroke-width="1.6" />
+<path d="M114 546 L119 556 L109 556 Z" fill="#2a7f62" />
+</svg>

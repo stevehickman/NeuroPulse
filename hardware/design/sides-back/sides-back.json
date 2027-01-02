@@ -1,0 +1,935 @@
+{
+ "_generator": "hardware/design/sides-back/sides-back.ts",
+ "_status": "CALCULATED, not measured. Geometry and mass only: no treatment claim. Areas in cm2 for both sides together; lengths in mm; moments in N m at 0, 20 and 40 degrees forward; heights above the shell's ear canals.",
+ "rules": {
+  "podWall": 5,
+  "joint": 12,
+  "low": -15,
+  "earBox": {
+   "back": -35,
+   "front": 7,
+   "top": 30,
+   "bottom": -34
+  }
+ },
+ "target": {
+  "small": 699.152,
+  "median": 757.134,
+  "large": 813.549
+ },
+ "coveredToday": {
+  "small": 465.605,
+  "median": 475.64,
+  "large": 475.774
+ },
+ "side": [
+  {
+   "place": "behind the ear",
+   "bestOnEachHead": {
+    "small": {
+     "x": -53.774,
+     "height": -8.072,
+     "besideCm2": 0.332,
+     "underEarCm2": 0,
+     "earOverlapPct": 0
+    },
+    "median": {
+     "x": -72.455,
+     "height": -11.565,
+     "besideCm2": 0.508,
+     "underEarCm2": 0,
+     "earOverlapPct": 0
+    },
+    "large": {
+     "x": -72.455,
+     "height": -11.565,
+     "besideCm2": 6.262,
+     "underEarCm2": 0,
+     "earOverlapPct": 0
+    }
+   },
+   "pairBeside": {
+    "small": 0.663,
+    "median": 1.016,
+    "large": 12.525
+   },
+   "pairUnderEar": {
+    "small": 0,
+    "median": 0,
+    "large": 0
+   },
+   "pairAtOneFixedPlace": {
+    "small": 0,
+    "median": 0.772,
+    "large": 12.525
+   },
+   "at": {
+    "p": [-72.455, 51.364, 11.565],
+    "n": [-0.72, 0.694, 0],
+    "e": [0.694, 0.72, 0],
+    "b": [0, 0, -1]
+   }
+  },
+  {
+   "place": "in front of the ear, with the temple step",
+   "bestOnEachHead": {
+    "small": null,
+    "median": null,
+    "large": {
+     "x": 30.43,
+     "height": -6.164,
+     "besideCm2": 0.701,
+     "underEarCm2": 0,
+     "earOverlapPct": 0
+    }
+   },
+   "pairBeside": {
+    "small": 0,
+    "median": 0,
+    "large": 1.401
+   },
+   "pairUnderEar": {
+    "small": 0,
+    "median": 0,
+    "large": 0
+   },
+   "pairAtOneFixedPlace": {
+    "small": 0,
+    "median": 0,
+    "large": 1.401
+   },
+   "at": {
+    "p": [30.43, 72.907, 6.164],
+    "n": [0.228, 0.883, 0.41],
+    "e": [0.846, -0.388, 0.366],
+    "b": [0.482, 0.263, -0.835]
+   }
+  },
+  {
+   "place": "in front of the ear, without the temple step",
+   "bestOnEachHead": {
+    "small": {
+     "x": 21.83,
+     "height": 12.151,
+     "besideCm2": 1.227,
+     "underEarCm2": 0,
+     "earOverlapPct": 0
+    },
+    "median": {
+     "x": 21.83,
+     "height": 12.151,
+     "besideCm2": 3.942,
+     "underEarCm2": 0.091,
+     "earOverlapPct": 0.657
+    },
+    "large": {
+     "x": 24.365,
+     "height": 10.438,
+     "besideCm2": 7.182,
+     "underEarCm2": 0.185,
+     "earOverlapPct": 1.34
+    }
+   },
+   "pairBeside": {
+    "small": 2.455,
+    "median": 7.884,
+    "large": 14.364
+   },
+   "pairUnderEar": {
+    "small": 0,
+    "median": 0,
+    "large": 0
+   },
+   "pairAtOneFixedPlace": {
+    "small": 1.53,
+    "median": 6.604,
+    "large": 14.364
+   },
+   "at": {
+    "p": [24.365, 79.875, -10.438],
+    "n": [0.122, 0.96, 0.252],
+    "e": [0.96, -0.178, 0.216],
+    "b": [0.253, 0.215, -0.943]
+   }
+  },
+  {
+   "place": "above the ear, clear of it",
+   "bestOnEachHead": {
+    "small": {
+     "x": -38.326,
+     "height": -19.872,
+     "besideCm2": 0.222,
+     "underEarCm2": 0,
+     "earOverlapPct": 0
+    },
+    "median": null,
+    "large": null
+   },
+   "pairBeside": {
+    "small": 0.443,
+    "median": 0,
+    "large": 0
+   },
+   "pairUnderEar": {
+    "small": 0,
+    "median": 0,
+    "large": 0
+   },
+   "pairAtOneFixedPlace": {
+    "small": 0.443,
+    "median": 1.127,
+    "large": 4.004
+   },
+   "at": {
+    "p": [-38.326, 70.628, 19.872],
+    "n": [-0.263, 0.965, 0],
+    "e": [0.67, 0.183, 0.72],
+    "b": [0.694, 0.189, -0.694]
+   }
+  },
+  {
+   "place": "over the ear",
+   "bestOnEachHead": {
+    "small": {
+     "x": -12.406,
+     "height": 31.983,
+     "besideCm2": 1.3,
+     "underEarCm2": 6.7,
+     "earOverlapPct": 80.626
+    },
+    "median": {
+     "x": -12.406,
+     "height": 31.983,
+     "besideCm2": 3.874,
+     "underEarCm2": 9.078,
+     "earOverlapPct": 72.207
+    },
+    "large": {
+     "x": -14.047,
+     "height": 29.591,
+     "besideCm2": 5.355,
+     "underEarCm2": 8.337,
+     "earOverlapPct": 60.855
+    }
+   },
+   "pairBeside": {
+    "small": 2.599,
+    "median": 7.748,
+    "large": 10.71
+   },
+   "pairUnderEar": {
+    "small": 13.401,
+    "median": 18.156,
+    "large": 16.673
+   },
+   "pairAtOneFixedPlace": {
+    "small": 1.73,
+    "median": 6.174,
+    "large": 10.71
+   },
+   "at": {
+    "p": [-14.047, 84.121, -29.591],
+    "n": [-0.046, 0.994, 0.097],
+    "e": [0.709, -0.036, 0.704],
+    "b": [0.703, 0.101, -0.703]
+   }
+  }
+ ],
+ "back": {
+  "freedWithNoJointOrModule": {
+   "small": 0.904,
+   "median": 11.491,
+   "large": 38.029
+  },
+  "sections": [
+   {
+    "name": "All 34 stay, two modules below them",
+    "low": -30,
+    "cut": "none",
+    "joint": 12,
+    "strip": 0,
+    "out": 0,
+    "modules": 2,
+    "covered": {
+     "small": 465.605,
+     "median": 479.859,
+     "large": 492.968
+    },
+    "gain": {
+     "small": 0,
+     "median": 4.219,
+     "large": 17.195
+    },
+    "lowestBody": -21.766,
+    "places": [
+     {
+      "x": -91.621,
+      "y": -23.748,
+      "height": -3.412
+     },
+     {
+      "x": -91.621,
+      "y": 23.748,
+      "height": -3.412
+     }
+    ]
+   },
+   {
+    "name": "All 34 stay, four modules below them",
+    "low": -45,
+    "cut": "none",
+    "joint": 12,
+    "strip": 0,
+    "out": 0,
+    "modules": 4,
+    "covered": {
+     "small": 465.605,
+     "median": 479.583,
+     "large": 500.403
+    },
+    "gain": {
+     "small": 0,
+     "median": 3.943,
+     "large": 24.629
+    },
+    "lowestBody": -39.872,
+    "places": [
+     {
+      "x": -69.424,
+      "y": -54.307,
+      "height": -17.614
+     },
+     {
+      "x": -69.424,
+      "y": 54.307,
+      "height": -17.614
+     },
+     {
+      "x": -91.794,
+      "y": -22.672,
+      "height": -3.544
+     },
+     {
+      "x": -91.794,
+      "y": 22.672,
+      "height": -3.544
+     }
+    ]
+   },
+   {
+    "name": "Joint moved up, lower edge at -15",
+    "low": -15,
+    "cut": "low",
+    "joint": 12,
+    "strip": 0,
+    "out": 4,
+    "modules": 5,
+    "covered": {
+     "small": 433.331,
+     "median": 470.431,
+     "large": 487.539
+    },
+    "gain": {
+     "small": -32.274,
+     "median": -5.209,
+     "large": 11.765
+    },
+    "lowestBody": -9.754,
+    "places": [
+     {
+      "x": -70.539,
+      "y": -65.122,
+      "height": 11.731
+     },
+     {
+      "x": -70.539,
+      "y": 65.122,
+      "height": 11.731
+     },
+     {
+      "x": -97.939,
+      "y": -33.4,
+      "height": 15.201
+     },
+     {
+      "x": -97.939,
+      "y": 33.4,
+      "height": 15.201
+     },
+     {
+      "x": -107.708,
+      "y": 0,
+      "height": 35.76
+     }
+    ]
+   },
+   {
+    "name": "Joint moved up, lower edge at -25",
+    "low": -25,
+    "cut": "low",
+    "joint": 12,
+    "strip": 0,
+    "out": 4,
+    "modules": 6,
+    "covered": {
+     "small": 437.826,
+     "median": 475.702,
+     "large": 495.138
+    },
+    "gain": {
+     "small": -27.779,
+     "median": 0.062,
+     "large": 19.365
+    },
+    "lowestBody": -19.544,
+    "places": [
+     {
+      "x": -68.344,
+      "y": -65.452,
+      "height": 8.915
+     },
+     {
+      "x": -68.344,
+      "y": 65.452,
+      "height": 8.915
+     },
+     {
+      "x": -98.054,
+      "y": -39.031,
+      "height": 22.985
+     },
+     {
+      "x": -98.054,
+      "y": 39.031,
+      "height": 22.985
+     },
+     {
+      "x": -94.611,
+      "y": 0,
+      "height": -2.385
+     },
+     {
+      "x": -107.709,
+      "y": 0,
+      "height": 35.761
+     }
+    ]
+   },
+   {
+    "name": "Today's rear rim not cut",
+    "low": -60,
+    "cut": "none",
+    "joint": 12,
+    "strip": 0,
+    "out": 0,
+    "modules": 4,
+    "covered": {
+     "small": 465.605,
+     "median": 475.64,
+     "large": 485.356
+    },
+    "gain": {
+     "small": 0,
+     "median": 0,
+     "large": 9.582
+    },
+    "lowestBody": -47.321,
+    "places": [
+     {
+      "x": -87.991,
+      "y": -21.983,
+      "height": -25.096
+     },
+     {
+      "x": -87.991,
+      "y": 21.983,
+      "height": -25.096
+     },
+     {
+      "x": -66.416,
+      "y": -56.86,
+      "height": -17.605
+     },
+     {
+      "x": -66.416,
+      "y": 56.86,
+      "height": -17.605
+     }
+    ]
+   }
+  ],
+  "bySize": [
+   {
+    "percentile": 50,
+    "headLengthMm": 189.39,
+    "twoModules": 3.678,
+    "fourModules": 3.402
+   },
+   {
+    "percentile": 60,
+    "headLengthMm": 192.052,
+    "twoModules": 5.836,
+    "fourModules": 5.685
+   },
+   {
+    "percentile": 70,
+    "headLengthMm": 195.018,
+    "twoModules": 8.247,
+    "fourModules": 8.724
+   },
+   {
+    "percentile": 80,
+    "headLengthMm": 198.383,
+    "twoModules": 10.375,
+    "fourModules": 11.339
+   },
+   {
+    "percentile": 90,
+    "headLengthMm": 202.768,
+    "twoModules": 14.321,
+    "fourModules": 17.916
+   },
+   {
+    "percentile": 95,
+    "headLengthMm": 206.127,
+    "twoModules": 16.789,
+    "fourModules": 24.308
+   }
+  ],
+  "lowerEdge": [
+   {
+    "edge": 0,
+    "skinGapMm": {
+     "small": 16.717,
+     "median": 10.422,
+     "large": 3.679
+    },
+    "tipBackDeg": {
+     "small": 58.36,
+     "median": 64,
+     "large": 66.222
+    }
+   },
+   {
+    "edge": -15,
+    "skinGapMm": {
+     "small": 11.028,
+     "median": 8.712,
+     "large": 3.715
+    },
+    "tipBackDeg": {
+     "small": 45.596,
+     "median": 55.51,
+     "large": 59.721
+    }
+   },
+   {
+    "edge": -30,
+    "skinGapMm": {
+     "small": 15.887,
+     "median": 11.59,
+     "large": 6.523
+    },
+    "tipBackDeg": {
+     "small": 30.152,
+     "median": 44.011,
+     "large": 51.006
+    }
+   },
+   {
+    "edge": -45,
+    "skinGapMm": {
+     "small": 28.633,
+     "median": 12.062,
+     "large": 11.003
+    },
+    "tipBackDeg": {
+     "small": 14.846,
+     "median": 30.755,
+     "large": 40.335
+    }
+   }
+  ],
+  "jointHeight": [
+   [-46, 80, 36],
+   [-49, 79, 32],
+   [-51, 76, 19],
+   [-54, 74, 14],
+   [-57, 73, 12],
+   [-60, 71, 11],
+   [-63, 69, 11],
+   [-65, 68, 10],
+   [-68, 66, 9],
+   [-71, 64, 8],
+   [-73, 61, 7],
+   [-76, 59, 7],
+   [-78, 57, 7],
+   [-81, 54, 7],
+   [-83, 52, 7],
+   [-85, 49, 7],
+   [-87, 46, 7],
+   [-89, 44, 7],
+   [-91, 40, 7],
+   [-93, 37, 7],
+   [-95, 35, 10],
+   [-98, 32, 14],
+   [-100, 29, 17],
+   [-102, 25, 20],
+   [-103, 22, 20],
+   [-103, 18, 20],
+   [-104, 15, 20],
+   [-104, 11, 20],
+   [-105, 7, 20],
+   [-105, 4, 20],
+   [-105, 0, 21]
+  ]
+ },
+ "light": {
+  "shareThroughPct": {
+   "forehead": 2.1,
+   "temple": 0.9,
+   "back": 11.7
+  },
+  "musclePerCm": {
+   "nm830": 2.305,
+   "nm690": 2.48
+  },
+  "muscle": [
+   {
+    "mm": 3,
+    "passes830": 0.501,
+    "passes690": 0.475
+   },
+   {
+    "mm": 5,
+    "passes830": 0.316,
+    "passes690": 0.289
+   },
+   {
+    "mm": 7,
+    "passes830": 0.199,
+    "passes690": 0.176
+   },
+   {
+    "mm": 10,
+    "passes830": 0.1,
+    "passes690": 0.084
+   }
+  ],
+  "standOff": [
+   {
+    "mm": 4,
+    "lands": 0.805
+   },
+   {
+    "mm": 8,
+    "lands": 0.649
+   },
+   {
+    "mm": 20,
+    "lands": 0.353
+   }
+  ],
+  "clearSkinEquivalentCm2": {
+   "behind the ear, at the temple's share": {
+    "small": 0.006,
+    "median": 0.009,
+    "large": 0.113
+   },
+   "behind the ear, at the back's share": {
+    "small": 0.078,
+    "median": 0.119,
+    "large": 1.465
+   },
+   "over the ear, no loss counted in the ear itself": {
+    "small": 0.063,
+    "median": 0.102,
+    "large": 0.108
+   },
+   "neck piece, two modules, at the back's share": {
+    "small": 0,
+    "median": 0.494,
+    "large": 2.012
+   },
+   "neck piece, two modules, with 7 mm more muscle": {
+    "small": 0,
+    "median": 0.098,
+    "large": 0.401
+   }
+  }
+ },
+ "heat": {
+  "postKperW": 3.93,
+  "airWm2K": 10,
+  "podCm2": 64.951,
+  "rooms": [
+   {
+    "room": 25,
+    "wattsAt42": 0.88,
+    "coolingAreaFor1W3": 109.326
+   },
+   {
+    "room": 30,
+    "wattsAt42": 0.621,
+    "coolingAreaFor1W3": 188.652
+   }
+  ],
+  "full": 1.3
+ },
+ "mass": {
+  "perPart": {
+   "module": 19.669,
+   "socket": 8.088,
+   "shellPerCm2": 0.826,
+   "edgePerMm": 0.107
+  },
+  "side": {
+   "gramsEach": 60.42,
+   "parts": {
+    "module with heat post": 19.669,
+    "socket, board, contacts, insert": 8.088,
+    "cover, 1 mm plastic": 7.145,
+    "aluminium 0.5 mm to spread the heat": 8.768,
+    "pad and light seal": 3,
+    "arm, slide and quarter-turn mount": 9.75,
+    "lead and plug": 4
+   }
+  },
+  "neckPiece": [
+   {
+    "modules": 2,
+    "edge": -30,
+    "shellCm2": 69.037,
+    "jointMm": 214.885,
+    "parts": {
+     "modules": 39.338,
+     "sockets": 16.176,
+     "shell, all layers": 57.009,
+     "its two edges": 45.795,
+     "two catches and guide pins": 25,
+     "contacts, lead, cover": 12,
+     "conducting seal and trim": 6,
+     "helmet's half of the joint, always carried": 15
+    },
+    "grams": 216.319
+   },
+   {
+    "modules": 4,
+    "edge": -45,
+    "shellCm2": 94.678,
+    "jointMm": 214.885,
+    "parts": {
+     "modules": 78.676,
+     "sockets": 32.353,
+     "shell, all layers": 78.183,
+     "its two edges": 45.795,
+     "two catches and guide pins": 25,
+     "contacts, lead, cover": 12,
+     "conducting seal and trim": 6,
+     "helmet's half of the joint, always carried": 15
+    },
+    "grams": 293.007
+   }
+  ],
+  "cases": [
+   {
+    "name": "Nothing added: 20 modules, goggles and ear cups",
+    "grams": 2090,
+    "added": 0,
+    "skullJointNm": [0.16, 0.82, 1.37],
+    "neckBaseNm": [-0.05, 1.41, 2.71]
+   },
+   {
+    "name": "Side modules behind the ears, ear cups kept",
+    "grams": 2210,
+    "added": 120,
+    "skullJointNm": [0.11, 0.76, 1.33],
+    "neckBaseNm": [-0.11, 1.4, 2.74]
+   },
+   {
+    "name": "Side modules over the ears, bone conduction in place of cups",
+    "grams": 2140,
+    "added": 50,
+    "skullJointNm": [0.15, 0.82, 1.39],
+    "neckBaseNm": [-0.06, 1.44, 2.76]
+   },
+   {
+    "name": "Neck piece, two modules",
+    "grams": 2310,
+    "added": 220,
+    "skullJointNm": [0, 0.66, 1.24],
+    "neckBaseNm": [-0.24, 1.32, 2.72]
+   },
+   {
+    "name": "Neck piece, four modules",
+    "grams": 2380,
+    "added": 290,
+    "skullJointNm": [-0.03, 0.63, 1.21],
+    "neckBaseNm": [-0.27, 1.31, 2.73]
+   },
+   {
+    "name": "Neck piece, two modules, and side modules behind the ears",
+    "grams": 2430,
+    "added": 340,
+    "skullJointNm": [-0.05, 0.61, 1.2],
+    "neckBaseNm": [-0.3, 1.31, 2.75]
+   }
+  ]
+ },
+ "rests": {
+  "grams": {
+   "grams": 200,
+   "low": 120,
+   "high": 350,
+   "lift": 10
+  },
+  "liftN": 10,
+  "cases": [
+   {
+    "name": "Neck piece, no rests",
+    "grams": 2310,
+    "added": 220,
+    "skullJointNm": [0, 0.66, 1.24],
+    "neckBaseNm": [-0.24, 1.32, 2.72]
+   },
+   {
+    "name": "Rests at the neck piece's rear edge, 10 N of lift",
+    "grams": 1490,
+    "added": -600,
+    "skullJointNm": [0.58, 1.24, 1.74],
+    "neckBaseNm": [0.43, 1.66, 2.7]
+   },
+   {
+    "name": "Rests beside the neck, under the balance point, 10 N of lift",
+    "grams": 1490,
+    "added": -600,
+    "skullJointNm": [-0.12, 0.55, 1.17],
+    "neckBaseNm": [-0.27, 0.98, 2.12]
+   },
+   {
+    "name": "Rests carried but touching nothing",
+    "grams": 2510,
+    "added": 420,
+    "skullJointNm": [-0.13, 0.49, 1.06],
+    "neckBaseNm": [-0.39, 1.21, 2.67]
+   }
+  ],
+  "travelMm": {
+   "turn30": 47.041,
+   "turn70": 104.249,
+   "nod20AtSkullJoint": 28.342,
+   "nod20AtNeckBase": 51.147
+  },
+  "dragNm": 0.364,
+  "dragAtRimN": 4,
+  "padKPa": 1.495,
+  "breakEvenN": 1.962
+ },
+ "headRest": [
+  {
+   "reclineDeg": 0,
+   "momentNm": 1.346,
+   "headRestN": 0,
+   "downTheNeckN": 64.648
+  },
+  {
+   "reclineDeg": 15,
+   "momentNm": 0.125,
+   "headRestN": 0,
+   "downTheNeckN": 62.445
+  },
+  {
+   "reclineDeg": 30,
+   "momentNm": -1.104,
+   "headRestN": 11.042,
+   "downTheNeckN": 55.987
+  },
+  {
+   "reclineDeg": 45,
+   "momentNm": -2.259,
+   "headRestN": 22.586,
+   "downTheNeckN": 45.713
+  }
+ ],
+ "joint": [
+  [-46.214, 80.044, -36.457],
+  [-49.295, 78.889, -32.162],
+  [-51.464, 76.299, -19.357],
+  [-53.902, 74.19, -14.11],
+  [-56.686, 72.555, -12.195],
+  [-59.552, 70.972, -11.114],
+  [-62.536, 69.453, -10.879],
+  [-65.289, 67.609, -9.812],
+  [-67.962, 65.63, -8.758],
+  [-70.54, 63.514, -7.719],
+  [-73.012, 61.264, -6.698],
+  [-75.68, 59.128, -6.698],
+  [-78.25, 56.852, -6.698],
+  [-80.709, 54.439, -6.698],
+  [-83.045, 51.892, -6.698],
+  [-85.246, 49.217, -6.698],
+  [-87.302, 46.419, -6.698],
+  [-89.203, 43.507, -6.698],
+  [-90.944, 40.491, -6.698],
+  [-92.803, 37.495, -7.38],
+  [-95.203, 34.651, -9.794],
+  [-98.057, 31.861, -14.01],
+  [-100.333, 28.77, -17.455],
+  [-102.064, 25.447, -19.987],
+  [-102.865, 21.865, -19.987],
+  [-103.5, 18.25, -19.987],
+  [-103.979, 14.613, -19.987],
+  [-104.317, 10.964, -19.987],
+  [-104.527, 7.309, -19.987],
+  [-104.635, 3.654, -20],
+  [-104.928, 0, -20.922]
+ ],
+ "layouts": [
+  {
+   "name": "All 34 stay, two modules below them",
+   "M": [
+    {
+     "p": [-91.621, -23.748, 3.412],
+     "n": [-0.831, -0.202, 0.518],
+     "e": [-0.536, 0.042, -0.843],
+     "b": [0.149, -0.978, -0.143]
+    },
+    {
+     "p": [-91.621, 23.748, 3.412],
+     "n": [-0.831, 0.202, 0.518],
+     "e": [-0.536, -0.042, -0.843],
+     "b": [-0.149, -0.978, 0.143]
+    }
+   ]
+  },
+  {
+   "name": "All 34 stay, four modules below them",
+   "M": [
+    {
+     "p": [-69.424, -54.307, 17.614],
+     "n": [-0.671, -0.742, 0],
+     "e": [-0.234, 0.212, -0.949],
+     "b": [0.704, -0.637, -0.316]
+    },
+    {
+     "p": [-69.424, 54.307, 17.614],
+     "n": [-0.671, 0.742, 0],
+     "e": [-0.234, -0.212, -0.949],
+     "b": [-0.704, -0.637, 0.316]
+    },
+    {
+     "p": [-91.794, -22.672, 3.544],
+     "n": [-0.833, -0.189, 0.52],
+     "e": [-0.551, 0.194, -0.812],
+     "b": [0.053, -0.963, -0.266]
+    },
+    {
+     "p": [-91.794, 22.672, 3.544],
+     "n": [-0.833, 0.189, 0.52],
+     "e": [-0.551, -0.194, -0.812],
+     "b": [-0.053, -0.963, 0.266]
+    }
+   ]
+  }
+ ]
+}

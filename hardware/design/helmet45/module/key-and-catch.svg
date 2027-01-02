@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 700" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1240" height="700" fill="#fff"/>
+<text x="24" y="34" font-size="19" font-weight="bold">Key, contacts and catches</text>
+<text x="24" y="54" >To scale, sizes in mm. All three seen from the head. The cut corner is at the right and the contacts are at the top: a quarter turn anticlockwise from the cut corner.</text>
+<text x="110" y="96" font-weight="bold" font-size="15">1. Module, light side</text>
+<path d="M374.5 360.1 L374.5 299.9 L300.9 172.5 L119.1 172.5 L28.1 330 L119.1 487.5 L300.9 487.5 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M368.2 336 L368.2 324 L290.8 190 L129.2 190 L48.3 330 L129.2 470 L290.8 470 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M161 180.2 L259 180.2 L259 173.2 L161 173.2 Z" fill="none" stroke="#b2443c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M189 177.8 L231 177.8 L231 172.5 L189 172.5 Z" fill="#111" stroke="#333" stroke-width="0.8"/>
+<path d="M161 486.8 L259 486.8 L259 479.8 L161 479.8 Z" fill="none" stroke="#b2443c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M189 487.5 L231 487.5 L231 482.3 L189 482.3 Z" fill="#111" stroke="#333" stroke-width="0.8"/>
+<path d="M374.5 360.1 L374.5 299.9" fill="none" stroke="#1d4f91" stroke-width="5"/>
+<circle cx="156.7" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="174.4" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="192.2" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="210" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="227.8" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="245.6" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="263.3" cy="242.8" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="156.7" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="174.4" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="192.2" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="210" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="227.8" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="245.6" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="263.3" cy="225" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="165.6" cy="207.2" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="183.3" cy="207.2" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="201.1" cy="207.2" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="218.9" cy="207.2" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="236.7" cy="207.2" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<circle cx="254.5" cy="207.2" r="2.6" fill="none" stroke="#8a6a10" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<path d="M374.5 351 L222 541 L226 541" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="374.5" cy="351" r="2.2" fill="#222" />
+<text x="230" y="545" >Cut corner, 8.6 wide, at 23.5</text>
+<path d="M168 482.6 L52 571 L56 571" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="168" cy="482.6" r="2.2" fill="#222" />
+<text x="60" y="575" >Catch leaf, 14 wide, dashed; slot, black</text>
+<path d="M156.7 242.8 L32 601 L36 601" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="156.7" cy="242.8" r="2.2" fill="#222" />
+<text x="40" y="605" >Contacts, on the back of the module</text>
+<text x="490" y="96" font-weight="bold" font-size="15">2. Empty socket</text>
+<path d="M799.9 330 L705 165.5 L515 165.5 L420.1 330 L515 494.5 L705 494.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M776.6 360.6 L776.6 299.4 L702.1 170.4 L517.9 170.4 L425.7 330 L517.9 489.6 L702.1 489.6 Z" fill="#efe8d2" stroke="#333" stroke-width="0.8"/>
+<path d="M633.1 173.9 L659 173.9 L659 170.4 L633.1 170.4 Z" fill="#8a7440" />
+<path d="M561 173.9 L586.9 173.9 L586.9 170.4 L561 170.4 Z" fill="#8a7440" />
+<path d="M633.1 489.6 L659 489.6 L659 486.1 L633.1 486.1 Z" fill="#8a7440" />
+<path d="M561 489.6 L586.9 489.6 L586.9 486.1 L561 486.1 Z" fill="#8a7440" />
+<path d="M645 172.5 L682 156 L686 156" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="645" cy="172.5" r="2.2" fill="#222" />
+<text x="690" y="160" >Ledges for the hooks</text>
+<path d="M544.2 255.1 L675.8 255.1 L675.8 190.7 L544.2 190.7 Z" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<circle cx="556.7" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="574.4" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="592.2" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="610" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="627.8" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="645.6" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="663.3" cy="242.8" r="3.6" fill="#c9961a" />
+<circle cx="556.7" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="574.4" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="592.2" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="610" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="627.8" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="645.6" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="663.3" cy="225" r="3.6" fill="#c9961a" />
+<circle cx="565.6" cy="207.2" r="3.6" fill="#1d4f91" />
+<circle cx="583.3" cy="207.2" r="3.6" fill="#c9961a" />
+<circle cx="601.1" cy="207.2" r="3.6" fill="#c9961a" />
+<circle cx="618.9" cy="207.2" r="3.6" fill="#c9961a" />
+<circle cx="636.7" cy="207.2" r="3.6" fill="#c9961a" />
+<circle cx="654.5" cy="207.2" r="3.6" fill="#1d4f91" />
+<circle cx="610" cy="330" r="67.9" fill="#fff" stroke="#333" stroke-width="0.8"/>
+<circle cx="787.8" cy="330" r="7" fill="#1d4f91" stroke="#333" stroke-width="0.8"/>
+<path d="M787.8 330 L712 571 L716 571" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="787.8" cy="330" r="2.2" fill="#222" />
+<text x="720" y="575" >Raised dot, for touch</text>
+<path d="M654.5 207.2 L682 126 L686 126" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="654.5" cy="207.2" r="2.2" fill="#222" />
+<text x="690" y="130" >Seat contact and its return, blue</text>
+<text x="610" y="326" text-anchor="middle">Hole for the</text>
+<text x="610" y="343" text-anchor="middle">heat post, 19.4</text>
+<path d="M652 492.1 L552 571 L556 571" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="652" cy="492.1" r="2.2" fill="#222" />
+<text x="560" y="575" >Wall, 0.7</text>
+<text x="900" y="96" font-weight="bold" font-size="15">3. Offered at a wrong turn</text>
+<path d="M1199.9 330 L1105 165.5 L915 165.5 L820.1 330 L915 494.5 L1105 494.5 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M1176.6 360.6 L1176.6 299.4 L1102.1 170.4 L917.9 170.4 L825.7 330 L917.9 489.6 L1102.1 489.6 Z" fill="#efe8d2" stroke="#333" stroke-width="0.8"/>
+<path d="M1118.3 202.6 L1066.2 172.5 L919.1 172.5 L828.1 330 L919.1 487.5 L1100.9 487.5 L1191.9 330 Z" fill="#b9cede" fill-opacity="0.55" stroke="#333" stroke-width="1.2"/>
+<path d="M1191.9 330 L1176.6 303.6 L1176.6 356.4 Z" fill="#b3261e" stroke="#333" stroke-width="0.8"/>
+<path d="M1182.2 330 L1042 541 L1046 541" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="1182.2" cy="330" r="2.2" fill="#222" />
+<text x="1050" y="545" >This corner cannot go in</text>
+<text x="860" y="575" >Pressed square, it stops at the mouth.</text>
+<text x="860" y="592" >However it is leant, its gold pads stay</text>
+<text x="860" y="609" >2.1 or more from the pins. Plastic can touch one.</text>
+<text x="24" y="660" >The hooks hold on 0.5, and 0.25 at worst. With the tool in they clear the ledge by 0.48, and 0.28 at worst.</text>
+</svg>

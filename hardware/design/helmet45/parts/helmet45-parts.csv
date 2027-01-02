@@ -1,0 +1,254 @@
+part_id,group,assembly,item,old_qty,new_qty,qty_all_31_filled,change,what_changed,spares_not_counted,status_in_register,source
+PR-0001,module,Module,"Module body, one mould for all types",20,16,31,changed,"45 mm across flats, 14 mm deep; was 40 and 16",2 whole modules,undesigned,"helmet45/module, helmet45/structure"
+PR-0002,module,Module,Lip seal,20,16,31,changed,"Longer lip, 45 mm outline",2 loose lips,candidate,"helmet45/module, helmet45/structure"
+PR-0003,module,Module,Optical window,20,16,31,changed,"Larger window, with a skirt at each catch",,candidate,"helmet45/module, helmet45/structure"
+PR-0004,module,Module,Heat post with sliding cap and spring,20,16,31,changed,"Post 12, cap 18, with collar and pin; was 13 and 15",,undesigned,"helmet45/module, helmet45/structure"
+PR-0005,module,Module,Aluminium carrier plate behind the light board,20,16,31,changed,Heat plate tapers from 1.7 to 0.4,,undesigned,"helmet45/module, helmet45/structure"
+PR-0006,module,Module,"Light board, flat",20,16,31,changed,"75 places; 71 LEDs, two light sensors, thermistor and cutoff",,undesigned,"helmet45/module, helmet45/structure"
+PR-0007,module,Module,"Red LED, 660 to 670 nm (CH_A)",480,576,1116,changed,"36 a module, was 24",,candidate,"helmet45/module, helmet45/structure"
+PR-0008,module,Module,"Near-infrared LED, 808 to 830 nm (CH_B)",560,560,1085,changed,"35 a module, was 28; the total is the same by chance",,candidate,"helmet45/module, helmet45/structure"
+PR-0009,module,Module,1064 nm LED (CH_C),not set,0,0,removed,1064 nm left the plan,,no candidate,"helmet45/module, helmet45/structure"
+PR-0010,module,Module,Dose photodiodes PD1 and PD2,40,32,62,changed,Two a module,,candidate,"helmet45/module, helmet45/structure"
+PR-0011,module,Module,Module driver board,20,16,31,changed,"New layout, 0.5 mm thick",,undesigned,"helmet45/module, helmet45/structure"
+PR-0012,module,Module,Module microcontroller,20,16,31,changed,"ATtiny427, not ATtiny426: eight sense inputs",,candidate,"helmet45/module, helmet45/structure"
+PR-0013,module,Module,LED string regulator,120,32,62,changed,"Four-in-one amplifiers, two a module, for 128 strings; was one amplifier a string. Transistors, reference and sense resistors have new lines",,candidate,"helmet45/module, helmet45/structure"
+PR-0014,module,Module,Time-average limiter,40,32,62,changed,"TLV7012, one a colour",,candidate,"helmet45/module, helmet45/structure"
+PR-0015,module,Module,Low-side switch,40,32,62,changed,One a colour,,candidate,"helmet45/module, helmet45/structure"
+PR-0016,module,Module,Module temperature sensor,20,16,31,changed,One a module,,candidate,"helmet45/module, helmet45/structure"
+PR-0017,module,Module,"Face temperature sensor, behind the window",20,16,31,changed,"One a module, glued behind the window; there was no count before",,no candidate,"helmet45/module, helmet45/structure"
+PR-0018,module,Module,Module capacitors and sense resistors,20,16,31,changed,One set a module: about 32 small parts; the 24 V capacitors have a line of their own,,undesigned,"helmet45/module, helmet45/structure"
+PR-0019,blank,Blank,Blank body,14,15,0,changed,"Formed from 0.4 mm sheet, 45 mm; was moulded",2 blanks,undesigned,"helmet45/module, helmet45/structure"
+PR-0020,blank,Blank,Blank insert board with 1 kΩ link,14,15,0,changed,One a blank,,undesigned,"helmet45/module, helmet45/structure"
+PR-0022,mechanical,Socket frame,"Module socket, moulded pocket",34,31,31,changed,"45 mm pocket, one corner cut",,undesigned,"helmet45/module, helmet45/structure"
+PR-0023,mechanical,Socket frame,Socket spring contact,680,620,620,changed,"20 a socket, same pin",40,candidate,"helmet45/module, helmet45/structure"
+PR-0028,electronic,Cluster controller,"Cluster controller board, rigid-flex",7,7,7,changed,"Seven new outlines, 372 cm² in all; five carry 5 sockets and two carry 3",,undesigned,"helmet45/module, helmet45/structure"
+PR-0029,electronic,Cluster controller,"Cluster tail, flex",7,7,7,changed,"New lengths, 43 to 299 mm",,undesigned,"helmet45/module, helmet45/structure"
+PR-0030,electronic,Cluster controller,Controller microcontroller,7,7,7,same,,,candidate,parts-register.csv
+PR-0031,electronic,Cluster controller,"I2C switch, 8 channels",7,7,7,same,,,candidate,parts-register.csv
+PR-0032,electronic,Cluster controller,Photodiode multiplexer,14,14,14,same,,,candidate,parts-register.csv
+PR-0033,electronic,Cluster controller,"Temperature multiplexer, 8:1",12,14,14,changed,Two analogue areas on all seven boards,,candidate,"helmet45/module, helmet45/structure"
+PR-0034,electronic,Cluster controller,Photodiode amplifier,12,14,14,changed,Same reason,,candidate,"helmet45/module, helmet45/structure"
+PR-0035,electronic,Cluster controller,Amplifier gain switch,12,14,14,changed,Same reason,,candidate,"helmet45/module, helmet45/structure"
+PR-0036,electronic,Cluster controller,24 V load switch,7,7,7,same,,,candidate,parts-register.csv
+PR-0037,electronic,Cluster controller,"Seat gate, NOR",21,21,21,same,,,candidate,parts-register.csv
+PR-0038,electronic,Cluster controller,"Supply gate, 3-input AND",7,7,7,same,,,candidate,parts-register.csv
+PR-0039,electronic,Cluster controller,Over-temperature comparator,56,56,56,same,,,candidate,parts-register.csv
+PR-0040,electronic,Cluster controller,Over-temperature trip divider,7,7,7,same,,,candidate,parts-register.csv
+PR-0041,electronic,Cluster controller,Over-temperature output driver,7,7,7,same,,,candidate,parts-register.csv
+PR-0042,electronic,Cluster controller,"Controller resistors, capacitors and diodes",7,7,7,same,,,undesigned,parts-register.csv
+PR-0044,shell,Shell,"Shell, EMF layer 1",1,1,1,changed,"New lower edge, temples lowered to 18 mm, 31 holes",,undesigned,"helmet45/module, helmet45/structure"
+PR-0046,shell,Shell,"Palladium-coated polyester, EMF layer 3",1,1,1,changed,New shape,,candidate,"helmet45/module, helmet45/structure"
+PR-0047,shell,Shell,Heat spreader film,1,1,1,changed,New shape,,candidate,"helmet45/module, helmet45/structure"
+PR-0048,shell,Shell,"Heat spreader overwrap, insulating",1,1,1,changed,New shape,,no candidate,"helmet45/module, helmet45/structure"
+PR-0049,shell,Shell,Heat post insert in the shell,34,31,31,changed,"23 mm across, was 20, one a socket",2,undesigned,"helmet45/module, helmet45/structure"
+PR-0050,shell,Shell,Heat post pad,20,16,31,changed,"18 mm disc, was 15",,candidate,"helmet45/module, helmet45/structure"
+PR-0061,shell,Shell,"Status light (green, red, amber)",3,3,3,same,,,no candidate,parts-register.csv
+PR-0062,shell,Shell,Temple light wiring and light pipes,2,2,2,same,,,undesigned,parts-register.csv
+PR-0063,shell,Shell,Non-magnetic screws,not set,not set,not set,same,,,candidate,parts-register.csv
+PR-0064,electronic,Wiring node,Wiring node board (PAN),1,1,1,changed,"60 x 18 mm, was 60 x 20",,undesigned,"helmet45/module, helmet45/structure"
+PR-0065,electronic,Wiring node,Tail connector,8,8,8,changed,"Eight places, seven used; same count",,candidate,"helmet45/module, helmet45/structure"
+PR-0068,electronic,Wiring node,I2C switch at the node,2,2,2,same,,,candidate,parts-register.csv
+PR-0069,electronic,Wiring node,"Differential I2C transceiver, node end",2,2,2,same,,,candidate,parts-register.csv
+PR-0071,electronic,Wiring node,Node to EEG board connector,1,1,1,same,,,no candidate,parts-register.csv
+PR-0072,electronic,Wiring node,Node capacitors,1,1,1,same,,,undesigned,parts-register.csv
+PR-0073,electronic,Wiring node,EEG amplifier board,1,1,1,changed,"60 x 18 mm, was 60 x 20; not laid out at that size",,undesigned,"helmet45/module, helmet45/structure"
+PR-0074,electronic,Wiring node,EEG amplifier and converter,2,2,2,same,,,candidate,parts-register.csv
+PR-0075,electronic,Wiring node,Return-electrode and guard amplifier,1,1,1,same,,,no candidate,parts-register.csv
+PR-0076,electronic,Wiring node,Low-noise EEG regulator,3,3,3,same,,,no candidate,parts-register.csv
+PR-0077,electronic,Wiring node,EEG clock,1,1,1,same,,,no candidate,parts-register.csv
+PR-0078,electronic,Wiring node,EEG input network,11,11,11,same,,,undesigned,parts-register.csv
+PR-0079,EEG net,EEG net,Electrode for hair sites,7,7,7,same,,,candidate,parts-register.csv
+PR-0080,EEG net,EEG net,Electrode for forehead sites,2,2,2,same,,,candidate,parts-register.csv
+PR-0081,EEG net,EEG net,Reference and return electrodes,2,2,2,same,,,candidate,parts-register.csv
+PR-0082,EEG net,EEG net,Series resistor in the electrode holder,9,9,9,same,,,candidate,parts-register.csv
+PR-0083,EEG net,EEG net,Electrode holder,11,11,11,same,,,undesigned,parts-register.csv
+PR-0084,EEG net,EEG net,Net mesh or struts,1,1,1,same,,,undesigned,parts-register.csv
+PR-0085,EEG net,EEG net,Net lead,11,11,11,same,,,candidate,parts-register.csv
+PR-0086,EEG net,EEG net,Guard conductor,1,1,1,same,,,candidate,parts-register.csv
+PR-0087,EEG net,EEG net,Net connector,1,1,1,same,,,candidate,parts-register.csv
+PR-0088,EEG net,EEG net,Electrode gel tips,not set,not set,not set,same,,,no candidate,parts-register.csv
+PR-0089,EEG net,EEG net,Net plug board,1,1,1,same,,,undesigned,parts-register.csv
+PR-0090,electronic,Head board,"Head board, two halves with a flex joint",1,1,1,same,,,undesigned,parts-register.csv
+PR-0091,electronic,Head board,Main processor STM32N657,1,1,1,same,,,decided,parts-register.csv
+PR-0092,electronic,Head board,Safety processor STM32G071RB,1,1,1,same,,,decided,parts-register.csv
+PR-0093,electronic,Head board,Main crystal,1,1,1,same,,,no candidate,parts-register.csv
+PR-0094,electronic,Head board,"Storage, 8 GB",1,1,1,same,,,candidate,parts-register.csv
+PR-0095,electronic,Off-head unit,Off-head processor with Bluetooth,1,1,1,same,,,candidate,parts-register.csv
+PR-0096,electronic,Off-head unit,Antenna,not set,not set,not set,same,,,no candidate,parts-register.csv
+PR-0097,electronic,Head board,"Differential I2C transceiver, head-board end",2,2,2,same,,,candidate,parts-register.csv
+PR-0098,electronic,Head board,Motion sensor,not set,not set,not set,same,,,no candidate,parts-register.csv
+PR-0099,electronic,Head board,Radio switch and run control,1,1,1,same,,,no candidate,parts-register.csv
+PR-0100,electronic,Head board,Service and debug header,1,1,1,same,,,undesigned,parts-register.csv
+PR-0101,electronic,Off-head unit,USB-C receptacle,1,1,1,same,,,candidate,parts-register.csv
+PR-0102,electronic,Off-head unit,USB power-delivery controller,1,1,1,same,,,candidate,parts-register.csv
+PR-0103,electronic,Off-head unit,USB inrush switch,1,1,1,same,,,candidate,parts-register.csv
+PR-0104,electronic,Head board,24 V vault feed switch,1,1,1,same,,,candidate,parts-register.csv
+PR-0105,electronic,Off-head unit,24 V boost controller,1,1,1,same,,,candidate,parts-register.csv
+PR-0106,electronic,Off-head unit,"24 V boost switches, coil and capacitors",1,1,1,same,,,undesigned,parts-register.csv
+PR-0107,electronic,Head board,3.3 V converter,1,1,1,same,,,candidate,parts-register.csv
+PR-0108,electronic,Head board,1.8 V converter,1,1,1,same,,,candidate,parts-register.csv
+PR-0109,electronic,Head board,Core converter coil,1,1,1,same,,,candidate,parts-register.csv
+PR-0110,electronic,Off-head unit,"Energy store, 22 F",1,1,1,same,,,candidate,parts-register.csv
+PR-0111,electronic,Off-head unit,Store charger,1,1,1,same,,,candidate,parts-register.csv
+PR-0112,electronic,Head board,Power-loss supervisor,2,2,2,same,,,candidate,parts-register.csv
+PR-0113,electronic,Head board,"Port filter, EMF layer 5",7,7,7,same,,,candidate,parts-register.csv
+PR-0114,electronic,Off-head unit,Off-head temperature sensor and comparator,1,1,1,same,,,no candidate,parts-register.csv
+PR-0115,electronic,Head board,Enable buffer with stop inputs,6,6,6,same,,,candidate,parts-register.csv
+PR-0116,electronic,Head board,Stimulation waveform converter,2,2,2,same,,,candidate,parts-register.csv
+PR-0117,electronic,Head board,Stimulation output stage,2,2,2,same,,,candidate,parts-register.csv
+PR-0118,electronic,Head board,Stimulation signal isolator,4,4,4,same,,,candidate,parts-register.csv
+PR-0119,electronic,Head board,Stimulation isolated supply,2,2,2,same,,,candidate,parts-register.csv
+PR-0120,electronic,Head board,Stimulation output disconnect,not set,not set,not set,same,,,candidate,parts-register.csv
+PR-0121,electronic,Head board,Contact check amplifier,3,3,3,same,,,candidate,parts-register.csv
+PR-0122,electronic,Head board,Audio codec,1,1,1,same,,,candidate,parts-register.csv
+PR-0123,electronic,Head board,Planar driver amplifier,2,2,2,same,,,candidate,parts-register.csv
+PR-0124,electronic,Head board,Bone-conduction driver,1,1,1,same,,,candidate,parts-register.csv
+PR-0126,electronic,Head board,Vibration amplifier,1,1,1,same,,,no candidate,parts-register.csv
+PR-0127,electronic,Head board,Nasal light driver,1,1,1,same,,,no candidate,parts-register.csv
+PR-0128,electronic,Head board,Heart-sensor and nasal light-sensor amplifiers,1,1,1,same,,,no candidate,parts-register.csv
+PR-0129,electronic,Head board,Status light driver,1,1,1,same,,,no candidate,parts-register.csv
+PR-0130,electronic,Off-head unit,Off-head housing,1,1,1,same,,,undesigned,parts-register.csv
+PR-0131,electronic,Head board,Head-board cover and fixing,1,1,1,same,,,undesigned,parts-register.csv
+PR-0132,electronic,Head board,Probe-tip insert pad and probe dock,2,2,2,same,,,undesigned,parts-register.csv
+PR-0133,electronic,Off-head unit,Fan door,1,1,1,same,,,undesigned,parts-register.csv
+PR-0134,electronic,Off-head unit,Quarter-turn captive fastener,2,2,2,same,,,candidate,parts-register.csv
+PR-0135,electronic,Off-head unit,Fan,1,1,1,same,,,candidate,parts-register.csv
+PR-0136,electronic,Off-head unit,Fan connector,1,1,1,same,,,no candidate,parts-register.csv
+PR-0137,electronic,Off-head unit,Heat plate,1,1,1,same,,,undesigned,parts-register.csv
+PR-0138,electronic,Off-head unit,"Air filter, snap-out",1,1,1,same,,,no candidate,parts-register.csv
+PR-0139,electronic,Off-head unit,Port cover with tether,2,2,2,same,,,undesigned,parts-register.csv
+PR-0141,fit,Fit system,Fit dial,1,1,1,same,,,candidate,parts-register.csv
+PR-0142,fit,Fit system,Lace,1,1,1,same,,,candidate,parts-register.csv
+PR-0143,fit,Fit system,Lace channel with PTFE liner,1,1,1,same,,,undesigned,parts-register.csv
+PR-0144,fit,Fit system,"Forehead bridge, five positions",1,1,1,changed,"Forehead pad with a lip, three thicknesses to choose from; takes the place of the five-step bridge if the wearing test agrees",,undesigned,"helmet45/module, helmet45/structure"
+PR-0145,fit,Fit system,Temporal wing,2,2,2,changed,Must clear the lowered temples; not drawn,,undesigned,"helmet45/module, helmet45/structure"
+PR-0146,fit,Fit system,Wing anchor boss,2,2,2,same,,,decided,parts-register.csv
+PR-0147,fit,Fit system,Side pads,not set,not set,not set,changed,Set (a): all fit parts together 125 g,,undesigned,"helmet45/module, helmet45/structure"
+PR-0148,fit,Fit system,Chin or neck strap,not set,not set,not set,same,,,undesigned,parts-register.csv
+PR-0149,accessory,Goggles,Lens rim,2,2,2,same,,,undesigned,parts-register.csv
+PR-0150,accessory,Goggles,Goggle arm,2,2,2,changed,Arm length follows the joint; not drawn,,undesigned,"helmet45/module, helmet45/structure"
+PR-0151,accessory,Goggles,"Goggle-to-helmet joint, detachable",2,2,2,changed,Joint moves with the new edge; not drawn,,undesigned,"helmet45/module, helmet45/structure"
+PR-0152,accessory,Goggles,Lens with coatings,2,2,2,same,,,undesigned,parts-register.csv
+PR-0153,accessory,Goggles,"Shade magnets, rim side",12,12,12,same,,,candidate,parts-register.csv
+PR-0154,accessory,Goggles,"Shade magnets, shade side",12,12,12,same,,,candidate,parts-register.csv
+PR-0155,accessory,Goggles,Opaque shade S1,1,1,1,same,,,undesigned,parts-register.csv
+PR-0158,accessory,Goggles,Lens-rim guard,2,2,2,same,,,undesigned,parts-register.csv
+PR-0159,accessory,Goggles,Guard lanyard,2,2,2,same,,,no candidate,parts-register.csv
+PR-0161,accessory,Goggles,Goggle board,2,2,2,same,,,undesigned,parts-register.csv
+PR-0162,accessory,Goggles,Goggle LED driver,2,2,2,same,,,candidate,parts-register.csv
+PR-0163,accessory,Goggles,"Goggle red micro-LED, 660 nm",108,108,108,same,,,no candidate,parts-register.csv
+PR-0164,accessory,Goggles,Goggle near-infrared micro-LED,108,108,108,same,,,no candidate,parts-register.csv
+PR-0165,accessory,Goggles,Goggle hardware current limit,2,2,2,same,,,candidate,parts-register.csv
+PR-0166,accessory,Goggles,Goggle supply switch,2,2,2,same,,,candidate,parts-register.csv
+PR-0167,accessory,Goggles,Seat sensor,2,2,2,same,,,candidate,parts-register.csv
+PR-0168,accessory,Goggles,Seat magnet,2,2,2,same,,,candidate,parts-register.csv
+PR-0169,accessory,Goggles,Eye-open sensor,2,2,2,same,,,candidate,parts-register.csv
+PR-0170,accessory,Goggles,Goggle cable,2,2,2,same,,,undesigned,parts-register.csv
+PR-0171,accessory,Goggles,Goggle port connector,2,2,2,same,,,candidate,parts-register.csv
+PR-0172,accessory,Audio cups,Planar magnetic driver,2,2,2,same,,,no candidate,parts-register.csv
+PR-0173,accessory,Audio cups,Bone-conduction element,2,2,2,same,,,no candidate,parts-register.csv
+PR-0174,accessory,Audio cups,In-cup microphone,2,2,2,same,,,no candidate,parts-register.csv
+PR-0175,accessory,Audio cups,Cup body,2,2,2,same,,,undesigned,parts-register.csv
+PR-0176,accessory,Audio cups,Foam ear pad,2,2,2,same,,,candidate,parts-register.csv
+PR-0177,accessory,Audio cups,Mesh frame,2,2,2,same,,,undesigned,parts-register.csv
+PR-0178,accessory,Audio cups,"Cup mount, quarter-turn",2,2,2,changed,Mount moves with the new edge; not drawn,,undesigned,"helmet45/module, helmet45/structure"
+PR-0179,accessory,Audio cups,Cup arm,2,2,2,same,,,undesigned,parts-register.csv
+PR-0180,accessory,Audio cups,Bone element isolator,2,2,2,same,,,undesigned,parts-register.csv
+PR-0181,accessory,Audio cups,Cup cable,2,2,2,same,,,undesigned,parts-register.csv
+PR-0182,accessory,Audio cups,Cup connector,2,2,2,same,,,candidate,parts-register.csv
+PR-0183,accessory,Nasal probe,Probe tip,2,2,2,same,,,undesigned,parts-register.csv
+PR-0184,accessory,Nasal probe,Probe tip flex board,2,2,2,same,,,undesigned,parts-register.csv
+PR-0185,accessory,Nasal probe,"Nasal red emitter, 660 nm",2,2,2,same,,,no candidate,parts-register.csv
+PR-0186,accessory,Nasal probe,Nasal near-infrared emitter,2,2,2,same,,,no candidate,parts-register.csv
+PR-0187,accessory,Nasal probe,Nasal photodiode,2,2,2,same,,,no candidate,parts-register.csv
+PR-0188,accessory,Nasal probe,Nasal reference light,2,2,2,same,,,no candidate,parts-register.csv
+PR-0189,accessory,Nasal probe,Nasal temperature sensor,2,2,2,same,,,candidate,parts-register.csv
+PR-0190,accessory,Nasal probe,"Sleeve reader, optical and contacts",2,2,2,same,,,no candidate,parts-register.csv
+PR-0191,accessory,Nasal probe,Y-junction body,1,1,1,same,,,undesigned,parts-register.csv
+PR-0192,accessory,Nasal probe,Depth-stop rings,3,3,3,same,,,undesigned,parts-register.csv
+PR-0193,accessory,Nasal probe,Hygiene sleeve,not set,not set,not set,same,,,candidate,parts-register.csv
+PR-0194,accessory,Nasal probe,Nasal cable,1,1,1,same,,,undesigned,parts-register.csv
+PR-0195,accessory,Nasal probe,Nasal port connector,1,1,1,same,,,candidate,parts-register.csv
+PR-0196,accessory,Ear clip,"Clip body, sprung",2,2,2,same,,,undesigned,parts-register.csv
+PR-0197,accessory,Ear clip,"Stimulation contact, also ear reference",2,2,2,same,,,undesigned,parts-register.csv
+PR-0198,accessory,Ear clip,Ear gel pad,2,2,2,same,,,no candidate,parts-register.csv
+PR-0199,accessory,Ear clip,Heart sensor light source,1,1,1,same,,,no candidate,parts-register.csv
+PR-0200,accessory,Ear clip,Heart sensor photodiode,1,1,1,same,,,no candidate,parts-register.csv
+PR-0201,accessory,Ear clip,Heart sensor flex board,1,1,1,same,,,undesigned,parts-register.csv
+PR-0202,accessory,Ear clip,Ear clip cable,1,1,1,same,,,undesigned,parts-register.csv
+PR-0203,accessory,Ear clip,Ear clip connector,1,1,1,same,,,candidate,parts-register.csv
+PR-0204,accessory,Stimulation pads,"Stimulation pad, 25 cm²",2,2,2,same,,,candidate,parts-register.csv
+PR-0205,accessory,Stimulation pads,Stimulation lead,2,2,2,same,,,undesigned,parts-register.csv
+PR-0206,accessory,Stimulation pads,Stimulation port connector,1,1,1,same,,,candidate,parts-register.csv
+PR-0207,accessory,Stimulation pads,Pad type mark and plug board,1,1,1,same,,,undesigned,parts-register.csv
+PR-0211,accessory,All accessories,Plug identity memory,8,8,8,same,,,no candidate,parts-register.csv
+PR-0212,accessory,All accessories,Accessory lead strain relief,not set,not set,not set,same,,,candidate,parts-register.csv
+PR-0213,in the box,In the box,USB-C cable,2,2,2,same,,,candidate,parts-register.csv
+PR-0214,in the box,In the box,USB-C charger,1,1,1,same,,,no candidate,parts-register.csv
+PR-0215,in the box,In the box,Hard case,1,1,1,same,,,undesigned,parts-register.csv
+PR-0216,in the box,In the box,Spare lace with hook tool,1,1,1,same,,is itself a spare,candidate,parts-register.csv
+PR-0217,in the box,In the box,Spare interface covers,1,1,1,same,,is itself a spare,undesigned,parts-register.csv
+PR-0218,in the box,In the box,Mesh cleaning brush,1,1,1,same,,,no candidate,parts-register.csv
+PR-0219,in the box,In the box,Cleaning cloths and humidity card,1,1,1,same,,,no candidate,parts-register.csv
+PR-0220,in the box,In the box,Electrode hydration caps,not set,not set,not set,same,,,undesigned,parts-register.csv
+PR-0255,electronic,Head board,Auxiliary feed switch,1,1,1,same,,,candidate,parts-register.csv
+PR-0256,electronic,Head board,Contact check isolating switch,3,3,3,same,,,candidate,parts-register.csv
+PR-0257,electronic,Head board,Contact check input clamps,6,6,6,same,,,candidate,parts-register.csv
+PR-0258,electronic,Head board,Nasal window comparator,1,1,1,same,,,candidate,parts-register.csv
+PR-0259,electronic,Off-head unit,Store discharge path,1,1,1,same,,,candidate,parts-register.csv
+PR-0260,electronic,Head board,Nasal light supply switch,1,1,1,same,,,candidate,parts-register.csv
+PR-0261,electronic,Head board,Stop latch,1,1,1,same,,,candidate,parts-register.csv
+PR-0262,electronic,Head board,Over-voltage cut ahead of the safety rail,1,1,1,same,,,candidate,parts-register.csv
+PR-0263,electronic,Off-head unit,"VBUS, CC and contract gate for the tone",1,1,1,same,,,candidate,parts-register.csv
+PR-0264,electronic,Head board,Schmitt buffer ahead of each permit gate,6,6,6,same,,,candidate,parts-register.csv
+PR-0265,electronic,Cluster controller,"Ground diode, DGND to PGND",7,7,7,same,,,candidate,parts-register.csv
+PR-0266,electronic,Cluster controller,Over-temperature test pulls and tap buffer,7,7,7,same,,,no candidate,parts-register.csv
+PR-0268,mechanical,Socket frame,Socket frame in seven bonded pieces,1,1,1,changed,"Seven pieces, new shape, PA12 with 30 % glass; was PBT",,undesigned,"helmet45/module, helmet45/structure"
+PR-0269,mechanical,Socket frame,Frame rim screw and insert,12,12,12,changed,"Same 12, new places",3,candidate,"helmet45/module, helmet45/structure"
+PR-0270,mechanical,Socket frame,Rubber edge trim and cable seal,1,1,1,changed,"750 mm of edge, was 686",,undesigned,"helmet45/module, helmet45/structure"
+PR-0271,module,Module,Catch leaf,40,62,62,changed,Two a module and two a blank; the old count left out the blanks' own,8,undesigned,"helmet45/module, helmet45/structure"
+PR-0272,shell,Shell,Reserved hang point: insert and solid patch,1,1,1,changed,"21 mm behind the ear canals, was 31",,undesigned,"helmet45/module, helmet45/structure"
+PR-0273,shell,Shell,"Filter plate at the cable entry, EMF layer 5",1,1,1,same,,,undesigned,parts-register.csv
+PR-0274,cable,Head cable,"Head cable, two lengths",1,1,1,same,,,undesigned,parts-register.csv
+PR-0275,cable,Head cable,"Cable connector, break-away, both ends",2,2,2,changed,"One plug moves to the clothing clip, set (a); Safety must review it",,candidate,"helmet45/module, helmet45/structure"
+PR-0276,cable,Head cable,Strain relief and clothing clip,2,2,2,changed,"Fixed cable end at the helmet, plug at the clip",,candidate,"helmet45/module, helmet45/structure"
+PR-0277,electronic,Off-head unit,"Belt clip with stand-off, or desk foot",1,1,1,same,,,undesigned,parts-register.csv
+PR-0278,electronic,Wiring node,"Flex and connector, node to head board",1,1,1,same,,,no candidate,parts-register.csv
+PR-0279,electronic,Off-head unit,Off-head board,1,1,1,same,,,undesigned,parts-register.csv
+PR-0280,electronic,Off-head unit,Wi-Fi radio,1,1,1,same,,,candidate,parts-register.csv
+PR-0281,electronic,Head board,"Data link transceiver, head end",1,1,1,same,,,candidate,parts-register.csv
+PR-0282,electronic,Head board,"Tone receiver, isolated",1,1,1,same,,,candidate,parts-register.csv
+PR-0283,electronic,Head board,Tone detector,1,1,1,same,,,candidate,parts-register.csv
+PR-0284,electronic,Head board,USB pair isolator,1,1,1,same,,,candidate,parts-register.csv
+PR-0285,electronic,Off-head unit,USB signal conditioner,1,1,1,same,,,candidate,parts-register.csv
+PR-0286,electronic,Off-head unit,"Data link and tone transceiver, off-head end",2,2,2,same,,,candidate,parts-register.csv
+PR-0287,electronic,Head board,24 V input fuse switch,1,1,1,same,,,candidate,parts-register.csv
+PR-0288,electronic,Head board,Contact-check detector switch,3,3,3,same,,,candidate,parts-register.csv
+PR-0289,electronic,Head board,"AUX converter, 5 V",1,1,1,same,,,no candidate,parts-register.csv
+PR-0290,electronic,Head board,"Safety rail regulator, 5 V to 3.3 V",1,1,1,same,,,no candidate,parts-register.csv
+PR-0291,electronic,Head board,Over-voltage latch,1,1,1,same,,,candidate,parts-register.csv
+PR-0292,electronic,Head board,Output sense comparator,2,2,2,same,,,candidate,parts-register.csv
+PR-0293,electronic,Head board,AUX test supply and active discharges,1,1,1,same,,,undesigned,parts-register.csv
+PR-0294,electronic,Head board,Hold-up capacitor and diode,1,1,1,same,,,undesigned,parts-register.csv
+PR-0295,electronic,Head board,Shield lid over the entry and converters,1,1,1,same,,,undesigned,parts-register.csv
+PR-0296,electronic,Off-head unit,3.3 V supply and 24 V output switch,1,1,1,same,,,undesigned,parts-register.csv
+PR-0299,mechanical,Socket frame,Contact spacer under the pins,34,31,31,changed,One a socket,,undesigned,"helmet45/module, helmet45/structure"
+PR-0300,module,Module,Cap spring of the heat post,20,16,31,changed,"3 N, on a 12 mm post in an 18 mm cap",,no candidate,"helmet45/module, helmet45/structure"
+PR-0301,module,Module,70 °C cutoff switch,20,16,31,changed,One a module,,candidate,"helmet45/module, helmet45/structure"
+PR-0302,shell,Shell,Insulating film inside the shell,1,1,1,changed,New shape,,undesigned,"helmet45/module, helmet45/structure"
+PR-0303,shell,Shell,Outside finish and labels,1,1,1,changed,New shape,,undesigned,"helmet45/module, helmet45/structure"
+PR-0304,electronic,Off-head unit,Room temperature and humidity sensor,1,1,1,same,,,no candidate,parts-register.csv
+PR-0305,shell,Shell,"Airflow sensor, heated, outside of the shell",2,2,2,same,,,no candidate,parts-register.csv
+PR-0306,shell,Shell,"Air opening insert, one shape",4,4,4,same,,,undesigned,parts-register.csv
+PR-0307,shell,Shell,Air opening gasket,4,4,4,same,,,undesigned,parts-register.csv
+PR-0308,electronic,Cluster controller,"Buffer amplifier for the face sensors, four in one",14,14,14,same,,,no candidate,parts-register.csv
+PR-0309,electronic,Cluster controller,"Multiplexer for the face sensors, 8:1",7,7,7,same,,,no candidate,parts-register.csv
+new 1,electronic,Module,"Regulator transistors, two in one, CSD87502Q2",0,64,124,new,No line in the old register,,,module-parts.csv T1 to T4
+new 2,electronic,Module,"Sense resistor, one a string",0,128,248,new,No line in the old register,,,module-parts.csv RS
+new 3,electronic,Module,"Fixed reference LM4040, one a module",0,16,31,new,No line in the old register,,,module-parts.csv U5; it was named inside PR-0013 before
+new 4,electronic,Module,"Flat flex link, 19 ways, light board to driver board",0,16,31,new,No line in the old register,,,module-parts.csv J1
+new 5,electronic,Module,Contact board with 20 gold pads,0,16,31,new,No line in the old register,,,module-parts.csv J2; it had no line in the register
+new 6,electronic,Module,24 V capacitor,0,32,62,new,No line in the old register,,,"module-parts.csv C1, C2; inside PR-0018 before"
+new 7,shell,Shell,Plated copper foil under each heat insert,0,31,31,new,No line in the old register,,,structure45.md; EMC must review it
+new 8,shell,Shell,Soft temple edge,0,2,2,new,No line in the old register,,,trial-shell45.json
+new 9,mechanical,Socket frame,"Screw and insert, controller board to frame",0,62,62,new,No line in the old register,,,two a socket (J); it had no line in the register

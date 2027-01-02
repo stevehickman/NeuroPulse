@@ -1,6 +1,6 @@
 //! An app's pairing with the hub, stages 1 and 2 of the `OI-SIMFW-71` secure channel (`REQ-SIMFW-40` to `REQ-SIMFW-42`;
 //! NP-SIM-FW-001 §38), through its public API. The tests that need a peer that does not follow the module are in
-//! `src/tests/hub_pairing.rs`. The codes and keys are TEST values; the random source is a fixed sequence, so every run is the
+//! `common/npps-channel/src/tests/hub_pairing.rs`. The codes and keys are TEST values; the random source is a fixed sequence, so every run is the
 //! same.
 
 use neurone_npps_core::hub_pairing::*;

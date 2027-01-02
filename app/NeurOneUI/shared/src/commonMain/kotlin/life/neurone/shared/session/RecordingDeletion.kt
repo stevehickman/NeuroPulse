@@ -13,13 +13,19 @@ import kotlin.coroutines.cancellation.CancellationException
 /** The recordings in the folder: the files the app names after a hub session (`session_<id>.edf`), and nothing else. */
 suspend fun UhdrFolder.recordingNames(): List<String> = store.list("session_").filter(WaveformBackup::isRecordingName)
 
+/** What every file of a recording the app made from the EEG kit begins with (`REQ-SW03-92`). No backup takes one. */
+const val EEG_KIT_RECORDING_PREFIX = "eegkit_"
+
+/** Every file a "delete the recordings on this device" reaches: the helmet's recordings, and the parts of the EEG kit's. */
+suspend fun UhdrFolder.allRecordingFiles(): List<String> = recordingNames() + store.list(EEG_KIT_RECORDING_PREFIX)
+
 /**
- * Delete every recording in the folder and return how many are still there afterwards: 0 when all went, or -1 when the folder could
+ * Delete every recording in the folder, the EEG kit's included, and return how many are still there afterwards: 0 when all went, or -1 when the folder could
  * not be listed, so nothing is known to be gone. A file the folder will not delete is counted, never reported as gone. Other files in
  * the folder are left alone.
  */
 suspend fun UhdrFolder.deleteRecordings(): Int = try {
-    for (name in recordingNames()) {
+    for (name in allRecordingFiles()) {
         try {
             store.delete(name)
         } catch (ex: CancellationException) {
@@ -28,7 +34,7 @@ suspend fun UhdrFolder.deleteRecordings(): Int = try {
             // Counted below: what is still listed was not deleted.
         }
     }
-    recordingNames().size
+    allRecordingFiles().size
 } catch (ex: CancellationException) {
     throw ex
 } catch (_: Exception) {

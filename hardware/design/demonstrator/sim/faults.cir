@@ -1,0 +1,255 @@
+* Written by faults.py. Current in the worst electrode, one circuit per case. Body at zero ohms.
+* case 1: converter-fails-good-cells
+V1 a1 0 6.9500
+Ra1 a1 b1 594000.0
+Rb1x0 b1 0 594000.0
+Rb1x1 b1 0 594000.0
+Rb1x2 b1 0 594000.0
+Rb1x3 b1 0 594000.0
+Rb1x4 b1 0 594000.0
+Rb1x5 b1 0 594000.0
+Rb1x6 b1 0 594000.0
+Rb1x7 b1 0 594000.0
+Rb1x8 b1 0 594000.0
+Rb1x9 b1 0 594000.0
+* case 2: supply-shorts-and-breaks-chips
+V2 a2 0 9.2200
+Ra2 a2 b2 594000.0
+Rb2x0 b2 0 594000.0
+Rb2x1 b2 0 594000.0
+Rb2x2 b2 0 594000.0
+Rb2x3 b2 0 594000.0
+Rb2x4 b2 0 594000.0
+Rb2x5 b2 0 594000.0
+Rb2x6 b2 0 594000.0
+Rb2x7 b2 0 594000.0
+Rb2x8 b2 0 594000.0
+Rb2x9 b2 0 594000.0
+* case 3: anything-at-all-in-the-box
+V3 a3 0 9.7425
+Ra3 a3 b3 594000.0
+Rb3x0 b3 0 594000.0
+Rb3x1 b3 0 594000.0
+Rb3x2 b3 0 594000.0
+Rb3x3 b3 0 594000.0
+Rb3x4 b3 0 594000.0
+Rb3x5 b3 0 594000.0
+Rb3x6 b3 0 594000.0
+Rb3x7 b3 0 594000.0
+Rb3x8 b3 0 594000.0
+Rb3x9 b3 0 594000.0
+* case 4: one-resistor-shorted-unseen-then-anything
+V4 a4 0 9.7425
+Ra4 a4 b4 495000.0
+Rb4x0 b4 0 594000.0
+Rb4x1 b4 0 594000.0
+Rb4x2 b4 0 594000.0
+Rb4x3 b4 0 594000.0
+Rb4x4 b4 0 594000.0
+Rb4x5 b4 0 594000.0
+Rb4x6 b4 0 594000.0
+Rb4x7 b4 0 594000.0
+Rb4x8 b4 0 594000.0
+Rb4x9 b4 0 594000.0
+* case 5: block-flooded-and-anything
+V5 a5 0 9.7425
+Ra5 a5 b5 297000.0
+Rb5x0 b5 0 297000.0
+Rb5x1 b5 0 297000.0
+Rb5x2 b5 0 297000.0
+Rb5x3 b5 0 297000.0
+Rb5x4 b5 0 297000.0
+Rb5x5 b5 0 297000.0
+Rb5x6 b5 0 297000.0
+Rb5x7 b5 0 297000.0
+Rb5x8 b5 0 297000.0
+Rb5x9 b5 0 297000.0
+* case 6: all-beads-flooded-and-anything
+V6 a6 0 9.7425
+Ra6 a6 b6 297000.0
+Rb6x0 b6 0 297000.0
+Rb6x1 b6 0 297000.0
+Rb6x2 b6 0 297000.0
+Rb6x3 b6 0 297000.0
+Rb6x4 b6 0 297000.0
+Rb6x5 b6 0 297000.0
+Rb6x6 b6 0 297000.0
+Rb6x7 b6 0 297000.0
+Rb6x8 b6 0 297000.0
+Rb6x9 b6 0 297000.0
+* case 7: one-resistor-shorted-unseen-then-the-other-place-floods
+V7 a7 0 9.7425
+Ra7 a7 b7 198000.0
+Rb7x0 b7 0 297000.0
+Rb7x1 b7 0 297000.0
+Rb7x2 b7 0 297000.0
+Rb7x3 b7 0 297000.0
+Rb7x4 b7 0 297000.0
+Rb7x5 b7 0 297000.0
+Rb7x6 b7 0 297000.0
+Rb7x7 b7 0 297000.0
+Rb7x8 b7 0 297000.0
+Rb7x9 b7 0 297000.0
+* case 8: lithium-ion-cells-cut-off-dead
+V8 a8 0 18.7000
+Ra8 a8 b8 594000.0
+Rb8x0 b8 0 594000.0
+Rb8x1 b8 0 594000.0
+Rb8x2 b8 0 594000.0
+Rb8x3 b8 0 594000.0
+Rb8x4 b8 0 594000.0
+Rb8x5 b8 0 594000.0
+Rb8x6 b8 0 594000.0
+Rb8x7 b8 0 594000.0
+Rb8x8 b8 0 594000.0
+Rb8x9 b8 0 594000.0
+* case 9: lithium-ion-cells-cut-off-dead-one-resistor-shorted
+V9 a9 0 18.7000
+Ra9 a9 b9 495000.0
+Rb9x0 b9 0 594000.0
+Rb9x1 b9 0 594000.0
+Rb9x2 b9 0 594000.0
+Rb9x3 b9 0 594000.0
+Rb9x4 b9 0 594000.0
+Rb9x5 b9 0 594000.0
+Rb9x6 b9 0 594000.0
+Rb9x7 b9 0 594000.0
+Rb9x8 b9 0 594000.0
+Rb9x9 b9 0 594000.0
+* case 10: lithium-ion-cells-cut-off-dead-one-place-flooded
+V10 a10 0 18.7000
+Ra10 a10 b10 297000.0
+Rb10x0 b10 0 297000.0
+Rb10x1 b10 0 297000.0
+Rb10x2 b10 0 297000.0
+Rb10x3 b10 0 297000.0
+Rb10x4 b10 0 297000.0
+Rb10x5 b10 0 297000.0
+Rb10x6 b10 0 297000.0
+Rb10x7 b10 0 297000.0
+Rb10x8 b10 0 297000.0
+Rb10x9 b10 0 297000.0
+* case 11: lithium-ion-cells-one-place-flooded-raw-cell-contact-on-a-line
+V11 a11 0 16.8000
+Ra11 a11 b11 297000.0
+Rb11x0 b11 0 297000.0
+Rb11x1 b11 0 297000.0
+Rb11x2 b11 0 297000.0
+Rb11x3 b11 0 297000.0
+Rb11x4 b11 0 297000.0
+Rb11x5 b11 0 297000.0
+Rb11x6 b11 0 297000.0
+Rb11x7 b11 0 297000.0
+Rb11x8 b11 0 297000.0
+Rb11x9 b11 0 297000.0
+* case 12: lithium-ion-cells-clamped-by-D6-one-place-flooded
+V12 a12 0 11.9000
+Ra12 a12 b12 297000.0
+Rb12x0 b12 0 297000.0
+Rb12x1 b12 0 297000.0
+Rb12x2 b12 0 297000.0
+Rb12x3 b12 0 297000.0
+Rb12x4 b12 0 297000.0
+Rb12x5 b12 0 297000.0
+Rb12x6 b12 0 297000.0
+Rb12x7 b12 0 297000.0
+Rb12x8 b12 0 297000.0
+Rb12x9 b12 0 297000.0
+* case 13: plug-cable-worn-and-wet-1k-to-skin-then-anything
+V13 a13 0 9.7425
+Ra13 a13 b13 1000.0
+Rb13x0 b13 0 594000.0
+Rb13x1 b13 0 594000.0
+Rb13x2 b13 0 594000.0
+Rb13x3 b13 0 594000.0
+Rb13x4 b13 0 594000.0
+Rb13x5 b13 0 594000.0
+Rb13x6 b13 0 594000.0
+Rb13x7 b13 0 594000.0
+Rb13x8 b13 0 594000.0
+Rb13x9 b13 0 594000.0
+* case 14: plug-cable-worn-and-wet-100k-to-skin-then-anything
+V14 a14 0 9.7425
+Ra14 a14 b14 100000.0
+Rb14x0 b14 0 594000.0
+Rb14x1 b14 0 594000.0
+Rb14x2 b14 0 594000.0
+Rb14x3 b14 0 594000.0
+Rb14x4 b14 0 594000.0
+Rb14x5 b14 0 594000.0
+Rb14x6 b14 0 594000.0
+Rb14x7 b14 0 594000.0
+Rb14x8 b14 0 594000.0
+Rb14x9 b14 0 594000.0
+* case 15: plug-cable-worn-and-wet-healthy-box-half-supply-through-the-bias-electrode
+V15 a15 0 2.6000
+Ra15 a15 b15 594000.0
+Rb15x0 b15 0 0.1
+Rb15x1 b15 0 0.1
+Rb15x2 b15 0 0.1
+Rb15x3 b15 0 0.1
+Rb15x4 b15 0 0.1
+Rb15x5 b15 0 0.1
+Rb15x6 b15 0 0.1
+Rb15x7 b15 0 0.1
+Rb15x8 b15 0 0.1
+Rb15x9 b15 0 0.1
+* case 16: block-and-bead-both-flooded-1k-left
+V16 a16 0 9.7425
+Ra16 a16 b16 1000.0
+Rb16x0 b16 0 1000.0
+Rb16x1 b16 0 1000.0
+Rb16x2 b16 0 1000.0
+Rb16x3 b16 0 1000.0
+Rb16x4 b16 0 1000.0
+Rb16x5 b16 0 1000.0
+Rb16x6 b16 0 1000.0
+Rb16x7 b16 0 1000.0
+Rb16x8 b16 0 1000.0
+Rb16x9 b16 0 1000.0
+Vk k0 0 9.7425
+Rk1 k0 k1 198000.0
+Rk2 k0 k1 198000.0
+Rk3 k1 kb 495000.0
+Rk4 kb 0 1m
+.op
+.control
+set noaskquit
+op
+let c1=-v1#branch*1e6
+print c1
+let c2=-v2#branch*1e6
+print c2
+let c3=-v3#branch*1e6
+print c3
+let c4=-v4#branch*1e6
+print c4
+let c5=-v5#branch*1e6
+print c5
+let c6=-v6#branch*1e6
+print c6
+let c7=-v7#branch*1e6
+print c7
+let c8=-v8#branch*1e6
+print c8
+let c9=-v9#branch*1e6
+print c9
+let c10=-v10#branch*1e6
+print c10
+let c11=-v11#branch*1e6
+print c11
+let c12=-v12#branch*1e6
+print c12
+let c13=-v13#branch*1e6
+print c13
+let c14=-v14#branch*1e6
+print c14
+let c15=-v15#branch*1e6
+print c15
+let c16=-v16#branch*1e6
+print c16
+let bias=-vk#branch*1e6
+print bias
+quit
+.endc
+.end

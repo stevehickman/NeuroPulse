@@ -1,0 +1,25 @@
+# DRAFT for Clinical review, 2026-12-31. NOT part of the shipped library and not loaded by any app.
+# Would replace protocols/predefined/clinical-02-pbm-mci.npps. See README.md here.
+protocol "PBM — Mild Cognitive Impairment (Papi 2022)" {
+    id: "30000002-0000-0000-0000-000000000000"
+    family_id: "e993cd52-ebfa-4e21-9497-83d63182a093"
+    description: "Papi 2022 (sham-controlled, 42 women with MCI): 850 nm light on Fp2, 400 mW over 1.4 cm² (285 mW/cm²), 42.75 J/cm² a session, 5 daily sessions."
+    author: "NeurOne"
+    version: "1.0"
+    readonly: true
+    tags: ["pbm", "clinical", "cognition"]
+    conditions: ["Mild Cognitive Impairment"]
+    references: [["Papi 2022, read in full", "https://pmc.ncbi.nlm.nih.gov/articles/PMC9551363"]]
+    duration: 150s
+
+    pbm_transcranial {
+        # HOLD 1. The paper gives 60 J, "400 mW 2.5 min", and also says the light was on for 10 minutes. No pulsing
+        # is described. 285 × 150 s = 42.75 J/cm², the stated dose, so 2.5 min continuous is written here.
+        # HOLD 2. The trial lit 1.4 cm². A whole module lights 15.3 and gives eleven times the light.
+        # The former 40 Hz has no basis in the paper.
+        wavelength: "850nm"
+        irradiance: 285mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: Fp2, one module"]
+    }
+}

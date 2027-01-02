@@ -1,0 +1,1342 @@
+{
+ "_generator": "hardware/design/helmet45/test-piece/make.py",
+ "_status": "Calculated from the solids. Nothing has been printed or measured.",
+ "interfaceVersion": "4.2, 2026-12-30",
+ "parts": {
+  "frame": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 35.85,
+   "gramsEach": 36.2,
+   "boxMm": [
+    107.4,
+    105.6,
+    42.8
+   ],
+   "leastWallMm": 0.7,
+   "leastWallAt": [
+    -46.6,
+    29.2,
+    -2.4
+   ],
+   "wallNeededMm": 0.7
+  },
+  "module-body": {
+   "number": 2,
+   "process": "SLS nylon",
+   "volumeCm3": 6.85,
+   "gramsEach": 6.92,
+   "boxMm": [
+    45.0,
+    49.3,
+    15.8
+   ],
+   "leastWallMm": 0.75,
+   "leastWallAt": [
+    -18.6,
+    -1.0,
+    12.3
+   ],
+   "wallNeededMm": 0.7
+  },
+  "module-face": {
+   "number": 2,
+   "process": "SLS nylon",
+   "volumeCm3": 2.96,
+   "gramsEach": 2.99,
+   "boxMm": [
+    39.7,
+    43.8,
+    8.3
+   ],
+   "leastWallMm": 1.5,
+   "leastWallAt": [
+    -8.9,
+    0.1,
+    1.5
+   ],
+   "wallNeededMm": 0.7
+  },
+  "blank": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 5.63,
+   "gramsEach": 5.69,
+   "boxMm": [
+    45.0,
+    49.3,
+    15.8
+   ],
+   "leastWallMm": 0.75,
+   "leastWallAt": [
+    18.6,
+    6.5,
+    13.5
+   ],
+   "wallNeededMm": 0.7
+  },
+  "leaf-printed": {
+   "number": 8,
+   "process": "SLS nylon",
+   "volumeCm3": 0.16,
+   "gramsEach": 0.16,
+   "boxMm": [
+    4.4,
+    14.0,
+    8.3
+   ],
+   "leastWallMm": 0.73,
+   "leastWallAt": [
+    21.7,
+    3.6,
+    5.7
+   ],
+   "wallNeededMm": 0.7
+  },
+  "leaf-acetal": {
+   "number": 12,
+   "process": "Milled acetal",
+   "volumeCm3": 0.15,
+   "gramsEach": 0.21,
+   "boxMm": [
+    4.4,
+    14.0,
+    8.6
+   ],
+   "leastWallMm": 0.25,
+   "leastWallAt": [
+    21.6,
+    6.9,
+    5.2
+   ],
+   "wallNeededMm": 0.2
+  },
+  "post": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 1.14,
+   "gramsEach": 1.15,
+   "boxMm": [
+    12.0,
+    12.0,
+    13.3
+   ],
+   "leastWallMm": 0.7,
+   "leastWallAt": [
+    -5.7,
+    0.0,
+    17.9
+   ],
+   "wallNeededMm": 0.7
+  },
+  "cap-printed": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 0.43,
+   "gramsEach": 0.43,
+   "boxMm": [
+    18.0,
+    18.0,
+    6.4
+   ],
+   "leastWallMm": 0.7,
+   "leastWallAt": [
+    -6.2,
+    -0.0,
+    15.3
+   ],
+   "wallNeededMm": 0.7
+  },
+  "cap-aluminium": {
+   "number": 1,
+   "process": "Turned aluminium",
+   "volumeCm3": 0.45,
+   "gramsEach": 1.2,
+   "boxMm": [
+    18.0,
+    18.0,
+    6.4
+   ],
+   "leastWallMm": 0.71,
+   "leastWallAt": [
+    6.5,
+    0.1,
+    14.6
+   ],
+   "wallNeededMm": 0.5
+  },
+  "landing-bridge": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 2.45,
+   "gramsEach": 2.47,
+   "boxMm": [
+    30.0,
+    25.6,
+    8.1
+   ],
+   "leastWallMm": 1.07,
+   "leastWallAt": [
+    -13.8,
+    -11.7,
+    24.5
+   ],
+   "wallNeededMm": 0.7
+  },
+  "witness-block": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 0.78,
+   "gramsEach": 0.79,
+   "boxMm": [
+    10.4,
+    33.0,
+    4.9
+   ],
+   "leastWallMm": 1.5,
+   "leastWallAt": [
+    17.3,
+    -4.0,
+    13.2
+   ],
+   "wallNeededMm": 0.7
+  },
+  "contact-carrier": {
+   "number": 1,
+   "process": "Smooth resin",
+   "volumeCm3": 0.54,
+   "gramsEach": 0.63,
+   "boxMm": [
+    10.4,
+    33.0,
+    2.2
+   ],
+   "leastWallMm": 0.61,
+   "leastWallAt": [
+    10.9,
+    -7.6,
+    16.1
+   ],
+   "wallNeededMm": 0.5
+  },
+  "pocket-gauge": {
+   "number": 1,
+   "process": "Smooth resin",
+   "volumeCm3": 6.73,
+   "gramsEach": 7.94,
+   "boxMm": [
+    45.2,
+    49.6,
+    15.8
+   ],
+   "leastWallMm": 2.0,
+   "leastWallAt": [
+    -10.3,
+    13.7,
+    12.8
+   ],
+   "wallNeededMm": 0.5
+  },
+  "old-40-outline": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 4.7,
+   "gramsEach": 4.75,
+   "boxMm": [
+    40.0,
+    43.5,
+    15.8
+   ],
+   "leastWallMm": 1.4,
+   "leastWallAt": [
+    -16.0,
+    -12.2,
+    13.6
+   ],
+   "wallNeededMm": 0.7
+  },
+  "tool-trial": {
+   "number": 2,
+   "process": "Smooth resin",
+   "volumeCm3": 13.25,
+   "gramsEach": 15.63,
+   "boxMm": [
+    45.6,
+    16.0,
+    37.1
+   ],
+   "leastWallMm": 0.54,
+   "leastWallAt": [
+    22.8,
+    1.4,
+    9.0
+   ],
+   "wallNeededMm": 0.5
+  },
+  "tool-handle": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 12.8,
+   "gramsEach": 12.92,
+   "boxMm": [
+    45.6,
+    16.0,
+    19.0
+   ],
+   "leastWallMm": 4.01,
+   "leastWallAt": [
+    -0.2,
+    2.2,
+    -28.0
+   ],
+   "wallNeededMm": 0.7
+  },
+  "tool-blade": {
+   "number": 2,
+   "process": "Wire-cut 316 steel, 5 thick",
+   "volumeCm3": 0.12,
+   "gramsEach": 0.99,
+   "boxMm": [
+    2.8,
+    5.0,
+    34.1
+   ],
+   "leastWallMm": 0.32,
+   "leastWallAt": [
+    22.4,
+    1.5,
+    10.1
+   ],
+   "wallNeededMm": 0.25
+  },
+  "pull-plate": {
+   "number": 2,
+   "process": "SLS nylon",
+   "volumeCm3": 6.61,
+   "gramsEach": 6.68,
+   "boxMm": [
+    36.0,
+    36.0,
+    15.0
+   ],
+   "leastWallMm": 2.3,
+   "leastWallAt": [
+    0.0,
+    -2.9,
+    -15.0
+   ],
+   "wallNeededMm": 0.7
+  },
+  "leaf-block": {
+   "number": 4,
+   "process": "SLS nylon",
+   "volumeCm3": 0.04,
+   "gramsEach": 0.04,
+   "boxMm": [
+    1.6,
+    16.0,
+    1.4
+   ],
+   "leastWallMm": 1.4,
+   "leastWallAt": [
+    20.2,
+    6.6,
+    5.8
+   ],
+   "wallNeededMm": 0.7
+  },
+  "finger-frame": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 14.11,
+   "gramsEach": 14.25,
+   "boxMm": [
+    97.3,
+    63.1,
+    51.6
+   ],
+   "leastWallMm": 0.95,
+   "leastWallAt": [
+    23.4,
+    -5.5,
+    3.8
+   ],
+   "wallNeededMm": 0.7
+  },
+  "finger-body": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 6.82,
+   "gramsEach": 6.89,
+   "boxMm": [
+    45.0,
+    49.3,
+    15.8
+   ],
+   "leastWallMm": 0.75,
+   "leastWallAt": [
+    18.6,
+    -1.8,
+    12.0
+   ],
+   "wallNeededMm": 0.7
+  },
+  "finger-face": {
+   "number": 1,
+   "process": "SLS nylon",
+   "volumeCm3": 1.98,
+   "gramsEach": 2.0,
+   "boxMm": [
+    39.7,
+    43.8,
+    1.5
+   ],
+   "leastWallMm": 1.5,
+   "leastWallAt": [
+    -2.1,
+    -14.0,
+    1.5
+   ],
+   "wallNeededMm": 0.7
+  },
+  "finger-leaf": {
+   "number": 4,
+   "process": "Smooth resin",
+   "volumeCm3": 0.24,
+   "gramsEach": 0.28,
+   "boxMm": [
+    4.4,
+    12.0,
+    14.7
+   ],
+   "leastWallMm": 0.5,
+   "leastWallAt": [
+    21.6,
+    4.9,
+    -0.2
+   ],
+   "wallNeededMm": 0.5
+  },
+  "pad-plate": {
+   "number": 1,
+   "process": "Copper-clad sheet, 0.4 in all, cut to outline",
+   "volumeCm3": 0.05,
+   "gramsEach": 0.1,
+   "boxMm": [
+    7.6,
+    17.9,
+    0.4
+   ],
+   "leastWallMm": null,
+   "leastWallAt": null,
+   "wallNeededMm": null
+  },
+  "carrier-shim": {
+   "number": 10,
+   "process": "Plastic film, 0.10, cut to outline",
+   "volumeCm3": 0.02,
+   "gramsEach": 0.02,
+   "boxMm": [
+    10.4,
+    33.0,
+    0.1
+   ],
+   "leastWallMm": null,
+   "leastWallAt": null,
+   "wallNeededMm": null
+  }
+ },
+ "clashMm3": {
+  "module-body / module-face": 0.0,
+  "module-body / leaves": 0.0,
+  "module-body / post": 0.0,
+  "module-body / stop pins": 0.0,
+  "module-body / cap": 0.0,
+  "module-body / soft pad": 0.0,
+  "module-body / pad plate": 0.0,
+  "module-body / seat disc": 0.0,
+  "module-body / contact-carrier": 0.0,
+  "module-body / contacts": 0.0,
+  "module-body / landing-bridge": 0.0,
+  "module-face / leaves": 0.0,
+  "module-face / post": 0.0,
+  "module-face / stop pins": 0.0,
+  "module-face / cap": 0.0,
+  "module-face / soft pad": 0.0,
+  "module-face / pad plate": 0.0,
+  "module-face / seat disc": 0.0,
+  "module-face / contact-carrier": 0.0,
+  "module-face / contacts": 0.0,
+  "module-face / landing-bridge": 0.0,
+  "leaves / post": 0.0,
+  "leaves / stop pins": 0.0,
+  "leaves / cap": 0.0,
+  "leaves / soft pad": 0.0,
+  "leaves / pad plate": 0.0,
+  "leaves / seat disc": 0.0,
+  "leaves / contact-carrier": 0.0,
+  "leaves / contacts": 0.0,
+  "leaves / landing-bridge": 0.0,
+  "post / stop pins": 0.0,
+  "post / cap": 0.0,
+  "post / soft pad": 0.0,
+  "post / pad plate": 0.0,
+  "post / seat disc": 0.0,
+  "post / contact-carrier": 0.0,
+  "post / contacts": 0.0,
+  "post / landing-bridge": 0.0,
+  "stop pins / cap": 0.0,
+  "stop pins / soft pad": 0.0,
+  "stop pins / pad plate": 0.0,
+  "stop pins / seat disc": 0.0,
+  "stop pins / contact-carrier": 0.0,
+  "stop pins / contacts": 0.0,
+  "stop pins / landing-bridge": 0.0,
+  "cap / soft pad": 0.0,
+  "cap / pad plate": 0.0,
+  "cap / seat disc": 0.0,
+  "cap / contact-carrier": 0.0,
+  "cap / contacts": 0.0,
+  "cap / landing-bridge": 0.0,
+  "soft pad / pad plate": 0.0,
+  "soft pad / seat disc": 0.0,
+  "soft pad / contact-carrier": 0.0,
+  "soft pad / contacts": 0.0,
+  "soft pad / landing-bridge": 0.0,
+  "pad plate / seat disc": 0.0,
+  "pad plate / contact-carrier": 0.0,
+  "pad plate / contacts": 0.0,
+  "pad plate / landing-bridge": 0.0,
+  "seat disc / contact-carrier": 0.0,
+  "seat disc / contacts": 0.0,
+  "seat disc / landing-bridge": 0.0,
+  "contact-carrier / contacts": 0.0,
+  "contact-carrier / landing-bridge": 0.0,
+  "contacts / landing-bridge": 0.0,
+  "leaf-printed rest / module-body": 0.0,
+  "leaf-printed rest / module-face": 0.0,
+  "leaf-printed rest / blank": 0.0,
+  "leaf-printed opened / module-body": 0.0,
+  "leaf-printed opened / module-face": 0.0,
+  "leaf-printed opened / blank": 0.0,
+  "leaf-acetal rest / module-body": 0.0,
+  "leaf-acetal rest / module-face": 0.0,
+  "leaf-acetal rest / blank": 0.0,
+  "leaf-acetal opened / module-body": 0.0,
+  "leaf-acetal opened / module-face": 0.0,
+  "leaf-acetal opened / blank": 0.0,
+  "27: module-body / frame": 0.0,
+  "27: module-face / frame": 0.0,
+  "27: leaves / frame": 0.0,
+  "27: post / frame": 0.0,
+  "27: stop pins / frame": 0.0,
+  "27: cap / frame": 0.0,
+  "27: soft pad / frame": 0.0,
+  "27: pad plate / frame": 0.0,
+  "27: seat disc / frame": 0.0,
+  "27: contact-carrier / frame": 0.0,
+  "27: contacts / frame": 0.0,
+  "27: landing-bridge / frame": 0.0,
+  "27: blank / frame": 0.0,
+  "27: witness-block / frame": 0.0,
+  "27: printed leaves / frame": 0.0,
+  "27: pocket-gauge / frame": 0.0,
+  "25: module-body / frame": 0.0,
+  "25: module-face / frame": 0.0,
+  "25: leaves / frame": 0.0,
+  "25: post / frame": 0.0,
+  "25: stop pins / frame": 0.0,
+  "25: cap / frame": 0.0,
+  "25: soft pad / frame": 0.0,
+  "25: pad plate / frame": 0.0,
+  "25: seat disc / frame": 0.0,
+  "25: contact-carrier / frame": 0.0,
+  "25: contacts / frame": 0.0,
+  "25: landing-bridge / frame": 0.0,
+  "25: blank / frame": 0.0,
+  "25: witness-block / frame": 0.0,
+  "25: printed leaves / frame": 0.0,
+  "25: pocket-gauge / frame": 0.0,
+  "30: module-body / frame": 0.0,
+  "30: module-face / frame": 0.0,
+  "30: leaves / frame": 0.0,
+  "30: post / frame": 0.0,
+  "30: stop pins / frame": 0.0,
+  "30: cap / frame": 0.0,
+  "30: soft pad / frame": 0.0,
+  "30: pad plate / frame": 0.0,
+  "30: seat disc / frame": 0.0,
+  "30: contact-carrier / frame": 0.0,
+  "30: contacts / frame": 0.0,
+  "30: landing-bridge / frame": 0.0,
+  "30: blank / frame": 0.0,
+  "30: witness-block / frame": 0.0,
+  "30: printed leaves / frame": 0.0,
+  "30: pocket-gauge / frame": 0.0,
+  "contact-carrier of 27 / contact-carrier of 25": 0.0,
+  "contact-carrier of 27 / contacts of 25": 0.0,
+  "contact-carrier of 27 / landing-bridge of 25": 0.0,
+  "contacts of 27 / contact-carrier of 25": 0.0,
+  "contacts of 27 / contacts of 25": 0.0,
+  "contacts of 27 / landing-bridge of 25": 0.0,
+  "landing-bridge of 27 / contact-carrier of 25": 0.0,
+  "landing-bridge of 27 / contacts of 25": 0.0,
+  "landing-bridge of 27 / landing-bridge of 25": 0.0,
+  "contact-carrier of 25 / contact-carrier of 30": 0.0,
+  "contact-carrier of 25 / contacts of 30": 0.0,
+  "contact-carrier of 25 / landing-bridge of 30": 0.0,
+  "contacts of 25 / contact-carrier of 30": 0.0,
+  "contacts of 25 / contacts of 30": 0.0,
+  "contacts of 25 / landing-bridge of 30": 0.0,
+  "landing-bridge of 25 / contact-carrier of 30": 0.0,
+  "landing-bridge of 25 / contacts of 30": 0.0,
+  "landing-bridge of 25 / landing-bridge of 30": 0.0,
+  "contact-carrier of 27 / contact-carrier of 30": 0.0,
+  "contact-carrier of 27 / contacts of 30": 0.0,
+  "contact-carrier of 27 / landing-bridge of 30": 0.0,
+  "contacts of 27 / contact-carrier of 30": 0.0,
+  "contacts of 27 / contacts of 30": 0.0,
+  "contacts of 27 / landing-bridge of 30": 0.0,
+  "landing-bridge of 27 / contact-carrier of 30": 0.0,
+  "landing-bridge of 27 / contacts of 30": 0.0,
+  "landing-bridge of 27 / landing-bridge of 30": 0.0,
+  "way of the cap / carrier": 0.0,
+  "way of the cap / contacts": 0.0,
+  "27: way in / frame": 0.0,
+  "27: way of the cap / frame": 0.0,
+  "25: way in / frame": 0.0,
+  "25: way of the cap / frame": 0.0,
+  "30: way in / frame": 0.0,
+  "30: way of the cap / frame": 0.0,
+  "turned 60, leant / witness block": 0.0,
+  "turned 120, leant / witness block": 0.0,
+  "turned 180, leant / witness block": 0.0,
+  "turned 240, leant / witness block": 0.0,
+  "turned 300, leant / witness block": 0.0,
+  "27: way of the blades / frame": 0.0,
+  "27: way of the hex key / frame": 0.0,
+  "27: blades, seated / frame": 0.0,
+  "27: printed trial tool, seated / frame": 0.0,
+  "25: way of the blades / frame": 0.0,
+  "25: way of the hex key / frame": 0.0,
+  "25: blades, seated / frame": 0.0,
+  "25: printed trial tool, seated / frame": 0.0,
+  "30: way of the blades / frame": 0.0,
+  "30: way of the hex key / frame": 0.0,
+  "30: blades, seated / frame": 0.0,
+  "30: printed trial tool, seated / frame": 0.0,
+  "way of the blades / module-body": 0.0,
+  "way of the blades / module-face": 0.0,
+  "way of the blades / blank": 0.0,
+  "blades, seated / module-body": 0.0,
+  "blades, seated / module-face": 0.0,
+  "blades, seated / blank": 0.0,
+  "printed trial tool / module-body": 0.0,
+  "printed trial tool / module-face": 0.0,
+  "printed trial tool / blank": 0.0,
+  "way of the hex key / module-body": 0.0,
+  "way of the hex key / module-face": 0.0,
+  "way of the hex key / blank": 0.0,
+  "handle / blades": 0.0,
+  "block / leaf at rest": 0.0,
+  "block / module-body": 0.0,
+  "finger leaf at rest / finger body and face": 0.0,
+  "finger leaf squeezed / finger body and face": 0.0,
+  "finger body / finger frame": 0.0,
+  "finger face / finger frame": 0.0,
+  "finger leaves at rest / finger frame": 0.0,
+  "finger way in / finger frame": 0.0,
+  "finger body / finger face": 0.0,
+  "contact carrier / finger frame": 0.0
+ },
+ "straightOutPastNeighbours": {
+  "27 out past 25": {
+   "overlapMm3": 0.0,
+   "sidewaysNeeded": 0.0
+  },
+  "27 out past 30": {
+   "overlapMm3": 0.0,
+   "sidewaysNeeded": 0.0
+  },
+  "25 out past 27": {
+   "overlapMm3": 0.0,
+   "sidewaysNeeded": 0.0
+  },
+  "25 out past 30": {
+   "overlapMm3": 0.0,
+   "sidewaysNeeded": 0.0
+  },
+  "30 out past 27": {
+   "overlapMm3": 0.0,
+   "sidewaysNeeded": 0.0
+  },
+  "30 out past 25": {
+   "overlapMm3": 0.0,
+   "sidewaysNeeded": 0.0
+  }
+ },
+ "wrongTurns": {
+  "pressedSquare": {
+   "60": {
+    "overlapMm3Pressed1p5IntoTheMouth": [
+     12.9,
+     12.9,
+     12.9
+    ]
+   },
+   "120": {
+    "overlapMm3Pressed1p5IntoTheMouth": [
+     12.9,
+     12.9,
+     12.9
+    ]
+   },
+   "180": {
+    "overlapMm3Pressed1p5IntoTheMouth": [
+     12.9,
+     12.9,
+     12.9
+    ]
+   },
+   "240": {
+    "overlapMm3Pressed1p5IntoTheMouth": [
+     12.9,
+     12.9,
+     12.9
+    ]
+   },
+   "300": {
+    "overlapMm3Pressed1p5IntoTheMouth": [
+     12.9,
+     12.9,
+     12.9
+    ]
+   }
+  },
+  "leantAndTwisted": {
+   "60": {
+    "padsToPinTips": 2.0,
+    "backToPinTips": 1.3,
+    "interfaceSaysBack": 2.1,
+    "leanDeg": 20.0,
+    "twistDeg": 0.4,
+    "solidsLeastGapToPins": [
+     4.0,
+     1.9
+    ],
+    "poseOverlapWithPocketMm3": 0.0
+   },
+   "120": {
+    "padsToPinTips": 2.4,
+    "backToPinTips": 2.1,
+    "interfaceSaysBack": 2.2,
+    "leanDeg": 20.0,
+    "twistDeg": -0.3,
+    "solidsLeastGapToPins": [
+     10.7,
+     1.9
+    ],
+    "poseOverlapWithPocketMm3": 0.0
+   },
+   "180": {
+    "padsToPinTips": 3.2,
+    "backToPinTips": 1.2,
+    "interfaceSaysBack": 2.1,
+    "leanDeg": 20.0,
+    "twistDeg": -0.9,
+    "solidsLeastGapToPins": [
+     20.5,
+     1.6
+    ],
+    "poseOverlapWithPocketMm3": 0.0
+   },
+   "240": {
+    "padsToPinTips": 2.9,
+    "backToPinTips": 1.3,
+    "interfaceSaysBack": 1.9,
+    "leanDeg": 20.0,
+    "twistDeg": -1.1,
+    "solidsLeastGapToPins": [
+     10.4,
+     1.6
+    ],
+    "poseOverlapWithPocketMm3": 0.0
+   },
+   "300": {
+    "padsToPinTips": 3.1,
+    "backToPinTips": 1.3,
+    "interfaceSaysBack": 2.2,
+    "leanDeg": 20.0,
+    "twistDeg": 0.3,
+    "solidsLeastGapToPins": [
+     2.8,
+     1.6
+    ],
+    "poseOverlapWithPocketMm3": 0.0
+   }
+  },
+  "leastGapOfSolidsByLeanDeg": {
+   "20": {
+    "goldPadsAlone": 3.9,
+    "wholePadPlate": 2.8,
+    "plasticBack": 1.6
+   },
+   "22": {
+    "goldPadsAlone": 2.6,
+    "wholePadPlate": 1.9,
+    "plasticBack": 0.5
+   },
+   "24": {
+    "goldPadsAlone": 2.2,
+    "wholePadPlate": 1.0,
+    "plasticBack": 0.0
+   },
+   "26": {
+    "goldPadsAlone": 1.8,
+    "wholePadPlate": 0.5,
+    "plasticBack": 0.0
+   }
+  },
+  "interfaceSaysLeastGold": {
+   "20": 3.2,
+   "22": 2.5,
+   "24": 2.2,
+   "anyLean": 2.1
+  },
+  "note": "Leant by 20 degrees at most, as module.ts assumes; leastGapOfSolidsByLeanDeg goes past that. A search in a pocket with every play in the wrong turn's favour, then tested with the solids. A search is not a proof. padsToPinTips is the depth of the pad field as an endless plane; wholePadPlate is the plate as built, plastic and copper; padsToPinTips and backToPinTips measure depth only, to pins 0.1 longer than drawn, as in module.ts; the solids' gaps are true distances to the pins as drawn"
+ },
+ "clearancesMm": {
+  "module to pocket, each side": {
+   "drawn": 0.3,
+   "interface": 0.3,
+   "designWorst": 0.15,
+   "asPrintedWorst": 0.1,
+   "note": "worst: 0.05 a side of the module, 0.1 of the pocket (J)"
+  },
+  "cut corner to pocket": {
+   "drawn": 0.3,
+   "interface": 0.3,
+   "designWorst": 0.1,
+   "asPrintedWorst": 0.1,
+   "note": "worst: 0.1 each, interface.json"
+  },
+  "catch flat to ledge": {
+   "drawn": 0.15,
+   "interface": 0.15,
+   "designWorst": -0.0,
+   "asPrintedWorst": -0.05,
+   "note": "worst: as the first row"
+  },
+  "hook holds on ledge": {
+   "drawn": 0.5,
+   "interface": 0.5,
+   "designWorst": 0.25,
+   "asPrintedWorst": 0.3,
+   "note": "worst: interface.json"
+  },
+  "cap to hole in the floor": {
+   "drawn": 0.7,
+   "interface": 0.7,
+   "designWorst": 0.3,
+   "asPrintedWorst": 0.5,
+   "note": "worst: module moved to one side"
+  },
+  "cap to contact collars": {
+   "drawn": 2.47,
+   "interface": 2.47,
+   "designWorst": 2.07,
+   "asPrintedWorst": 2.27,
+   "note": "worst: module moved to one side"
+  },
+  "printed cap on post, across": {
+   "drawn": 0.4,
+   "interface": null,
+   "designWorst": 0.4,
+   "asPrintedWorst": 0.25,
+   "note": "the aluminium cap has 0.2"
+  },
+  "leaf-printed: hook face clears its ledge with the U tool": {
+   "drawn": 0.45,
+   "interface": null,
+   "designWorst": 0.25,
+   "asPrintedWorst": 0.25,
+   "note": "worst: interface.json"
+  },
+  "leaf-acetal: hook face clears its ledge with the U tool": {
+   "drawn": 0.48,
+   "interface": 0.48,
+   "designWorst": 0.28,
+   "asPrintedWorst": 0.28,
+   "note": "worst: interface.json"
+  },
+  "leaf-printed: the same with the hex key": {
+   "drawn": 0.4,
+   "interface": null,
+   "designWorst": 0.2,
+   "asPrintedWorst": 0.2,
+   "note": "worst: interface.json"
+  },
+  "leaf-acetal: the same with the hex key": {
+   "drawn": 0.43,
+   "interface": 0.43,
+   "designWorst": 0.23,
+   "asPrintedWorst": 0.23,
+   "note": "worst: interface.json"
+  },
+  "leaf-printed: the whole hook clears the ledge, U tool": {
+   "drawn": 0.45,
+   "interface": null,
+   "designWorst": 0.25,
+   "asPrintedWorst": 0.25,
+   "note": "the hook leans when open; its tip slopes back for that"
+  },
+  "leaf-printed: the whole hook clears the ledge, hex key": {
+   "drawn": 0.4,
+   "interface": null,
+   "designWorst": 0.2,
+   "asPrintedWorst": 0.2,
+   "note": "the hook leans when open; its tip slopes back for that"
+  },
+  "leaf-acetal: the whole hook clears the ledge, U tool": {
+   "drawn": 0.48,
+   "interface": null,
+   "designWorst": 0.28,
+   "asPrintedWorst": 0.28,
+   "note": "the hook leans when open; its tip slopes back for that"
+  },
+  "leaf-acetal: the whole hook clears the ledge, hex key": {
+   "drawn": 0.43,
+   "interface": null,
+   "designWorst": 0.23,
+   "asPrintedWorst": 0.23,
+   "note": "the hook leans when open; its tip slopes back for that"
+  },
+  "leaf-printed, open, to the wall behind": {
+   "drawn": 0.26,
+   "interface": null,
+   "designWorst": 0.21,
+   "asPrintedWorst": 0.06,
+   "note": "worst: 0.05 (J)"
+  },
+  "leaf-acetal, open, to the wall behind": {
+   "drawn": 0.53,
+   "interface": null,
+   "designWorst": 0.48,
+   "asPrintedWorst": 0.33,
+   "note": "worst: 0.05 (J)"
+  },
+  "tool tip in its slot": {
+   "drawn": 0.13,
+   "interface": 0.13,
+   "designWorst": 0.08,
+   "asPrintedWorst": -0.07,
+   "note": "worst: 0.05 (J)"
+  },
+  "nib over the groove's floor": {
+   "drawn": 0.18,
+   "interface": null,
+   "designWorst": 0.13,
+   "asPrintedWorst": -0.02,
+   "note": "worst: 0.05 (J)"
+  },
+  "tails of the pins to the shell": {
+   "drawn": 2.1,
+   "interface": null,
+   "designWorst": 1.95,
+   "asPrintedWorst": 2.0,
+   "note": "J"
+  }
+ },
+ "contactTravelMm": {
+  "nominal": 0.81,
+  "fromSolids": 0.81,
+  "limits": [
+   0.3,
+   1.27
+  ],
+  "with0to10ShimsOf0p1": [
+   1.31,
+   1.21,
+   1.11,
+   1.01,
+   0.91,
+   0.81,
+   0.71,
+   0.61,
+   0.51,
+   0.41,
+   0.31
+  ],
+  "seatPadClosesLaterBy": 0.15
+ },
+ "capAndPost": {
+  "travelInUntilThePostStopsIt": 1.4,
+  "travelOutUntilThePinsStopIt": 1.5,
+  "springLengthDrawn": 12.0,
+  "springForceN": 3
+ },
+ "neighbours": {
+  "sockets": [
+   27,
+   25,
+   30
+  ],
+  "rightHanded": true,
+  "pairs": {
+   "27-25": {
+    "moduleToModule": 2.09,
+    "angleDeg": 34.6,
+    "centres": 46.62
+   },
+   "25-30": {
+    "moduleToModule": 0.91,
+    "angleDeg": 27.0,
+    "centres": 46.55
+   },
+   "27-30": {
+    "moduleToModule": 1.61,
+    "angleDeg": 33.9,
+    "centres": 46.14
+   }
+  }
+ },
+ "tool": {
+  "bladeToNeighbourMm": {
+   "27, beside the contacts": 2.02,
+   "27, opposite": 35.79,
+   "25, beside the contacts": 37.24,
+   "25, opposite": 1.55,
+   "30, beside the contacts": 1.65,
+   "30, opposite": 36.01
+  },
+  "handleSeatedToNeighbourMm": {
+   "27": 8.0,
+   "25": 7.4,
+   "30": 5.4
+  },
+  "handleSeatedToFrameMm": {
+   "27": 10.3,
+   "25": 10.1,
+   "30": 8.3
+  },
+  "seatedBladeSlopePressesTheLeafByMm": {
+   "leaf-printed": 0.0,
+   "leaf-acetal": 0.0
+  },
+  "bladeEndToPinTipsMm": 4.0,
+  "bladeStaysClearOfMm": {
+   "sealLip": 2.2,
+   "leafFoot": 2.1,
+   "leafFootInDepth": 2.1,
+   "pins, straight": 5.9,
+   "pins, module pressed home, moved 0.3 and leant": 5.2,
+   "leanDeg": 2.6
+  },
+  "bladeStopOnBorder": 0.0,
+  "leafMovesWhenBlockedMm": 0.12,
+  "bladeToLeafBehindTheRidgeMm": {
+   "seated": 0.022,
+   "leastOnTheWayIn": 0.022,
+   "withThisFarToGo": 0.0
+  },
+  "handleToNeighbourModuleLeant3degMm": 3.7
+ },
+ "frameWallMm": {
+  "27, beside the contacts, +": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "27, beside the contacts, -": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "27, opposite, +": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "27, opposite, -": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "25, beside the contacts, +": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "25, beside the contacts, -": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "25, opposite, +": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "25, opposite, -": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "30, beside the contacts, +": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "30, beside the contacts, -": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "30, opposite, +": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  },
+  "30, opposite, -": {
+   "behindRecess": 0.85,
+   "behindPlainWallAt10": 0.7,
+   "true": true
+  }
+ },
+ "wholeHookClearsMm": {
+  "U tool": {
+   "drawn": 0.476,
+   "atDepth": 5.5,
+   "worst": 0.28,
+   "withAHair": 0.38,
+   "withAHairWorst": 0.18,
+   "withALayerWorst": 0.08,
+   "moduleSaysWithAHairWorst": 0.18
+  },
+  "hex key": {
+   "drawn": 0.428,
+   "atDepth": 5.5,
+   "worst": 0.23,
+   "withAHair": 0.33,
+   "withAHairWorst": 0.13,
+   "withALayerWorst": 0.03,
+   "moduleSaysWithAHairWorst": 0.13
+  }
+ },
+ "wayOut": {
+  "27 out past 25": {
+   "straight": 2.09
+  },
+  "27 out past 30": {
+   "straight": 1.62
+  },
+  "25 out past 27": {
+   "straight": 1.45
+  },
+  "25 out past 30": {
+   "straight": 0.78,
+   "1 deg": {
+    "possibleAfterMm": 0,
+    "roomIfHeldAway": 0.73,
+    "roomIfItSagsAgainstThePocket": 0.56
+   },
+   "2 deg": {
+    "possibleAfterMm": 0,
+    "roomIfHeldAway": 0.58,
+    "roomIfItSagsAgainstThePocket": 0.49
+   },
+   "3 deg": {
+    "possibleAfterMm": 2,
+    "roomIfHeldAway": 0.48,
+    "roomIfItSagsAgainstThePocket": 0.45
+   }
+  },
+  "30 out past 27": {
+   "straight": 0.33,
+   "1 deg": {
+    "possibleAfterMm": 0,
+    "roomIfHeldAway": 0.27,
+    "roomIfItSagsAgainstThePocket": 0.07
+   },
+   "2 deg": {
+    "possibleAfterMm": 0,
+    "roomIfHeldAway": 0.09,
+    "roomIfItSagsAgainstThePocket": -0.03
+   },
+   "3 deg": {
+    "possibleAfterMm": 4,
+    "roomIfHeldAway": -0.08,
+    "roomIfItSagsAgainstThePocket": -0.11
+   }
+  },
+  "30 out past 25": {
+   "straight": 0.91,
+   "1 deg": {
+    "possibleAfterMm": 0,
+    "roomIfHeldAway": 0.93,
+    "roomIfItSagsAgainstThePocket": 0.58
+   },
+   "2 deg": {
+    "possibleAfterMm": 0,
+    "roomIfHeldAway": 0.66,
+    "roomIfItSagsAgainstThePocket": 0.54
+   },
+   "3 deg": {
+    "possibleAfterMm": 2,
+    "roomIfHeldAway": 0.49,
+    "roomIfItSagsAgainstThePocket": 0.49
+   }
+  },
+  "capRimToItsHoleMm": {
+   "0 deg": 0.4,
+   "1 deg": 0.29,
+   "2 deg": 0.17,
+   "3 deg": 0.06
+  }
+ },
+ "wayOutStraightWholeHelmet": [
+  "4 past 2: 0.32",
+  "25 past 24: 0.32",
+  "26 past 21: 0.32",
+  "26 past 24: 0.32",
+  "30 past 27: 0.33",
+  "31 past 28: 0.33",
+  "14 past 12: 0.39",
+  "8 past 11: 0.49"
+ ],
+ "fingerPiece": {
+  "copyOfSocket": 25,
+  "fixedNeighbour": 20,
+  "roomAtTheFaceMm": 1.37,
+  "layoutSaid": 1.3,
+  "squeezeN": 5.07,
+  "capMoves": 1.45,
+  "designSqueezeN": 6.3
+ },
+ "mass": {
+  "withoutBallastG": 13.3,
+  "targetG": 21.9,
+  "ballastG": 8.6,
+  "ballastRoomCm3": 10.6,
+  "densityNeeded": 0.8,
+  "balanceDepthWantedMm": 8.3,
+  "ballastMiddleAtDepthMm": 8.0,
+  "nylonG": 122.2
+ },
+ "leaves": {
+  "leaf-printed": {
+   "ridgeMoves": 0.82,
+   "forceN": 17.32,
+   "strainPct": 2.66,
+   "hookMoves": 0.95,
+   "hookClears": 0.45,
+   "foldsAtN": 81.34,
+   "foldsSlowlyAtN": 56.31,
+   "snapEachN": 7.78
+  },
+  "leaf-acetal": {
+   "ridgeMoves": 0.82,
+   "forceN": 22.29,
+   "strainPct": 2.0,
+   "hookMoves": 0.98,
+   "hookClears": 0.48,
+   "foldsAtN": 85.54,
+   "foldsSlowlyAtN": 59.22,
+   "snapEachN": 9.38
+  }
+ },
+ "forcesN": {
+  "byFriction": {
+   "leaf-printed": {
+    "0.1": {
+     "letGo": 17.2,
+     "pastTheHooks": 6.5
+    },
+    "0.2": {
+     "letGo": 25.9,
+     "pastTheHooks": 8.3
+    },
+    "0.3": {
+     "letGo": 34.7,
+     "pastTheHooks": 10.3
+    }
+   },
+   "leaf-acetal": {
+    "0.1": {
+     "letGo": 22.1,
+     "pastTheHooks": 7.8
+    },
+    "0.2": {
+     "letGo": 33.3,
+     "pastTheHooks": 10.0
+    },
+    "0.3": {
+     "letGo": 44.7,
+     "pastTheHooks": 12.4
+    }
+   }
+  },
+  "moduleSays": {
+   "letGo": 33.27,
+   "hexKeyEachSide": 43.62,
+   "pastTheHooks": 9.97,
+   "pressHome": 17.33,
+   "pressHomeWorst": 24.89
+  },
+  "pullThatFoldsBothLeavesOfADummyWithoutSprings": {
+   "leaf-printed": 163.0,
+   "leaf-acetal": 171.0
+  },
+  "hookBesideContactsWorstWith10NHairPull": 26.4,
+  "middlePullThatGivesIt": 34.0
+ },
+ "old40mmOutline": {
+  "overlapWhenFullyInMm3": {
+   "0": 0.0,
+   "60": 0.0,
+   "120": 0.0,
+   "180": 0.0,
+   "240": 0.0,
+   "300": 0.0
+  },
+  "sidePlayMm": 2.8,
+  "catchHolds": false,
+  "padRowsMissPinRowsBy": 2.5
+ },
+ "interfaceCheck": {
+  "across flats": [
+   45.0,
+   45
+  ],
+  "cut corner from the middle": [
+   23.5,
+   23.5
+  ],
+  "depth, face of border to back": [
+   15.75,
+   15.75
+  ],
+  "pocket across flats": [
+   45.6,
+   45.6
+  ],
+  "pocket at the cut corner": [
+   23.8,
+   23.8
+  ],
+  "post length": [
+   13.27,
+   13.27
+  ],
+  "cap across": [
+   18.0,
+   18
+  ],
+  "cap top at r": [
+   21.0,
+   21
+  ],
+  "pocket corners differ by at most": 0.004
+ },
+ "result": "all checks pass"
+}

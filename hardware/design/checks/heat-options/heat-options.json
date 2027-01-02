@@ -1,0 +1,4817 @@
+{
+ "_generator": "hardware/design/checks/heat-options/heat-options.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document. No limit and no protocol is changed.",
+ "units": "Watts are heat unless a name says electrical. thermal.md's 18.7 and 13.9 W are electrical.",
+ "checks": {
+  "all20Heat25": 12.2,
+  "all20Electrical25": 18.7,
+  "march": {
+   "settledAgainstSteadyKperW": 0,
+   "stepOf5sAgainst1sKperW": 0.0073,
+   "risePerWatt": 8.22
+  }
+ },
+ "emitters": {
+  "target": {
+   "what": "Design targets, NP-HW-HEXTILE-001 §4.3 and §8.1",
+   "efficiency": {
+    "r": 0.3,
+    "n": 0.4,
+    "x": 0.05
+   },
+   "feedShare": {
+    "r": 0.96,
+    "n": 0.93,
+    "x": 0.99
+   },
+   "peakMwCm2": {
+    "r": 403,
+    "n": 403,
+    "x": 28
+   }
+  },
+  "today": {
+   "what": "Best parts that fit the present 3.80 mm lattice: Cree JE2835AHR and Ushio SMT830, electronic-candidates.md",
+   "efficiency": {
+    "r": 0.48,
+    "n": 0.34,
+    "x": 0.05
+   },
+   "feedShare": {
+    "r": 0.94,
+    "n": 0.93,
+    "x": 0.99
+   },
+   "peakMwCm2": {
+    "r": 403,
+    "n": 229,
+    "x": 28
+   }
+  },
+  "best": {
+   "what": "Best figures recorded, needing a wider lattice: Luminus MP-2835-1100-DR and SST-10-IRD-810",
+   "efficiency": {
+    "r": 0.53,
+    "n": 0.52,
+    "x": 0.05
+   },
+   "feedShare": {
+    "r": 0.92,
+    "n": 0.94,
+    "x": 0.99
+   },
+   "peakMwCm2": {
+    "r": 403,
+    "n": 403,
+    "x": 28
+   }
+  }
+ },
+ "protocols": [
+  {
+   "name": "Gamma Focus",
+   "fits20": false,
+   "tiles": 27,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 20,
+   "lightAtFace": 161,
+   "askTile": 3.55,
+   "askTotal": 95.9,
+   "askElectrical": 142,
+   "askTileToday": 2.35,
+   "askTileBest": 1.82,
+   "askTileFeedOff": 3.29,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 6.9,
+   "times30": 9.2,
+   "times30m": 13,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Alpha Calm",
+   "fits20": false,
+   "tiles": 34,
+   "note": "",
+   "continuous": false,
+   "hz40": false,
+   "minutes": 20,
+   "lightAtFace": 151,
+   "askTile": 3.33,
+   "askTotal": 113.2,
+   "askElectrical": 167.7,
+   "askTileToday": 2.28,
+   "askTileBest": 1.7,
+   "askTileFeedOff": 3.08,
+   "allowed25": 0.46,
+   "allowed30": 0.34,
+   "allowed25m": 0.35,
+   "allowed30m": 0.24,
+   "times25": 7.3,
+   "times30": 9.7,
+   "times30m": 13.8,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Deep Sleep",
+   "fits20": false,
+   "tiles": 16,
+   "note": "",
+   "continuous": false,
+   "hz40": false,
+   "minutes": 45,
+   "lightAtFace": 121,
+   "askTile": 2.66,
+   "askTotal": 42.6,
+   "askElectrical": 63.1,
+   "askTileToday": 2.09,
+   "askTileBest": 1.36,
+   "askTileFeedOff": 2.46,
+   "allowed25": 0.67,
+   "allowed30": 0.5,
+   "allowed25m": 0.52,
+   "allowed30m": 0.36,
+   "times25": 4,
+   "times30": 5.3,
+   "times30m": 7.4,
+   "ideal25": 3.84
+  },
+  {
+   "name": "Memory Boost",
+   "fits20": true,
+   "tiles": 6,
+   "note": "The emitters give 28 mW/cm² at most; heat is at that",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 30,
+   "lightAtFace": 28,
+   "askTile": 5.99,
+   "askTotal": 36,
+   "askElectrical": 37.7,
+   "askTileToday": 5.99,
+   "askTileBest": 5.99,
+   "askTileFeedOff": 5.94,
+   "allowed25": 1.06,
+   "allowed30": 0.79,
+   "allowed25m": 0.84,
+   "allowed30m": 0.57,
+   "times25": 5.7,
+   "times30": 7.5,
+   "times30m": 10.4,
+   "ideal25": 3.84
+  },
+  {
+   "name": "Anxiety Relief",
+   "fits20": true,
+   "tiles": 14,
+   "note": "",
+   "continuous": false,
+   "hz40": false,
+   "minutes": 20,
+   "lightAtFace": 131,
+   "askTile": 2.88,
+   "askTotal": 40.4,
+   "askElectrical": 59.8,
+   "askTileToday": 2.15,
+   "askTileBest": 1.48,
+   "askTileFeedOff": 2.67,
+   "allowed25": 0.71,
+   "allowed30": 0.53,
+   "allowed25m": 0.56,
+   "allowed30m": 0.38,
+   "times25": 4.1,
+   "times30": 5.4,
+   "times30m": 7.5,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Flow State",
+   "fits20": false,
+   "tiles": 30,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 25,
+   "lightAtFace": 161,
+   "askTile": 3.55,
+   "askTotal": 103,
+   "askElectrical": 152.5,
+   "askTileToday": 2.35,
+   "askTileBest": 1.82,
+   "askTileFeedOff": 3.29,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 7,
+   "times30": 9.3,
+   "times30m": 13.1,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Vascular Baseline",
+   "fits20": false,
+   "tiles": 34,
+   "note": "",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 30,
+   "lightAtFace": 645,
+   "askTile": 14.2,
+   "askTotal": 482.9,
+   "askElectrical": 715.5,
+   "askTileToday": 9.38,
+   "askTileBest": 7.26,
+   "askTileFeedOff": 13.14,
+   "allowed25": 0.46,
+   "allowed30": 0.34,
+   "allowed25m": 0.35,
+   "allowed30m": 0.24,
+   "times25": 31.2,
+   "times30": 41.6,
+   "times30m": 58.7,
+   "ideal25": 3.82
+  },
+  {
+   "name": "ADHD Focus",
+   "fits20": true,
+   "tiles": 14,
+   "note": "",
+   "continuous": false,
+   "hz40": false,
+   "minutes": 40,
+   "lightAtFace": 141,
+   "askTile": 3.11,
+   "askTotal": 43.5,
+   "askElectrical": 64.4,
+   "askTileToday": 2.22,
+   "askTileBest": 1.59,
+   "askTileFeedOff": 2.87,
+   "allowed25": 0.71,
+   "allowed30": 0.53,
+   "allowed25m": 0.56,
+   "allowed30m": 0.38,
+   "times25": 4.4,
+   "times30": 5.9,
+   "times30m": 8.1,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Focus Prime",
+   "fits20": false,
+   "tiles": 34,
+   "note": "",
+   "continuous": false,
+   "hz40": false,
+   "minutes": 20,
+   "lightAtFace": 161,
+   "askTile": 3.55,
+   "askTotal": 120.7,
+   "askElectrical": 178.9,
+   "askTileToday": 2.35,
+   "askTileBest": 1.82,
+   "askTileFeedOff": 3.29,
+   "allowed25": 0.46,
+   "allowed30": 0.34,
+   "allowed25m": 0.35,
+   "allowed30m": 0.24,
+   "times25": 7.8,
+   "times30": 10.4,
+   "times30m": 14.7,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Gamma + Theta",
+   "fits20": false,
+   "tiles": 30,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 20,
+   "lightAtFace": 151,
+   "askTile": 3.33,
+   "askTotal": 96.3,
+   "askElectrical": 142.7,
+   "askTileToday": 2.28,
+   "askTileBest": 1.7,
+   "askTileFeedOff": 3.08,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 6.5,
+   "times30": 8.7,
+   "times30m": 12.3,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Full T1 Immersive",
+   "fits20": false,
+   "tiles": 34,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 30,
+   "lightAtFace": 151,
+   "askTile": 3.33,
+   "askTotal": 113.2,
+   "askElectrical": 167.7,
+   "askTileToday": 2.28,
+   "askTileBest": 1.7,
+   "askTileFeedOff": 3.08,
+   "allowed25": 0.46,
+   "allowed30": 0.34,
+   "allowed25m": 0.35,
+   "allowed30m": 0.24,
+   "times25": 7.3,
+   "times30": 9.7,
+   "times30m": 13.8,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "fits20": false,
+   "tiles": 27,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 11,
+   "lightAtFace": 75,
+   "askTile": 1.36,
+   "askTotal": 36.7,
+   "askElectrical": 58.2,
+   "askTileToday": 1.32,
+   "askTileBest": 0.83,
+   "askTileFeedOff": 1.21,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 2.6,
+   "times30": 3.5,
+   "times30m": 5,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "fits20": false,
+   "tiles": 27,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 20,
+   "lightAtFace": 30,
+   "askTile": 0.55,
+   "askTotal": 14.8,
+   "askElectrical": 23.5,
+   "askTileToday": 0.7,
+   "askTileBest": 0.34,
+   "askTileFeedOff": 0.49,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 1.1,
+   "times30": 1.4,
+   "times30m": 2,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "fits20": true,
+   "tiles": 14,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 10,
+   "lightAtFace": 71,
+   "askTile": 1.29,
+   "askTotal": 18.1,
+   "askElectrical": 28.6,
+   "askTileToday": 1.32,
+   "askTileBest": 0.79,
+   "askTileFeedOff": 1.15,
+   "allowed25": 0.71,
+   "allowed30": 0.53,
+   "allowed25m": 0.56,
+   "allowed30m": 0.38,
+   "times25": 1.8,
+   "times30": 2.4,
+   "times30m": 3.4,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Alzheimer's 1064 nm",
+   "fits20": false,
+   "tiles": 27,
+   "note": "The emitters give 28 mW/cm² at most; heat is at that",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 6,
+   "lightAtFace": 28,
+   "askTile": 5.99,
+   "askTotal": 161.8,
+   "askElectrical": 169.9,
+   "askTileToday": 5.99,
+   "askTileBest": 5.99,
+   "askTileFeedOff": 5.94,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 11.7,
+   "times30": 15.6,
+   "times30m": 22,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Depression, Cassano",
+   "fits20": true,
+   "tiles": 14,
+   "note": "",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 30,
+   "lightAtFace": 36,
+   "askTile": 0.65,
+   "askTotal": 9.1,
+   "askElectrical": 14.5,
+   "askTileToday": 0.83,
+   "askTileBest": 0.4,
+   "askTileFeedOff": 0.58,
+   "allowed25": 0.71,
+   "allowed30": 0.53,
+   "allowed25m": 0.56,
+   "allowed30m": 0.38,
+   "times25": 0.9,
+   "times30": 1.2,
+   "times30m": 1.7,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Depression, Schiffer",
+   "fits20": true,
+   "tiles": 8,
+   "note": "",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 8,
+   "lightAtFace": 250,
+   "askTile": 4.53,
+   "askTotal": 36.2,
+   "askElectrical": 57.4,
+   "askTileToday": 5.28,
+   "askTileBest": 2.77,
+   "askTileFeedOff": 4.05,
+   "allowed25": 0.93,
+   "allowed30": 0.7,
+   "allowed25m": 0.74,
+   "allowed30m": 0.5,
+   "times25": 4.9,
+   "times30": 6.5,
+   "times30m": 9,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "fits20": true,
+   "tiles": 14,
+   "note": "",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 20,
+   "lightAtFace": 30,
+   "askTile": 0.54,
+   "askTotal": 7.6,
+   "askElectrical": 12.1,
+   "askTileToday": 0.69,
+   "askTileBest": 0.33,
+   "askTileFeedOff": 0.49,
+   "allowed25": 0.71,
+   "allowed30": 0.53,
+   "allowed25m": 0.56,
+   "allowed30m": 0.38,
+   "times25": 0.8,
+   "times30": 1,
+   "times30m": 1.4,
+   "ideal25": 3.83
+  },
+  {
+   "name": "Anxiety, Wang",
+   "fits20": true,
+   "tiles": 6,
+   "note": "",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 31,
+   "lightAtFace": 310,
+   "askTile": 5.61,
+   "askTotal": 33.7,
+   "askElectrical": 53.4,
+   "askTileToday": 5.28,
+   "askTileBest": 3.44,
+   "askTileFeedOff": 5.02,
+   "allowed25": 1.06,
+   "allowed30": 0.79,
+   "allowed25m": 0.84,
+   "allowed30m": 0.57,
+   "times25": 5.3,
+   "times30": 7.1,
+   "times30m": 9.8,
+   "ideal25": 3.84
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "fits20": false,
+   "tiles": 27,
+   "note": "",
+   "continuous": true,
+   "hz40": false,
+   "minutes": 10,
+   "lightAtFace": 22,
+   "askTile": 0.4,
+   "askTotal": 10.8,
+   "askElectrical": 17.1,
+   "askTileToday": 0.51,
+   "askTileBest": 0.24,
+   "askTileFeedOff": 0.36,
+   "allowed25": 0.51,
+   "allowed30": 0.38,
+   "allowed25m": 0.4,
+   "allowed30m": 0.27,
+   "times25": 0.8,
+   "times30": 1,
+   "times30m": 1.5,
+   "ideal25": 3.82
+  },
+  {
+   "name": "Autism",
+   "fits20": true,
+   "tiles": 4,
+   "note": "No channel gives 850 nm; heat as if 830 nm",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 6,
+   "lightAtFace": 20,
+   "askTile": 0.36,
+   "askTotal": 1.5,
+   "askElectrical": 2.3,
+   "askTileToday": 0.46,
+   "askTileBest": 0.22,
+   "askTileFeedOff": 0.33,
+   "allowed25": 1.53,
+   "allowed30": 1.14,
+   "allowed25m": 1.22,
+   "allowed30m": 0.83,
+   "times25": 0.2,
+   "times30": 0.3,
+   "times30m": 0.4,
+   "ideal25": 3.85
+  },
+  {
+   "name": "Parkinson's",
+   "fits20": true,
+   "tiles": 5,
+   "note": "",
+   "continuous": false,
+   "hz40": true,
+   "minutes": 20,
+   "lightAtFace": 101,
+   "askTile": 2.22,
+   "askTotal": 11.1,
+   "askElectrical": 16.4,
+   "askTileToday": 1.8,
+   "askTileBest": 1.13,
+   "askTileFeedOff": 2.05,
+   "allowed25": 1.35,
+   "allowed30": 1.01,
+   "allowed25m": 1.07,
+   "allowed30m": 0.73,
+   "times25": 1.6,
+   "times30": 2.2,
+   "times30m": 3,
+   "ideal25": 3.84
+  }
+ ],
+ "sessions": [
+  {
+   "name": "Gamma Focus",
+   "minutes": 20,
+   "ask": 3.55,
+   "c25": {
+    "steady": 0.51,
+    "session": 0.78,
+    "over": 2.17
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 0.59,
+    "over": 1.58
+   }
+  },
+  {
+   "name": "Alpha Calm",
+   "minutes": 20,
+   "ask": 3.33,
+   "c25": {
+    "steady": 0.46,
+    "session": 0.72,
+    "over": 2.33
+   },
+   "c30": {
+    "steady": 0.34,
+    "session": 0.54,
+    "over": 1.67
+   }
+  },
+  {
+   "name": "Deep Sleep",
+   "minutes": 45,
+   "ask": 2.66,
+   "c25": {
+    "steady": 0.67,
+    "session": 0.74,
+    "over": 3.33
+   },
+   "c30": {
+    "steady": 0.5,
+    "session": 0.56,
+    "over": 2.33
+   }
+  },
+  {
+   "name": "Memory Boost",
+   "minutes": 30,
+   "ask": 5.99,
+   "c25": {
+    "steady": 1.06,
+    "session": 1.81,
+    "over": 1.25
+   },
+   "c30": {
+    "steady": 0.79,
+    "session": 1.36,
+    "over": 0.92
+   }
+  },
+  {
+   "name": "Anxiety Relief",
+   "minutes": 20,
+   "ask": 2.88,
+   "c25": {
+    "steady": 0.71,
+    "session": 0.97,
+    "over": 3.17
+   },
+   "c30": {
+    "steady": 0.53,
+    "session": 0.73,
+    "over": 2.17
+   }
+  },
+  {
+   "name": "Flow State",
+   "minutes": 25,
+   "ask": 3.55,
+   "c25": {
+    "steady": 0.51,
+    "session": 0.71,
+    "over": 2.25
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 0.53,
+    "over": 1.58
+   }
+  },
+  {
+   "name": "Vascular Baseline",
+   "minutes": 30,
+   "ask": 14.2,
+   "c25": {
+    "steady": 0.46,
+    "session": 0.59,
+    "over": 0.5
+   },
+   "c30": {
+    "steady": 0.34,
+    "session": 0.45,
+    "over": 0.33
+   }
+  },
+  {
+   "name": "ADHD Focus",
+   "minutes": 40,
+   "ask": 3.11,
+   "c25": {
+    "steady": 0.71,
+    "session": 0.78,
+    "over": 2.83
+   },
+   "c30": {
+    "steady": 0.53,
+    "session": 0.59,
+    "over": 2
+   }
+  },
+  {
+   "name": "Focus Prime",
+   "minutes": 20,
+   "ask": 3.55,
+   "c25": {
+    "steady": 0.46,
+    "session": 0.72,
+    "over": 2.17
+   },
+   "c30": {
+    "steady": 0.34,
+    "session": 0.54,
+    "over": 1.58
+   }
+  },
+  {
+   "name": "Gamma + Theta",
+   "minutes": 20,
+   "ask": 3.33,
+   "c25": {
+    "steady": 0.51,
+    "session": 0.78,
+    "over": 2.42
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 0.59,
+    "over": 1.75
+   }
+  },
+  {
+   "name": "Full T1 Immersive",
+   "minutes": 30,
+   "ask": 3.33,
+   "c25": {
+    "steady": 0.46,
+    "session": 0.59,
+    "over": 2.33
+   },
+   "c30": {
+    "steady": 0.34,
+    "session": 0.45,
+    "over": 1.67
+   }
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "minutes": 11,
+   "ask": 1.36,
+   "c25": {
+    "steady": 0.51,
+    "session": 1.08,
+    "over": 7.75
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 0.82,
+    "over": 5.25
+   }
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "minutes": 20,
+   "ask": 0.55,
+   "c25": {
+    "steady": 0.51,
+    "session": 0.78,
+    "over": null
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 0.59,
+    "over": null
+   }
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "minutes": 10,
+   "ask": 1.29,
+   "c25": {
+    "steady": 0.71,
+    "session": 1.34,
+    "over": null
+   },
+   "c30": {
+    "steady": 0.53,
+    "session": 1.01,
+    "over": 6.67
+   }
+  },
+  {
+   "name": "Alzheimer's 1064 nm",
+   "minutes": 6,
+   "ask": 5.99,
+   "c25": {
+    "steady": 0.51,
+    "session": 1.62,
+    "over": 1.17
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 1.22,
+    "over": 0.83
+   }
+  },
+  {
+   "name": "Depression, Cassano",
+   "minutes": 30,
+   "ask": 0.65,
+   "c25": {
+    "steady": 0.71,
+    "session": 0.84,
+    "over": null
+   },
+   "c30": {
+    "steady": 0.53,
+    "session": 0.63,
+    "over": 27.08
+   }
+  },
+  {
+   "name": "Depression, Schiffer",
+   "minutes": 8,
+   "ask": 4.53,
+   "c25": {
+    "steady": 0.93,
+    "session": 1.88,
+    "over": 1.75
+   },
+   "c30": {
+    "steady": 0.7,
+    "session": 1.42,
+    "over": 1.25
+   }
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "minutes": 20,
+   "ask": 0.54,
+   "c25": {
+    "steady": 0.71,
+    "session": 0.97,
+    "over": null
+   },
+   "c30": {
+    "steady": 0.53,
+    "session": 0.73,
+    "over": null
+   }
+  },
+  {
+   "name": "Anxiety, Wang",
+   "minutes": 31,
+   "ask": 5.61,
+   "c25": {
+    "steady": 1.06,
+    "session": 1.86,
+    "over": 1.33
+   },
+   "c30": {
+    "steady": 0.79,
+    "session": 1.4,
+    "over": 1
+   }
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "minutes": 10,
+   "ask": 0.4,
+   "c25": {
+    "steady": 0.51,
+    "session": 1.14,
+    "over": null
+   },
+   "c30": {
+    "steady": 0.38,
+    "session": 0.87,
+    "over": null
+   }
+  },
+  {
+   "name": "Autism",
+   "minutes": 6,
+   "ask": 0.36,
+   "c25": {
+    "steady": 1.53,
+    "session": 2.56,
+    "over": null
+   },
+   "c30": {
+    "steady": 1.14,
+    "session": 1.92,
+    "over": null
+   }
+  },
+  {
+   "name": "Parkinson's",
+   "minutes": 20,
+   "ask": 2.22,
+   "c25": {
+    "steady": 1.35,
+    "session": 1.66,
+    "over": 7.83
+   },
+   "c30": {
+    "steady": 1.01,
+    "session": 1.25,
+    "over": 4
+   }
+  }
+ ],
+ "sessionsHeatCapacityJperK": {
+  "tile": 24,
+  "skin": 26.19,
+  "shell": 463.66
+ },
+ "air": {
+  "fan": {
+   "lps": 4,
+   "gap": 5,
+   "h": 13.57,
+   "hc": 11.5,
+   "v": 1.54,
+   "Re": 959.8,
+   "dp": 6.16,
+   "airRise": 0.26
+  },
+  "front": {
+   "lps": 3,
+   "gap": 5,
+   "h": 14.12,
+   "hc": 11.76,
+   "v": 1.92,
+   "Re": 1199.74,
+   "dp": 8.76,
+   "airRise": 0.22
+  },
+  "hose": {
+   "lps": 2,
+   "gap": 4,
+   "h": 13.18,
+   "hc": 13.52,
+   "v": 0.96,
+   "Re": 479.9,
+   "dp": 4.01,
+   "airRise": 0.48
+  },
+  "coverOnFanStopped": 4.34,
+  "deskFan": 15.4,
+  "sweep": [
+   {
+    "litresPerSecond": 1,
+    "gapMm": 4,
+    "h": 10.6,
+    "airSpeed": 0.5,
+    "pressurePa": 1.7,
+    "all20At25": 14.4,
+    "all20At30": 10.7
+   },
+   {
+    "litresPerSecond": 1,
+    "gapMm": 5,
+    "h": 9.7,
+    "airSpeed": 0.4,
+    "pressurePa": 0.9,
+    "all20At25": 13.6,
+    "all20At30": 10.2
+   },
+   {
+    "litresPerSecond": 2,
+    "gapMm": 4,
+    "h": 13.2,
+    "airSpeed": 1,
+    "pressurePa": 4,
+    "all20At25": 16.6,
+    "all20At30": 12.3
+   },
+   {
+    "litresPerSecond": 2,
+    "gapMm": 5,
+    "h": 11.8,
+    "airSpeed": 0.8,
+    "pressurePa": 2.2,
+    "all20At25": 15.5,
+    "all20At30": 11.5
+   },
+   {
+    "litresPerSecond": 3,
+    "gapMm": 4,
+    "h": 14.6,
+    "airSpeed": 1.4,
+    "pressurePa": 7,
+    "all20At25": 17.7,
+    "all20At30": 13.1
+   },
+   {
+    "litresPerSecond": 3,
+    "gapMm": 5,
+    "h": 12.8,
+    "airSpeed": 1.2,
+    "pressurePa": 4,
+    "all20At25": 16.4,
+    "all20At30": 12.1
+   },
+   {
+    "litresPerSecond": 4,
+    "gapMm": 4,
+    "h": 15.5,
+    "airSpeed": 1.9,
+    "pressurePa": 10.7,
+    "all20At25": 18.4,
+    "all20At30": 13.6
+   },
+   {
+    "litresPerSecond": 4,
+    "gapMm": 5,
+    "h": 13.6,
+    "airSpeed": 1.5,
+    "pressurePa": 6.2,
+    "all20At25": 17,
+    "all20At30": 12.5
+   },
+   {
+    "litresPerSecond": 6,
+    "gapMm": 4,
+    "h": 16.7,
+    "airSpeed": 2.9,
+    "pressurePa": 20,
+    "all20At25": 19.4,
+    "all20At30": 14.2
+   },
+   {
+    "litresPerSecond": 6,
+    "gapMm": 5,
+    "h": 14.6,
+    "airSpeed": 2.3,
+    "pressurePa": 11.8,
+    "all20At25": 17.8,
+    "all20At30": 13.1
+   }
+  ],
+  "loop": {
+   "KperW": 0.46,
+   "h": 20.89
+  },
+  "finFactor": 1.33
+ },
+ "options": [
+  {
+   "id": "base",
+   "name": "As designed",
+   "grams": 0,
+   "all20": {
+    "c20": 15.3,
+    "c25": 12.2,
+    "c30": 9,
+    "c25m": 9.6,
+    "c30m": 6.5
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [],
+    "c25m": [
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Brain injury, Naeser"
+    ],
+    "c30": [],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.51,
+    "Alpha Calm": 0.46,
+    "Deep Sleep": 0.67,
+    "Memory Boost": 1.06,
+    "Anxiety Relief": 0.71,
+    "Flow State": 0.51,
+    "Vascular Baseline": 0.46,
+    "ADHD Focus": 0.71,
+    "Focus Prime": 0.46,
+    "Gamma + Theta": 0.51,
+    "Full T1 Immersive": 0.46,
+    "Alzheimer's, Chun": 0.51,
+    "Alzheimer's, Woźniak-Mitał": 0.51,
+    "Mild impairment, Papi": 0.71,
+    "Alzheimer's 1064 nm": 0.51,
+    "Depression, Cassano": 0.71,
+    "Depression, Schiffer": 0.93,
+    "Anxiety, Maiello": 0.71,
+    "Anxiety, Wang": 1.06,
+    "Brain injury, Naeser": 0.51,
+    "Autism": 1.53,
+    "Parkinson's": 1.35
+   },
+   "allowed30": {
+    "Gamma Focus": 0.38,
+    "Alpha Calm": 0.34,
+    "Deep Sleep": 0.5,
+    "Memory Boost": 0.79,
+    "Anxiety Relief": 0.53,
+    "Flow State": 0.38,
+    "Vascular Baseline": 0.34,
+    "ADHD Focus": 0.53,
+    "Focus Prime": 0.34,
+    "Gamma + Theta": 0.38,
+    "Full T1 Immersive": 0.34,
+    "Alzheimer's, Chun": 0.38,
+    "Alzheimer's, Woźniak-Mitał": 0.38,
+    "Mild impairment, Papi": 0.53,
+    "Alzheimer's 1064 nm": 0.38,
+    "Depression, Cassano": 0.53,
+    "Depression, Schiffer": 0.7,
+    "Anxiety, Maiello": 0.53,
+    "Anxiety, Wang": 0.79,
+    "Brain injury, Naeser": 0.38,
+    "Autism": 1.14,
+    "Parkinson's": 1.01
+   }
+  },
+  {
+   "id": "post",
+   "name": "Better post: 13 mm, 18 mm cap, tapered plate",
+   "grams": 20,
+   "all20": {
+    "c20": 15.6,
+    "c25": 12.4,
+    "c30": 9.2,
+    "c25m": 9.7,
+    "c30m": 6.6
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [],
+    "c25m": [
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Brain injury, Naeser"
+    ],
+    "c30": [],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.52,
+    "Alpha Calm": 0.46,
+    "Deep Sleep": 0.69,
+    "Memory Boost": 1.1,
+    "Anxiety Relief": 0.73,
+    "Flow State": 0.52,
+    "Vascular Baseline": 0.46,
+    "ADHD Focus": 0.73,
+    "Focus Prime": 0.46,
+    "Gamma + Theta": 0.52,
+    "Full T1 Immersive": 0.46,
+    "Alzheimer's, Chun": 0.52,
+    "Alzheimer's, Woźniak-Mitał": 0.52,
+    "Mild impairment, Papi": 0.73,
+    "Alzheimer's 1064 nm": 0.52,
+    "Depression, Cassano": 0.73,
+    "Depression, Schiffer": 0.96,
+    "Anxiety, Maiello": 0.73,
+    "Anxiety, Wang": 1.1,
+    "Brain injury, Naeser": 0.52,
+    "Autism": 1.63,
+    "Parkinson's": 1.42
+   },
+   "allowed30": {
+    "Gamma Focus": 0.39,
+    "Alpha Calm": 0.35,
+    "Deep Sleep": 0.52,
+    "Memory Boost": 0.82,
+    "Anxiety Relief": 0.54,
+    "Flow State": 0.39,
+    "Vascular Baseline": 0.35,
+    "ADHD Focus": 0.54,
+    "Focus Prime": 0.35,
+    "Gamma + Theta": 0.39,
+    "Full T1 Immersive": 0.35,
+    "Alzheimer's, Chun": 0.39,
+    "Alzheimer's, Woźniak-Mitał": 0.39,
+    "Mild impairment, Papi": 0.54,
+    "Alzheimer's 1064 nm": 0.39,
+    "Depression, Cassano": 0.54,
+    "Depression, Schiffer": 0.72,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 0.82,
+    "Brain injury, Naeser": 0.39,
+    "Autism": 1.21,
+    "Parkinson's": 1.06
+   }
+  },
+  {
+   "id": "today",
+   "name": "Best emitters that fit now",
+   "grams": 0,
+   "all20": {
+    "c20": 15.3,
+    "c25": 12.2,
+    "c30": 9,
+    "c25m": 9.6,
+    "c30m": 6.5
+   },
+   "passStd": {
+    "c25": [
+     "Anxiety, Maiello"
+    ],
+    "c30": [],
+    "c25m": [],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Brain injury, Naeser"
+    ],
+    "c30": [],
+    "c25m": [],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 2.35,
+    "Alpha Calm": 2.28,
+    "Deep Sleep": 2.09,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.15,
+    "Flow State": 2.35,
+    "Vascular Baseline": 9.38,
+    "ADHD Focus": 2.22,
+    "Focus Prime": 2.35,
+    "Gamma + Theta": 2.28,
+    "Full T1 Immersive": 2.28,
+    "Alzheimer's, Chun": 1.32,
+    "Alzheimer's, Woźniak-Mitał": 0.7,
+    "Mild impairment, Papi": 1.32,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.83,
+    "Depression, Schiffer": 5.28,
+    "Anxiety, Maiello": 0.69,
+    "Anxiety, Wang": 5.28,
+    "Brain injury, Naeser": 0.51,
+    "Autism": 0.46,
+    "Parkinson's": 1.8
+   },
+   "allowed25": {
+    "Gamma Focus": 0.51,
+    "Alpha Calm": 0.46,
+    "Deep Sleep": 0.67,
+    "Memory Boost": 1.06,
+    "Anxiety Relief": 0.71,
+    "Flow State": 0.5,
+    "Vascular Baseline": 0.46,
+    "ADHD Focus": 0.71,
+    "Focus Prime": 0.46,
+    "Gamma + Theta": 0.5,
+    "Full T1 Immersive": 0.46,
+    "Alzheimer's, Chun": 0.51,
+    "Alzheimer's, Woźniak-Mitał": 0.51,
+    "Mild impairment, Papi": 0.71,
+    "Alzheimer's 1064 nm": 0.51,
+    "Depression, Cassano": 0.71,
+    "Depression, Schiffer": 0.93,
+    "Anxiety, Maiello": 0.71,
+    "Anxiety, Wang": 1.06,
+    "Brain injury, Naeser": 0.51,
+    "Autism": 1.53,
+    "Parkinson's": 1.35
+   },
+   "allowed30": {
+    "Gamma Focus": 0.38,
+    "Alpha Calm": 0.34,
+    "Deep Sleep": 0.5,
+    "Memory Boost": 0.79,
+    "Anxiety Relief": 0.53,
+    "Flow State": 0.38,
+    "Vascular Baseline": 0.34,
+    "ADHD Focus": 0.53,
+    "Focus Prime": 0.34,
+    "Gamma + Theta": 0.38,
+    "Full T1 Immersive": 0.34,
+    "Alzheimer's, Chun": 0.38,
+    "Alzheimer's, Woźniak-Mitał": 0.38,
+    "Mild impairment, Papi": 0.53,
+    "Alzheimer's 1064 nm": 0.38,
+    "Depression, Cassano": 0.53,
+    "Depression, Schiffer": 0.7,
+    "Anxiety, Maiello": 0.53,
+    "Anxiety, Wang": 0.79,
+    "Brain injury, Naeser": 0.38,
+    "Autism": 1.14,
+    "Parkinson's": 1.01
+   }
+  },
+  {
+   "id": "best",
+   "name": "Best emitters recorded, new lattice",
+   "grams": 0,
+   "all20": {
+    "c20": 15.3,
+    "c25": 12.2,
+    "c30": 9,
+    "c25m": 9.6,
+    "c30m": 6.5
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": [
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 1.82,
+    "Alpha Calm": 1.7,
+    "Deep Sleep": 1.36,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 1.48,
+    "Flow State": 1.82,
+    "Vascular Baseline": 7.26,
+    "ADHD Focus": 1.59,
+    "Focus Prime": 1.82,
+    "Gamma + Theta": 1.7,
+    "Full T1 Immersive": 1.7,
+    "Alzheimer's, Chun": 0.83,
+    "Alzheimer's, Woźniak-Mitał": 0.34,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.4,
+    "Depression, Schiffer": 2.77,
+    "Anxiety, Maiello": 0.33,
+    "Anxiety, Wang": 3.44,
+    "Brain injury, Naeser": 0.24,
+    "Autism": 0.22,
+    "Parkinson's": 1.13
+   },
+   "allowed25": {
+    "Gamma Focus": 0.51,
+    "Alpha Calm": 0.46,
+    "Deep Sleep": 0.67,
+    "Memory Boost": 1.06,
+    "Anxiety Relief": 0.71,
+    "Flow State": 0.51,
+    "Vascular Baseline": 0.46,
+    "ADHD Focus": 0.71,
+    "Focus Prime": 0.46,
+    "Gamma + Theta": 0.51,
+    "Full T1 Immersive": 0.46,
+    "Alzheimer's, Chun": 0.51,
+    "Alzheimer's, Woźniak-Mitał": 0.51,
+    "Mild impairment, Papi": 0.71,
+    "Alzheimer's 1064 nm": 0.51,
+    "Depression, Cassano": 0.71,
+    "Depression, Schiffer": 0.93,
+    "Anxiety, Maiello": 0.71,
+    "Anxiety, Wang": 1.06,
+    "Brain injury, Naeser": 0.51,
+    "Autism": 1.53,
+    "Parkinson's": 1.35
+   },
+   "allowed30": {
+    "Gamma Focus": 0.38,
+    "Alpha Calm": 0.34,
+    "Deep Sleep": 0.5,
+    "Memory Boost": 0.79,
+    "Anxiety Relief": 0.53,
+    "Flow State": 0.38,
+    "Vascular Baseline": 0.34,
+    "ADHD Focus": 0.53,
+    "Focus Prime": 0.34,
+    "Gamma + Theta": 0.38,
+    "Full T1 Immersive": 0.34,
+    "Alzheimer's, Chun": 0.38,
+    "Alzheimer's, Woźniak-Mitał": 0.38,
+    "Mild impairment, Papi": 0.53,
+    "Alzheimer's 1064 nm": 0.38,
+    "Depression, Cassano": 0.53,
+    "Depression, Schiffer": 0.7,
+    "Anxiety, Maiello": 0.53,
+    "Anxiety, Wang": 0.79,
+    "Brain injury, Naeser": 0.38,
+    "Autism": 1.14,
+    "Parkinson's": 1.01
+   }
+  },
+  {
+   "id": "feed",
+   "name": "Regulator loss off the head",
+   "grams": 0,
+   "all20": {
+    "c20": 15.3,
+    "c25": 12.2,
+    "c30": 9,
+    "c25m": 9.6,
+    "c30m": 6.5
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.29,
+    "Alpha Calm": 3.08,
+    "Deep Sleep": 2.46,
+    "Memory Boost": 5.94,
+    "Anxiety Relief": 2.67,
+    "Flow State": 3.29,
+    "Vascular Baseline": 13.14,
+    "ADHD Focus": 2.87,
+    "Focus Prime": 3.29,
+    "Gamma + Theta": 3.08,
+    "Full T1 Immersive": 3.08,
+    "Alzheimer's, Chun": 1.21,
+    "Alzheimer's, Woźniak-Mitał": 0.49,
+    "Mild impairment, Papi": 1.15,
+    "Alzheimer's 1064 nm": 5.94,
+    "Depression, Cassano": 0.58,
+    "Depression, Schiffer": 4.05,
+    "Anxiety, Maiello": 0.49,
+    "Anxiety, Wang": 5.02,
+    "Brain injury, Naeser": 0.36,
+    "Autism": 0.33,
+    "Parkinson's": 2.05
+   },
+   "allowed25": {
+    "Gamma Focus": 0.51,
+    "Alpha Calm": 0.46,
+    "Deep Sleep": 0.67,
+    "Memory Boost": 1.06,
+    "Anxiety Relief": 0.71,
+    "Flow State": 0.51,
+    "Vascular Baseline": 0.46,
+    "ADHD Focus": 0.71,
+    "Focus Prime": 0.46,
+    "Gamma + Theta": 0.51,
+    "Full T1 Immersive": 0.46,
+    "Alzheimer's, Chun": 0.51,
+    "Alzheimer's, Woźniak-Mitał": 0.51,
+    "Mild impairment, Papi": 0.71,
+    "Alzheimer's 1064 nm": 0.51,
+    "Depression, Cassano": 0.71,
+    "Depression, Schiffer": 0.93,
+    "Anxiety, Maiello": 0.71,
+    "Anxiety, Wang": 1.06,
+    "Brain injury, Naeser": 0.51,
+    "Autism": 1.53,
+    "Parkinson's": 1.35
+   },
+   "allowed30": {
+    "Gamma Focus": 0.38,
+    "Alpha Calm": 0.34,
+    "Deep Sleep": 0.5,
+    "Memory Boost": 0.79,
+    "Anxiety Relief": 0.53,
+    "Flow State": 0.38,
+    "Vascular Baseline": 0.34,
+    "ADHD Focus": 0.53,
+    "Focus Prime": 0.34,
+    "Gamma + Theta": 0.38,
+    "Full T1 Immersive": 0.34,
+    "Alzheimer's, Chun": 0.38,
+    "Alzheimer's, Woźniak-Mitał": 0.38,
+    "Mild impairment, Papi": 0.53,
+    "Alzheimer's 1064 nm": 0.38,
+    "Depression, Cassano": 0.53,
+    "Depression, Schiffer": 0.7,
+    "Anxiety, Maiello": 0.53,
+    "Anxiety, Wang": 0.79,
+    "Brain injury, Naeser": 0.38,
+    "Autism": 1.14,
+    "Parkinson's": 1.01
+   }
+  },
+  {
+   "id": "fan",
+   "name": "Cover and fan on the shell, 4 L/s",
+   "grams": 110,
+   "all20": {
+    "c20": 21.4,
+    "c25": 17,
+    "c30": 12.5,
+    "c25m": 13.8,
+    "c30m": 9.4
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.72,
+    "Alpha Calm": 0.65,
+    "Deep Sleep": 0.92,
+    "Memory Boost": 1.36,
+    "Anxiety Relief": 0.97,
+    "Flow State": 0.72,
+    "Vascular Baseline": 0.65,
+    "ADHD Focus": 0.97,
+    "Focus Prime": 0.65,
+    "Gamma + Theta": 0.72,
+    "Full T1 Immersive": 0.65,
+    "Alzheimer's, Chun": 0.72,
+    "Alzheimer's, Woźniak-Mitał": 0.72,
+    "Mild impairment, Papi": 0.97,
+    "Alzheimer's 1064 nm": 0.72,
+    "Depression, Cassano": 0.97,
+    "Depression, Schiffer": 1.22,
+    "Anxiety, Maiello": 0.97,
+    "Anxiety, Wang": 1.36,
+    "Brain injury, Naeser": 0.72,
+    "Autism": 1.92,
+    "Parkinson's": 1.71
+   },
+   "allowed30": {
+    "Gamma Focus": 0.54,
+    "Alpha Calm": 0.48,
+    "Deep Sleep": 0.68,
+    "Memory Boost": 1,
+    "Anxiety Relief": 0.71,
+    "Flow State": 0.54,
+    "Vascular Baseline": 0.48,
+    "ADHD Focus": 0.71,
+    "Focus Prime": 0.48,
+    "Gamma + Theta": 0.54,
+    "Full T1 Immersive": 0.48,
+    "Alzheimer's, Chun": 0.54,
+    "Alzheimer's, Woźniak-Mitał": 0.54,
+    "Mild impairment, Papi": 0.71,
+    "Alzheimer's 1064 nm": 0.54,
+    "Depression, Cassano": 0.71,
+    "Depression, Schiffer": 0.9,
+    "Anxiety, Maiello": 0.71,
+    "Anxiety, Wang": 1,
+    "Brain injury, Naeser": 0.54,
+    "Autism": 1.42,
+    "Parkinson's": 1.26
+   }
+  },
+  {
+   "id": "front",
+   "name": "Cover over the front 60 % and fan, 3 L/s",
+   "grams": 75,
+   "all20": {
+    "c20": 20.6,
+    "c25": 16.4,
+    "c30": 12.1,
+    "c25m": 13.3,
+    "c30m": 9
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.68,
+    "Alpha Calm": 0.54,
+    "Deep Sleep": 0.75,
+    "Memory Boost": 1.33,
+    "Anxiety Relief": 0.95,
+    "Flow State": 0.63,
+    "Vascular Baseline": 0.54,
+    "ADHD Focus": 0.95,
+    "Focus Prime": 0.54,
+    "Gamma + Theta": 0.63,
+    "Full T1 Immersive": 0.54,
+    "Alzheimer's, Chun": 0.68,
+    "Alzheimer's, Woźniak-Mitał": 0.68,
+    "Mild impairment, Papi": 0.95,
+    "Alzheimer's 1064 nm": 0.68,
+    "Depression, Cassano": 0.95,
+    "Depression, Schiffer": 1.19,
+    "Anxiety, Maiello": 0.95,
+    "Anxiety, Wang": 1.33,
+    "Brain injury, Naeser": 0.68,
+    "Autism": 1.74,
+    "Parkinson's": 1.67
+   },
+   "allowed30": {
+    "Gamma Focus": 0.51,
+    "Alpha Calm": 0.4,
+    "Deep Sleep": 0.56,
+    "Memory Boost": 0.99,
+    "Anxiety Relief": 0.7,
+    "Flow State": 0.47,
+    "Vascular Baseline": 0.4,
+    "ADHD Focus": 0.7,
+    "Focus Prime": 0.4,
+    "Gamma + Theta": 0.47,
+    "Full T1 Immersive": 0.4,
+    "Alzheimer's, Chun": 0.51,
+    "Alzheimer's, Woźniak-Mitał": 0.51,
+    "Mild impairment, Papi": 0.7,
+    "Alzheimer's 1064 nm": 0.51,
+    "Depression, Cassano": 0.7,
+    "Depression, Schiffer": 0.88,
+    "Anxiety, Maiello": 0.7,
+    "Anxiety, Wang": 0.99,
+    "Brain injury, Naeser": 0.51,
+    "Autism": 1.29,
+    "Parkinson's": 1.24
+   }
+  },
+  {
+   "id": "hose",
+   "name": "Cover, air drawn down a hose, 2 L/s",
+   "grams": 120,
+   "all20": {
+    "c20": 21,
+    "c25": 16.6,
+    "c30": 12.3,
+    "c25m": 13.5,
+    "c30m": 9.2
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.71,
+    "Alpha Calm": 0.64,
+    "Deep Sleep": 0.9,
+    "Memory Boost": 1.34,
+    "Anxiety Relief": 0.95,
+    "Flow State": 0.71,
+    "Vascular Baseline": 0.64,
+    "ADHD Focus": 0.95,
+    "Focus Prime": 0.64,
+    "Gamma + Theta": 0.71,
+    "Full T1 Immersive": 0.64,
+    "Alzheimer's, Chun": 0.71,
+    "Alzheimer's, Woźniak-Mitał": 0.71,
+    "Mild impairment, Papi": 0.95,
+    "Alzheimer's 1064 nm": 0.71,
+    "Depression, Cassano": 0.95,
+    "Depression, Schiffer": 1.2,
+    "Anxiety, Maiello": 0.95,
+    "Anxiety, Wang": 1.34,
+    "Brain injury, Naeser": 0.71,
+    "Autism": 1.9,
+    "Parkinson's": 1.69
+   },
+   "allowed30": {
+    "Gamma Focus": 0.53,
+    "Alpha Calm": 0.47,
+    "Deep Sleep": 0.67,
+    "Memory Boost": 0.99,
+    "Anxiety Relief": 0.7,
+    "Flow State": 0.53,
+    "Vascular Baseline": 0.47,
+    "ADHD Focus": 0.7,
+    "Focus Prime": 0.47,
+    "Gamma + Theta": 0.53,
+    "Full T1 Immersive": 0.47,
+    "Alzheimer's, Chun": 0.53,
+    "Alzheimer's, Woźniak-Mitał": 0.53,
+    "Mild impairment, Papi": 0.7,
+    "Alzheimer's 1064 nm": 0.53,
+    "Depression, Cassano": 0.7,
+    "Depression, Schiffer": 0.89,
+    "Anxiety, Maiello": 0.7,
+    "Anxiety, Wang": 0.99,
+    "Brain injury, Naeser": 0.53,
+    "Autism": 1.4,
+    "Parkinson's": 1.25
+   }
+  },
+  {
+   "id": "stopped",
+   "name": "The front cover with its fan stopped",
+   "grams": 75,
+   "all20": {
+    "c20": 11,
+    "c25": 8.9,
+    "c30": 6.8,
+    "c25m": 6.9,
+    "c30m": 4.9
+   },
+   "passStd": {
+    "c25": [],
+    "c30": [],
+    "c25m": [],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [],
+    "c30": [],
+    "c25m": [],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.37,
+    "Alpha Calm": 0.33,
+    "Deep Sleep": 0.58,
+    "Memory Boost": 0.87,
+    "Anxiety Relief": 0.54,
+    "Flow State": 0.37,
+    "Vascular Baseline": 0.33,
+    "ADHD Focus": 0.54,
+    "Focus Prime": 0.33,
+    "Gamma + Theta": 0.37,
+    "Full T1 Immersive": 0.33,
+    "Alzheimer's, Chun": 0.37,
+    "Alzheimer's, Woźniak-Mitał": 0.37,
+    "Mild impairment, Papi": 0.54,
+    "Alzheimer's 1064 nm": 0.37,
+    "Depression, Cassano": 0.54,
+    "Depression, Schiffer": 0.74,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 0.87,
+    "Brain injury, Naeser": 0.37,
+    "Autism": 1.35,
+    "Parkinson's": 1.11
+   },
+   "allowed30": {
+    "Gamma Focus": 0.29,
+    "Alpha Calm": 0.26,
+    "Deep Sleep": 0.44,
+    "Memory Boost": 0.66,
+    "Anxiety Relief": 0.41,
+    "Flow State": 0.29,
+    "Vascular Baseline": 0.26,
+    "ADHD Focus": 0.41,
+    "Focus Prime": 0.26,
+    "Gamma + Theta": 0.29,
+    "Full T1 Immersive": 0.26,
+    "Alzheimer's, Chun": 0.29,
+    "Alzheimer's, Woźniak-Mitał": 0.29,
+    "Mild impairment, Papi": 0.41,
+    "Alzheimer's 1064 nm": 0.29,
+    "Depression, Cassano": 0.41,
+    "Depression, Schiffer": 0.57,
+    "Anxiety, Maiello": 0.41,
+    "Anxiety, Wang": 0.66,
+    "Brain injury, Naeser": 0.29,
+    "Autism": 1.03,
+    "Parkinson's": 0.85
+   }
+  },
+  {
+   "id": "breeze",
+   "name": "Desk fan beside the user, 1.5 m/s, no cover",
+   "grams": 0,
+   "all20": {
+    "c20": 23.2,
+    "c25": 18.4,
+    "c30": 13.5,
+    "c25m": 15,
+    "c30m": 10.2
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": [
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.79,
+    "Alpha Calm": 0.71,
+    "Deep Sleep": 0.99,
+    "Memory Boost": 1.43,
+    "Anxiety Relief": 1.04,
+    "Flow State": 0.79,
+    "Vascular Baseline": 0.71,
+    "ADHD Focus": 1.04,
+    "Focus Prime": 0.71,
+    "Gamma + Theta": 0.79,
+    "Full T1 Immersive": 0.71,
+    "Alzheimer's, Chun": 0.79,
+    "Alzheimer's, Woźniak-Mitał": 0.79,
+    "Mild impairment, Papi": 1.04,
+    "Alzheimer's 1064 nm": 0.79,
+    "Depression, Cassano": 1.04,
+    "Depression, Schiffer": 1.29,
+    "Anxiety, Maiello": 1.04,
+    "Anxiety, Wang": 1.43,
+    "Brain injury, Naeser": 0.79,
+    "Autism": 2.01,
+    "Parkinson's": 1.8
+   },
+   "allowed30": {
+    "Gamma Focus": 0.58,
+    "Alpha Calm": 0.53,
+    "Deep Sleep": 0.73,
+    "Memory Boost": 1.05,
+    "Anxiety Relief": 0.76,
+    "Flow State": 0.58,
+    "Vascular Baseline": 0.53,
+    "ADHD Focus": 0.76,
+    "Focus Prime": 0.53,
+    "Gamma + Theta": 0.58,
+    "Full T1 Immersive": 0.53,
+    "Alzheimer's, Chun": 0.58,
+    "Alzheimer's, Woźniak-Mitał": 0.58,
+    "Mild impairment, Papi": 0.76,
+    "Alzheimer's 1064 nm": 0.58,
+    "Depression, Cassano": 0.76,
+    "Depression, Schiffer": 0.95,
+    "Anxiety, Maiello": 0.76,
+    "Anxiety, Wang": 1.05,
+    "Brain injury, Naeser": 0.58,
+    "Autism": 1.48,
+    "Parkinson's": 1.32
+   }
+  },
+  {
+   "id": "loop",
+   "name": "Water loop to the off-head unit",
+   "grams": 115,
+   "all20": {
+    "c20": 33.8,
+    "c25": 26.6,
+    "c30": 19.3,
+    "c25m": 22,
+    "c30m": 14.7
+   },
+   "passStd": {
+    "c25": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 1.18,
+    "Alpha Calm": 1.1,
+    "Deep Sleep": 1.39,
+    "Memory Boost": 1.8,
+    "Anxiety Relief": 1.44,
+    "Flow State": 1.19,
+    "Vascular Baseline": 1.1,
+    "ADHD Focus": 1.44,
+    "Focus Prime": 1.1,
+    "Gamma + Theta": 1.19,
+    "Full T1 Immersive": 1.1,
+    "Alzheimer's, Chun": 1.18,
+    "Alzheimer's, Woźniak-Mitał": 1.18,
+    "Mild impairment, Papi": 1.44,
+    "Alzheimer's 1064 nm": 1.18,
+    "Depression, Cassano": 1.44,
+    "Depression, Schiffer": 1.67,
+    "Anxiety, Maiello": 1.44,
+    "Anxiety, Wang": 1.8,
+    "Brain injury, Naeser": 1.18,
+    "Autism": 2.42,
+    "Parkinson's": 2.21
+   },
+   "allowed30": {
+    "Gamma Focus": 0.86,
+    "Alpha Calm": 0.8,
+    "Deep Sleep": 1.01,
+    "Memory Boost": 1.31,
+    "Anxiety Relief": 1.04,
+    "Flow State": 0.87,
+    "Vascular Baseline": 0.8,
+    "ADHD Focus": 1.04,
+    "Focus Prime": 0.8,
+    "Gamma + Theta": 0.87,
+    "Full T1 Immersive": 0.8,
+    "Alzheimer's, Chun": 0.86,
+    "Alzheimer's, Woźniak-Mitał": 0.86,
+    "Mild impairment, Papi": 1.04,
+    "Alzheimer's 1064 nm": 0.86,
+    "Depression, Cassano": 1.04,
+    "Depression, Schiffer": 1.22,
+    "Anxiety, Maiello": 1.04,
+    "Anxiety, Wang": 1.31,
+    "Brain injury, Naeser": 0.86,
+    "Autism": 1.75,
+    "Parkinson's": 1.6
+   }
+  },
+  {
+   "id": "chamber",
+   "name": "Vapour chamber over the shell",
+   "grams": 250,
+   "all20": {
+    "c20": 17.5,
+    "c25": 13.9,
+    "c30": 10.3,
+    "c25m": 10.9,
+    "c30m": 7.4
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.56,
+    "Alpha Calm": 0.47,
+    "Deep Sleep": 0.82,
+    "Memory Boost": 1.46,
+    "Anxiety Relief": 0.88,
+    "Flow State": 0.53,
+    "Vascular Baseline": 0.47,
+    "ADHD Focus": 0.88,
+    "Focus Prime": 0.47,
+    "Gamma + Theta": 0.54,
+    "Full T1 Immersive": 0.47,
+    "Alzheimer's, Chun": 0.56,
+    "Alzheimer's, Woźniak-Mitał": 0.56,
+    "Mild impairment, Papi": 0.88,
+    "Alzheimer's 1064 nm": 0.56,
+    "Depression, Cassano": 0.88,
+    "Depression, Schiffer": 1.25,
+    "Anxiety, Maiello": 0.88,
+    "Anxiety, Wang": 1.46,
+    "Brain injury, Naeser": 0.56,
+    "Autism": 1.82,
+    "Parkinson's": 1.64
+   },
+   "allowed30": {
+    "Gamma Focus": 0.42,
+    "Alpha Calm": 0.35,
+    "Deep Sleep": 0.61,
+    "Memory Boost": 1.09,
+    "Anxiety Relief": 0.66,
+    "Flow State": 0.4,
+    "Vascular Baseline": 0.35,
+    "ADHD Focus": 0.66,
+    "Focus Prime": 0.35,
+    "Gamma + Theta": 0.4,
+    "Full T1 Immersive": 0.35,
+    "Alzheimer's, Chun": 0.42,
+    "Alzheimer's, Woźniak-Mitał": 0.42,
+    "Mild impairment, Papi": 0.66,
+    "Alzheimer's 1064 nm": 0.42,
+    "Depression, Cassano": 0.66,
+    "Depression, Schiffer": 0.93,
+    "Anxiety, Maiello": 0.66,
+    "Anxiety, Wang": 1.09,
+    "Brain injury, Naeser": 0.42,
+    "Autism": 1.36,
+    "Parkinson's": 1.23
+   }
+  },
+  {
+   "id": "fins",
+   "name": "Fins 8 mm high",
+   "grams": 70,
+   "all20": {
+    "c20": 18.4,
+    "c25": 14.6,
+    "c30": 10.8,
+    "c25m": 11.6,
+    "c30m": 7.8
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.62,
+    "Alpha Calm": 0.56,
+    "Deep Sleep": 0.79,
+    "Memory Boost": 1.2,
+    "Anxiety Relief": 0.84,
+    "Flow State": 0.62,
+    "Vascular Baseline": 0.56,
+    "ADHD Focus": 0.84,
+    "Focus Prime": 0.56,
+    "Gamma + Theta": 0.62,
+    "Full T1 Immersive": 0.56,
+    "Alzheimer's, Chun": 0.62,
+    "Alzheimer's, Woźniak-Mitał": 0.62,
+    "Mild impairment, Papi": 0.84,
+    "Alzheimer's 1064 nm": 0.62,
+    "Depression, Cassano": 0.84,
+    "Depression, Schiffer": 1.07,
+    "Anxiety, Maiello": 0.84,
+    "Anxiety, Wang": 1.2,
+    "Brain injury, Naeser": 0.62,
+    "Autism": 1.72,
+    "Parkinson's": 1.52
+   },
+   "allowed30": {
+    "Gamma Focus": 0.46,
+    "Alpha Calm": 0.41,
+    "Deep Sleep": 0.59,
+    "Memory Boost": 0.89,
+    "Anxiety Relief": 0.62,
+    "Flow State": 0.46,
+    "Vascular Baseline": 0.41,
+    "ADHD Focus": 0.62,
+    "Focus Prime": 0.41,
+    "Gamma + Theta": 0.46,
+    "Full T1 Immersive": 0.41,
+    "Alzheimer's, Chun": 0.46,
+    "Alzheimer's, Woźniak-Mitał": 0.46,
+    "Mild impairment, Papi": 0.62,
+    "Alzheimer's 1064 nm": 0.46,
+    "Depression, Cassano": 0.62,
+    "Depression, Schiffer": 0.79,
+    "Anxiety, Maiello": 0.62,
+    "Anxiety, Wang": 0.89,
+    "Brain injury, Naeser": 0.46,
+    "Autism": 1.27,
+    "Parkinson's": 1.13
+   }
+  },
+  {
+   "id": "larger",
+   "name": "Shell 10 mm larger all round",
+   "grams": 100,
+   "all20": {
+    "c20": 16.6,
+    "c25": 13.2,
+    "c30": 9.8,
+    "c25m": 10.5,
+    "c30m": 7.1
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30": [
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Anxiety, Maiello"
+    ],
+    "c30m": []
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Brain injury, Naeser"
+    ],
+    "c30m": []
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 0.56,
+    "Alpha Calm": 0.5,
+    "Deep Sleep": 0.72,
+    "Memory Boost": 1.09,
+    "Anxiety Relief": 0.76,
+    "Flow State": 0.56,
+    "Vascular Baseline": 0.5,
+    "ADHD Focus": 0.76,
+    "Focus Prime": 0.5,
+    "Gamma + Theta": 0.56,
+    "Full T1 Immersive": 0.5,
+    "Alzheimer's, Chun": 0.56,
+    "Alzheimer's, Woźniak-Mitał": 0.56,
+    "Mild impairment, Papi": 0.76,
+    "Alzheimer's 1064 nm": 0.56,
+    "Depression, Cassano": 0.76,
+    "Depression, Schiffer": 0.97,
+    "Anxiety, Maiello": 0.76,
+    "Anxiety, Wang": 1.09,
+    "Brain injury, Naeser": 0.56,
+    "Autism": 1.54,
+    "Parkinson's": 1.37
+   },
+   "allowed30": {
+    "Gamma Focus": 0.42,
+    "Alpha Calm": 0.37,
+    "Deep Sleep": 0.54,
+    "Memory Boost": 0.81,
+    "Anxiety Relief": 0.57,
+    "Flow State": 0.42,
+    "Vascular Baseline": 0.37,
+    "ADHD Focus": 0.57,
+    "Focus Prime": 0.37,
+    "Gamma + Theta": 0.42,
+    "Full T1 Immersive": 0.37,
+    "Alzheimer's, Chun": 0.42,
+    "Alzheimer's, Woźniak-Mitał": 0.42,
+    "Mild impairment, Papi": 0.57,
+    "Alzheimer's 1064 nm": 0.42,
+    "Depression, Cassano": 0.57,
+    "Depression, Schiffer": 0.72,
+    "Anxiety, Maiello": 0.57,
+    "Anxiety, Wang": 0.81,
+    "Brain injury, Naeser": 0.42,
+    "Autism": 1.14,
+    "Parkinson's": 1.02
+   }
+  },
+  {
+   "id": "ideal",
+   "name": "Shell held at room temperature (a bound, not a design)",
+   "grams": null,
+   "all20": {
+    "c20": 98.4,
+    "c25": 76.6,
+    "c30": 54.8,
+    "c25m": 64.5,
+    "c30m": 42.7
+   },
+   "passStd": {
+    "c25": [
+     "Anxiety Relief",
+     "ADHD Focus",
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c25m": [
+     "Anxiety Relief",
+     "ADHD Focus",
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30m": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Gamma Focus",
+     "Alpha Calm",
+     "Deep Sleep",
+     "Flow State",
+     "Focus Prime",
+     "Gamma + Theta",
+     "Full T1 Immersive",
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Deep Sleep",
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Deep Sleep",
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 3.55,
+    "Alpha Calm": 3.33,
+    "Deep Sleep": 2.66,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 2.88,
+    "Flow State": 3.55,
+    "Vascular Baseline": 14.2,
+    "ADHD Focus": 3.11,
+    "Focus Prime": 3.55,
+    "Gamma + Theta": 3.33,
+    "Full T1 Immersive": 3.33,
+    "Alzheimer's, Chun": 1.36,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 1.29,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.65,
+    "Depression, Schiffer": 4.53,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 5.61,
+    "Brain injury, Naeser": 0.4,
+    "Autism": 0.36,
+    "Parkinson's": 2.22
+   },
+   "allowed25": {
+    "Gamma Focus": 3.82,
+    "Alpha Calm": 3.82,
+    "Deep Sleep": 3.84,
+    "Memory Boost": 3.84,
+    "Anxiety Relief": 3.83,
+    "Flow State": 3.83,
+    "Vascular Baseline": 3.82,
+    "ADHD Focus": 3.83,
+    "Focus Prime": 3.82,
+    "Gamma + Theta": 3.83,
+    "Full T1 Immersive": 3.82,
+    "Alzheimer's, Chun": 3.82,
+    "Alzheimer's, Woźniak-Mitał": 3.82,
+    "Mild impairment, Papi": 3.83,
+    "Alzheimer's 1064 nm": 3.82,
+    "Depression, Cassano": 3.83,
+    "Depression, Schiffer": 3.83,
+    "Anxiety, Maiello": 3.83,
+    "Anxiety, Wang": 3.84,
+    "Brain injury, Naeser": 3.82,
+    "Autism": 3.85,
+    "Parkinson's": 3.84
+   },
+   "allowed30": {
+    "Gamma Focus": 2.73,
+    "Alpha Calm": 2.73,
+    "Deep Sleep": 2.74,
+    "Memory Boost": 2.74,
+    "Anxiety Relief": 2.74,
+    "Flow State": 2.74,
+    "Vascular Baseline": 2.73,
+    "ADHD Focus": 2.74,
+    "Focus Prime": 2.73,
+    "Gamma + Theta": 2.74,
+    "Full T1 Immersive": 2.73,
+    "Alzheimer's, Chun": 2.73,
+    "Alzheimer's, Woźniak-Mitał": 2.73,
+    "Mild impairment, Papi": 2.74,
+    "Alzheimer's 1064 nm": 2.73,
+    "Depression, Cassano": 2.74,
+    "Depression, Schiffer": 2.74,
+    "Anxiety, Maiello": 2.74,
+    "Anxiety, Wang": 2.74,
+    "Brain injury, Naeser": 2.73,
+    "Autism": 2.75,
+    "Parkinson's": 2.75
+   }
+  },
+  {
+   "id": "fanBest",
+   "name": "Fan, better post, best emitters",
+   "grams": 130,
+   "all20": {
+    "c20": 21.9,
+    "c25": 17.4,
+    "c30": 12.8,
+    "c25m": 14.2,
+    "c30m": 9.6
+   },
+   "passStd": {
+    "c25": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c25m": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 1.82,
+    "Alpha Calm": 1.7,
+    "Deep Sleep": 1.36,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 1.48,
+    "Flow State": 1.82,
+    "Vascular Baseline": 7.26,
+    "ADHD Focus": 1.59,
+    "Focus Prime": 1.82,
+    "Gamma + Theta": 1.7,
+    "Full T1 Immersive": 1.7,
+    "Alzheimer's, Chun": 0.83,
+    "Alzheimer's, Woźniak-Mitał": 0.34,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.4,
+    "Depression, Schiffer": 2.77,
+    "Anxiety, Maiello": 0.33,
+    "Anxiety, Wang": 3.44,
+    "Brain injury, Naeser": 0.24,
+    "Autism": 0.22,
+    "Parkinson's": 1.13
+   },
+   "allowed25": {
+    "Gamma Focus": 0.74,
+    "Alpha Calm": 0.66,
+    "Deep Sleep": 0.94,
+    "Memory Boost": 1.42,
+    "Anxiety Relief": 1,
+    "Flow State": 0.74,
+    "Vascular Baseline": 0.66,
+    "ADHD Focus": 1,
+    "Focus Prime": 0.66,
+    "Gamma + Theta": 0.74,
+    "Full T1 Immersive": 0.66,
+    "Alzheimer's, Chun": 0.74,
+    "Alzheimer's, Woźniak-Mitał": 0.74,
+    "Mild impairment, Papi": 1,
+    "Alzheimer's 1064 nm": 0.74,
+    "Depression, Cassano": 1,
+    "Depression, Schiffer": 1.27,
+    "Anxiety, Maiello": 1,
+    "Anxiety, Wang": 1.42,
+    "Brain injury, Naeser": 0.74,
+    "Autism": 2.06,
+    "Parkinson's": 1.82
+   },
+   "allowed30": {
+    "Gamma Focus": 0.55,
+    "Alpha Calm": 0.49,
+    "Deep Sleep": 0.7,
+    "Memory Boost": 1.05,
+    "Anxiety Relief": 0.73,
+    "Flow State": 0.55,
+    "Vascular Baseline": 0.49,
+    "ADHD Focus": 0.73,
+    "Focus Prime": 0.49,
+    "Gamma + Theta": 0.55,
+    "Full T1 Immersive": 0.49,
+    "Alzheimer's, Chun": 0.55,
+    "Alzheimer's, Woźniak-Mitał": 0.55,
+    "Mild impairment, Papi": 0.73,
+    "Alzheimer's 1064 nm": 0.55,
+    "Depression, Cassano": 0.73,
+    "Depression, Schiffer": 0.93,
+    "Anxiety, Maiello": 0.73,
+    "Anxiety, Wang": 1.05,
+    "Brain injury, Naeser": 0.55,
+    "Autism": 1.51,
+    "Parkinson's": 1.34
+   }
+  },
+  {
+   "id": "frontBest",
+   "name": "Front cover and fan, better post, best emitters",
+   "grams": 95,
+   "all20": {
+    "c20": 21.1,
+    "c25": 16.8,
+    "c30": 12.4,
+    "c25m": 13.6,
+    "c30m": 9.3
+   },
+   "passStd": {
+    "c25": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c25m": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 1.82,
+    "Alpha Calm": 1.7,
+    "Deep Sleep": 1.36,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 1.48,
+    "Flow State": 1.82,
+    "Vascular Baseline": 7.26,
+    "ADHD Focus": 1.59,
+    "Focus Prime": 1.82,
+    "Gamma + Theta": 1.7,
+    "Full T1 Immersive": 1.7,
+    "Alzheimer's, Chun": 0.83,
+    "Alzheimer's, Woźniak-Mitał": 0.34,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.4,
+    "Depression, Schiffer": 2.77,
+    "Anxiety, Maiello": 0.33,
+    "Anxiety, Wang": 3.44,
+    "Brain injury, Naeser": 0.24,
+    "Autism": 0.22,
+    "Parkinson's": 1.13
+   },
+   "allowed25": {
+    "Gamma Focus": 0.69,
+    "Alpha Calm": 0.55,
+    "Deep Sleep": 0.77,
+    "Memory Boost": 1.39,
+    "Anxiety Relief": 0.98,
+    "Flow State": 0.64,
+    "Vascular Baseline": 0.55,
+    "ADHD Focus": 0.98,
+    "Focus Prime": 0.55,
+    "Gamma + Theta": 0.64,
+    "Full T1 Immersive": 0.55,
+    "Alzheimer's, Chun": 0.69,
+    "Alzheimer's, Woźniak-Mitał": 0.69,
+    "Mild impairment, Papi": 0.98,
+    "Alzheimer's 1064 nm": 0.69,
+    "Depression, Cassano": 0.98,
+    "Depression, Schiffer": 1.24,
+    "Anxiety, Maiello": 0.98,
+    "Anxiety, Wang": 1.39,
+    "Brain injury, Naeser": 0.69,
+    "Autism": 1.85,
+    "Parkinson's": 1.77
+   },
+   "allowed30": {
+    "Gamma Focus": 0.52,
+    "Alpha Calm": 0.41,
+    "Deep Sleep": 0.58,
+    "Memory Boost": 1.03,
+    "Anxiety Relief": 0.72,
+    "Flow State": 0.48,
+    "Vascular Baseline": 0.41,
+    "ADHD Focus": 0.72,
+    "Focus Prime": 0.41,
+    "Gamma + Theta": 0.48,
+    "Full T1 Immersive": 0.41,
+    "Alzheimer's, Chun": 0.52,
+    "Alzheimer's, Woźniak-Mitał": 0.52,
+    "Mild impairment, Papi": 0.72,
+    "Alzheimer's 1064 nm": 0.52,
+    "Depression, Cassano": 0.72,
+    "Depression, Schiffer": 0.92,
+    "Anxiety, Maiello": 0.72,
+    "Anxiety, Wang": 1.03,
+    "Brain injury, Naeser": 0.52,
+    "Autism": 1.37,
+    "Parkinson's": 1.31
+   }
+  },
+  {
+   "id": "passiveBest",
+   "name": "Better post, best emitters, no fan",
+   "grams": 20,
+   "all20": {
+    "c20": 15.6,
+    "c25": 12.4,
+    "c30": 9.2,
+    "c25m": 9.7,
+    "c30m": 6.6
+   },
+   "passStd": {
+    "c25": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c25m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ],
+    "c30m": [
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 1.82,
+    "Alpha Calm": 1.7,
+    "Deep Sleep": 1.36,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 1.48,
+    "Flow State": 1.82,
+    "Vascular Baseline": 7.26,
+    "ADHD Focus": 1.59,
+    "Focus Prime": 1.82,
+    "Gamma + Theta": 1.7,
+    "Full T1 Immersive": 1.7,
+    "Alzheimer's, Chun": 0.83,
+    "Alzheimer's, Woźniak-Mitał": 0.34,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.4,
+    "Depression, Schiffer": 2.77,
+    "Anxiety, Maiello": 0.33,
+    "Anxiety, Wang": 3.44,
+    "Brain injury, Naeser": 0.24,
+    "Autism": 0.22,
+    "Parkinson's": 1.13
+   },
+   "allowed25": {
+    "Gamma Focus": 0.52,
+    "Alpha Calm": 0.46,
+    "Deep Sleep": 0.69,
+    "Memory Boost": 1.1,
+    "Anxiety Relief": 0.73,
+    "Flow State": 0.52,
+    "Vascular Baseline": 0.46,
+    "ADHD Focus": 0.73,
+    "Focus Prime": 0.46,
+    "Gamma + Theta": 0.52,
+    "Full T1 Immersive": 0.46,
+    "Alzheimer's, Chun": 0.52,
+    "Alzheimer's, Woźniak-Mitał": 0.52,
+    "Mild impairment, Papi": 0.73,
+    "Alzheimer's 1064 nm": 0.52,
+    "Depression, Cassano": 0.73,
+    "Depression, Schiffer": 0.96,
+    "Anxiety, Maiello": 0.73,
+    "Anxiety, Wang": 1.1,
+    "Brain injury, Naeser": 0.52,
+    "Autism": 1.63,
+    "Parkinson's": 1.42
+   },
+   "allowed30": {
+    "Gamma Focus": 0.39,
+    "Alpha Calm": 0.35,
+    "Deep Sleep": 0.52,
+    "Memory Boost": 0.82,
+    "Anxiety Relief": 0.54,
+    "Flow State": 0.39,
+    "Vascular Baseline": 0.35,
+    "ADHD Focus": 0.54,
+    "Focus Prime": 0.35,
+    "Gamma + Theta": 0.39,
+    "Full T1 Immersive": 0.35,
+    "Alzheimer's, Chun": 0.39,
+    "Alzheimer's, Woźniak-Mitał": 0.39,
+    "Mild impairment, Papi": 0.54,
+    "Alzheimer's 1064 nm": 0.39,
+    "Depression, Cassano": 0.54,
+    "Depression, Schiffer": 0.72,
+    "Anxiety, Maiello": 0.54,
+    "Anxiety, Wang": 0.82,
+    "Brain injury, Naeser": 0.39,
+    "Autism": 1.21,
+    "Parkinson's": 1.06
+   }
+  },
+  {
+   "id": "breezeBest",
+   "name": "Desk fan, better post, best emitters",
+   "grams": 20,
+   "all20": {
+    "c20": 23.9,
+    "c25": 18.9,
+    "c30": 13.9,
+    "c25m": 15.4,
+    "c30m": 10.4
+   },
+   "passStd": {
+    "c25": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c25m": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30m": [
+     "Depression, Cassano",
+     "Anxiety, Maiello"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 1.82,
+    "Alpha Calm": 1.7,
+    "Deep Sleep": 1.36,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 1.48,
+    "Flow State": 1.82,
+    "Vascular Baseline": 7.26,
+    "ADHD Focus": 1.59,
+    "Focus Prime": 1.82,
+    "Gamma + Theta": 1.7,
+    "Full T1 Immersive": 1.7,
+    "Alzheimer's, Chun": 0.83,
+    "Alzheimer's, Woźniak-Mitał": 0.34,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.4,
+    "Depression, Schiffer": 2.77,
+    "Anxiety, Maiello": 0.33,
+    "Anxiety, Wang": 3.44,
+    "Brain injury, Naeser": 0.24,
+    "Autism": 0.22,
+    "Parkinson's": 1.13
+   },
+   "allowed25": {
+    "Gamma Focus": 0.81,
+    "Alpha Calm": 0.73,
+    "Deep Sleep": 1.02,
+    "Memory Boost": 1.5,
+    "Anxiety Relief": 1.07,
+    "Flow State": 0.81,
+    "Vascular Baseline": 0.73,
+    "ADHD Focus": 1.07,
+    "Focus Prime": 0.73,
+    "Gamma + Theta": 0.81,
+    "Full T1 Immersive": 0.73,
+    "Alzheimer's, Chun": 0.81,
+    "Alzheimer's, Woźniak-Mitał": 0.81,
+    "Mild impairment, Papi": 1.07,
+    "Alzheimer's 1064 nm": 0.81,
+    "Depression, Cassano": 1.07,
+    "Depression, Schiffer": 1.34,
+    "Anxiety, Maiello": 1.07,
+    "Anxiety, Wang": 1.5,
+    "Brain injury, Naeser": 0.81,
+    "Autism": 2.16,
+    "Parkinson's": 1.91
+   },
+   "allowed30": {
+    "Gamma Focus": 0.6,
+    "Alpha Calm": 0.54,
+    "Deep Sleep": 0.75,
+    "Memory Boost": 1.1,
+    "Anxiety Relief": 0.79,
+    "Flow State": 0.6,
+    "Vascular Baseline": 0.54,
+    "ADHD Focus": 0.79,
+    "Focus Prime": 0.54,
+    "Gamma + Theta": 0.6,
+    "Full T1 Immersive": 0.54,
+    "Alzheimer's, Chun": 0.6,
+    "Alzheimer's, Woźniak-Mitał": 0.6,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 0.6,
+    "Depression, Cassano": 0.79,
+    "Depression, Schiffer": 0.99,
+    "Anxiety, Maiello": 0.79,
+    "Anxiety, Wang": 1.1,
+    "Brain injury, Naeser": 0.6,
+    "Autism": 1.58,
+    "Parkinson's": 1.41
+   }
+  },
+  {
+   "id": "loopBest",
+   "name": "Water loop, better post, best emitters",
+   "grams": 135,
+   "all20": {
+    "c20": 35.2,
+    "c25": 27.6,
+    "c30": 20.1,
+    "c25m": 22.9,
+    "c30m": 15.3
+   },
+   "passStd": {
+    "c25": [
+     "Anxiety Relief",
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c25m": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ],
+    "c30m": [
+     "Mild impairment, Papi",
+     "Depression, Cassano",
+     "Anxiety, Maiello",
+     "Parkinson's"
+    ]
+   },
+   "passFull": {
+    "c25": [
+     "Deep Sleep",
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30": [
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c25m": [
+     "Alzheimer's, Chun",
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ],
+    "c30m": [
+     "Alzheimer's, Woźniak-Mitał",
+     "Brain injury, Naeser"
+    ]
+   },
+   "askTile": {
+    "Gamma Focus": 1.82,
+    "Alpha Calm": 1.7,
+    "Deep Sleep": 1.36,
+    "Memory Boost": 5.99,
+    "Anxiety Relief": 1.48,
+    "Flow State": 1.82,
+    "Vascular Baseline": 7.26,
+    "ADHD Focus": 1.59,
+    "Focus Prime": 1.82,
+    "Gamma + Theta": 1.7,
+    "Full T1 Immersive": 1.7,
+    "Alzheimer's, Chun": 0.83,
+    "Alzheimer's, Woźniak-Mitał": 0.34,
+    "Mild impairment, Papi": 0.79,
+    "Alzheimer's 1064 nm": 5.99,
+    "Depression, Cassano": 0.4,
+    "Depression, Schiffer": 2.77,
+    "Anxiety, Maiello": 0.33,
+    "Anxiety, Wang": 3.44,
+    "Brain injury, Naeser": 0.24,
+    "Autism": 0.22,
+    "Parkinson's": 1.13
+   },
+   "allowed25": {
+    "Gamma Focus": 1.22,
+    "Alpha Calm": 1.13,
+    "Deep Sleep": 1.45,
+    "Memory Boost": 1.91,
+    "Anxiety Relief": 1.5,
+    "Flow State": 1.23,
+    "Vascular Baseline": 1.13,
+    "ADHD Focus": 1.5,
+    "Focus Prime": 1.13,
+    "Gamma + Theta": 1.23,
+    "Full T1 Immersive": 1.13,
+    "Alzheimer's, Chun": 1.22,
+    "Alzheimer's, Woźniak-Mitał": 1.22,
+    "Mild impairment, Papi": 1.5,
+    "Alzheimer's 1064 nm": 1.22,
+    "Depression, Cassano": 1.5,
+    "Depression, Schiffer": 1.76,
+    "Anxiety, Maiello": 1.5,
+    "Anxiety, Wang": 1.91,
+    "Brain injury, Naeser": 1.22,
+    "Autism": 2.62,
+    "Parkinson's": 2.37
+   },
+   "allowed30": {
+    "Gamma Focus": 0.89,
+    "Alpha Calm": 0.82,
+    "Deep Sleep": 1.05,
+    "Memory Boost": 1.39,
+    "Anxiety Relief": 1.09,
+    "Flow State": 0.9,
+    "Vascular Baseline": 0.82,
+    "ADHD Focus": 1.09,
+    "Focus Prime": 0.82,
+    "Gamma + Theta": 0.9,
+    "Full T1 Immersive": 0.82,
+    "Alzheimer's, Chun": 0.89,
+    "Alzheimer's, Woźniak-Mitał": 0.89,
+    "Mild impairment, Papi": 1.09,
+    "Alzheimer's 1064 nm": 0.89,
+    "Depression, Cassano": 1.09,
+    "Depression, Schiffer": 1.28,
+    "Anxiety, Maiello": 1.09,
+    "Anxiety, Wang": 1.39,
+    "Brain injury, Naeser": 0.89,
+    "Autism": 1.9,
+    "Parkinson's": 1.73
+   }
+  }
+ ],
+ "motorZone30": {
+  "base": 1.01,
+  "post": 1.06,
+  "chamber": 1.23,
+  "fan": 1.26,
+  "front": 1.24,
+  "loop": 1.6,
+  "fins": 1.13,
+  "larger": 1.02
+ },
+ "smallZones": [
+  {
+   "name": "Depression, Cassano",
+   "sockets": [
+    4,
+    6,
+    5,
+    7
+   ],
+   "base": {
+    "ask": 0.65,
+    "a25": 1.48,
+    "a30": 1.11,
+    "m25": 1.17,
+    "m30": 0.8
+   },
+   "passiveBest": {
+    "ask": 0.4,
+    "a25": 1.56,
+    "a30": 1.17,
+    "m25": 1.24,
+    "m30": 0.85
+   },
+   "frontBest": {
+    "ask": 0.4,
+    "a25": 1.95,
+    "a30": 1.44,
+    "m25": 1.58,
+    "m30": 1.07
+   },
+   "fanBest": {
+    "ask": 0.4,
+    "a25": 1.98,
+    "a30": 1.46,
+    "m25": 1.61,
+    "m30": 1.09
+   }
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "sockets": [
+    4,
+    6,
+    5,
+    7
+   ],
+   "base": {
+    "ask": 0.54,
+    "a25": 1.48,
+    "a30": 1.11,
+    "m25": 1.17,
+    "m30": 0.8
+   },
+   "passiveBest": {
+    "ask": 0.33,
+    "a25": 1.56,
+    "a30": 1.17,
+    "m25": 1.24,
+    "m30": 0.85
+   },
+   "frontBest": {
+    "ask": 0.33,
+    "a25": 1.95,
+    "a30": 1.44,
+    "m25": 1.58,
+    "m30": 1.07
+   },
+   "fanBest": {
+    "ask": 0.33,
+    "a25": 1.98,
+    "a30": 1.46,
+    "m25": 1.61,
+    "m30": 1.09
+   }
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "sockets": [
+    4,
+    6,
+    5,
+    7
+   ],
+   "base": {
+    "ask": 1.29,
+    "a25": 1.48,
+    "a30": 1.11,
+    "m25": 1.17,
+    "m30": 0.8
+   },
+   "passiveBest": {
+    "ask": 0.79,
+    "a25": 1.56,
+    "a30": 1.17,
+    "m25": 1.24,
+    "m30": 0.85
+   },
+   "frontBest": {
+    "ask": 0.79,
+    "a25": 1.95,
+    "a30": 1.44,
+    "m25": 1.58,
+    "m30": 1.07
+   },
+   "fanBest": {
+    "ask": 0.79,
+    "a25": 1.98,
+    "a30": 1.46,
+    "m25": 1.61,
+    "m30": 1.09
+   }
+  },
+  {
+   "name": "Depression, Schiffer",
+   "sockets": [
+    4
+   ],
+   "base": {
+    "ask": 4.53,
+    "a25": 2.06,
+    "a30": 1.55,
+    "m25": 1.63,
+    "m30": 1.12
+   },
+   "passiveBest": {
+    "ask": 2.77,
+    "a25": 2.24,
+    "a30": 1.68,
+    "m25": 1.78,
+    "m30": 1.22
+   },
+   "frontBest": {
+    "ask": 2.77,
+    "a25": 2.6,
+    "a30": 1.92,
+    "m25": 2.11,
+    "m30": 1.43
+   },
+   "fanBest": {
+    "ask": 2.77,
+    "a25": 2.63,
+    "a30": 1.94,
+    "m25": 2.14,
+    "m30": 1.45
+   }
+  },
+  {
+   "name": "Anxiety, Wang",
+   "sockets": [
+    8
+   ],
+   "base": {
+    "ask": 5.61,
+    "a25": 2,
+    "a30": 1.5,
+    "m25": 1.59,
+    "m30": 1.09
+   },
+   "passiveBest": {
+    "ask": 3.44,
+    "a25": 2.16,
+    "a30": 1.63,
+    "m25": 1.72,
+    "m30": 1.18
+   },
+   "frontBest": {
+    "ask": 3.44,
+    "a25": 2.49,
+    "a30": 1.84,
+    "m25": 2.02,
+    "m30": 1.37
+   },
+   "fanBest": {
+    "ask": 3.44,
+    "a25": 2.54,
+    "a30": 1.87,
+    "m25": 2.07,
+    "m30": 1.4
+   }
+  }
+ ],
+ "dimmerOrInTurns": [
+  {
+   "name": "Gamma Focus",
+   "light": 161,
+   "base": {
+    "keep": 0.11,
+    "keepMargin": 0.08,
+    "mw": 17,
+    "mwMargin": 12,
+    "dose": 21,
+    "doseMargin": 15,
+    "turns": 10,
+    "minutes": 200
+   },
+   "passiveBest": {
+    "keep": 0.21,
+    "keepMargin": 0.15,
+    "mw": 35,
+    "mwMargin": 25,
+    "dose": 42,
+    "doseMargin": 29,
+    "turns": 5,
+    "minutes": 100
+   },
+   "frontBest": {
+    "keep": 0.28,
+    "keepMargin": 0.21,
+    "mw": 46,
+    "mwMargin": 34,
+    "dose": 55,
+    "doseMargin": 41,
+    "turns": 4,
+    "minutes": 80
+   },
+   "fanBest": {
+    "keep": 0.3,
+    "keepMargin": 0.22,
+    "mw": 49,
+    "mwMargin": 36,
+    "dose": 58,
+    "doseMargin": 43,
+    "turns": 4,
+    "minutes": 80
+   }
+  },
+  {
+   "name": "Alpha Calm",
+   "light": 151,
+   "base": {
+    "keep": 0.1,
+    "keepMargin": 0.07,
+    "mw": 16,
+    "mwMargin": 11,
+    "dose": 19,
+    "doseMargin": 13,
+    "turns": 10,
+    "minutes": 200
+   },
+   "passiveBest": {
+    "keep": 0.2,
+    "keepMargin": 0.14,
+    "mw": 31,
+    "mwMargin": 22,
+    "dose": 37,
+    "doseMargin": 26,
+    "turns": 5,
+    "minutes": 100
+   },
+   "frontBest": {
+    "keep": 0.24,
+    "keepMargin": 0.18,
+    "mw": 36,
+    "mwMargin": 27,
+    "dose": 44,
+    "doseMargin": 32,
+    "turns": 5,
+    "minutes": 100
+   },
+   "fanBest": {
+    "keep": 0.29,
+    "keepMargin": 0.21,
+    "mw": 44,
+    "mwMargin": 32,
+    "dose": 52,
+    "doseMargin": 39,
+    "turns": 4,
+    "minutes": 80
+   }
+  },
+  {
+   "name": "Deep Sleep",
+   "light": 121,
+   "base": {
+    "keep": 0.19,
+    "keepMargin": 0.14,
+    "mw": 23,
+    "mwMargin": 16,
+    "dose": 62,
+    "doseMargin": 44,
+    "turns": 6,
+    "minutes": 270
+   },
+   "passiveBest": {
+    "keep": 0.38,
+    "keepMargin": 0.27,
+    "mw": 46,
+    "mwMargin": 33,
+    "dose": 124,
+    "doseMargin": 88,
+    "turns": 3,
+    "minutes": 135
+   },
+   "frontBest": {
+    "keep": 0.42,
+    "keepMargin": 0.31,
+    "mw": 51,
+    "mwMargin": 38,
+    "dose": 138,
+    "doseMargin": 101,
+    "turns": 3,
+    "minutes": 135
+   },
+   "fanBest": {
+    "keep": 0.51,
+    "keepMargin": 0.38,
+    "mw": 62,
+    "mwMargin": 46,
+    "dose": 168,
+    "doseMargin": 125,
+    "turns": 2,
+    "minutes": 90
+   }
+  },
+  {
+   "name": "Memory Boost",
+   "light": 28,
+   "base": {
+    "keep": 0.13,
+    "keepMargin": 0.1,
+    "mw": 4,
+    "mwMargin": 3,
+    "dose": 2,
+    "doseMargin": 1,
+    "turns": 8,
+    "minutes": 240
+   },
+   "passiveBest": {
+    "keep": 0.14,
+    "keepMargin": 0.1,
+    "mw": 4,
+    "mwMargin": 3,
+    "dose": 2,
+    "doseMargin": 1,
+    "turns": 8,
+    "minutes": 240
+   },
+   "frontBest": {
+    "keep": 0.17,
+    "keepMargin": 0.13,
+    "mw": 5,
+    "mwMargin": 4,
+    "dose": 2,
+    "doseMargin": 2,
+    "turns": 6,
+    "minutes": 180
+   },
+   "fanBest": {
+    "keep": 0.17,
+    "keepMargin": 0.13,
+    "mw": 5,
+    "mwMargin": 4,
+    "dose": 2,
+    "doseMargin": 2,
+    "turns": 6,
+    "minutes": 180
+   }
+  },
+  {
+   "name": "Anxiety Relief",
+   "light": 131,
+   "base": {
+    "keep": 0.18,
+    "keepMargin": 0.13,
+    "mw": 24,
+    "mwMargin": 17,
+    "dose": 29,
+    "doseMargin": 21,
+    "turns": 6,
+    "minutes": 120
+   },
+   "passiveBest": {
+    "keep": 0.37,
+    "keepMargin": 0.26,
+    "mw": 48,
+    "mwMargin": 35,
+    "dose": 58,
+    "doseMargin": 42,
+    "turns": 3,
+    "minutes": 60
+   },
+   "frontBest": {
+    "keep": 0.49,
+    "keepMargin": 0.37,
+    "mw": 64,
+    "mwMargin": 48,
+    "dose": 77,
+    "doseMargin": 57,
+    "turns": 3,
+    "minutes": 60
+   },
+   "fanBest": {
+    "keep": 0.5,
+    "keepMargin": 0.37,
+    "mw": 65,
+    "mwMargin": 49,
+    "dose": 78,
+    "doseMargin": 59,
+    "turns": 3,
+    "minutes": 60
+   }
+  },
+  {
+   "name": "Flow State",
+   "light": 161,
+   "base": {
+    "keep": 0.11,
+    "keepMargin": 0.08,
+    "mw": 17,
+    "mwMargin": 12,
+    "dose": 26,
+    "doseMargin": 18,
+    "turns": 10,
+    "minutes": 250
+   },
+   "passiveBest": {
+    "keep": 0.21,
+    "keepMargin": 0.15,
+    "mw": 34,
+    "mwMargin": 24,
+    "dose": 52,
+    "doseMargin": 37,
+    "turns": 5,
+    "minutes": 125
+   },
+   "frontBest": {
+    "keep": 0.26,
+    "keepMargin": 0.19,
+    "mw": 42,
+    "mwMargin": 31,
+    "dose": 64,
+    "doseMargin": 47,
+    "turns": 4,
+    "minutes": 100
+   },
+   "fanBest": {
+    "keep": 0.3,
+    "keepMargin": 0.22,
+    "mw": 49,
+    "mwMargin": 36,
+    "dose": 73,
+    "doseMargin": 54,
+    "turns": 4,
+    "minutes": 100
+   }
+  },
+  {
+   "name": "Vascular Baseline",
+   "light": 645,
+   "base": {
+    "keep": 0.02,
+    "keepMargin": 0.02,
+    "mw": 16,
+    "mwMargin": 11,
+    "dose": 28,
+    "doseMargin": 20,
+    "turns": 42,
+    "minutes": 1260
+   },
+   "passiveBest": {
+    "keep": 0.05,
+    "keepMargin": 0.03,
+    "mw": 31,
+    "mwMargin": 22,
+    "dose": 55,
+    "doseMargin": 39,
+    "turns": 22,
+    "minutes": 660
+   },
+   "frontBest": {
+    "keep": 0.06,
+    "keepMargin": 0.04,
+    "mw": 36,
+    "mwMargin": 27,
+    "dose": 65,
+    "doseMargin": 48,
+    "turns": 18,
+    "minutes": 540
+   },
+   "fanBest": {
+    "keep": 0.07,
+    "keepMargin": 0.05,
+    "mw": 44,
+    "mwMargin": 32,
+    "dose": 79,
+    "doseMargin": 58,
+    "turns": 15,
+    "minutes": 450
+   }
+  },
+  {
+   "name": "ADHD Focus",
+   "light": 141,
+   "base": {
+    "keep": 0.17,
+    "keepMargin": 0.12,
+    "mw": 24,
+    "mwMargin": 17,
+    "dose": 58,
+    "doseMargin": 42,
+    "turns": 6,
+    "minutes": 240
+   },
+   "passiveBest": {
+    "keep": 0.34,
+    "keepMargin": 0.25,
+    "mw": 48,
+    "mwMargin": 35,
+    "dose": 116,
+    "doseMargin": 83,
+    "turns": 3,
+    "minutes": 120
+   },
+   "frontBest": {
+    "keep": 0.45,
+    "keepMargin": 0.34,
+    "mw": 64,
+    "mwMargin": 48,
+    "dose": 154,
+    "doseMargin": 115,
+    "turns": 3,
+    "minutes": 120
+   },
+   "fanBest": {
+    "keep": 0.46,
+    "keepMargin": 0.35,
+    "mw": 65,
+    "mwMargin": 49,
+    "dose": 157,
+    "doseMargin": 117,
+    "turns": 3,
+    "minutes": 120
+   }
+  },
+  {
+   "name": "Focus Prime",
+   "light": 161,
+   "base": {
+    "keep": 0.1,
+    "keepMargin": 0.07,
+    "mw": 16,
+    "mwMargin": 11,
+    "dose": 19,
+    "doseMargin": 13,
+    "turns": 11,
+    "minutes": 220
+   },
+   "passiveBest": {
+    "keep": 0.19,
+    "keepMargin": 0.13,
+    "mw": 31,
+    "mwMargin": 22,
+    "dose": 37,
+    "doseMargin": 26,
+    "turns": 6,
+    "minutes": 120
+   },
+   "frontBest": {
+    "keep": 0.23,
+    "keepMargin": 0.17,
+    "mw": 36,
+    "mwMargin": 27,
+    "dose": 44,
+    "doseMargin": 32,
+    "turns": 5,
+    "minutes": 100
+   },
+   "fanBest": {
+    "keep": 0.27,
+    "keepMargin": 0.2,
+    "mw": 44,
+    "mwMargin": 32,
+    "dose": 52,
+    "doseMargin": 39,
+    "turns": 4,
+    "minutes": 80
+   }
+  },
+  {
+   "name": "Gamma + Theta",
+   "light": 151,
+   "base": {
+    "keep": 0.11,
+    "keepMargin": 0.08,
+    "mw": 17,
+    "mwMargin": 12,
+    "dose": 21,
+    "doseMargin": 15,
+    "turns": 9,
+    "minutes": 180
+   },
+   "passiveBest": {
+    "keep": 0.23,
+    "keepMargin": 0.16,
+    "mw": 34,
+    "mwMargin": 24,
+    "dose": 41,
+    "doseMargin": 29,
+    "turns": 5,
+    "minutes": 100
+   },
+   "frontBest": {
+    "keep": 0.28,
+    "keepMargin": 0.21,
+    "mw": 43,
+    "mwMargin": 31,
+    "dose": 51,
+    "doseMargin": 37,
+    "turns": 4,
+    "minutes": 80
+   },
+   "fanBest": {
+    "keep": 0.32,
+    "keepMargin": 0.24,
+    "mw": 49,
+    "mwMargin": 36,
+    "dose": 58,
+    "doseMargin": 43,
+    "turns": 4,
+    "minutes": 80
+   }
+  },
+  {
+   "name": "Full T1 Immersive",
+   "light": 151,
+   "base": {
+    "keep": 0.1,
+    "keepMargin": 0.07,
+    "mw": 16,
+    "mwMargin": 11,
+    "dose": 28,
+    "doseMargin": 20,
+    "turns": 10,
+    "minutes": 300
+   },
+   "passiveBest": {
+    "keep": 0.2,
+    "keepMargin": 0.14,
+    "mw": 31,
+    "mwMargin": 22,
+    "dose": 55,
+    "doseMargin": 39,
+    "turns": 5,
+    "minutes": 150
+   },
+   "frontBest": {
+    "keep": 0.24,
+    "keepMargin": 0.18,
+    "mw": 36,
+    "mwMargin": 27,
+    "dose": 65,
+    "doseMargin": 48,
+    "turns": 5,
+    "minutes": 150
+   },
+   "fanBest": {
+    "keep": 0.29,
+    "keepMargin": 0.21,
+    "mw": 44,
+    "mwMargin": 32,
+    "dose": 79,
+    "doseMargin": 58,
+    "turns": 4,
+    "minutes": 120
+   }
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "light": 75,
+   "base": {
+    "keep": 0.28,
+    "keepMargin": 0.2,
+    "mw": 21,
+    "mwMargin": 15,
+    "dose": 14,
+    "doseMargin": 10,
+    "turns": 4,
+    "minutes": 44
+   },
+   "passiveBest": {
+    "keep": 0.47,
+    "keepMargin": 0.33,
+    "mw": 35,
+    "mwMargin": 25,
+    "dose": 23,
+    "doseMargin": 16,
+    "turns": 3,
+    "minutes": 33
+   },
+   "frontBest": {
+    "keep": 0.62,
+    "keepMargin": 0.46,
+    "mw": 47,
+    "mwMargin": 34,
+    "dose": 31,
+    "doseMargin": 23,
+    "turns": 2,
+    "minutes": 22
+   },
+   "fanBest": {
+    "keep": 0.66,
+    "keepMargin": 0.49,
+    "mw": 49,
+    "mwMargin": 37,
+    "dose": 33,
+    "doseMargin": 24,
+    "turns": 2,
+    "minutes": 22
+   }
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "light": 30,
+   "base": {
+    "keep": 0.7,
+    "keepMargin": 0.5,
+    "mw": 21,
+    "mwMargin": 15,
+    "dose": 25,
+    "doseMargin": 18,
+    "turns": 2,
+    "minutes": 40
+   },
+   "passiveBest": {
+    "keep": 1,
+    "keepMargin": 0.83,
+    "mw": 30,
+    "mwMargin": 25,
+    "dose": 36,
+    "doseMargin": 30,
+    "turns": 1,
+    "minutes": 20
+   },
+   "frontBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 30,
+    "mwMargin": 30,
+    "dose": 36,
+    "doseMargin": 36,
+    "turns": 1,
+    "minutes": 20
+   },
+   "fanBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 30,
+    "mwMargin": 30,
+    "dose": 36,
+    "doseMargin": 36,
+    "turns": 1,
+    "minutes": 20
+   }
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "light": 71,
+   "base": {
+    "keep": 0.41,
+    "keepMargin": 0.3,
+    "mw": 29,
+    "mwMargin": 21,
+    "dose": 18,
+    "doseMargin": 13,
+    "turns": 3,
+    "minutes": 30
+   },
+   "passiveBest": {
+    "keep": 0.69,
+    "keepMargin": 0.49,
+    "mw": 49,
+    "mwMargin": 35,
+    "dose": 29,
+    "doseMargin": 21,
+    "turns": 2,
+    "minutes": 20
+   },
+   "frontBest": {
+    "keep": 0.91,
+    "keepMargin": 0.68,
+    "mw": 65,
+    "mwMargin": 49,
+    "dose": 39,
+    "doseMargin": 29,
+    "turns": 2,
+    "minutes": 20
+   },
+   "fanBest": {
+    "keep": 0.93,
+    "keepMargin": 0.7,
+    "mw": 66,
+    "mwMargin": 50,
+    "dose": 40,
+    "doseMargin": 30,
+    "turns": 2,
+    "minutes": 20
+   }
+  },
+  {
+   "name": "Alzheimer's 1064 nm",
+   "light": 28,
+   "base": {
+    "keep": 0.06,
+    "keepMargin": 0.05,
+    "mw": 2,
+    "mwMargin": 1,
+    "dose": 1,
+    "doseMargin": 0,
+    "turns": 16,
+    "minutes": 96
+   },
+   "passiveBest": {
+    "keep": 0.07,
+    "keepMargin": 0.05,
+    "mw": 2,
+    "mwMargin": 1,
+    "dose": 1,
+    "doseMargin": 0,
+    "turns": 16,
+    "minutes": 96
+   },
+   "frontBest": {
+    "keep": 0.09,
+    "keepMargin": 0.06,
+    "mw": 2,
+    "mwMargin": 2,
+    "dose": 1,
+    "doseMargin": 1,
+    "turns": 12,
+    "minutes": 72
+   },
+   "fanBest": {
+    "keep": 0.09,
+    "keepMargin": 0.07,
+    "mw": 3,
+    "mwMargin": 2,
+    "dose": 1,
+    "doseMargin": 1,
+    "turns": 11,
+    "minutes": 66
+   }
+  },
+  {
+   "name": "Depression, Cassano",
+   "light": 36,
+   "base": {
+    "keep": 0.81,
+    "keepMargin": 0.59,
+    "mw": 29,
+    "mwMargin": 21,
+    "dose": 53,
+    "doseMargin": 38,
+    "turns": 2,
+    "minutes": 60
+   },
+   "passiveBest": {
+    "keep": 1,
+    "keepMargin": 0.98,
+    "mw": 36,
+    "mwMargin": 35,
+    "dose": 65,
+    "doseMargin": 63,
+    "turns": 1,
+    "minutes": 30
+   },
+   "frontBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 36,
+    "mwMargin": 36,
+    "dose": 65,
+    "doseMargin": 65,
+    "turns": 1,
+    "minutes": 30
+   },
+   "fanBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 36,
+    "mwMargin": 36,
+    "dose": 65,
+    "doseMargin": 65,
+    "turns": 1,
+    "minutes": 30
+   }
+  },
+  {
+   "name": "Depression, Schiffer",
+   "light": 250,
+   "base": {
+    "keep": 0.15,
+    "keepMargin": 0.11,
+    "mw": 38,
+    "mwMargin": 28,
+    "dose": 9,
+    "doseMargin": 7,
+    "turns": 7,
+    "minutes": 56
+   },
+   "passiveBest": {
+    "keep": 0.26,
+    "keepMargin": 0.19,
+    "mw": 65,
+    "mwMargin": 47,
+    "dose": 16,
+    "doseMargin": 11,
+    "turns": 4,
+    "minutes": 32
+   },
+   "frontBest": {
+    "keep": 0.33,
+    "keepMargin": 0.25,
+    "mw": 83,
+    "mwMargin": 62,
+    "dose": 20,
+    "doseMargin": 15,
+    "turns": 4,
+    "minutes": 32
+   },
+   "fanBest": {
+    "keep": 0.34,
+    "keepMargin": 0.25,
+    "mw": 84,
+    "mwMargin": 63,
+    "dose": 20,
+    "doseMargin": 15,
+    "turns": 3,
+    "minutes": 24
+   }
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "light": 30,
+   "base": {
+    "keep": 0.98,
+    "keepMargin": 0.7,
+    "mw": 29,
+    "mwMargin": 21,
+    "dose": 35,
+    "doseMargin": 25,
+    "turns": 2,
+    "minutes": 40
+   },
+   "passiveBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 30,
+    "mwMargin": 30,
+    "dose": 36,
+    "doseMargin": 36,
+    "turns": 1,
+    "minutes": 20
+   },
+   "frontBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 30,
+    "mwMargin": 30,
+    "dose": 36,
+    "doseMargin": 36,
+    "turns": 1,
+    "minutes": 20
+   },
+   "fanBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 30,
+    "mwMargin": 30,
+    "dose": 36,
+    "doseMargin": 36,
+    "turns": 1,
+    "minutes": 20
+   }
+  },
+  {
+   "name": "Anxiety, Wang",
+   "light": 310,
+   "base": {
+    "keep": 0.14,
+    "keepMargin": 0.1,
+    "mw": 44,
+    "mwMargin": 32,
+    "dose": 42,
+    "doseMargin": 30,
+    "turns": 8,
+    "minutes": 248
+   },
+   "passiveBest": {
+    "keep": 0.24,
+    "keepMargin": 0.17,
+    "mw": 74,
+    "mwMargin": 54,
+    "dose": 71,
+    "doseMargin": 52,
+    "turns": 5,
+    "minutes": 155
+   },
+   "frontBest": {
+    "keep": 0.3,
+    "keepMargin": 0.22,
+    "mw": 93,
+    "mwMargin": 69,
+    "dose": 89,
+    "doseMargin": 67,
+    "turns": 4,
+    "minutes": 124
+   },
+   "fanBest": {
+    "keep": 0.3,
+    "keepMargin": 0.23,
+    "mw": 94,
+    "mwMargin": 71,
+    "dose": 91,
+    "doseMargin": 68,
+    "turns": 4,
+    "minutes": 124
+   }
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "light": 22,
+   "base": {
+    "keep": 0.97,
+    "keepMargin": 0.69,
+    "mw": 21,
+    "mwMargin": 15,
+    "dose": 13,
+    "doseMargin": 9,
+    "turns": 2,
+    "minutes": 20
+   },
+   "passiveBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 22,
+    "mwMargin": 22,
+    "dose": 13,
+    "doseMargin": 13,
+    "turns": 1,
+    "minutes": 10
+   },
+   "frontBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 22,
+    "mwMargin": 22,
+    "dose": 13,
+    "doseMargin": 13,
+    "turns": 1,
+    "minutes": 10
+   },
+   "fanBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 22,
+    "mwMargin": 22,
+    "dose": 13,
+    "doseMargin": 13,
+    "turns": 1,
+    "minutes": 10
+   }
+  },
+  {
+   "name": "Autism",
+   "light": 20,
+   "base": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 20,
+    "mwMargin": 20,
+    "dose": 7,
+    "doseMargin": 7,
+    "turns": 1,
+    "minutes": 6
+   },
+   "passiveBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 20,
+    "mwMargin": 20,
+    "dose": 7,
+    "doseMargin": 7,
+    "turns": 1,
+    "minutes": 6
+   },
+   "frontBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 20,
+    "mwMargin": 20,
+    "dose": 7,
+    "doseMargin": 7,
+    "turns": 1,
+    "minutes": 6
+   },
+   "fanBest": {
+    "keep": 1,
+    "keepMargin": 1,
+    "mw": 20,
+    "mwMargin": 20,
+    "dose": 7,
+    "doseMargin": 7,
+    "turns": 1,
+    "minutes": 6
+   }
+  },
+  {
+   "name": "Parkinson's",
+   "light": 101,
+   "base": {
+    "keep": 0.46,
+    "keepMargin": 0.33,
+    "mw": 46,
+    "mwMargin": 33,
+    "dose": 55,
+    "doseMargin": 40,
+    "turns": 3,
+    "minutes": 60
+   },
+   "passiveBest": {
+    "keep": 0.94,
+    "keepMargin": 0.68,
+    "mw": 94,
+    "mwMargin": 68,
+    "dose": 113,
+    "doseMargin": 82,
+    "turns": 2,
+    "minutes": 40
+   },
+   "frontBest": {
+    "keep": 1,
+    "keepMargin": 0.86,
+    "mw": 101,
+    "mwMargin": 87,
+    "dose": 121,
+    "doseMargin": 104,
+    "turns": 1,
+    "minutes": 20
+   },
+   "fanBest": {
+    "keep": 1,
+    "keepMargin": 0.88,
+    "mw": 101,
+    "mwMargin": 89,
+    "dose": 121,
+    "doseMargin": 107,
+    "turns": 1,
+    "minutes": 20
+   }
+  }
+ ],
+ "store": [
+  {
+   "name": "Gamma Focus",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 912
+  },
+  {
+   "name": "Alpha Calm",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 1083
+  },
+  {
+   "name": "Deep Sleep",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 829
+  },
+  {
+   "name": "Memory Boost",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 499
+  },
+  {
+   "name": "Anxiety Relief",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 351
+  },
+  {
+   "name": "Flow State",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 1225
+  },
+  {
+   "name": "Vascular Baseline",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 7540
+  },
+  {
+   "name": "ADHD Focus",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 769
+  },
+  {
+   "name": "Focus Prime",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 1164
+  },
+  {
+   "name": "Gamma + Theta",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 909
+  },
+  {
+   "name": "Full T1 Immersive",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 1625
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "tileLimitAt34": 1.86,
+   "reaches": true,
+   "grams": 154
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "tileLimitAt34": 1.86,
+   "reaches": true,
+   "grams": 47
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "tileLimitAt34": 1.87,
+   "reaches": true,
+   "grams": 57
+  },
+  {
+   "name": "Alzheimer's 1064 nm",
+   "tileLimitAt34": 1.86,
+   "reaches": false,
+   "grams": 485
+  },
+  {
+   "name": "Depression, Cassano",
+   "tileLimitAt34": 1.87,
+   "reaches": true,
+   "grams": 27
+  },
+  {
+   "name": "Depression, Schiffer",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 131
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "tileLimitAt34": 1.87,
+   "reaches": true,
+   "grams": 2
+  },
+  {
+   "name": "Anxiety, Wang",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 478
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "tileLimitAt34": 1.86,
+   "reaches": true,
+   "grams": 2
+  },
+  {
+   "name": "Autism",
+   "tileLimitAt34": 1.87,
+   "reaches": true,
+   "grams": 0
+  },
+  {
+   "name": "Parkinson's",
+   "tileLimitAt34": 1.87,
+   "reaches": false,
+   "grams": 64
+  }
+ ],
+ "skinIfLightHeatsIt": [
+  {
+   "name": "Gamma Focus",
+   "base25": 76.1,
+   "best25": 58.1,
+   "best25noLight": 47.7
+  },
+  {
+   "name": "Alpha Calm",
+   "base25": 77.1,
+   "best25": 60.2,
+   "best25noLight": 49.9
+  },
+  {
+   "name": "Deep Sleep",
+   "base25": 60.3,
+   "best25": 50.8,
+   "best25noLight": 43.2
+  },
+  {
+   "name": "Memory Boost",
+   "base25": 63.8,
+   "best25": 59.6,
+   "best25noLight": 58
+  },
+  {
+   "name": "Anxiety Relief",
+   "base25": 61.9,
+   "best25": 50.1,
+   "best25noLight": 42
+  },
+  {
+   "name": "Flow State",
+   "base25": 76.3,
+   "best25": 58.6,
+   "best25noLight": 48.6
+  },
+  {
+   "name": "Vascular Baseline",
+   "base25": 218.1,
+   "best25": 146.1,
+   "best25noLight": 102.4
+  },
+  {
+   "name": "ADHD Focus",
+   "base25": 63.9,
+   "best25": 51.4,
+   "best25noLight": 42.6
+  },
+  {
+   "name": "Focus Prime",
+   "base25": 80,
+   "best25": 61.9,
+   "best25noLight": 51
+  },
+  {
+   "name": "Gamma + Theta",
+   "base25": 73.6,
+   "best25": 57,
+   "best25noLight": 47.6
+  },
+  {
+   "name": "Full T1 Immersive",
+   "base25": 77.1,
+   "best25": 60.2,
+   "best25noLight": 49.9
+  },
+  {
+   "name": "Alzheimer's, Chun",
+   "base25": 51.4,
+   "best25": 45,
+   "best25noLight": 40.1
+  },
+  {
+   "name": "Alzheimer's, Woźniak-Mitał",
+   "base25": 41.4,
+   "best25": 38.3,
+   "best25noLight": 36.3
+  },
+  {
+   "name": "Mild impairment, Papi",
+   "base25": 47.6,
+   "best25": 42.4,
+   "best25noLight": 38
+  },
+  {
+   "name": "Alzheimer's 1064 nm",
+   "base25": 88.8,
+   "best25": 81.6,
+   "best25noLight": 79.8
+  },
+  {
+   "name": "Depression, Cassano",
+   "base25": 41,
+   "best25": 38,
+   "best25noLight": 35.7
+  },
+  {
+   "name": "Depression, Schiffer",
+   "base25": 73.2,
+   "best25": 61.1,
+   "best25noLight": 46.2
+  },
+  {
+   "name": "Anxiety, Maiello",
+   "base25": 39.8,
+   "best25": 37.2,
+   "best25noLight": 35.3
+  },
+  {
+   "name": "Anxiety, Wang",
+   "base25": 78.9,
+   "best25": 65.8,
+   "best25noLight": 47.5
+  },
+  {
+   "name": "Brain injury, Naeser",
+   "base25": 39.5,
+   "best25": 37.1,
+   "best25noLight": 35.6
+  },
+  {
+   "name": "Autism",
+   "base25": 36.3,
+   "best25": 35.3,
+   "best25noLight": 34.1
+  },
+  {
+   "name": "Parkinson's",
+   "base25": 48.3,
+   "best25": 42.9,
+   "best25noLight": 37.1
+  }
+ ]
+}

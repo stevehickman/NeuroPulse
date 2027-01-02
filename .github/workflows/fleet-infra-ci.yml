@@ -63,6 +63,8 @@ jobs:
         # build.rs, which reads common/npps/constants.json and the socket map. A dependency's tests are not built,
         # and bounds.json is not read by the Rust core (NP-SW-CI-001 §6.22).
         common/npps-boot/**
+        common/npps-channel/**
+        !common/npps-channel/tests/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md

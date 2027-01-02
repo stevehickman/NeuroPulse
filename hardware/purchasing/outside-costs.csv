@@ -1,0 +1,121 @@
+id,stage,kind,class,item,ref,qty_low,qty_likely,qty_high,pro_low,pro_likely,pro_high,unit_low,unit_likely,unit_high,basis,fails,note
+LAW,,rate,,"Lawyer or former FDA reviewer, device and advertising rules",,,,,,,,375,550,850,Search extract,,Former FDA reviewers at $375 to $450; one New York firm at $450 to $850
+ELEC,,rate,,Electrical engineer,,,,,,,,75,130,200,Search extract,,"Freelancers at $60 to $125 and $60 to $92, firms at $90 to $145 and $150 to $199. Likely is set high on purpose"
+LAY,,rate,,Board layout engineer,,,,,,,,90,120,150,Search extract,,A US layout firm gives $90 to $150 for domestic layout
+EEG,,rate,,"Analogue, EEG and radio-noise specialist",,,,,,,,100,165,250,Search extract,,"Analogue chip designers at $70 to $250, one radio-noise engineer at $150, a 2019 survey of US consultants with a middle of $160"
+FW,,rate,,Embedded firmware engineer,,,,,,,,90,140,200,Search extract,,US contractors at $90 to $130 and $100 to $180; board bring-up and safety-critical work to $170 or more; a 2020 survey averaged $104
+MECH,,rate,,"Mechanical engineer, CAD",,,,,,,,65,95,150,Search extract,,"A 2026 guide gives $65 to $120, another up to $125. High is judged"
+OPT,,rate,,Optical engineer,,,,,,,,75,150,200,Search extract,,"Listings at $75, $90, $150 to $199 and $200"
+SAFE,,rate,,Independent safety reviewer,,,,,,,,150,225,400,Search extract,,"A 2026 guide gives $150 to $450 for device consultants, a 2020 survey $75 to $300, one IEC 60601 expert $160"
+SEC,,rate,,Outside security reviewer (encryption),,,,,,,,150,250,400,Search extract,,"No price for this kind of review was found. Senior security specialists at $150 to $300 an hour; freelance cryptographers averaged $79 in 2022; smart-contract audits at $300 to $600. Ask for quotes"
+TECH,,rate,,Bench technician,,,,,,,,35,60,90,Search extract,,"Seattle-area contract postings pay $28 to $55 an hour; one paid directly, or through an agency, costs more"
+REG,,rate,,Study and regulatory adviser,,,,,,,,150,200,400,Search extract,,Same guide as the safety reviewer
+A101,1A,claude,a,Questions and background papers for counsel; plain-language summaries of the answers,,,,,,,,,,,,,Never a substitute for the advice
+A102,1B,claude,a,"Weight-test plan, trial shell file with its notch, record sheets, analysis",,,,,,,,,,,,,
+A103,1C,claude,a,"Coupon board drawing, lab request, analysis of the lab's figures",,,,,,,,,,,,,
+A104,1D,claude,a,"Test-piece models and drawings, corrected order, tolerance sums, test forms",,,,,,,,,,,,,
+A105,2,claude,a,"EEG board schematic and layout, net and case models, firmware, app screens, noise calculations",,,,,,,,,,,,,
+A106,3A,claude,a,"Tile, controller and test-fixture schematics and layouts, simulations, heat sums, bench instructions",,,,,,,,,,,,,
+A107,3B,claude,a,"Head, off-head, node and accessory schematics and first layouts, firmware port, fault tables, test scripts",,,,,,,,,,,,,
+A108,3C,claude,a,"Models and drawings of the shell, frame, goggles, cups, probe, clip and net; second-spin corrections; assembly steps",,,,,,,,,,,,,
+A109,4,claude,a,Corrected files from helmet 1; build and check lists,,,,,,,,,,,,,
+A110,5,claude,a,"Test procedures, data analysis, draft safety file, draft study plan and consent form, draft reports",,,,,,,,,,,,,
+A111,5,claude,a,"All buying lists, quote comparisons, project records and budget updates, in every stage",,,,,,,,,,,,,
+H1A-1,1A,hours,c,"Opinion on the FDA status of each modality and of an EEG kit; what may be shown, claimed, surveyed or sold",LAW,10,24,50,10,24,50,,,,Judgement,"A campaign, survey or wear test could itself break federal rules",Same in both columns
+H1B-1,1B,hours,c,"Consent, stopping rule, and whether ethics review is needed",REG,2,4,10,2,4,10,,,,Judgement,The test spreads to other people without the review it needs,
+H1B-2,1B,hours,b,Look over the weight-test plan and shell,MECH,0,0,2,2,4,8,,,,Judgement,A cracked or badly balanced shell,"Low risk: no power, no skin contact beyond foam"
+H1C-1,1C,hours,b,Check the coupon board and agree the test with the lab,OPT,4,10,24,8,16,32,,,,Judgement,"The $3,000 lab visit measures the wrong thing",
+H1C-2,1C,hours,b,Copper and heat path of the coupon,ELEC,0,2,4,2,4,10,,,,Judgement,LED temperature is wrong by an unknown amount,
+H1D-1,1D,hours,b,"Check the drawings can be made, before ordering",MECH,8,16,40,16,40,100,,,,Judgement,"Parts that do not fit, and a second order",
+H1D-2,1D,hours,c,Help with force and heat tests,TECH,0,0,16,0,8,30,,,,Judgement,Wrong readings on the test that chooses the structure,
+H2-1,2,hours,b,"EEG circuit, shield and grounding check, and reading the noise result",EEG,20,44,90,36,80,160,,,,Judgement,A trace that looks like brain signal but is mains noise or movement,
+H2-2,2,hours,b,Schematic and layout check before each of three spins,ELEC,8,20,48,20,50,120,,,,Judgement,"A wasted spin, about $1,000 and five weeks each time",
+H2-3,2,hours,b,Final layout by a specialist,LAY,0,0,0,16,36,80,,,,Judgement,Extra noise from the layout,Left to Claude and the EEG specialist in the first column
+H2-4,2,hours,b,Help when firmware is stuck on real hardware,FW,8,24,60,24,70,160,,,,Judgement,Claude cannot hold a probe; a timing fault can stop work for weeks,
+H2-5,2,hours,c,"Fine soldering, rework and fault finding",TECH,12,36,90,20,60,140,,,,Judgement,"A dead board, or a good design thought bad",
+H2-6,2,hours,c,"Safety check before anyone wears the electrodes: power source, leakage, single faults",SAFE,10,20,44,10,20,44,,,,Judgement,Electric shock through wet electrodes,Same in both columns
+H2-7,2,hours,c,Rules for recording and showing a person's brain signal,REG,2,6,16,2,6,16,,,,Judgement,"Unlawful study, or private data shown",
+H2-8,2,hours,c,"Outside review of our encryption before any person's brain signals are sent",SEC,24,56,120,24,56,120,,,,Judgement,"Private brain signals open to others, through a flaw nobody outside has looked for","Same in both columns. The principal's condition of 2026-12-28 (`OI-SIMFW-84`). About 2,000 lines. Published reviews of this kind run one to three weeks"
+H3A-1,3A,hours,c,Rule on the safety circuits before they are drawn as final,SAFE,16,32,80,16,32,80,,,,Judgement,Six serious faults found on paper (N1 to N6) go into copper,Same in both columns
+H3A-2,3A,hours,c,"Review the tile and controller as drawn; witness the light, heat and lift-off cut-offs",SAFE,12,28,64,12,28,64,,,,Judgement,"A tile that burns, or stays lit when lifted",Same in both columns
+H3A-3,3A,hours,b,"Tile, controller and power schematics and layouts",ELEC,16,36,90,40,96,220,,,,Judgement,"24 V faults, heat, wasted rigid-flex lots",
+H3A-4,3A,hours,b,Rigid-flex and LED board layout,LAY,8,20,50,36,80,170,,,,Judgement,Boards that crack or cannot be made,
+H3A-5,3A,hours,b,"Light board, window and light measurement",OPT,8,20,48,16,34,80,,,,Judgement,"A wrong dose figure, on which the skin and eye limits rest",
+H3A-6,3A,hours,b,"Converter noise result, read with the EEG board running",EEG,8,16,40,14,30,70,,,,Judgement,A head board built round a converter that spoils the EEG,
+H3A-7,3A,hours,b,Tile and controller code on real hardware,FW,10,28,70,36,90,220,,,,Judgement,Cut-offs that work in simulation only,
+H3A-8,3A,hours,c,"Fine soldering, fixtures, fault finding",TECH,20,50,120,36,90,200,,,,Judgement,Bad joints on parts that carry amps,
+H3A-9,3A,hours,b,"Heat fallback: fan path, front cover, larger caps",MECH,0,12,60,0,24,90,,,,Judgement,"A fan that does not reach the hot tiles, or a helmet that burns",Not needed after a clear go
+H3A-10,3A,hours,b,Heat fallback: check of fan noise in the EEG,EEG,0,4,20,0,8,30,,,,Judgement,The fan spoils the EEG,Not needed after a clear go
+H3A-11,3A,hours,c,Heat fallback: what happens when a fan stops,SAFE,0,6,20,0,6,20,,,,Judgement,A stopped fan overheats the skin,Same in both columns
+H3B-1,3B,hours,c,"Independent review of the drawn safety circuits and safety code, fault by fault",SAFE,24,56,140,24,56,140,,,,Judgement,A hidden fault that leaves stimulation on,Before any main board is ordered. Same in both columns
+H3B-2,3B,hours,c,Witness every safety cut-off test,SAFE,10,24,60,10,24,60,,,,Judgement,Nobody but the makers says that it is safe,Same in both columns
+H3B-3,3B,hours,b,Check eight schematics; help bring the boards up,ELEC,40,96,230,70,180,420,,,,Judgement,"Boards that never start, with no one able to say why",
+H3B-4,3B,hours,b,"Check and correct the head, off-head, node and accessory layouts",LAY,24,60,140,80,180,380,,,,Judgement,"264-ball processor and isolation gaps: the hardest layout, never built from here",
+H3B-5,3B,hours,b,"EEG, shield and ground on the main boards",EEG,10,24,60,16,40,100,,,,Judgement,EEG that works on the bench and not beside the processor,
+H3B-6,3B,hours,b,Main and safety processor code on real boards,FW,40,110,270,90,240,560,,,,Judgement,No running system. The firmware is not yet ported (OI-FWHUB-55),
+H3B-7,3B,hours,b,Board outlines against the housings,MECH,4,8,20,16,40,90,,,,Judgement,Boards that do not fit,
+H3B-8,3B,hours,c,"Fine soldering, X-ray follow-up, test set-ups, bench rows",TECH,40,110,250,50,130,280,,,,Judgement,Bad joints under a processor cannot be seen or fixed at home,
+H3C-1,3C,hours,b,"Shell, frame, goggles, cups, probe, clip: check that a shop can make them",MECH,30,76,190,80,200,480,,,,Judgement,"The $4,500 mould is made wrong. Goggles and fit parts have no design today",
+H3C-2,3C,hours,b,"Third-spin corrections, wiring and fault finding",ELEC,20,56,140,50,130,320,,,,Judgement,Faults that show only when all parts run together,
+H3C-3,3C,hours,b,Six more controller outlines and the final head board,LAY,16,44,110,70,180,400,,,,Judgement,Ten rigid-flex lots wasted at once,
+H3C-4,3C,hours,b,"All modes working together, off-head link",FW,20,60,160,70,200,500,,,,Judgement,Modes that work alone but not together,
+H3C-5,3C,hours,b,EEG noise inside the real shield,EEG,8,24,64,10,30,80,,,,Judgement,The main claim of the product stays unproven,
+H3C-6,3C,hours,b,Goggle and nasal light design,OPT,8,20,48,8,24,60,,,,Judgement,Too much light into the eye,
+H3C-7,3C,hours,c,Review of every change since stage 3B,SAFE,16,40,100,16,40,100,,,,Judgement,A late change undoes a checked cut-off,Same in both columns
+H3C-8,3C,hours,c,Wiring and skilled assembly,TECH,40,100,240,60,160,360,,,,Judgement,Damage to the only helmet,
+H3C-9,3C,hours,b,Heat fallback: build the chosen cooling into helmet 1,MECH,0,12,50,0,20,80,,,,Judgement,Cooling that works on the bench and not on a head,Not needed after a clear go
+H4-1,4,hours,c,Wiring and skilled assembly,TECH,24,64,150,40,100,230,,,,Judgement,A second helmet that differs from the first,
+H4-2,4,hours,b,Faults and small corrections,ELEC,4,12,32,10,28,70,,,,Judgement,A fault repeated,
+H4-3,4,hours,b,Loading and setting up the code,FW,2,8,24,6,20,50,,,,Judgement,Two helmets that behave differently,
+H4-4,4,hours,b,Changes to made parts,MECH,2,8,24,8,24,60,,,,Judgement,Misfits copied to the second helmet,
+H4-5,4,hours,c,Check that helmet 2 is the reviewed design; its cut-off tests,SAFE,6,16,40,6,16,40,,,,Judgement,An unchecked unit is treated as safe,Same in both columns
+H5-1,5,hours,c,"Safety file, final tests, and agreement before anyone wears it powered",SAFE,30,70,180,30,70,180,,,,Judgement,Harm to a wearer,Same in both columns. Both helmets
+H5-2,5,hours,b,Noise and shielding tests,EEG,14,36,90,20,50,120,,,,Judgement,Lab days spent without a usable result,
+H5-3,5,hours,b,Lab days and electrical faults,ELEC,12,34,90,18,46,120,,,,Judgement,Lab days lost to faults,
+H5-4,5,hours,b,Fixes found in test,FW,16,50,140,30,80,200,,,,Judgement,Known faults left in,
+H5-5,5,hours,b,Fixes to parts,MECH,4,10,30,8,20,60,,,,Judgement,Known faults left in,
+H5-6,5,hours,b,Eye-safety test support,OPT,6,14,30,6,14,30,,,,Judgement,"The wrong setting is measured, and it is not the worst case",
+H5-7,5,hours,c,"Remaining bench rows and faults put in on purpose, both helmets",TECH,50,130,300,90,220,500,,,,Judgement,No measured result behind any claim,
+H5-8,5,hours,c,"Study plan, ethics application, consent and records",REG,20,50,120,20,50,120,,,,Judgement,An unlawful wear study,Same in both columns
+Y1,1A,yours,c,"Choose advisers, answer their questions, decide what T1 is",,10,20,40,,,,,,,Judgement,,None. Nobody can do this for you
+Y2,1B,yours,c,"Buy parts, run the weight test on yourself, with a second adult beside you",TECH,10,20,40,,,,,,,Judgement,,None
+Y3,1C,yours,c,Orders and lab contact,TECH,10,25,50,,,,,,,Judgement,,None
+Y4,1D,yours,c,Assemble and measure the test piece,TECH,40,90,180,,,,,,,Judgement,,"Caliper, force gauge, patience. A day of practice"
+Y5,2,yours,c,"Course and practice: soldering, oscilloscope, static care, battery safety",,20,40,80,,,,,,,Judgement,,Beginner to basic. The class is line C107
+Y6,2,yours,c,Buying and decisions,,20,40,80,,,,,,,Judgement,,None
+Y7,2,yours,c,"Build, wire and run the EEG demonstrator, with written steps from Claude",TECH,50,120,260,,,,,,,Judgement,,"Basic soldering, a computer command line, careful notes"
+Y8,3A,yours,c,Tile bench tests in the closed box; laser safety glasses on,TECH,40,110,240,,,,,,,Judgement,,Basic soldering; training on invisible light
+Y9,3A,yours,c,Buying and decisions,,15,30,60,,,,,,,Judgement,,None
+Y10,3B,yours,c,Simple bench rows and records,TECH,60,150,320,,,,,,,Judgement,,Oscilloscope; safe work at 24 V
+Y11,3B,yours,c,"Buying, decisions, hiring",,20,40,90,,,,,,,Judgement,,None
+Y12,3C,yours,c,Mechanical assembly and fitting,TECH,80,200,420,,,,,,,Judgement,,Small mechanical assembly; gluing composites with extraction
+Y13,3C,yours,c,Buying and decisions,,25,50,100,,,,,,,Judgement,,None
+Y14,4,yours,c,Mechanical assembly of the second helmet,TECH,50,120,260,,,,,,,Judgement,,As helmet 1
+Y15,4,yours,c,Buying and decisions,,10,20,40,,,,,,,Judgement,,None
+Y16,5,yours,c,Simple bench rows on two helmets,TECH,80,200,420,,,,,,,Judgement,,As stage 3B
+Y17,5,yours,c,"Volunteers, visits, records",,30,60,120,,,,,,,Judgement,,Rules set by the ethics board
+C105,1A,cost,c,Patent advice and one provisional patent application,,1,1,1,,,,2000,4500,10000,Search extract,,"Guides give $2,000 to $6,000 for a provisional; the advice on what is already public is judged. The one-year United States period may end about 2027-05-05"
+C101,1A,cost,c,"Company set-up, confidentiality and contractor agreements",,1,1,1,,,,300,2500,8000,Judgement,,Contractor papers must pass ownership of the work to you
+C106,1A,cost,c,"Accountant, first year",,1,1,1,,,,500,1500,4000,Judgement,,"How to receive money, sales tax, and tax on it"
+C102,1A,cost,c,"Liability insurance, first year",,1,1,1,,,,1687,4000,10000,Comparable,,"Low is The Hartford's figure for a general policy. One guide starts device makers at about $2,300. Neither covers a study"
+C103,1B,cost,c,Ethics review of the weight test,,0,0,1,,,,3100,3500,3500,Search extract,,Only if the adviser says it is needed
+C104,1B,cost,c,"Thanks to weight-test volunteers, only after an ethics answer",,0,0,10,,,,0,25,50,Judgement,,
+C301,1D,cost,c,"Workspace: bench, storage, extraction, locked cupboard, fire safety",,1,1,1,,,,300,1500,12000,Judgement,,Low and likely are a room at home. High is a small rented unit
+C107,2,cost,c,Class in soldering and measurement,,1,1,1,,,,0,300,1000,Judgement,,For you
+C401,2,cost,c,Standards documents,,1,1,1,,,,250,1200,5000,Search extract,,See the table below
+C501,2,cost,c,Sending boards between people; travel,,1,1,1,,,,100,300,1200,Judgement,,
+C502,3A,cost,c,"Liability insurance, second year",,1,1,1,,,,1687,4000,10000,Comparable,,As the first year
+C402,3B,cost,c,Paid design software,,1,1,1,,,,0,300,6000,Judgement,,The plan uses free tools. High is one year of paid board or mechanical software
+C503,3B,cost,c,Sending boards between people; travel,,1,1,1,,,,100,500,2000,Judgement,,
+C603,3B,cost,c,"Accountant, second year",,1,1,1,,,,500,1500,4000,Judgement,,
+C601,3C,cost,c,Sending parts between people; travel,,1,1,1,,,,100,600,2500,Judgement,,
+C604,4,cost,c,Sending parts between people; travel,,1,1,1,,,,50,200,800,Judgement,,
+C602,5,cost,c,"Liability insurance, third year",,1,1,1,,,,1687,4000,10000,Comparable,,As the first year
+C605,5,cost,c,"Accountant, third year",,1,1,1,,,,500,1500,4000,Judgement,,
+C701,5,cost,c,"Ethics board: first review, changes, close-out",,1,1,1,,,,3100,4500,8000,Search extract,,"$3,100 at one commercial board and $3,500 at two universities for a first review; close-out $500 at one. The rest is judged"
+C702,5,cost,c,Insurance for a small wear study,,1,1,1,,,,2000,6000,20000,Judgement,,"No premium found, after a second search. Often paid in full at the start"
+C703,5,cost,c,Payments to 10 volunteers for two visits,,20,20,30,,,,25,50,100,Judgement,,
+C704,5,cost,c,Doctor who oversees the study,,1,1,1,,,,0,2500,8000,Judgement,,
+C705,5,cost,c,Travel to labs; sending units,,1,1,1,,,,100,600,2500,Judgement,,
+T1,,pct,,Washington sales tax on custom firmware,FW,0,1,1,,,,0.094,0.094,0.094,Search extract,,"Custom software became taxable on 2025-10-01. Whether device firmware counts, ask an accountant"
+T2,,pct,,The same on hired bench staff,TECH,0,0,1,,,,0.094,0.094,0.094,Search extract,,"Temporary staffing is also taxable since then, if an agency supplies the person"

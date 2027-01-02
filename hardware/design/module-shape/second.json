@@ -1,0 +1,78 @@
+{
+ "_generator": "hardware/design/module-shape/second.ts",
+ "otherEngine": [
+  {
+   "module": "hexagon 40",
+   "thisFolder": [
+    36,
+    35,
+    36
+   ],
+   "otherEngine": [
+    35,
+    34
+   ]
+  },
+  {
+   "module": "hexagon 45",
+   "thisFolder": [
+    28,
+    29,
+    29
+   ],
+   "otherEngine": [
+    28,
+    27
+   ]
+  },
+  {
+   "module": "circle 40",
+   "thisFolder": [
+    35,
+    35,
+    35
+   ],
+   "otherEngine": [
+    34,
+    35
+   ]
+  }
+ ],
+ "sampledBodies": [
+  {
+   "module": "hexagon 40",
+   "sockets": 36,
+   "pointsEachBody": 9765,
+   "pointsInsideANeighbour": 0,
+   "leastSidewaysDistanceMm": 1.02
+  },
+  {
+   "module": "hexagon 45",
+   "sockets": 29,
+   "pointsEachBody": 12285,
+   "pointsInsideANeighbour": 0,
+   "leastSidewaysDistanceMm": 1.12
+  },
+  {
+   "module": "hexagon 50",
+   "sockets": 24,
+   "pointsEachBody": 15162,
+   "pointsInsideANeighbour": 0,
+   "leastSidewaysDistanceMm": 1.01
+  },
+  {
+   "module": "rectangle 45",
+   "sockets": 30,
+   "pointsEachBody": 12005,
+   "pointsInsideANeighbour": 0,
+   "leastSidewaysDistanceMm": 1.23
+  },
+  {
+   "module": "circle 40",
+   "sockets": 35,
+   "pointsEachBody": 9611,
+   "pointsInsideANeighbour": 0,
+   "leastSidewaysDistanceMm": 1.04
+  }
+ ]
+}

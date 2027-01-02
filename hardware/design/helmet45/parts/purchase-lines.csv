@@ -1,0 +1,88 @@
+file,line,says,state,now
+shopping-list.csv,M3,Trial shell,out of date,"File is now trial-shell45.stl: 222 x 175.6 x 150.5 mm, 222.5 cm³, about 225 g in nylon or 283 g in PETG. Add two soft temple edges and the forehead pad"
+shopping-list.csv,T1,SLS nylon parts of the test piece,out of date,"Test piece is the 40 mm module; draw it again at 45 mm first: frame, base, bodies, blank"
+shopping-list.csv,T2,"Spring leaves, milled acetal",out of date,Leaf is 12 wide on a longer side; three designs still wanted
+shopping-list.csv,T3,Aluminium parts,out of date,"Post 12, cap 18, insert 23, plate 45 mm and tapered 1.7 to 0.4"
+shopping-list.csv,T4,Window blanks,out of date,45 mm window
+shopping-list.csv,T5,Squeeze blade,check,Blade may still fit; depends on the new catch pocket
+shopping-list.csv,T6,Bare contact and target boards,out of date,Contact field moved; outline 45 mm
+shopping-list.csv,T7,"Film heater, made as a flexible circuit",out of date,Heater hexagon grows with the plate; a bought 25.4 mm square now fits more easily
+shopping-list.csv,T8,Light plates and contact spacers,out of date,Light plate 45 mm; spacer size the same
+shopping-list.csv,T9,Mould for the seal lips,out of date,Lip mould for the 45 mm outline
+shopping-list.csv,P1,Spring contact pin,valid,"Same pin, 20 a socket, three sockets"
+shopping-list.csv,P3,Thermal pad,valid,One sheet still gives over 20 discs of 18 mm
+shopping-list.csv,P5,"Mu-metal, 0.2 mm annealed, between plastic films",check,34 mm disc was the size of the 40 mm module's landing plate; the insert is 23 now
+shopping-list.csv,P6,Palladium cloth sample,check,As P5
+shopping-list.csv,P7,"Carbon and foam sandwich, and graphite film",check,As P5
+shopping-list.csv,P8,Cap spring,out of date,"Spring sits on a 12 mm post in an 18 mm cap: new inside and outside sizes, still 3 N"
+shopping-list.csv,P9,"Screws, nuts, inserts and pins",check,Screw counts follow the new test piece
+shopping-list.csv,P11,Tungsten putty ballast,out of date,"Dummy modules weigh 22 g, not 19"
+shopping-list.csv,Q7,"Caliper, dial gauge, 40.0 mm gauge",out of date,"45.0 mm gauge, not 40.0"
+shopping-list.csv,W1,"Ballast, steel stick-on weights",valid,The proposed test needs up to 245 pieces; a 4.1 kg box holds about 575
+budget.csv,B101,"Trial shell with ear notches, printed locally in PETG",out of date,"As M3: new file, weight and soft edges"
+budget.csv,B301,"Three-socket test piece, made parts, with shipping and tariff",out of date,As T1 to T9
+budget.csv,B302,"Small parts for the test piece, with shipping",out of date,As P8 and P11; the rest stands
+budget.csv,B303,Second round of test-piece parts,check,Second round of the same
+budget.csv,B305,"Force gauge, caliper, dial gauge and height gauge",out of date,"As Q7, gauge size only"
+budget.csv,B501,"Tile light and driver boards, small lot, bare, one spin",out of date,"45 mm light board and 0.5 mm driver board, new layouts"
+budget.csv,B502,"Fitting parts to three or six tiles, one spin",out of date,"71 LEDs a module, not 52"
+budget.csv,B503,"LEDs for one tile, 28 near-infrared and 24 red",out of date,35 near-infrared and 36 red a module
+budget.csv,B504,Other electronic parts for one tile,out of date,"ATtiny427, TLV9064, CSD87502Q2, TLV7012; eight strings, not six"
+budget.csv,B505,"Controller board, first design only, bare rigid-flex, lot of five, one spin",out of date,"New outlines, five hexagons and 39 mm plates on the first design"
+budget.csv,B506,Fitting parts to two controller boards,check,"14 analogue areas a helmet, not 12"
+budget.csv,B507,Parts for one controller board,check,As B506
+budget.csv,B514,"Wiring node and its flex, bare, one spin",out of date,Node 60 x 18
+budget.csv,B517,"EEG amplifier board, bare, one spin",out of date,"EEG board 60 x 18, if it is bought in its final shape"
+budget.csv,B542,"Dummy tiles, break-out boards and adapters",out of date,"Dummy modules 45 mm, 22 g"
+budget.csv,B560,Socket spring contact,valid,200 pins still fill the six sockets and more
+budget.csv,B562,"Printed part of the frame, six sockets",out of date,Six 45 mm sockets
+budget.csv,B566,"Heat insert, turned aluminium",out of date,Insert 23 mm
+budget.csv,B567,"Heat post, cap, spring and pad for one tile",out of date,"Post 12, cap 18"
+budget.csv,B568,"Housing for one tile: body, plate, two leaves, lip, window",out of date,45 mm housing
+budget.csv,B601,"Tile boards, final lot of about 50, bare",out of date,"About 36 for two helmets with spares, not 50; new board"
+budget.csv,B602,Fitting parts to 22 tiles,out of date,"18 modules, not 22 (16 and 2 spare)"
+budget.csv,B603,"LEDs for one tile, 28 near-infrared and 24 red",out of date,18 sets of 35 near-infrared and 36 red a module: 630 and 648
+budget.csv,B604,Other electronic parts for one tile,out of date,"18 sets, as B504"
+budget.csv,B605,"Controller boards, one design, bare rigid-flex, lot of five",out of date,Seven new outlines
+budget.csv,B606,"Fitting parts to controller boards, one design",check,As B506
+budget.csv,B607,Parts for one controller board,check,As B506
+budget.csv,B608,Socket spring contact,valid,800 covers 620 and spares
+budget.csv,B612,"Off-head, node and EEG boards, third spin, bare and two fitted",out of date,Node and EEG board 60 x 18
+budget.csv,B616,"Printed stand-in shell, with holes, for first assembly",out of date,New shell shape
+budget.csv,B617,"Carbon and foam shell, with its mould",out of date,"New edge and mould, 31 inserts of 23 mm, not 34 of 20"
+budget.csv,B619,"Mu-metal layer, formed and annealed",out of date,"New shape, about 1,010 cm²"
+budget.csv,B620,Palladium-coated layer,out of date,"New shape, about 1,080 cm²"
+budget.csv,B621,Graphite heat spreader and cover film,out of date,"New shape, about 1,140 cm²"
+budget.csv,B622,"Coils, field sensors and their wiring",check,Coils not redrawn
+budget.csv,B623,"Heat insert, turned aluminium",out of date,"33 of 23 mm, not 36"
+budget.csv,B624,"Heat post, cap, spring and pad for one tile",out of date,"18 sets, post 12 and cap 18"
+budget.csv,B625,"Housing for one tile: body, plate, two leaves, lip, window",out of date,"18 housings, 45 mm"
+budget.csv,B626,Blank tile,out of date,"17 blanks (15 and 2 spare), formed sheet, not moulded"
+budget.csv,B627,Small moulds for lips and windows,out of date,Lip and window moulds at 45 mm
+budget.csv,B628,"Socket frame, seven pieces, printed in filled nylon",out of date,New frame in PA12 with glass
+budget.csv,B629,"Titanium screws, edge trim, cable seal, filter plate, hang insert",out of date,750 mm of trim; add two soft temple edges and 31 foil discs
+budget.csv,B630,"Fit parts: dial, lace, bridge, wings, pads, strap",out of date,Forehead pad in place of the bridge; 125 g in all
+budget.csv,B647,"Contact spacers, 1.0 mm board, about 80 pieces",out of date,"31 a helmet, not 34"
+budget.csv,B618,Second shell from the same mould,out of date,As B617
+budget.csv,B802,Fitting parts to 22 tiles,out of date,As B602
+budget.csv,B803,"LEDs for one tile, 28 near-infrared and 24 red",out of date,As B603
+budget.csv,B804,Other electronic parts for one tile,out of date,As B604
+budget.csv,B819,"Second mu-metal layer, same tooling",out of date,As B619
+budget.csv,B820,Palladium-coated layer,out of date,As B620
+budget.csv,B821,Graphite heat spreader and cover film,out of date,As B621
+budget.csv,B823,"Heat insert, turned aluminium",out of date,As B623
+budget.csv,B824,"Heat post, cap, spring and pad for one tile",out of date,As B624
+budget.csv,B825,"Housing for one tile: body, plate, two leaves, lip, window",out of date,As B625
+budget.csv,B826,Blank tile,out of date,As B626
+budget.csv,B828,"Socket frame, seven pieces, printed in filled nylon",out of date,As B628
+budget.csv,B829,"Titanium screws, edge trim, cable seal, filter plate, hang insert",out of date,As B629
+budget.csv,B830,"Fit parts: dial, lace, bridge, wings, pads, strap",out of date,As B630
+budget.csv,B808,Socket spring contact,valid,As B608
+quote-requests.md,4,Rigid-flex controller boards,out of date,"New outline: five hexagons of 39 mm, about 191 x 148 mm"
+quote-requests.md,5,Carbon shell,out of date,"31 inserts of 23 mm, new lower edge"
+quote-requests.md,7,Mu-metal bowl,out of date,New lower edge
+quote-requests.md,10,Trial shell print,out of date,New file; check its hidden title line before sending
+cart-jlc-now.csv,M3,large-trial-shell-notched.stl,out of date,Take this one line out before sending the cart; M1 and M2 stay
+cart-digikey-now.csv,all,"processor boards, red LEDs",valid,Nothing changes
+cart-luminus-quote.csv,all,20 near-infrared LEDs,valid,Nothing changes
+cart-digikey-later.csv,all,P1 to P4,valid,Nothing changes; still on hold

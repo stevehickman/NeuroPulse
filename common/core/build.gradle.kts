@@ -145,6 +145,7 @@ val buildNppsFfiTasks = appleRustTargets.mapValues { (kotlinTarget, triple) ->
         environment("IPHONEOS_DEPLOYMENT_TARGET", "17.0")
         commandLine("cargo", "build", "--release", "--locked", "-p", "neurone-npps-ffi", "--target", triple)
         inputs.dir(File(nppsFfiCommonDir, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.dir(File(nppsFfiCommonDir, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.dir(File(nppsFfiCommonDir, "npps-ffi")).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.dir(File(nppsFfiCommonDir, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
         inputs.file(File(nppsFfiCommonDir, "Cargo.lock"))
@@ -162,6 +163,7 @@ val buildNppsWasm by tasks.registering(Exec::class) {
     workingDir = nppsFfiCommonDir.parentFile
     commandLine("bash", "scripts/build-npps-wasm.sh")
     inputs.dir(File(nppsFfiCommonDir, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(File(nppsFfiCommonDir, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(nppsFfiCommonDir, "npps-ffi")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(nppsFfiCommonDir, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
     inputs.file(File(nppsFfiCommonDir, "Cargo.lock"))
@@ -264,6 +266,7 @@ val buildNppsCoreHost by tasks.registering(Exec::class) {
     workingDir = repoCommon
     commandLine("cargo", "build", "--release", "--locked", "-p", "neurone-npps-jni")
     inputs.dir(File(repoCommon, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(File(repoCommon, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(repoCommon, "npps-jni")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(repoCommon, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
     inputs.file(File(repoCommon, "Cargo.lock"))

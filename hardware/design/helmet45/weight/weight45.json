@@ -1,0 +1,2416 @@
+{
+ "_generator": "hardware/design/helmet45/weight/weight45.ts",
+ "_status": "Calculated, not weighed. Working draft, not a controlled document.",
+ "areasCm2": {
+  "face": 732,
+  "palladiumCloth": 1084,
+  "muMetal": 1014,
+  "muMetalIfToTheEdge": 1090,
+  "carbon": 1117,
+  "ofWhichSolidEdge": 88,
+  "spreader": 1143
+ },
+ "method": {
+  "itemRange": "each line has its own low and high; read as 5 % and 95 % points (J)",
+  "sharedError": {
+   "mean": 0.02,
+   "sd": 0.03
+  },
+  "runs": 20000
+ },
+ "fits": [
+  {
+   "name": "Standard fit, goggles and ear cups on",
+   "modules": 16,
+   "goggles": true,
+   "earCups": true,
+   "g": 1950,
+   "exactG": 1948.1,
+   "likelyRootSumSquare": [
+    1890,
+    2070
+   ],
+   "everyPartLowOrHigh": [
+    1550,
+    2640
+   ],
+   "withSharedError": {
+    "p5": 1930,
+    "p50": 2060,
+    "p95": 2200,
+    "chanceUnder2000Pct": 23,
+    "chanceUnder1700Pct": 0
+   },
+   "itemsOnly": {
+    "p5": 1930,
+    "p95": 2120,
+    "chanceUnder2000Pct": 36
+   },
+   "inShell": {
+    "forwardMm": -5,
+    "aboveMm": 74
+   },
+   "heads": [
+    {
+     "head": "small",
+     "fromEarCanals": {
+      "forwardMm": -5,
+      "aboveMm": 48
+     },
+     "fromSkullJoint": {
+      "forwardMm": 11,
+      "aboveMm": 76
+     },
+     "fromNeckBase": {
+      "forwardMm": 2,
+      "aboveMm": 180
+     },
+     "skullJointNm": [
+      0.22,
+      0.7,
+      1.1
+     ],
+     "neckBaseNm": [
+      0.04,
+      1.21,
+      2.24
+     ]
+    },
+    {
+     "head": "median",
+     "fromEarCanals": {
+      "forwardMm": -4,
+      "aboveMm": 60
+     },
+     "fromSkullJoint": {
+      "forwardMm": 14,
+      "aboveMm": 91
+     },
+     "fromNeckBase": {
+      "forwardMm": 4,
+      "aboveMm": 205
+     },
+     "skullJointNm": [
+      0.27,
+      0.85,
+      1.33
+     ],
+     "neckBaseNm": [
+      0.07,
+      1.41,
+      2.57
+     ]
+    },
+    {
+     "head": "large",
+     "fromEarCanals": {
+      "forwardMm": -5,
+      "aboveMm": 71
+     },
+     "fromSkullJoint": {
+      "forwardMm": 15,
+      "aboveMm": 105
+     },
+     "fromNeckBase": {
+      "forwardMm": 4,
+      "aboveMm": 229
+     },
+     "skullJointNm": [
+      0.29,
+      0.95,
+      1.51
+     ],
+     "neckBaseNm": [
+      0.07,
+      1.56,
+      2.86
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Standard fit, nothing on it",
+   "modules": 16,
+   "goggles": false,
+   "earCups": false,
+   "g": 1750,
+   "exactG": 1751.2,
+   "likelyRootSumSquare": [
+    1690,
+    1870
+   ],
+   "everyPartLowOrHigh": [
+    1420,
+    2340
+   ],
+   "withSharedError": {
+    "p5": 1730,
+    "p50": 1850,
+    "p95": 1980,
+    "chanceUnder2000Pct": 97,
+    "chanceUnder1700Pct": 2
+   },
+   "itemsOnly": {
+    "p5": 1730,
+    "p95": 1910,
+    "chanceUnder2000Pct": 100
+   },
+   "inShell": {
+    "forwardMm": -9,
+    "aboveMm": 83
+   },
+   "heads": [
+    {
+     "head": "small",
+     "fromEarCanals": {
+      "forwardMm": -10,
+      "aboveMm": 56
+     },
+     "fromSkullJoint": {
+      "forwardMm": 6,
+      "aboveMm": 84
+     },
+     "fromNeckBase": {
+      "forwardMm": -3,
+      "aboveMm": 187
+     },
+     "skullJointNm": [
+      0.11,
+      0.59,
+      1.01
+     ],
+     "neckBaseNm": [
+      -0.05,
+      1.05,
+      2.03
+     ]
+    },
+    {
+     "head": "median",
+     "fromEarCanals": {
+      "forwardMm": -9,
+      "aboveMm": 68
+     },
+     "fromSkullJoint": {
+      "forwardMm": 10,
+      "aboveMm": 99
+     },
+     "fromNeckBase": {
+      "forwardMm": -1,
+      "aboveMm": 213
+     },
+     "skullJointNm": [
+      0.17,
+      0.74,
+      1.22
+     ],
+     "neckBaseNm": [
+      -0.01,
+      1.24,
+      2.35
+     ]
+    },
+    {
+     "head": "large",
+     "fromEarCanals": {
+      "forwardMm": -9,
+      "aboveMm": 79
+     },
+     "fromSkullJoint": {
+      "forwardMm": 11,
+      "aboveMm": 113
+     },
+     "fromNeckBase": {
+      "forwardMm": 0,
+      "aboveMm": 237
+     },
+     "skullJointNm": [
+      0.19,
+      0.85,
+      1.4
+     ],
+     "neckBaseNm": [
+      0,
+      1.39,
+      2.62
+     ]
+    }
+   ]
+  },
+  {
+   "name": "All 31 filled, goggles and ear cups on",
+   "modules": 31,
+   "goggles": true,
+   "earCups": true,
+   "g": 2230,
+   "exactG": 2231.9,
+   "likelyRootSumSquare": [
+    2160,
+    2370
+   ],
+   "everyPartLowOrHigh": [
+    1790,
+    3010
+   ],
+   "withSharedError": {
+    "p5": 2210,
+    "p50": 2360,
+    "p95": 2520,
+    "chanceUnder2000Pct": 0,
+    "chanceUnder1700Pct": 0
+   },
+   "itemsOnly": {
+    "p5": 2220,
+    "p95": 2420,
+    "chanceUnder2000Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -14,
+    "aboveMm": 76
+   },
+   "heads": [
+    {
+     "head": "small",
+     "fromEarCanals": {
+      "forwardMm": -14,
+      "aboveMm": 48
+     },
+     "fromSkullJoint": {
+      "forwardMm": 2,
+      "aboveMm": 77
+     },
+     "fromNeckBase": {
+      "forwardMm": -7,
+      "aboveMm": 180
+     },
+     "skullJointNm": [
+      0.05,
+      0.62,
+      1.12
+     ],
+     "neckBaseNm": [
+      -0.15,
+      1.2,
+      2.42
+     ]
+    },
+    {
+     "head": "median",
+     "fromEarCanals": {
+      "forwardMm": -13,
+      "aboveMm": 61
+     },
+     "fromSkullJoint": {
+      "forwardMm": 5,
+      "aboveMm": 92
+     },
+     "fromNeckBase": {
+      "forwardMm": -5,
+      "aboveMm": 206
+     },
+     "skullJointNm": [
+      0.11,
+      0.8,
+      1.39
+     ],
+     "neckBaseNm": [
+      -0.11,
+      1.44,
+      2.82
+     ]
+    },
+    {
+     "head": "large",
+     "fromEarCanals": {
+      "forwardMm": -14,
+      "aboveMm": 73
+     },
+     "fromSkullJoint": {
+      "forwardMm": 6,
+      "aboveMm": 106
+     },
+     "fromNeckBase": {
+      "forwardMm": -5,
+      "aboveMm": 230
+     },
+     "skullJointNm": [
+      0.14,
+      0.93,
+      1.6
+     ],
+     "neckBaseNm": [
+      -0.11,
+      1.62,
+      3.16
+     ]
+    }
+   ]
+  },
+  {
+   "name": "All 31 filled, nothing on it",
+   "modules": 31,
+   "goggles": false,
+   "earCups": false,
+   "g": 2030,
+   "exactG": 2035,
+   "likelyRootSumSquare": [
+    1970,
+    2170
+   ],
+   "everyPartLowOrHigh": [
+    1660,
+    2710
+   ],
+   "withSharedError": {
+    "p5": 2010,
+    "p50": 2150,
+    "p95": 2300,
+    "chanceUnder2000Pct": 4,
+    "chanceUnder1700Pct": 0
+   },
+   "itemsOnly": {
+    "p5": 2010,
+    "p95": 2210,
+    "chanceUnder2000Pct": 3
+   },
+   "inShell": {
+    "forwardMm": -18,
+    "aboveMm": 84
+   },
+   "heads": [
+    {
+     "head": "small",
+     "fromEarCanals": {
+      "forwardMm": -20,
+      "aboveMm": 55
+     },
+     "fromSkullJoint": {
+      "forwardMm": -3,
+      "aboveMm": 83
+     },
+     "fromNeckBase": {
+      "forwardMm": -12,
+      "aboveMm": 187
+     },
+     "skullJointNm": [
+      -0.06,
+      0.52,
+      1.02
+     ],
+     "neckBaseNm": [
+      -0.24,
+      1.04,
+      2.21
+     ]
+    },
+    {
+     "head": "median",
+     "fromEarCanals": {
+      "forwardMm": -18,
+      "aboveMm": 68
+     },
+     "fromSkullJoint": {
+      "forwardMm": 1,
+      "aboveMm": 99
+     },
+     "fromNeckBase": {
+      "forwardMm": -10,
+      "aboveMm": 213
+     },
+     "skullJointNm": [
+      0.01,
+      0.69,
+      1.28
+     ],
+     "neckBaseNm": [
+      -0.19,
+      1.27,
+      2.59
+     ]
+    },
+    {
+     "head": "large",
+     "fromEarCanals": {
+      "forwardMm": -18,
+      "aboveMm": 80
+     },
+     "fromSkullJoint": {
+      "forwardMm": 2,
+      "aboveMm": 114
+     },
+     "fromNeckBase": {
+      "forwardMm": -9,
+      "aboveMm": 238
+     },
+     "skullJointNm": [
+      0.04,
+      0.82,
+      1.49
+     ],
+     "neckBaseNm": [
+      -0.18,
+      1.45,
+      2.91
+     ]
+    }
+   ]
+  }
+ ],
+ "protocolSets": [
+  {
+   "protocols": "Anxiety Relief, ADHD Focus",
+   "modules": 16,
+   "goggles": false,
+   "earCups": true,
+   "g": 1880,
+   "likely": {
+    "p5": 1860,
+    "p50": 1990,
+    "p95": 2130,
+    "chanceUnder2000Pct": 55,
+    "chanceUnder1700Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -9,
+    "aboveMm": 77
+   },
+   "skullJointNmMedian": [
+    0.19,
+    0.77,
+    1.25
+   ]
+  },
+  {
+   "protocols": "Depression, Anxiety, Mild impairment, Parkinson's (clinical-02, -04, -05, -08)",
+   "modules": 16,
+   "goggles": false,
+   "earCups": false,
+   "g": 1750,
+   "likely": {
+    "p5": 1730,
+    "p50": 1850,
+    "p95": 1980,
+    "chanceUnder2000Pct": 97,
+    "chanceUnder1700Pct": 2
+   },
+   "inShell": {
+    "forwardMm": -9,
+    "aboveMm": 83
+   },
+   "skullJointNmMedian": [
+    0.17,
+    0.74,
+    1.22
+   ]
+  },
+  {
+   "protocols": "Deep Sleep",
+   "modules": 15,
+   "goggles": false,
+   "earCups": true,
+   "g": 1860,
+   "likely": {
+    "p5": 1840,
+    "p50": 1970,
+    "p95": 2110,
+    "chanceUnder2000Pct": 64,
+    "chanceUnder1700Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -28,
+    "aboveMm": 75
+   },
+   "skullJointNmMedian": [
+    -0.17,
+    0.4,
+    0.92
+   ]
+  },
+  {
+   "protocols": "Gamma Focus",
+   "modules": 23,
+   "goggles": false,
+   "earCups": true,
+   "g": 2020,
+   "likely": {
+    "p5": 1990,
+    "p50": 2130,
+    "p95": 2280,
+    "chanceUnder2000Pct": 6,
+    "chanceUnder1700Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -11,
+    "aboveMm": 80
+   },
+   "skullJointNmMedian": [
+    0.14,
+    0.78,
+    1.33
+   ]
+  },
+  {
+   "protocols": "Alzheimer's, Brain injury (clinical-01, -06), nasal probe not counted",
+   "modules": 23,
+   "goggles": false,
+   "earCups": false,
+   "g": 1880,
+   "likely": {
+    "p5": 1860,
+    "p50": 1990,
+    "p95": 2130,
+    "chanceUnder2000Pct": 56,
+    "chanceUnder1700Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -11,
+    "aboveMm": 86
+   },
+   "skullJointNmMedian": [
+    0.12,
+    0.76,
+    1.3
+   ]
+  },
+  {
+   "protocols": "Alpha Calm, Focus Prime, Full T1 Immersive",
+   "modules": 31,
+   "goggles": false,
+   "earCups": true,
+   "g": 2170,
+   "likely": {
+    "p5": 2140,
+    "p50": 2290,
+    "p95": 2440,
+    "chanceUnder2000Pct": 0,
+    "chanceUnder1700Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -17,
+    "aboveMm": 78
+   },
+   "skullJointNmMedian": [
+    0.04,
+    0.72,
+    1.31
+   ]
+  },
+  {
+   "protocols": "Vascular Baseline",
+   "modules": 31,
+   "goggles": false,
+   "earCups": false,
+   "g": 2030,
+   "likely": {
+    "p5": 2010,
+    "p50": 2150,
+    "p95": 2300,
+    "chanceUnder2000Pct": 4,
+    "chanceUnder1700Pct": 0
+   },
+   "inShell": {
+    "forwardMm": -18,
+    "aboveMm": 84
+   },
+   "skullJointNmMedian": [
+    0.01,
+    0.69,
+    1.28
+   ]
+  },
+  {
+   "protocols": "Retinal Health: goggles, no light module",
+   "modules": 0,
+   "goggles": true,
+   "earCups": false,
+   "g": 1510,
+   "likely": {
+    "p5": 1490,
+    "p50": 1600,
+    "p95": 1720,
+    "chanceUnder2000Pct": 100,
+    "chanceUnder1700Pct": 91
+   },
+   "inShell": {
+    "forwardMm": -16,
+    "aboveMm": 77
+   },
+   "skullJointNmMedian": [
+    0.05,
+    0.51,
+    0.92
+   ]
+  },
+  {
+   "protocols": "PTSD support: goggles and sound, no light module",
+   "modules": 0,
+   "goggles": true,
+   "earCups": true,
+   "g": 1650,
+   "likely": {
+    "p5": 1620,
+    "p50": 1740,
+    "p95": 1870,
+    "chanceUnder2000Pct": 100,
+    "chanceUnder1700Pct": 29
+   },
+   "inShell": {
+    "forwardMm": -15,
+    "aboveMm": 70
+   },
+   "skullJointNmMedian": [
+    0.07,
+    0.54,
+    0.94
+   ]
+  },
+  {
+   "protocols": "HRV and stimulation only: no light module, no sound",
+   "modules": 0,
+   "goggles": false,
+   "earCups": false,
+   "g": 1450,
+   "likely": {
+    "p5": 1420,
+    "p50": 1530,
+    "p95": 1650,
+    "chanceUnder2000Pct": 100,
+    "chanceUnder1700Pct": 99
+   },
+   "inShell": {
+    "forwardMm": -21,
+    "aboveMm": 79
+   },
+   "skullJointNmMedian": [
+    -0.03,
+    0.43,
+    0.84
+   ]
+  }
+ ],
+ "compare": [
+  {
+   "group": "Light modules",
+   "oldG": 413,
+   "studyG": 350,
+   "newG": 352,
+   "why": "16 larger modules, not 20; the flex link inside each was not in the module's own list"
+  },
+  {
+   "group": "Blanks",
+   "oldG": 59,
+   "studyG": 47,
+   "newG": 47,
+   "why": "15, not 14; formed sheet, set (a)"
+  },
+  {
+   "group": "Socket frame",
+   "oldG": 247,
+   "studyG": 187,
+   "newG": 193,
+   "why": "The joints between the pieces moved here from the small parts"
+  },
+  {
+   "group": "Controllers and contacts",
+   "oldG": 156,
+   "studyG": 130,
+   "newG": 160,
+   "why": "Full plates, copper and screws moved here from the small parts, and the boards are weighed whole once"
+  },
+  {
+   "group": "Shell layers",
+   "oldG": 640,
+   "studyG": 627,
+   "newG": 625,
+   "why": "Measured on the new shape, temples included once; the mu-metal stops 9 mm short of the edge; film, glue and finish moved here"
+  },
+  {
+   "group": "Edge and screws",
+   "oldG": 33,
+   "studyG": 33,
+   "newG": 38,
+   "why": "The edge is 750 mm long, not 686; two soft temple edges"
+  },
+  {
+   "group": "Coils and field sensors",
+   "oldG": 61,
+   "studyG": 61,
+   "newG": 61,
+   "why": "Same design, not redrawn"
+  },
+  {
+   "group": "Head board and cable end",
+   "oldG": 87,
+   "studyG": 74,
+   "newG": 80,
+   "why": "Filter plate and lights moved here"
+  },
+  {
+   "group": "EEG net, board and node",
+   "oldG": 72,
+   "studyG": 72,
+   "newG": 72,
+   "why": "Board 60 x 18, not 60 x 20"
+  },
+  {
+   "group": "Fit parts",
+   "oldG": 180,
+   "studyG": 125,
+   "newG": 125,
+   "why": "The forehead pad is inside the 125 g"
+  },
+  {
+   "group": "Goggles",
+   "oldG": 66,
+   "studyG": 66,
+   "newG": 66,
+   "why": "Same"
+  },
+  {
+   "group": "Ear cups",
+   "oldG": 131,
+   "studyG": 131,
+   "newG": 131,
+   "why": "Same"
+  },
+  {
+   "group": "Small parts, one lump",
+   "oldG": 0,
+   "studyG": 53,
+   "newG": 0,
+   "why": "Every one now has its own line in a group above"
+  }
+ ],
+ "differenceFromStudy": {
+  "studyG": 1960,
+  "newG": 1950,
+  "steps": {
+   "shellAndTemples": -2,
+   "ofWhichFilmGlueFinish": 18,
+   "muEdge": -16,
+   "smallPartsLump": -53,
+   "everythingElse": 47
+  }
+ },
+ "oldDesign": {
+  "name": "Old design, 34 sockets, 16 mm deep, everything on",
+  "before": [
+   {
+    "fit": "Part fit, goggles and ear cups on",
+    "g": 2150,
+    "heads": [
+     {
+      "head": "small",
+      "fromEarCanals": {
+       "forwardMm": -12,
+       "aboveMm": 53
+      },
+      "fromSkullJoint": {
+       "forwardMm": 4,
+       "aboveMm": 81
+      },
+      "fromNeckBase": {
+       "forwardMm": -5,
+       "aboveMm": 184
+      },
+      "skullJointNm": [
+       0.09,
+       0.67,
+       1.16
+      ],
+      "neckBaseNm": [
+       -0.11,
+       1.23,
+       2.42
+      ]
+     },
+     {
+      "head": "median",
+      "fromEarCanals": {
+       "forwardMm": -11,
+       "aboveMm": 65
+      },
+      "fromSkullJoint": {
+       "forwardMm": 8,
+       "aboveMm": 96
+      },
+      "fromNeckBase": {
+       "forwardMm": -3,
+       "aboveMm": 210
+      },
+      "skullJointNm": [
+       0.16,
+       0.84,
+       1.43
+      ],
+      "neckBaseNm": [
+       -0.06,
+       1.46,
+       2.8
+      ]
+     },
+     {
+      "head": "large",
+      "fromEarCanals": {
+       "forwardMm": -11,
+       "aboveMm": 76
+      },
+      "fromSkullJoint": {
+       "forwardMm": 9,
+       "aboveMm": 110
+      },
+      "fromNeckBase": {
+       "forwardMm": -2,
+       "aboveMm": 234
+      },
+      "skullJointNm": [
+       0.19,
+       0.97,
+       1.64
+      ],
+      "neckBaseNm": [
+       -0.05,
+       1.64,
+       3.14
+      ]
+     }
+    ]
+   },
+   {
+    "fit": "Part fit, goggles and ear cups off",
+    "g": 1960,
+    "heads": [
+     {
+      "head": "small",
+      "fromEarCanals": {
+       "forwardMm": -17,
+       "aboveMm": 60
+      },
+      "fromSkullJoint": {
+       "forwardMm": 0,
+       "aboveMm": 88
+      },
+      "fromNeckBase": {
+       "forwardMm": -10,
+       "aboveMm": 192
+      },
+      "skullJointNm": [
+       0,
+       0.58,
+       1.09
+      ],
+      "neckBaseNm": [
+       -0.18,
+       1.09,
+       2.23
+      ]
+     },
+     {
+      "head": "median",
+      "fromEarCanals": {
+       "forwardMm": -14,
+       "aboveMm": 73
+      },
+      "fromSkullJoint": {
+       "forwardMm": 4,
+       "aboveMm": 104
+      },
+      "fromNeckBase": {
+       "forwardMm": -6,
+       "aboveMm": 218
+      },
+      "skullJointNm": [
+       0.08,
+       0.75,
+       1.34
+      ],
+      "neckBaseNm": [
+       -0.12,
+       1.32,
+       2.6
+      ]
+     },
+     {
+      "head": "large",
+      "fromEarCanals": {
+       "forwardMm": -14,
+       "aboveMm": 84
+      },
+      "fromSkullJoint": {
+       "forwardMm": 6,
+       "aboveMm": 118
+      },
+      "fromNeckBase": {
+       "forwardMm": -6,
+       "aboveMm": 242
+      },
+      "skullJointNm": [
+       0.11,
+       0.88,
+       1.54
+      ],
+      "neckBaseNm": [
+       -0.11,
+       1.49,
+       2.91
+      ]
+     }
+    ]
+   },
+   {
+    "fit": "Every socket filled, goggles and ear cups on",
+    "g": 2390,
+    "heads": [
+     {
+      "head": "small",
+      "fromEarCanals": {
+       "forwardMm": -18,
+       "aboveMm": 52
+      },
+      "fromSkullJoint": {
+       "forwardMm": -2,
+       "aboveMm": 81
+      },
+      "fromNeckBase": {
+       "forwardMm": -11,
+       "aboveMm": 184
+      },
+      "skullJointNm": [
+       -0.04,
+       0.61,
+       1.18
+      ],
+      "neckBaseNm": [
+       -0.26,
+       1.23,
+       2.57
+      ]
+     },
+     {
+      "head": "median",
+      "fromEarCanals": {
+       "forwardMm": -17,
+       "aboveMm": 66
+      },
+      "fromSkullJoint": {
+       "forwardMm": 2,
+       "aboveMm": 97
+      },
+      "fromNeckBase": {
+       "forwardMm": -9,
+       "aboveMm": 211
+      },
+      "skullJointNm": [
+       0.04,
+       0.81,
+       1.48
+      ],
+      "neckBaseNm": [
+       -0.21,
+       1.49,
+       3.01
+      ]
+     },
+     {
+      "head": "large",
+      "fromEarCanals": {
+       "forwardMm": -17,
+       "aboveMm": 77
+      },
+      "fromSkullJoint": {
+       "forwardMm": 3,
+       "aboveMm": 111
+      },
+      "fromNeckBase": {
+       "forwardMm": -8,
+       "aboveMm": 235
+      },
+      "skullJointNm": [
+       0.07,
+       0.95,
+       1.72
+      ],
+      "neckBaseNm": [
+       -0.2,
+       1.7,
+       3.39
+      ]
+     }
+    ]
+   },
+   {
+    "fit": "Every socket filled, goggles and ear cups off",
+    "g": 2190,
+    "heads": [
+     {
+      "head": "small",
+      "fromEarCanals": {
+       "forwardMm": -23,
+       "aboveMm": 59
+      },
+      "fromSkullJoint": {
+       "forwardMm": -6,
+       "aboveMm": 87
+      },
+      "fromNeckBase": {
+       "forwardMm": -15,
+       "aboveMm": 190
+      },
+      "skullJointNm": [
+       -0.13,
+       0.52,
+       1.1
+      ],
+      "neckBaseNm": [
+       -0.33,
+       1.09,
+       2.38
+      ]
+     },
+     {
+      "head": "median",
+      "fromEarCanals": {
+       "forwardMm": -20,
+       "aboveMm": 72
+      },
+      "fromSkullJoint": {
+       "forwardMm": -2,
+       "aboveMm": 103
+      },
+      "fromNeckBase": {
+       "forwardMm": -12,
+       "aboveMm": 217
+      },
+      "skullJointNm": [
+       -0.04,
+       0.72,
+       1.39
+      ],
+      "neckBaseNm": [
+       -0.27,
+       1.35,
+       2.8
+      ]
+     },
+     {
+      "head": "large",
+      "fromEarCanals": {
+       "forwardMm": -20,
+       "aboveMm": 84
+      },
+      "fromSkullJoint": {
+       "forwardMm": 0,
+       "aboveMm": 118
+      },
+      "fromNeckBase": {
+       "forwardMm": -12,
+       "aboveMm": 242
+      },
+      "skullJointNm": [
+       -0.01,
+       0.86,
+       1.62
+      ],
+      "neckBaseNm": [
+       -0.25,
+       1.54,
+       3.15
+      ]
+     }
+    ]
+   }
+  ],
+  "sameSumAsNew": {
+   "withSharedError": {
+    "p5": 2090,
+    "p50": 2280,
+    "p95": 2500,
+    "chanceUnder2000Pct": 1,
+    "chanceUnder1700Pct": 0
+   },
+   "itemsOnly": {
+    "p5": 2090,
+    "p95": 2420,
+    "chanceUnder2000Pct": 0
+   }
+  }
+ },
+ "nextGrams": [
+  {
+   "what": "Take the ear cups off when a session has no sound",
+   "g": 131,
+   "cost": "None. Only for sessions without sound",
+   "open": "user's habit"
+  },
+  {
+   "what": "Take the goggles off when a session has no light for the eyes",
+   "g": 66,
+   "cost": "None. Only 2 of the protocol files use them",
+   "open": "user's habit"
+  },
+  {
+   "what": "Fill only the sockets a session needs",
+   "g": 18.9,
+   "cost": "None in weight terms; each swap of a module for a blank",
+   "open": "per socket"
+  },
+  {
+   "what": "Buy and weigh a helmet suspension before designing one",
+   "g": 35,
+   "cost": "One bought part. Moves the largest guess: 90 to 195 g",
+   "open": "size of the possible saving (J)"
+  },
+  {
+   "what": "Weigh a real 40 mm flat driver and a bone element",
+   "g": 0,
+   "cost": "Turns 90 to 214 g into a known figure",
+   "open": "no saving by itself"
+  },
+  {
+   "what": "Thinner outer cable with a foil shield, first 0.3 m",
+   "g": 4,
+   "cost": "EMC must agree",
+   "open": "lighter-2.md"
+  },
+  {
+   "what": "Cut the controller plates to the shape the parts need",
+   "g": 10,
+   "cost": "Layout work; the shield fabric needs another earth path where the plate goes (J)",
+   "open": "15 to 20 % of the bare boards (J)"
+  },
+  {
+   "what": "Eight rim screws, not twelve",
+   "g": 3.6,
+   "cost": "One more run of the frame drop case",
+   "open": "(J)"
+  }
+ ],
+ "homeTest": {
+  "status": "Proposal. weight-test-plan.md is not changed, and its rules on who may not take part, when to stop, the 2.0 kg limit and the 30 minutes stay as they are.",
+  "shell": "trial-shell45.stl",
+  "shellG": {
+   "nylon": 225,
+   "petg": 283
+  },
+  "foamG": 40,
+  "pieceG": 7.09,
+  "goal": {
+   "x": -5,
+   "z": 74,
+   "why": "balance of the standard fit with goggles and ear cups, in the shell's frame"
+  },
+  "wasGoal": {
+   "behindEarCanals": 13.1,
+   "above": 74.9
+  },
+  "inNylon": [
+   {
+    "targetKg": 1,
+    "frontMiddle": 14,
+    "eachFrontCorner": 14,
+    "eachOverEar": 8,
+    "eachBackCorner": 15,
+    "backMiddle": 15,
+    "pieces": 103,
+    "totalG": 995,
+    "balance": {
+     "forwardMm": -5,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   },
+   {
+    "targetKg": 1.4,
+    "frontMiddle": 20,
+    "eachFrontCorner": 20,
+    "eachOverEar": 18,
+    "eachBackCorner": 21,
+    "backMiddle": 21,
+    "pieces": 159,
+    "totalG": 1392,
+    "balance": {
+     "forwardMm": -5,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   },
+   {
+    "targetKg": 1.7,
+    "frontMiddle": 25,
+    "eachFrontCorner": 25,
+    "eachOverEar": 25,
+    "eachBackCorner": 26,
+    "backMiddle": 26,
+    "pieces": 203,
+    "totalG": 1704,
+    "balance": {
+     "forwardMm": -4,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   },
+   {
+    "targetKg": 2,
+    "frontMiddle": 29,
+    "eachFrontCorner": 29,
+    "eachOverEar": 33,
+    "eachBackCorner": 31,
+    "backMiddle": 31,
+    "pieces": 246,
+    "totalG": 2009,
+    "balance": {
+     "forwardMm": -5,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   }
+  ],
+  "inPetg": [
+   {
+    "targetKg": 1,
+    "frontMiddle": 14,
+    "eachFrontCorner": 14,
+    "eachOverEar": 5,
+    "eachBackCorner": 15,
+    "backMiddle": 15,
+    "pieces": 97,
+    "totalG": 1010,
+    "balance": {
+     "forwardMm": -5,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   },
+   {
+    "targetKg": 1.4,
+    "frontMiddle": 20,
+    "eachFrontCorner": 20,
+    "eachOverEar": 15,
+    "eachBackCorner": 21,
+    "backMiddle": 21,
+    "pieces": 153,
+    "totalG": 1407,
+    "balance": {
+     "forwardMm": -5,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   },
+   {
+    "targetKg": 1.7,
+    "frontMiddle": 24,
+    "eachFrontCorner": 24,
+    "eachOverEar": 22,
+    "eachBackCorner": 26,
+    "backMiddle": 26,
+    "pieces": 194,
+    "totalG": 1698,
+    "balance": {
+     "forwardMm": -6,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 44
+   },
+   {
+    "targetKg": 2,
+    "frontMiddle": 29,
+    "eachFrontCorner": 29,
+    "eachOverEar": 30,
+    "eachBackCorner": 30,
+    "backMiddle": 30,
+    "pieces": 237,
+    "totalG": 2003,
+    "balance": {
+     "forwardMm": -4,
+     "aboveMm": 74
+    },
+    "scaleReadsPct": 45
+   }
+  ]
+ },
+ "heat": {
+  "file": "heat45.json"
+ },
+ "items": [
+  {
+   "group": "Light modules",
+   "part": "Side walls, 0.8 thick",
+   "g": 28.3,
+   "low": 22.6,
+   "high": 38.1,
+   "at": [
+    51,
+    99
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Back, 1.0 thick, with ribs",
+   "g": 39.2,
+   "low": 31.4,
+   "high": 53,
+   "at": [
+    54,
+    102
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Window and its skirt",
+   "g": 19,
+   "low": 15.2,
+   "high": 25.6,
+   "at": [
+    49,
+    95
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Heat plate, 1.7 at the post to 0.4 at the rim",
+   "g": 65,
+   "low": 58.4,
+   "high": 77.9,
+   "at": [
+    50,
+    96
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Heat post, cap, collar and pin",
+   "g": 93.4,
+   "low": 84.2,
+   "high": 112.2,
+   "at": [
+    53,
+    101
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Light board, bare",
+   "g": 14.2,
+   "low": 11.4,
+   "high": 19.2,
+   "at": [
+    49,
+    96
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "71 LEDs at 0.04",
+   "g": 45.4,
+   "low": 31.8,
+   "high": 68.2,
+   "at": [
+    49,
+    96
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Driver board, 0.5 thick, with parts",
+   "g": 25,
+   "low": 20,
+   "high": 33.8,
+   "at": [
+    53,
+    100
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Seal, glue, screws",
+   "g": 16.2,
+   "low": 11.4,
+   "high": 24.3,
+   "at": [
+    51,
+    98
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Two catch leaves",
+   "g": 3.7,
+   "low": 2.9,
+   "high": 5.9,
+   "at": [
+    52,
+    99
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Shelf in front of the leaves",
+   "g": 0.6,
+   "low": 0.5,
+   "high": 0.8,
+   "at": [
+    50,
+    97
+   ],
+   "from": "helmet45/module/module.json mass"
+  },
+  {
+   "group": "Light modules",
+   "part": "Flat flex link, 18 ways, inside each module",
+   "g": 2.4,
+   "low": 1.4,
+   "high": 4.1,
+   "at": [
+    51,
+    98
+   ],
+   "from": "24 x 14 x 0.2 mm of film and copper (J); not in module.json"
+  },
+  {
+   "group": "Blanks",
+   "part": "Formed blank cover, 0.4 sheet",
+   "g": 28.8,
+   "low": 23,
+   "high": 38.9,
+   "at": [
+    -73,
+    89
+   ],
+   "from": "45 mm hexagon, 13 mm skirt"
+  },
+  {
+   "group": "Blanks",
+   "part": "Its seal, leaves and key",
+   "g": 17.8,
+   "low": 10.7,
+   "high": 30.3,
+   "at": [
+    -73,
+    89
+   ],
+   "from": "structure.json, one blank"
+  },
+  {
+   "group": "Socket frame",
+   "part": "Pocket walls 0.7",
+   "g": 58.9,
+   "low": 47.1,
+   "high": 79.5,
+   "at": [
+    -9,
+    95
+   ],
+   "from": "structure45.json frame.grams"
+  },
+  {
+   "group": "Socket frame",
+   "part": "Pocket floors 1.5, half open",
+   "g": 49.6,
+   "low": 39.7,
+   "high": 67,
+   "at": [
+    -10,
+    98
+   ],
+   "from": "same"
+  },
+  {
+   "group": "Socket frame",
+   "part": "Hook seats",
+   "g": 5,
+   "low": 4,
+   "high": 6.8,
+   "at": [
+    -9,
+    94
+   ],
+   "from": "same"
+  },
+  {
+   "group": "Socket frame",
+   "part": "Skin between pockets 0.7",
+   "g": 16,
+   "low": 12.8,
+   "high": 21.6,
+   "at": [
+    -8,
+    86
+   ],
+   "from": "same; the open face now holds the lowered temples"
+  },
+  {
+   "group": "Socket frame",
+   "part": "Rim and ribs",
+   "g": 55,
+   "low": 44,
+   "high": 74.3,
+   "at": [
+    -3,
+    60
+   ],
+   "from": "same"
+  },
+  {
+   "group": "Socket frame",
+   "part": "Joints and glue, seven pieces",
+   "g": 8,
+   "low": 3,
+   "high": 18,
+   "at": [
+    -9,
+    95
+   ],
+   "from": "lighter-2.json, 1.2 m of 6 mm lap (J)"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Seven boards, full outline, 0.8",
+   "g": 56.5,
+   "low": 48.1,
+   "high": 62.2,
+   "at": [
+    -10,
+    99
+   ],
+   "from": "boards45.json, 372 cm²"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Copper above that of a plain board",
+   "g": 9.3,
+   "low": 2.1,
+   "high": 18.6,
+   "at": [
+    -10,
+    99
+   ],
+   "from": "four 35 µm layers, 30 to 40 % left (J)"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Parts on the boards, 14 analogue areas",
+   "g": 14.7,
+   "low": 11.8,
+   "high": 19.8,
+   "at": [
+    -10,
+    100
+   ],
+   "from": "lighter.json, 12.6 g for 12 areas"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Seven tails, 0.94 m in all",
+   "g": 12.4,
+   "low": 9.9,
+   "high": 16.8,
+   "at": [
+    -62,
+    51
+   ],
+   "from": "boards45.json, 1036 mm at 12 g/m (J)"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Seven tail plugs",
+   "g": 7,
+   "low": 4.2,
+   "high": 11.9,
+   "at": [
+    -115,
+    1
+   ],
+   "from": "1.0 g each (J)"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Spring contacts, 620, in 31 carriers",
+   "g": 46.5,
+   "low": 37.2,
+   "high": 62.8,
+   "at": [
+    -10,
+    98
+   ],
+   "from": "0.045 g a pin and 0.6 a carrier, lighter.json"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Contact spacers, 31",
+   "g": 5.9,
+   "low": 4.7,
+   "high": 8,
+   "at": [
+    -10,
+    98
+   ],
+   "from": "lighter-2.json"
+  },
+  {
+   "group": "Controllers and contacts",
+   "part": "Board screws, 62",
+   "g": 7.4,
+   "low": 3.7,
+   "high": 14.9,
+   "at": [
+    -10,
+    99
+   ],
+   "from": "two a socket, 0.12 g each (J)"
+  },
+  {
+   "group": "Shell layers",
+   "part": "L3, palladium cloth",
+   "g": 8.7,
+   "low": 6.5,
+   "high": 13,
+   "at": [
+    -10,
+    94
+   ],
+   "from": "1084 cm² at 60 to 120 g/m²"
+  },
+  {
+   "group": "Shell layers",
+   "part": "L2, mu-metal 0.2",
+   "g": 176.5,
+   "low": 167.7,
+   "high": 187.1,
+   "at": [
+    -11,
+    99
+   ],
+   "from": "1014 cm²: it stops 9 mm short of the edge"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Its plastic films, 0.3 in all",
+   "g": 38.6,
+   "low": 34.8,
+   "high": 46.4,
+   "at": [
+    -11,
+    99
+   ],
+   "from": "same area"
+  },
+  {
+   "group": "Shell layers",
+   "part": "L1, carbon and foam",
+   "g": 255.6,
+   "low": 235.2,
+   "high": 306.7,
+   "at": [
+    -10,
+    95
+   ],
+   "from": "1029 cm² of 0.75 / 1.0 / 0.75"
+  },
+  {
+   "group": "Shell layers",
+   "part": "L1, solid edge 10 mm",
+   "g": 34.2,
+   "low": 31.4,
+   "high": 41,
+   "at": [
+    6,
+    32
+   ],
+   "from": "88 cm² of 2.5 solid"
+  },
+  {
+   "group": "Shell layers",
+   "part": "L1, solid temple flaps",
+   "g": 2.9,
+   "low": 2.3,
+   "high": 3.9,
+   "at": [
+    44,
+    28
+   ],
+   "from": "21 cm² solid, structure45.md; the extra over sandwich"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Heat spreader and its bond",
+   "g": 70.9,
+   "low": 56.7,
+   "high": 102.8,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "1143 cm²"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Heat inserts with plated foil, 31",
+   "g": 16.7,
+   "low": 13.4,
+   "high": 22.6,
+   "at": [
+    -10,
+    101
+   ],
+   "from": "interface.json, net of the carbon removed"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Insulating film, 0.05",
+   "g": 7.6,
+   "low": 0,
+   "high": 11,
+   "at": [
+    -10,
+    94
+   ],
+   "from": "lighter-2.json, film named in structure.md §7"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Cloth glue and edge bond",
+   "g": 5,
+   "low": 2,
+   "high": 10,
+   "at": [
+    -10,
+    94
+   ],
+   "from": "lighter-2.json (J)"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Outside finish and labels",
+   "g": 5,
+   "low": 0,
+   "high": 12,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "lighter-2.json (J)"
+  },
+  {
+   "group": "Shell layers",
+   "part": "Hang point with its patch",
+   "g": 3,
+   "low": 3,
+   "high": 4,
+   "at": [
+    -21,
+    170
+   ],
+   "from": "structure.json"
+  },
+  {
+   "group": "Edge and screws",
+   "part": "Rim screws and inserts, 12",
+   "g": 10.8,
+   "low": 8.6,
+   "high": 14.6,
+   "at": [
+    2,
+    34
+   ],
+   "from": "0.9 g each, structure.json"
+  },
+  {
+   "group": "Edge and screws",
+   "part": "Edge trim and cable seal",
+   "g": 24.3,
+   "low": 14.6,
+   "high": 41.3,
+   "at": [
+    2,
+    34
+   ],
+   "from": "22 g for 686 mm in structure.json; now 750 mm"
+  },
+  {
+   "group": "Edge and screws",
+   "part": "Soft temple edges, two",
+   "g": 2.5,
+   "low": 2,
+   "high": 3.4,
+   "at": [
+    42,
+    20
+   ],
+   "from": "trial-shell45.json, 1.11 cm³ each"
+  },
+  {
+   "group": "Coils and field sensors",
+   "part": "Six printed aluminium bands, conductor",
+   "g": 31.2,
+   "low": 25,
+   "high": 42.1,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "lighter.json K1; coil size not redrawn"
+  },
+  {
+   "group": "Coils and field sensors",
+   "part": "Their film and glue",
+   "g": 6.1,
+   "low": 4.9,
+   "high": 8.2,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "lighter.json K1; coil size not redrawn"
+  },
+  {
+   "group": "Coils and field sensors",
+   "part": "Four sensor stations, three DRV425 each",
+   "g": 6.8,
+   "low": 5.4,
+   "high": 9.2,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "lighter.json K1; coil size not redrawn"
+  },
+  {
+   "group": "Coils and field sensors",
+   "part": "Leads, plated tails, connector",
+   "g": 10,
+   "low": 6,
+   "high": 17,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "lighter.json K1; coil size not redrawn"
+  },
+  {
+   "group": "Coils and field sensors",
+   "part": "Allowance for parts not drawn, 12 %",
+   "g": 6.5,
+   "low": 0,
+   "high": 16.2,
+   "at": [
+    -10,
+    96
+   ],
+   "from": "lighter.json"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Head board, two halves, with parts",
+   "g": 37,
+   "low": 33.3,
+   "high": 44.4,
+   "at": [
+    -128,
+    45
+   ],
+   "from": "split-architecture.md §6.1"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Shield lid",
+   "g": 5,
+   "low": 4.5,
+   "high": 6,
+   "at": [
+    -128,
+    45
+   ],
+   "from": "same"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Cover",
+   "g": 7,
+   "low": 6.3,
+   "high": 8.4,
+   "at": [
+    -128,
+    45
+   ],
+   "from": "same, made with the rear edge"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Fixed cable end and strain relief",
+   "g": 8,
+   "low": 4.8,
+   "high": 13.6,
+   "at": [
+    -118,
+    5
+   ],
+   "from": "break-away plug at the clothing clip, set (a), Safety review pending (J)"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Cable, first 0.3 m",
+   "g": 17,
+   "low": 15.3,
+   "high": 20.4,
+   "at": [
+    -123,
+    -55
+   ],
+   "from": "58 g/m; the rest hangs from the clip"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Layer 5 filter plate",
+   "g": 3,
+   "low": 1,
+   "high": 8,
+   "at": [
+    -118,
+    5
+   ],
+   "from": "lighter-2.json (J)"
+  },
+  {
+   "group": "Head board and cable end",
+   "part": "Run control and lights",
+   "g": 3,
+   "low": 1,
+   "high": 6,
+   "at": [
+    -128,
+    70
+   ],
+   "from": "lighter-2.json (J)"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Amplifier board and parts, 60 x 18 x 1.0",
+   "g": 4.6,
+   "low": 3.6,
+   "high": 6.2,
+   "at": [
+    -115,
+    1
+   ],
+   "from": "lighter.json E1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Shield can",
+   "g": 2.5,
+   "low": 2,
+   "high": 3.4,
+   "at": [
+    -115,
+    1
+   ],
+   "from": "lighter.json E1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Wiring node, 60 x 18 x 1.6, and its connectors",
+   "g": 9.1,
+   "low": 7.3,
+   "high": 12.3,
+   "at": [
+    -115,
+    1
+   ],
+   "from": "lighter.json E1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Internal cables and link",
+   "g": 7,
+   "low": 4.2,
+   "high": 11.9,
+   "at": [
+    -115,
+    1
+   ],
+   "from": "lighter.json E1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Mounts and cover",
+   "g": 3,
+   "low": 1.8,
+   "high": 5.1,
+   "at": [
+    -115,
+    1
+   ],
+   "from": "lighter.json E1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Eleven electrodes, 4 mm, with damp inserts",
+   "g": 16.5,
+   "low": 13.2,
+   "high": 22.3,
+   "at": [
+    0,
+    90
+   ],
+   "from": "lighter.json N1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Net and struts",
+   "g": 7,
+   "low": 5.6,
+   "high": 9.5,
+   "at": [
+    0,
+    90
+   ],
+   "from": "lighter.json N1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Eleven guarded leads, 0.35 m",
+   "g": 5.4,
+   "low": 4.3,
+   "high": 7.3,
+   "at": [
+    0,
+    90
+   ],
+   "from": "lighter.json N1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Edge band and closure",
+   "g": 4,
+   "low": 2.4,
+   "high": 6.8,
+   "at": [
+    0,
+    90
+   ],
+   "from": "lighter.json N1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Plug, 16-way, both halves",
+   "g": 5,
+   "low": 3,
+   "high": 8.5,
+   "at": [
+    -97,
+    5
+   ],
+   "from": "lighter.json N1"
+  },
+  {
+   "group": "EEG net, board and node",
+   "part": "Allowance for parts not drawn, 12 %",
+   "g": 7.8,
+   "low": 0,
+   "high": 19.4,
+   "at": [
+    -45,
+    52
+   ],
+   "from": "lighter.json"
+  },
+  {
+   "group": "Fit parts",
+   "part": "Forehead pad with its lip",
+   "g": 17.5,
+   "low": 15,
+   "high": 20,
+   "at": [
+    102,
+    41
+   ],
+   "from": "brain-cover.md, 15 to 20 g"
+  },
+  {
+   "group": "Fit parts",
+   "part": "Dial, lace, straps, crown and side pads",
+   "g": 107.5,
+   "low": 75.3,
+   "high": 177.4,
+   "at": [
+    -63,
+    40
+   ],
+   "from": "what is left of set (a)'s 125 g; no design yet (J)"
+  },
+  {
+   "group": "Goggles",
+   "part": "Two lenses, polycarbonate",
+   "g": 7.8,
+   "low": 6.2,
+   "high": 10.5,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Light film: 108 micro-LEDs a lens, flex, diffuser",
+   "g": 2.8,
+   "low": 2.2,
+   "high": 3.8,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Two rims, PA12 with 30 % glass",
+   "g": 9.9,
+   "low": 7.9,
+   "high": 13.4,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Shade rail and lens catch",
+   "g": 2.5,
+   "low": 2,
+   "high": 3.4,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Twelve magnets, 5 x 2 mm N42",
+   "g": 3.5,
+   "low": 3.2,
+   "high": 4.2,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Bridge",
+   "g": 4,
+   "low": 2.4,
+   "high": 6.8,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Light seal",
+   "g": 3,
+   "low": 2.4,
+   "high": 4.1,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Two boards, sensors, seat magnet",
+   "g": 3,
+   "low": 2.4,
+   "high": 4.1,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Cable and plug",
+   "g": 7,
+   "low": 4.2,
+   "high": 11.9,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Two arms",
+   "g": 10,
+   "low": 8,
+   "high": 13.5,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Hinges and joints to the shell edge",
+   "g": 5,
+   "low": 3,
+   "high": 8.5,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json G1"
+  },
+  {
+   "group": "Goggles",
+   "part": "Allowance for parts not drawn, 12 %",
+   "g": 7,
+   "low": 0,
+   "high": 17.5,
+   "at": [
+    100,
+    12
+   ],
+   "from": "lighter.json"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two one-sided drivers, 40 mm working face",
+   "g": 37.3,
+   "low": 29.8,
+   "high": 50.4,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two cup shells, 56 mm",
+   "g": 13.3,
+   "low": 10.6,
+   "high": 18,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two foam pads with skin",
+   "g": 6,
+   "low": 4.8,
+   "high": 8.1,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two mesh frames, microphones",
+   "g": 5,
+   "low": 4,
+   "high": 6.8,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two aluminium bayonets",
+   "g": 5,
+   "low": 4,
+   "high": 6.8,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two bone elements",
+   "g": 19.2,
+   "low": 15.4,
+   "high": 25.9,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Silicone isolators and springs",
+   "g": 7,
+   "low": 4.2,
+   "high": 11.9,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two arms, sliders, pivots",
+   "g": 14.5,
+   "low": 11.6,
+   "high": 19.6,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Two cables, plugs",
+   "g": 10,
+   "low": 6,
+   "high": 17,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json C1"
+  },
+  {
+   "group": "Ear cups",
+   "part": "Allowance for parts not drawn, 12 %",
+   "g": 14.1,
+   "low": 0,
+   "high": 35.2,
+   "at": [
+    -10,
+    -5
+   ],
+   "from": "lighter.json"
+  }
+ ]
+}

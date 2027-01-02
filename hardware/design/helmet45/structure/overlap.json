@@ -1,0 +1,121 @@
+{
+ "_generator": "hardware/design/helmet45/structure/overlap.py",
+ "_status": "Calculated from drawn sizes, not measured.",
+ "modules": 31,
+ "pairs": 465,
+ "pairsMeasured": 80,
+ "pairsOver75MmApart": 385,
+ "overlapping": 0,
+ "leastGapMm": 0.82,
+ "leastBetweenPocketsMm": 1.31,
+ "closest": [
+  {
+   "pair": [
+    24,
+    29
+   ],
+   "gapMm": 0.82,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.57
+  },
+  {
+   "pair": [
+    5,
+    9
+   ],
+   "gapMm": 0.87,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.49
+  },
+  {
+   "pair": [
+    6,
+    10
+   ],
+   "gapMm": 0.87,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.49
+  },
+  {
+   "pair": [
+    25,
+    30
+   ],
+   "gapMm": 0.87,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.65
+  },
+  {
+   "pair": [
+    26,
+    31
+   ],
+   "gapMm": 0.87,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.65
+  },
+  {
+   "pair": [
+    19,
+    22
+   ],
+   "gapMm": 0.89,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.6
+  },
+  {
+   "pair": [
+    19,
+    23
+   ],
+   "gapMm": 0.89,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.6
+  },
+  {
+   "pair": [
+    12,
+    14
+   ],
+   "gapMm": 0.9,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.92
+  },
+  {
+   "pair": [
+    1,
+    7
+   ],
+   "gapMm": 0.91,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.76
+  },
+  {
+   "pair": [
+    2,
+    8
+   ],
+   "gapMm": 0.91,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.76
+  },
+  {
+   "pair": [
+    2,
+    4
+   ],
+   "gapMm": 0.94,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 2.23
+  },
+  {
+   "pair": [
+    24,
+    25
+   ],
+   "gapMm": 0.95,
+   "overlapMm3": 0.0,
+   "betweenPocketsMm": 1.9
+  }
+ ]
+}

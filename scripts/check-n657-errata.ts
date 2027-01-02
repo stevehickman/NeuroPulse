@@ -72,6 +72,7 @@ const DIRS = [
 /** Not the main processor's own code: another chip, the host simulator, host tests, third-party source. */
 const NOT_SCANNED = [
   /^firmware\/safety_mcu\//,
+  /^firmware\/eeg_kit\//, // the demonstrator's EEG kit: another chip, an STM32WBA55 (NP-FW-HUB-001 §8.2a)
   /^firmware\/platform_sim\//,
   /^firmware\/[^/]+\/tests\//,
   /^firmware\/vendor\//,

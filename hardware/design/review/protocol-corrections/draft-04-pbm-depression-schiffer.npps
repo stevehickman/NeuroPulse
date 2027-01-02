@@ -1,0 +1,36 @@
+# DRAFT for Clinical review, 2026-12-31. NOT part of the shipped library and not loaded by any app.
+# Would replace protocols/predefined/clinical-04-pbm-depression-schiffer.npps. See README.md here.
+protocol "PBM — Depression (Schiffer 2009, high-irradiance)" {
+    id: "30000052-0000-0000-0000-000000000000"
+    family_id: "1e445466-03c0-4080-be62-65d2fc98dece"
+    description: "Schiffer 2009 (open pilot, n=10): 810 nm continuous LED light, 250 mW/cm² at 4 mm from the skin, 4 min at F3 and 4 min at F4 (60 J/cm² each), one session."
+    author: "NeurOne"
+    version: "1.0"
+    readonly: true
+    tags: ["pbm", "clinical", "depression", "dlpfc", "cw", "schiffer2009"]
+    conditions: ["Major Depressive Disorder"]
+    references: [["Schiffer 2009, read in full", "https://pmc.ncbi.nlm.nih.gov/articles/PMC2796659"]]
+    duration: 8m
+
+    pbm_transcranial {
+        # TOO HOT for this helmet: about 51 °C at the face. The trial lamp had "a cooling fan and heat sink".
+        # The lit area is not stated in the paper.
+        wavelength: "810nm"
+        irradiance: 250mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: F3, one module"]
+        interval_on: 4m
+        interval_off: 0s
+        repeat: 1
+    }
+    pbm_transcranial {
+        wavelength: "810nm"
+        irradiance: 250mW_cm2
+        frequency: 0Hz
+        zones: ["Draft: F4, one module"]
+        start: 4m
+        interval_on: 4m
+        interval_off: 0s
+        repeat: 1
+    }
+}

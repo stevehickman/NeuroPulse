@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1010" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1240" height="1010" fill="#fff"/>
+<text x="24" y="34" font-size="19" font-weight="bold">The catch and its tool</text>
+<text x="24" y="54" >Sizes in mm. The head is at the top. Views 1 and 2 are cut through the middle of one slot, 24 times. The hooks stand beside the slot and are dashed. Calculated, not built.</text>
+<text x="230" y="92" font-weight="bold" font-size="15">1. Shut</text>
+<path d="M417.2 321.2 L467.6 321.2 L467.6 338 L450.8 338 L450.8 465.2 L434 484.4 L434 682.4 L347.6 682.4 L347.6 646.4 L417.2 646.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M413.6 335.6 L417.2 335.6 L417.2 422 L413.6 422 Z" fill="#efe8d2" stroke="#8a7f5c" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M417.2 422 L432.8 422 L432.8 446 L417.2 482 Z" fill="none" stroke="#8a7f5c" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M230 682.4 L438.8 682.4 L438.8 701.6 L230 701.6 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M280.4 630.6 L302 630.6 L302 682.4 L280.4 682.4 Z" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<path d="M230 290 L354.8 290 L354.8 302 L230 302 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M342.8 302 L354.8 302 L354.8 364.4 L342.8 364.4 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M230 367.5 L346.4 367.5 L346.4 377.1 L230 377.1 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M230 377.1 L326 377.1 L326 386.7 L230 396.3 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M230 494 L330.8 494 L330.8 506 L230 506 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M350 266 L392 266 L392 408.8 L353.6 408.8 L353.6 582.8 L408.8 582.8 L408.8 599.6 L398 599.6 L398 623.6 L410 623.6 L410 644 L230 644 L230 620 L334.4 620 L334.4 389.6 L362 389.6 L362 290 L350 290 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M407.6 611.6 L407.6 623.6 L417.2 597.2 L417.2 585.2 Z" fill="#5c4a8a" stroke="#333" stroke-width="0.8"/>
+<path d="M407.6 422 L409.9 422 L412.1 422 L414.4 422 L416.6 422 L418.9 422 L421.1 422 L423.4 422 L425.6 422 L425.2 423.5 L424.7 425 L424.3 426.5 L423.8 428 L423.4 429.5 L422.9 431 L422.5 432.5 L422 434 L420.2 437.9 L418.4 441.7 L416.6 445.6 L414.8 449.4 L413 453.3 L411.2 457.2 L409.4 461 L407.6 464.9 L407.6 459.5 L407.6 454.2 L407.6 448.8 L407.6 443.4 L407.6 438.1 L407.6 432.7 L407.6 427.4 Z" fill="#e0a19c" stroke="#7d2f29" stroke-width="0.9" stroke-dasharray="4 3"/>
+<path d="M394.4 411.2 L397 414.4 L399.5 417.5 L402 420.7 L404.6 423.8 L407.2 427 L409.7 430.1 L412.3 433.3 L414.8 436.4 L414.8 436.7 L414.8 437 L414.8 437.3 L414.8 437.6 L414.8 437.9 L414.8 438.2 L414.8 438.5 L414.8 438.8 L413.9 439.1 L413 439.4 L412.1 439.7 L411.2 440 L410.3 440.3 L409.4 440.6 L408.5 440.9 L407.6 441.2 L407.6 458.9 L407.6 476.6 L407.6 494.3 L407.6 512 L407.6 529.7 L407.6 547.4 L407.6 565.1 L407.6 582.8 L404.4 582.8 L401.2 582.8 L398 582.8 L394.8 582.8 L391.5 582.8 L388.3 582.8 L385.1 582.8 L381.9 582.8 L383.9 563.3 L385.9 543.8 L387.9 524.3 L390 504.8 L392 485.3 L394 465.8 L396 446.3 L398 426.8 L396.7 424.9 L395.3 422.9 L394 421 L392.6 419 L391.3 417.1 L389.9 415.1 L388.5 413.2 L387.2 411.2 L388.1 411.2 L389 411.2 L389.9 411.2 L390.8 411.2 L391.7 411.2 L392.6 411.2 L393.5 411.2 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<text x="715" y="92" font-weight="bold" font-size="15">2. Tool in, catch open</text>
+<path d="M902.2 321.2 L952.6 321.2 L952.6 338 L935.8 338 L935.8 465.2 L919 484.4 L919 682.4 L832.6 682.4 L832.6 646.4 L902.2 646.4 Z" fill="#dacfae" stroke="#333" stroke-width="0.8"/>
+<path d="M898.6 335.6 L902.2 335.6 L902.2 422 L898.6 422 Z" fill="#efe8d2" stroke="#8a7f5c" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M902.2 422 L917.8 422 L917.8 446 L902.2 482 Z" fill="none" stroke="#8a7f5c" stroke-width="0.8" stroke-dasharray="4 3"/>
+<path d="M715 682.4 L923.8 682.4 L923.8 701.6 L715 701.6 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M765.4 630.6 L787 630.6 L787 682.4 L765.4 682.4 Z" fill="#c9961a" stroke="#333" stroke-width="0.8"/>
+<path d="M715 290 L839.8 290 L839.8 302 L715 302 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M827.8 302 L839.8 302 L839.8 364.4 L827.8 364.4 Z" fill="#dde8f5" stroke="#333" stroke-width="0.8"/>
+<path d="M715 367.5 L831.4 367.5 L831.4 377.1 L715 377.1 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M715 377.1 L811 377.1 L811 386.7 L715 396.3 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M715 494 L815.8 494 L815.8 506 L715 506 Z" fill="#68af88" stroke="#333" stroke-width="0.8"/>
+<path d="M835 266 L877 266 L877 408.8 L838.6 408.8 L838.6 582.8 L893.8 582.8 L893.8 599.6 L883 599.6 L883 623.6 L895 623.6 L895 644 L715 644 L715 620 L819.4 620 L819.4 389.6 L847 389.6 L847 290 L835 290 Z" fill="#b9cede" stroke="#333" stroke-width="0.8"/>
+<path d="M892.6 611.6 L892.6 623.6 L902.2 597.2 L902.2 585.2 Z" fill="#5c4a8a" stroke="#333" stroke-width="0.8"/>
+<path d="M869.2 422 L871.4 422 L873.7 422 L875.9 422 L878.2 422 L880.4 422 L882.7 422 L884.9 422 L887.2 422 L887.1 423.5 L887.1 425 L887 426.5 L886.9 428 L886.9 429.5 L886.8 431 L886.8 432.5 L886.7 434 L885.9 437.9 L885.1 441.7 L884.3 445.6 L883.5 449.4 L882.6 453.3 L881.8 457.2 L880.9 461 L880 464.9 L878.7 459.5 L877.4 454.2 L876.1 448.8 L874.7 443.4 L873.4 438.1 L872 432.7 L870.6 427.4 Z" fill="#e0a19c" stroke="#7d2f29" stroke-width="0.9" stroke-dasharray="4 3"/>
+<path d="M853.2 411.2 L856.5 414.4 L859.9 417.5 L863.3 420.7 L866.6 423.8 L870 427 L873.4 430.1 L876.8 433.3 L880.1 436.4 L880.2 436.7 L880.3 437 L880.4 437.3 L880.4 437.6 L880.5 437.9 L880.6 438.2 L880.7 438.5 L880.7 438.8 L879.9 439.1 L879.1 439.4 L878.3 439.7 L877.5 440 L876.6 440.3 L875.8 440.6 L875 440.9 L874.2 441.2 L878.6 458.9 L882.5 476.6 L885.7 494.3 L888.3 512 L890.3 529.7 L891.6 547.4 L892.4 565.1 L892.6 582.8 L889.4 582.8 L886.2 582.8 L883 582.8 L879.8 582.8 L876.6 582.8 L873.3 582.8 L870.1 582.8 L866.9 582.8 L868.6 563.3 L869.7 543.8 L870.1 524.3 L869.7 504.8 L868.5 485.3 L866.5 465.8 L863.9 446.3 L860.8 426.8 L859 424.9 L857.1 422.9 L855.3 421 L853.4 419 L851.5 417.1 L849.7 415.1 L847.8 413.2 L846 411.2 L846.9 411.2 L847.8 411.2 L848.7 411.2 L849.6 411.2 L850.5 411.2 L851.4 411.2 L852.3 411.2 Z" fill="#b2443c" stroke="#333" stroke-width="0.8"/>
+<path d="M902.2 74 L902.2 532.4 L894.9 532.4 L876.5 446 L876.5 443.6 L880.1 443.6 L880.1 410 L886.6 390.8 L886.6 266 L835 266 L835 237.2 L886.6 237.2 L886.6 74 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M371.6 278 L213 258 L209 258" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="371.6" cy="278" r="2.2" fill="#222" />
+<text x="205" y="262" text-anchor="end">Border</text>
+<path d="M302 296 L213 288 L209 288" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="302" cy="296" r="2.2" fill="#222" />
+<text x="205" y="292" text-anchor="end">Window</text>
+<path d="M302 372.3 L213 362 L209 362" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="302" cy="372.3" r="2.2" fill="#222" />
+<text x="205" y="366" text-anchor="end">Light board</text>
+<path d="M350 400.4 L213 402 L209 402" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="350" cy="400.4" r="2.2" fill="#222" />
+<text x="205" y="406" text-anchor="end">Shelf</text>
+<path d="M369.2 482 L213 476 L209 476" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="369.2" cy="482" r="2.2" fill="#222" />
+<text x="205" y="480" text-anchor="end">Space for dirt, open at both ends</text>
+<path d="M345.2 542 L213 536 L209 536" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="345.2" cy="542" r="2.2" fill="#222" />
+<text x="205" y="540" text-anchor="end">Module wall</text>
+<path d="M290 654.8 L213 660 L209 660" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="290" cy="654.8" r="2.2" fill="#222" />
+<text x="205" y="664" text-anchor="end">Contact pin</text>
+<path d="M405.2 304.4 L484 246 L488 246" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="405.2" cy="304.4" r="2.2" fill="#222" />
+<text x="492" y="250" >Slot, 1.05 to the wall</text>
+<path d="M415.3 371.6 L484 326 L488 326" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="415.3" cy="371.6" r="2.2" fill="#222" />
+<text x="492" y="330" >Ledge, beside</text>
+<path d="M419.6 428 L484 382 L488 382" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="419.6" cy="428" r="2.2" fill="#222" />
+<text x="492" y="386" >Hook, beside</text>
+<path d="M411.2 434 L484 420 L488 420" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="411.2" cy="434" r="2.2" fill="#222" />
+<text x="492" y="424" >Ridge, for the tool</text>
+<path d="M400.4 506 L484 486 L488 486" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="400.4" cy="506" r="2.2" fill="#222" />
+<text x="492" y="490" >Catch leaf</text>
+<path d="M412.4 602 L484 582 L488 582" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="412.4" cy="602" r="2.2" fill="#222" />
+<text x="492" y="586" >Seal lip</text>
+<path d="M424.4 626 L484 636 L488 636" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="424.4" cy="626" r="2.2" fill="#222" />
+<text x="492" y="640" >Pocket wall</text>
+<path d="M895 170 L972 182 L976 182" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="895" cy="170" r="2.2" fill="#222" />
+<text x="980" y="186" >Blade, 5 wide, 0.65 thick</text>
+<path d="M849.4 256.4 L972 222 L976 222" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="849.4" cy="256.4" r="2.2" fill="#222" />
+<text x="980" y="226" >Step that rests on the border</text>
+<path d="M891.4 424.4 L972 382 L976 382" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="891.4" cy="424.4" r="2.2" fill="#222" />
+<text x="980" y="386" >Tip, 0.92, pushes the ridge in</text>
+<path d="M878.2 448.4 L972 420 L976 420" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="878.2" cy="448.4" r="2.2" fill="#222" />
+<text x="980" y="424" >Nib, 0.15, holds behind the ridge</text>
+<path d="M897.4 518 L972 466 L976 466" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="897.4" cy="518" r="2.2" fill="#222" />
+<text x="980" y="470" >One slope of 12°, up to the nib</text>
+<path d="M881.8 424.4 L972 516 L976 516" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="881.8" cy="424.4" r="2.2" fill="#222" />
+<text x="980" y="520" >Whole hook clears by 0.48, 0.28 at worst</text>
+<text x="110" y="735" font-weight="bold" font-size="15">3. The tool, 5 times</text>
+<path d="M443.8 840 L443.8 935.5 L442.2 935.5 L438.4 917.5 L438.4 917 L439.2 917 L439.2 910 L440.5 906 L440.5 880 L430 880 L430 874 L440.5 874 L440.5 840 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M216.3 840 L216.3 935.5 L217.8 935.5 L221.6 917.5 L221.6 917 L220.9 917 L220.9 910 L219.5 906 L219.5 880 L230 880 L230 874 L219.5 874 L219.5 840 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<path d="M216 840 L444 840 L444 770 L425 745 L235 745 L216 770 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
+<path d="M600 840 L680 840 L680 770 L670 745 L610 745 L600 770 Z" fill="#d9dde2" stroke="#333" stroke-width="0.8"/>
+<path d="M627.5 840 L652.5 840 L652.5 932.5 L649.5 935.5 L630.5 935.5 L627.5 932.5 Z" fill="#2f6fb3" stroke="#333" stroke-width="0.8"/>
+<text x="330" y="800" text-anchor="middle">Handle, plastic</text>
+<path d="M216.3 952 L443.8 952" fill="none" stroke="#222" stroke-width="1"/>
+<text x="330" y="969" text-anchor="middle">45.5 over both blades</text>
+<text x="640" y="969" text-anchor="middle">Side, 16 thick</text>
+<text x="780" y="780" >Blades: 316 stainless steel, non-magnetic. Handle: plastic.</text>
+<text x="780" y="804" >Push 33 N with the palm until it stops, then pull. Friction 0.2 assumed.</text>
+<text x="780" y="828" >The ends stop 4 short of the depth of the contact pins.</text>
+<text x="780" y="852" >It lives in a clip in the lid of the case, on a short cord.</text>
+<text x="780" y="876" >Backup: a 0.9 hex key in the same clip, one side at a time.</text>
+</svg>

@@ -1,0 +1,514 @@
+{
+ "_generator": "hardware/design/checks/shield-value/alternatives.ts",
+ "_status": "Author's estimates, not measurements. Microvolts peak to peak at 60 Hz reaching the EEG chip, except the filter rows, which are after filtering.",
+ "charger": {
+  "leakUA": [
+   5,
+   50
+  ],
+  "legDriveOhm": 50000,
+  "legDriveGain": 100,
+  "inputOhm": [
+   100000000,
+   20000000
+  ]
+ },
+ "startByKind": {
+  "magnetic": {
+   "p50": 0.11,
+   "p95": 0.69,
+   "over1uV": 0.02,
+   "over5uV": 0
+  },
+  "electric": {
+   "p50": 0.06,
+   "p95": 1.51,
+   "over1uV": 0.08,
+   "over5uV": 0.01
+  },
+  "charger": {
+   "p50": 1.4,
+   "p95": 28.23,
+   "over1uV": 0.57,
+   "over5uV": 0.24
+  }
+ },
+ "options": [
+  {
+   "name": "Nothing: ordinary seat, wall charger",
+   "cost": "",
+   "wallCharger": {
+    "p50": 1.64,
+    "p95": 28.56,
+    "over1uV": 0.62,
+    "over5uV": 0.26
+   },
+   "powerBank": {
+    "p50": 0.24,
+    "p95": 1.98,
+    "over1uV": 0.12,
+    "over5uV": 0.01
+   }
+  },
+  {
+   "name": "Run from a power bank, phone unplugged",
+   "cost": "Free if owned; $40 to $90, 65 W",
+   "wallCharger": {
+    "p50": 0.24,
+    "p95": 2,
+    "over1uV": 0.12,
+    "over5uV": 0.01
+   },
+   "powerBank": {
+    "p50": 0.24,
+    "p95": 2,
+    "over1uV": 0.12,
+    "over5uV": 0.01
+   }
+  },
+  {
+   "name": "Sit 5 ft from walls and appliances",
+   "cost": "Free",
+   "wallCharger": {
+    "p50": 1.47,
+    "p95": 28.29,
+    "over1uV": 0.59,
+    "over5uV": 0.25
+   },
+   "powerBank": {
+    "p50": 0.11,
+    "p95": 1,
+    "over1uV": 0.05,
+    "over5uV": 0.01
+   }
+  },
+  {
+   "name": "Fluorescent, dimmed and nearby plug-in lamps unplugged",
+   "cost": "Free",
+   "wallCharger": {
+    "p50": 1.53,
+    "p95": 28.34,
+    "over1uV": 0.6,
+    "over5uV": 0.25
+   },
+   "powerBank": {
+    "p50": 0.17,
+    "p95": 1.34,
+    "over1uV": 0.07,
+    "over5uV": 0.01
+   }
+  },
+  {
+   "name": "Turn the chair to the quietest direction",
+   "cost": "Free, with a hum meter",
+   "wallCharger": {
+    "p50": 1.6,
+    "p95": 28.56,
+    "over1uV": 0.61,
+    "over5uV": 0.26
+   },
+   "powerBank": {
+    "p50": 0.18,
+    "p95": 1.88,
+    "over1uV": 0.1,
+    "over5uV": 0.01
+   }
+  },
+  {
+   "name": "Damp the contacts well, part the hair",
+   "cost": "Free",
+   "wallCharger": {
+    "p50": 0.75,
+    "p95": 12.54,
+    "over1uV": 0.42,
+    "over5uV": 0.13
+   },
+   "powerBank": {
+    "p50": 0.17,
+    "p95": 1.17,
+    "over1uV": 0.06,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Switch off that room's breaker",
+   "cost": "Free",
+   "wallCharger": {
+    "p50": 0.11,
+    "p95": 0.86,
+    "over1uV": 0.04,
+    "over5uV": 0
+   },
+   "powerBank": {
+    "p50": 0.08,
+    "p95": 0.56,
+    "over1uV": 0.02,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Sit outdoors, away from power lines, on battery",
+   "cost": "Free",
+   "wallCharger": {
+    "p50": 0.04,
+    "p95": 0.53,
+    "over1uV": 0.02,
+    "over5uV": 0
+   },
+   "powerBank": {
+    "p50": 0.02,
+    "p95": 0.18,
+    "over1uV": 0,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Sit in a parked car, engine off, on battery",
+   "cost": "Free",
+   "wallCharger": {
+    "p50": 0.07,
+    "p95": 0.66,
+    "over1uV": 0.03,
+    "over5uV": 0
+   },
+   "powerBank": {
+    "p50": 0.04,
+    "p95": 0.35,
+    "over1uV": 0.01,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Conductive throw over the chair back",
+   "cost": "$60 to $200",
+   "wallCharger": {
+    "p50": 1.55,
+    "p95": 28.34,
+    "over1uV": 0.61,
+    "over5uV": 0.25
+   },
+   "powerBank": {
+    "p50": 0.2,
+    "p95": 1.43,
+    "over1uV": 0.08,
+    "over5uV": 0.01
+   }
+  },
+  {
+   "name": "Silver-mesh canopy round the chair",
+   "cost": "$275 to $930",
+   "wallCharger": {
+    "p50": 1.47,
+    "p95": 28.24,
+    "over1uV": 0.59,
+    "over5uV": 0.25
+   },
+   "powerBank": {
+    "p50": 0.15,
+    "p95": 0.99,
+    "over1uV": 0.05,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Copper Faraday cage or room",
+   "cost": "$8,000 to $40,000",
+   "wallCharger": {
+    "p50": 0.22,
+    "p95": 2.46,
+    "over1uV": 0.13,
+    "over5uV": 0.02
+   },
+   "powerBank": {
+    "p50": 0.11,
+    "p95": 0.7,
+    "over1uV": 0.02,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Magnetically shielded room",
+   "cost": "$150,000 to $1,000,000",
+   "wallCharger": {
+    "p50": 0.07,
+    "p95": 2.32,
+    "over1uV": 0.11,
+    "over5uV": 0.02
+   },
+   "powerBank": {
+    "p50": 0,
+    "p95": 0.05,
+    "over1uV": 0,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Mains filter in the helmet (planned, not built)",
+   "cost": "Software",
+   "wallCharger": {
+    "p50": 0.04,
+    "p95": 0.86,
+    "over1uV": 0.04,
+    "over5uV": 0.01
+   },
+   "powerBank": {
+    "p50": 0.01,
+    "p95": 0.07,
+    "over1uV": 0,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Free habits: power bank, 5 ft, lights off, damp contacts",
+   "cost": "Free if a power bank is owned",
+   "wallCharger": {
+    "p50": 0.06,
+    "p95": 0.44,
+    "over1uV": 0.01,
+    "over5uV": 0
+   },
+   "powerBank": {
+    "p50": 0.06,
+    "p95": 0.44,
+    "over1uV": 0.01,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "Free habits and the filter",
+   "cost": "Same",
+   "wallCharger": {
+    "p50": 0,
+    "p95": 0.02,
+    "over1uV": 0,
+    "over5uV": 0
+   },
+   "powerBank": {
+    "p50": 0,
+    "p95": 0.02,
+    "over1uV": 0,
+    "over5uV": 0
+   }
+  },
+  {
+   "name": "For comparison: mu-metal and coils",
+   "cost": "276 g and about $4,600 for two prototypes",
+   "wallCharger": {
+    "p50": 1.59,
+    "p95": 28.56,
+    "over1uV": 0.61,
+    "over5uV": 0.26
+   },
+   "powerBank": {
+    "p50": 0.16,
+    "p95": 1.84,
+    "over1uV": 0.1,
+    "over5uV": 0.01
+   }
+  }
+ ],
+ "assumedShareLeft": {
+  "battery": {
+   "name": "Run from a power bank, phone unplugged",
+   "cost": "Free if owned; $40 to $90, 65 W",
+   "c": [
+    0.01,
+    0.05
+   ]
+  },
+  "distance": {
+   "name": "Sit 5 ft from walls and appliances",
+   "cost": "Free",
+   "m": [
+    0.4,
+    0.9
+   ],
+   "e": [
+    0.3,
+    0.8
+   ]
+  },
+  "lights": {
+   "name": "Fluorescent, dimmed and nearby plug-in lamps unplugged",
+   "cost": "Free",
+   "m": [
+    0.8,
+    1
+   ],
+   "e": [
+    0.5,
+    0.95
+   ]
+  },
+  "turn": {
+   "name": "Turn the chair to the quietest direction",
+   "cost": "Free, with a hum meter",
+   "m": [
+    0.5,
+    0.9
+   ]
+  },
+  "contact": {
+   "name": "Damp the contacts well, part the hair",
+   "cost": "Free",
+   "e": [
+    0.4,
+    0.8
+   ],
+   "c": [
+    0.4,
+    0.8
+   ]
+  },
+  "breaker": {
+   "name": "Switch off that room's breaker",
+   "cost": "Free",
+   "m": [
+    0.5,
+    1
+   ],
+   "e": [
+    0.15,
+    0.6
+   ],
+   "c": [
+    0.01,
+    0.05
+   ]
+  },
+  "outside": {
+   "name": "Sit outdoors, away from power lines, on battery",
+   "cost": "Free",
+   "m": [
+    0.1,
+    0.5
+   ],
+   "e": [
+    0.03,
+    0.2
+   ],
+   "c": [
+    0.01,
+    0.05
+   ]
+  },
+  "car": {
+   "name": "Sit in a parked car, engine off, on battery",
+   "cost": "Free",
+   "m": [
+    0.3,
+    0.9
+   ],
+   "e": [
+    0.05,
+    0.3
+   ],
+   "c": [
+    0.01,
+    0.05
+   ]
+  },
+  "throwIt": {
+   "name": "Conductive throw over the chair back",
+   "cost": "$60 to $200",
+   "e": [
+    0.5,
+    0.95
+   ]
+  },
+  "canopy": {
+   "name": "Silver-mesh canopy round the chair",
+   "cost": "$275 to $930",
+   "e": [
+    0.05,
+    0.3
+   ]
+  },
+  "cage": {
+   "name": "Copper Faraday cage or room",
+   "cost": "$8,000 to $40,000",
+   "e": [
+    0.003,
+    0.03
+   ],
+   "c": [
+    0.05,
+    0.3
+   ]
+  },
+  "room": {
+   "name": "Magnetically shielded room",
+   "cost": "$150,000 to $1,000,000",
+   "m": [
+    0.003,
+    0.03
+   ],
+   "e": [
+    0.003,
+    0.03
+   ],
+   "c": [
+    0.05,
+    0.3
+   ]
+  },
+  "notch": {
+   "name": "Mains filter in the helmet (planned, not built)",
+   "cost": "Software",
+   "m": [
+    0.02,
+    0.1
+   ],
+   "e": [
+    0.02,
+    0.1
+   ],
+   "c": [
+    0.02,
+    0.1
+   ]
+  }
+ },
+ "roomFanHum": {
+  "inputs": {
+   "motorUTat30cm": [
+    0.5,
+    5
+   ],
+   "electricVperMat1m": [
+    3,
+    15
+   ]
+  },
+  "byDistance": [
+   {
+    "metres": 0.5,
+    "p50": 0.34,
+    "p95": 3.01,
+    "over1uV": 0.2,
+    "over5uV": 0.02
+   },
+   {
+    "metres": 1,
+    "p50": 0.06,
+    "p95": 0.65,
+    "over1uV": 0.03,
+    "over5uV": 0
+   },
+   {
+    "metres": 1.5,
+    "p50": 0.02,
+    "p95": 0.27,
+    "over1uV": 0.01,
+    "over5uV": 0
+   },
+   {
+    "metres": 2.5,
+    "p50": 0.01,
+    "p95": 0.09,
+    "over1uV": 0,
+    "over5uV": 0
+   }
+  ]
+ }
+}

@@ -1,0 +1,92 @@
+* Input network, design C: response, noise, and common signal turned into difference.
+* Site: electrode, 3 x 100k in a bead, 3 x 100k in the block, 1k on the board, 470 pF to REF_BUF, 15 pF to ground.
+* Reference: electrode, 6 x 100k, 1k, OPA376 follower. Leads 50 pF each, on the electrode side of the resistors.
+* Chip pin 20 pF and 1 Gohm (SBAS499C 7.5). U2 pin 14 sits on the reference too. OPA376: 13 pF, 7.5 nV/rtHz.
+* CS and CR hold everything from the 1k to ground. XS is the error of a site's capacitance against the reference's.
+.param RE=10k RER=10k RP=600k RPR=600k CDIF=470p XS=0 CLS=50p CLR=50p
+VCM body 0 DC 2.5 AC 0
+VD  src body AC 1
+Re1 src e1 {RE}
+Cl1 e1 0 {CLS}
+Rs1 e1 m1 {RP}
+Rs2 m1 p1 1k
+Cd  p1 rb {CDIF}
+Cp  p1 0 {35p+XS}
+Rin p1 0 1000meg
+Re2 body er {RER}
+Cl2 er 0 {CLR}
+Rr1 er mr {RPR}
+Rr2 mr rp 1k
+Cr  rp 0 35.2p
+Rrin rp 0 1000meg
+* buffer with 5.5 MHz pole; 7.5 nV/rtHz is a 3.4k resistor
+Ebuf x 0 rp 0 1
+Rno x xn 3.4k
+Cno xn 0 8.5p
+Eb2 rb 0 xn 0 1
+Eout out 0 p1 rb 1
+.control
+set noaskquit
+ac dec 40 0.1 20meg
+meas ac g10 find vdb(out) at=10
+meas ac g100 find vdb(out) at=100
+meas ac f3 when vdb(out)=-3 fall=1
+meas ac g1m find vdb(out) at=1.024e6
+foreach re 1 10k
+  alterparam RE=$re
+  alterparam RER=$re
+  reset
+  noise v(out) vd dec 40 0.5 100
+  echo NOISE 0.5 to 100 Hz, V rms, electrodes of $re ohm each
+  print inoise_total
+end
+* the choices: 300k (draft B), 400k, 500k, 600k (draft C)
+foreach rp 300k 400k 500k 600k
+  alterparam RP=$rp
+  alterparam RPR=$rp
+  alterparam RE=1
+  alterparam RER=1
+  reset
+  noise v(out) vd dec 40 0.5 100
+  echo NOISE chain $rp, 0.5 to 100 Hz, V rms
+  print inoise_total
+  noise v(out) vd dec 40 8 12
+  echo NOISE chain $rp, 8 to 12 Hz, V rms
+  print inoise_total
+  alterparam RE=10k
+  alterparam RER=10k
+  alterparam XS=5p
+  reset
+  alter vd ac=0
+  alter vcm ac=1
+  ac dec 40 0.1 20meg
+  echo CASE chain $rp, both electrodes 10k, 5 pF of mismatch
+  meas ac cm60 find vdb(out) at=60
+end
+alterparam RER=10k
+foreach xs 0 5p
+ alterparam XS=$xs
+ foreach re 1k 10k 30k 60k
+  alterparam RE=$re
+  reset
+  alter vd ac=0
+  alter vcm ac=1
+  ac dec 40 0.1 20meg
+  echo CASE capacitance error $xs, site electrode $re, reference 10k
+  meas ac cm60 find vdb(out) at=60
+ end
+end
+* one resistor pair 1 percent high on the site and low on the reference
+alterparam XS=0
+alterparam RE=10k
+alterparam RP=606k
+alterparam RPR=594k
+reset
+alter vd ac=0
+alter vcm ac=1
+ac dec 40 0.1 20meg
+echo CASE resistors 1 percent apart, both electrodes 10k
+meas ac cm60 find vdb(out) at=60
+quit
+.endc
+.end

@@ -258,6 +258,13 @@ object GattIds {
     // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
     // challenge.
     const val UPLOAD_CHALLENGE_ID: Int = 0x0024
+    // WRITE, one whole message of the EEG kit's secure channel from the app: a pairing step, a session
+    // step or a sealed message (common/npps-channel hub_pairing.rs, hub_session.rs; NP-SIM-FW-001 section
+    // 40). Published by the EEG kit and by no helmet, so not a hub characteristic.
+    const val EEG_KIT_WRITE_ID: Int = 0x0026
+    // NOTIFY, one whole message of the EEG kit's secure channel to the app, as EEG_KIT_WRITE_ID. Published
+    // by the EEG kit and by no helmet.
+    const val EEG_KIT_NOTIFY_ID: Int = 0x0027
     // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
     // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
     // in hub RAM only; every boot starts with it off (OI-PRIV-37).
@@ -382,6 +389,13 @@ object GattUuidStrings {
     // or a reboot discards it. A hub whose TRNG fails answers NP_ATT_APP_UNAVAILABLE and holds no
     // challenge.
     const val UPLOAD_CHALLENGE_ID: String = "4E455550-0024-1000-8000-00805F9B34FB"
+    // WRITE, one whole message of the EEG kit's secure channel from the app: a pairing step, a session
+    // step or a sealed message (common/npps-channel hub_pairing.rs, hub_session.rs; NP-SIM-FW-001 section
+    // 40). Published by the EEG kit and by no helmet, so not a hub characteristic.
+    const val EEG_KIT_WRITE_ID: String = "4E455550-0026-1000-8000-00805F9B34FB"
+    // NOTIFY, one whole message of the EEG kit's secure channel to the app, as EEG_KIT_WRITE_ID. Published
+    // by the EEG kit and by no helmet.
+    const val EEG_KIT_NOTIFY_ID: String = "4E455550-0027-1000-8000-00805F9B34FB"
     // READ/WRITE 1 B, encrypted link only: stealth mode (CLAUDE.md section 4.7, REQ-FWHUB-86). Bit 0 on:
     // the temple indicators are dark, except that a fault always shows. Any other bit set is refused. Held
     // in hub RAM only; every boot starts with it off (OI-PRIV-37).

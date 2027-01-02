@@ -1,0 +1,309 @@
+{
+ "_generator": "hardware/design/module-shape/curvature.ts",
+ "_status": "Calculated on modelled heads, not measured. Three values are the 5, 50 and 95 % points of area; three gaps are the small, median and large head.",
+ "curvature": [
+  {
+   "face": "inner face, fixed",
+   "tightRadiusMm": [68, 81, 119],
+   "flatterRadiusMm": [99, 113, 225],
+   "ratioOfTheTwo": 1.43,
+   "tightAxisWithin30OfFrontToBackPct": 11,
+   "tightAxisWithin30OfSideToSidePct": 88,
+   "cornerRise40mmHexagonMm": [2.2, 3.3, 3.9]
+  },
+  {
+   "face": "scalp, small, 5th percentile",
+   "tightRadiusMm": [57, 67, 102],
+   "flatterRadiusMm": [73, 90, 183],
+   "ratioOfTheTwo": 1.39,
+   "tightAxisWithin30OfFrontToBackPct": 14,
+   "tightAxisWithin30OfSideToSidePct": 83,
+   "cornerRise40mmHexagonMm": [2.6, 4, 4.7]
+  },
+  {
+   "face": "scalp, median",
+   "tightRadiusMm": [61, 73, 114],
+   "flatterRadiusMm": [83, 100, 209],
+   "ratioOfTheTwo": 1.41,
+   "tightAxisWithin30OfFrontToBackPct": 12,
+   "tightAxisWithin30OfSideToSidePct": 86,
+   "cornerRise40mmHexagonMm": [2.3, 3.7, 4.4]
+  },
+  {
+   "face": "scalp, large, 95th percentile",
+   "tightRadiusMm": [65, 79, 126],
+   "flatterRadiusMm": [91, 109, 234],
+   "ratioOfTheTwo": 1.43,
+   "tightAxisWithin30OfFrontToBackPct": 11,
+   "tightAxisWithin30OfSideToSidePct": 87,
+   "cornerRise40mmHexagonMm": [2.1, 3.4, 4.1]
+  }
+ ],
+ "faces": [
+  {
+   "module": "hexagon 40",
+   "faces": [
+    {
+     "radiusMm": "flat",
+     "gapMeanMm": [12, 8, 4.1],
+     "gapP95Mm": [22.2, 13.9, 6.2],
+     "gapLeastMm": [1.6, 1.7, 1.4],
+     "spreadInOneModuleMm": [5.4, 3.3, 2.3],
+     "spreadWorstMm": [8.6, 5.4, 2.9],
+     "tiltMeanDeg": [11.5, 9.2, 8],
+     "mustMoveOutMm": 0.4,
+     "gapMeanAfterMovingOutMm": 8.4
+    },
+    {
+     "radiusMm": 200,
+     "gapMeanMm": [11.5, 7.6, 3.6],
+     "gapP95Mm": [21.7, 13.5, 5.5],
+     "gapLeastMm": [1.5, 1.7, 1.4],
+     "spreadInOneModuleMm": [5.1, 3, 1.5],
+     "spreadWorstMm": [8.7, 5.1, 2.1],
+     "tiltMeanDeg": [9.7, 6.4, 4.5],
+     "mustMoveOutMm": 1.4,
+     "gapMeanAfterMovingOutMm": 9
+    },
+    {
+     "radiusMm": 150,
+     "gapMeanMm": [11.4, 7.4, 3.5],
+     "gapP95Mm": [21.4, 13.3, 5.3],
+     "gapLeastMm": [1.4, 1.6, 1.4],
+     "spreadInOneModuleMm": [5.1, 3, 1.3],
+     "spreadWorstMm": [8.7, 5.2, 1.9],
+     "tiltMeanDeg": [9.3, 5.9, 3.4],
+     "mustMoveOutMm": 1.7,
+     "gapMeanAfterMovingOutMm": 9.1
+    },
+    {
+     "radiusMm": 120,
+     "gapMeanMm": [11.2, 7.2, 3.3],
+     "gapP95Mm": [21.2, 13.1, 5.1],
+     "gapLeastMm": [1.2, 1.3, 1.2],
+     "spreadInOneModuleMm": [5.1, 3, 1.3],
+     "spreadWorstMm": [8.7, 5.2, 1.7],
+     "tiltMeanDeg": [9.1, 5.4, 2.7],
+     "mustMoveOutMm": 2.2,
+     "gapMeanAfterMovingOutMm": 9.4
+    },
+    {
+     "radiusMm": 100,
+     "gapMeanMm": [11.1, 7, 3.1],
+     "gapP95Mm": [21, 13, 4.9],
+     "gapLeastMm": [0.9, 1, 0.9],
+     "spreadInOneModuleMm": [5.1, 3, 1.2],
+     "spreadWorstMm": [8.7, 5.2, 1.8],
+     "tiltMeanDeg": [8.9, 5.2, 2.3],
+     "mustMoveOutMm": 2.6,
+     "gapMeanAfterMovingOutMm": 9.6
+    },
+    {
+     "radiusMm": 87,
+     "gapMeanMm": [10.9, 6.9, 3],
+     "gapP95Mm": [20.7, 12.8, 4.8],
+     "gapLeastMm": [0.7, 0.7, 0.6],
+     "spreadInOneModuleMm": [5.1, 3, 1.3],
+     "spreadWorstMm": [8.8, 5.2, 1.8],
+     "tiltMeanDeg": [8.9, 5.2, 2.4],
+     "mustMoveOutMm": 3,
+     "gapMeanAfterMovingOutMm": 9.9
+    },
+    {
+     "radiusMm": 75,
+     "gapMeanMm": [10.7, 6.7, 2.8],
+     "gapP95Mm": [20.5, 12.7, 4.6],
+     "gapLeastMm": [0.3, 0.4, 0.3],
+     "spreadInOneModuleMm": [5.2, 3, 1.3],
+     "spreadWorstMm": [8.8, 5.2, 1.8],
+     "tiltMeanDeg": [9, 5.4, 3.1],
+     "mustMoveOutMm": 3.5,
+     "gapMeanAfterMovingOutMm": 10.2
+    }
+   ]
+  },
+  {
+   "module": "hexagon 45",
+   "faces": [
+    {
+     "radiusMm": "flat",
+     "gapMeanMm": [11.8, 8.1, 4.1],
+     "gapP95Mm": [22.5, 14.2, 6.3],
+     "gapLeastMm": [1.4, 1.4, 1.3],
+     "spreadInOneModuleMm": [4.8, 3.4, 2.2],
+     "spreadWorstMm": [6.6, 5.5, 2.9],
+     "tiltMeanDeg": [11.2, 9.2, 8.1],
+     "mustMoveOutMm": 0,
+     "gapMeanAfterMovingOutMm": 8.1
+    },
+    {
+     "radiusMm": 200,
+     "gapMeanMm": [11.3, 7.6, 3.6],
+     "gapP95Mm": [21.9, 13.7, 5.6],
+     "gapLeastMm": [1.4, 1.4, 1.3],
+     "spreadInOneModuleMm": [4.9, 2.9, 1.4],
+     "spreadWorstMm": [6.9, 5.2, 2.1],
+     "tiltMeanDeg": [9.4, 6.4, 4.4],
+     "mustMoveOutMm": 1.4,
+     "gapMeanAfterMovingOutMm": 9
+    },
+    {
+     "radiusMm": 150,
+     "gapMeanMm": [11.1, 7.4, 3.4],
+     "gapP95Mm": [21.7, 13.6, 5.4],
+     "gapLeastMm": [1.3, 1.4, 1.3],
+     "spreadInOneModuleMm": [4.9, 2.9, 1.2],
+     "spreadWorstMm": [7.1, 5.3, 1.8],
+     "tiltMeanDeg": [9.1, 5.8, 3.4],
+     "mustMoveOutMm": 2,
+     "gapMeanAfterMovingOutMm": 9.4
+    },
+    {
+     "radiusMm": 120,
+     "gapMeanMm": [11, 7.2, 3.3],
+     "gapP95Mm": [21.5, 13.5, 5.2],
+     "gapLeastMm": [1.3, 1.3, 1.3],
+     "spreadInOneModuleMm": [4.9, 2.9, 1.2],
+     "spreadWorstMm": [7.3, 5.3, 1.7],
+     "tiltMeanDeg": [8.9, 5.5, 2.6],
+     "mustMoveOutMm": 2.5,
+     "gapMeanAfterMovingOutMm": 9.7
+    },
+    {
+     "radiusMm": 100,
+     "gapMeanMm": [10.8, 7, 3.1],
+     "gapP95Mm": [21.3, 13.2, 5],
+     "gapLeastMm": [1.2, 1.2, 1.1],
+     "spreadInOneModuleMm": [4.9, 2.9, 1.2],
+     "spreadWorstMm": [7.4, 5.2, 1.7],
+     "tiltMeanDeg": [8.8, 5.2, 2.4],
+     "mustMoveOutMm": 3,
+     "gapMeanAfterMovingOutMm": 10
+    },
+    {
+     "radiusMm": 87,
+     "gapMeanMm": [10.6, 6.9, 2.9],
+     "gapP95Mm": [21.2, 13.1, 4.8],
+     "gapLeastMm": [1, 1, 0.8],
+     "spreadInOneModuleMm": [4.9, 2.9, 1.3],
+     "spreadWorstMm": [7.6, 5.2, 1.7],
+     "tiltMeanDeg": [8.8, 5.2, 2.5],
+     "mustMoveOutMm": 3.5,
+     "gapMeanAfterMovingOutMm": 10.4
+    },
+    {
+     "radiusMm": 75,
+     "gapMeanMm": [10.5, 6.7, 2.7],
+     "gapP95Mm": [21, 12.8, 4.7],
+     "gapLeastMm": [0.7, 0.7, 0.5],
+     "spreadInOneModuleMm": [4.9, 2.9, 1.4],
+     "spreadWorstMm": [7.8, 5.2, 1.7],
+     "tiltMeanDeg": [9, 5.5, 3.2],
+     "mustMoveOutMm": 4.1,
+     "gapMeanAfterMovingOutMm": 10.8
+    }
+   ]
+  },
+  {
+   "module": "hexagon 50",
+   "faces": [
+    {
+     "radiusMm": "flat",
+     "gapMeanMm": [12.8, 8.8, 4.6],
+     "gapP95Mm": [23, 14.9, 7.2],
+     "gapLeastMm": [1.7, 1.7, 1.4],
+     "spreadInOneModuleMm": [7.2, 5, 3.7],
+     "spreadWorstMm": [8.8, 7.1, 4.6],
+     "tiltMeanDeg": [12.3, 10.5, 9.5],
+     "mustMoveOutMm": 0,
+     "gapMeanAfterMovingOutMm": 8.8
+    },
+    {
+     "radiusMm": 200,
+     "gapMeanMm": [12.1, 8, 3.9],
+     "gapP95Mm": [22.3, 14.1, 6.1],
+     "gapLeastMm": [1.6, 1.7, 1.4],
+     "spreadInOneModuleMm": [6.6, 4, 2.3],
+     "spreadWorstMm": [8.8, 6.2, 3.2],
+     "tiltMeanDeg": [10, 7, 5.2],
+     "mustMoveOutMm": 1.6,
+     "gapMeanAfterMovingOutMm": 9.6
+    },
+    {
+     "radiusMm": 150,
+     "gapMeanMm": [11.9, 7.8, 3.7],
+     "gapP95Mm": [22, 13.9, 5.7],
+     "gapLeastMm": [1.6, 1.7, 1.4],
+     "spreadInOneModuleMm": [6.6, 3.8, 1.9],
+     "spreadWorstMm": [8.8, 6.2, 2.8],
+     "tiltMeanDeg": [9.5, 6.2, 3.9],
+     "mustMoveOutMm": 2.3,
+     "gapMeanAfterMovingOutMm": 10.1
+    },
+    {
+     "radiusMm": 120,
+     "gapMeanMm": [11.6, 7.6, 3.4],
+     "gapP95Mm": [21.7, 13.6, 5.4],
+     "gapLeastMm": [1.5, 1.6, 1.2],
+     "spreadInOneModuleMm": [6.7, 3.8, 1.8],
+     "spreadWorstMm": [8.9, 6.2, 2.5],
+     "tiltMeanDeg": [9.2, 5.7, 3],
+     "mustMoveOutMm": 3,
+     "gapMeanAfterMovingOutMm": 10.6
+    },
+    {
+     "radiusMm": 100,
+     "gapMeanMm": [11.4, 7.3, 3.2],
+     "gapP95Mm": [21.4, 13.5, 5.1],
+     "gapLeastMm": [1.5, 1.5, 0.8],
+     "spreadInOneModuleMm": [6.7, 3.8, 2],
+     "spreadWorstMm": [9, 6.3, 2.4],
+     "tiltMeanDeg": [9, 5.4, 2.7],
+     "mustMoveOutMm": 3.6,
+     "gapMeanAfterMovingOutMm": 10.9
+    },
+    {
+     "radiusMm": 87,
+     "gapMeanMm": [11.2, 7.1, 3],
+     "gapP95Mm": [21.2, 13.1, 4.9],
+     "gapLeastMm": [1, 1.1, 0.4],
+     "spreadInOneModuleMm": [6.7, 3.9, 1.9],
+     "spreadWorstMm": [9.4, 6.4, 2.4],
+     "tiltMeanDeg": [9, 5.4, 2.9],
+     "mustMoveOutMm": 4.2,
+     "gapMeanAfterMovingOutMm": 11.3
+    },
+    {
+     "radiusMm": 75,
+     "gapMeanMm": [10.9, 6.8, 2.7],
+     "gapP95Mm": [21.1, 13, 4.7],
+     "gapLeastMm": [0.5, 0.6, -0.1],
+     "spreadInOneModuleMm": [6.8, 4.1, 2.1],
+     "spreadWorstMm": [9.8, 6.6, 2.9],
+     "tiltMeanDeg": [9.2, 5.7, 3.7],
+     "mustMoveOutMm": 5,
+     "gapMeanAfterMovingOutMm": 11.8
+    }
+   ]
+  }
+ ],
+ "seams": {
+  "underAField": 0.55,
+  "underABorderOrSeam": 0.31,
+  "inLargerGaps": 0.09,
+  "note": "share of the light leaving the emitting field"
+ },
+ "soft": {
+  "module": "hexagon 40",
+  "mustFillMm": {
+   "median": 8,
+   "p95": 13.9
+  },
+  "thicknessForHalfSqueezeMm": 6.6,
+  "gramsAModule": 7.2,
+  "pressureAtHalfSqueezeKPa": 10,
+  "forceAModuleN": 10.6,
+  "addedHeatResistanceM2KperW": 0.033,
+  "todayFaceToSkinM2KperW": 0.044
+ }
+}

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 666" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#1c1c1c"><rect width="920" height="666" fill="#fff"/>
+<text x="24" y="34" font-size="20" font-weight="bold">The old and the new helmet, group by group</text>
+<text x="24" y="56" fill="#5c5c5c">Standard fit with goggles and ear cups on. Calculated, not weighed. The filled modules cover about the same area of head in both.</text>
+<path d="M230 114V626" stroke="#dcdcd8"/>
+<text x="230" y="644" text-anchor="middle" fill="#5c5c5c">0</text>
+<path d="M420 114V626" stroke="#dcdcd8"/>
+<text x="420" y="644" text-anchor="middle" fill="#5c5c5c">200 g</text>
+<path d="M610 114V626" stroke="#dcdcd8"/>
+<text x="610" y="644" text-anchor="middle" fill="#5c5c5c">400 g</text>
+<path d="M800 114V626" stroke="#dcdcd8"/>
+<text x="800" y="644" text-anchor="middle" fill="#5c5c5c">600 g</text>
+<rect x="24" y="80" width="14" height="14" rx="3" fill="#a9a9a4"/>
+<text x="45" y="92" >Old design: 34 sockets of 40 mm, 20 filled, 2,150 g in all</text>
+<rect x="430" y="80" width="14" height="14" rx="3" fill="#2a78d6"/>
+<text x="451" y="92" >New: 31 sockets of 45 mm, 16 filled, 1,950 g in all</text>
+<text x="218" y="142" text-anchor="end">Shell layers</text>
+<path d="M230 122h605q3 0 3 3v8q0 3 -3 3h-605z" fill="#a9a9a4"/>
+<path d="M230 138h590.8q3 0 3 3v8q0 3 -3 3h-590.7z" fill="#2a78d6"/>
+<text x="845" y="134" font-size="12">640</text>
+<text x="830.8" y="150" font-size="12">625</text>
+<text x="218" y="184" text-anchor="end">Light modules</text>
+<path d="M230 164h389.3q3 0 3 3v8q0 3 -3 3h-389.3z" fill="#a9a9a4"/>
+<path d="M230 180h331.4q3 0 3 3v8q0 3 -3 3h-331.4z" fill="#2a78d6"/>
+<text x="629.3" y="176" font-size="12">413</text>
+<text x="571.4" y="192" font-size="12">352</text>
+<text x="218" y="226" text-anchor="end">Socket frame</text>
+<path d="M230 206h231.7q3 0 3 3v8q0 3 -3 3h-231.6z" fill="#a9a9a4"/>
+<path d="M230 222h180.4q3 0 3 3v8q0 3 -3 3h-180.3z" fill="#2a78d6"/>
+<text x="471.7" y="218" font-size="12">247</text>
+<text x="420.4" y="234" font-size="12">193</text>
+<text x="218" y="268" text-anchor="end">Controllers and contacts</text>
+<path d="M230 248h145.2q3 0 3 3v8q0 3 -3 3h-145.2z" fill="#a9a9a4"/>
+<path d="M230 264h149q3 0 3 3v8q0 3 -3 3h-149z" fill="#2a78d6"/>
+<text x="385.2" y="260" font-size="12">156</text>
+<text x="389" y="276" font-size="12">160</text>
+<text x="218" y="310" text-anchor="end">Ear cups</text>
+<path d="M230 290h121.5q3 0 3 3v8q0 3 -3 3h-121.4z" fill="#a9a9a4"/>
+<path d="M230 306h121.5q3 0 3 3v8q0 3 -3 3h-121.4z" fill="#2a78d6"/>
+<text x="361.5" y="302" font-size="12">131</text>
+<text x="361.5" y="318" font-size="12">131</text>
+<text x="218" y="352" text-anchor="end">Fit parts</text>
+<path d="M230 332h168q3 0 3 3v8q0 3 -3 3h-168z" fill="#a9a9a4"/>
+<path d="M230 348h115.8q3 0 3 3v8q0 3 -3 3h-115.7z" fill="#2a78d6"/>
+<text x="408" y="344" font-size="12">180</text>
+<text x="355.8" y="360" font-size="12">125</text>
+<text x="218" y="394" text-anchor="end">Head board and cable end</text>
+<path d="M230 374h79.6q3 0 3 3v8q0 3 -3 3h-79.6z" fill="#a9a9a4"/>
+<path d="M230 390h73q3 0 3 3v8q0 3 -3 3h-73z" fill="#2a78d6"/>
+<text x="319.7" y="386" font-size="12">87</text>
+<text x="313" y="402" font-size="12">80</text>
+<text x="218" y="436" text-anchor="end">EEG net, board and node</text>
+<path d="M230 416h65.4q3 0 3 3v8q0 3 -3 3h-65.4z" fill="#a9a9a4"/>
+<path d="M230 432h65.4q3 0 3 3v8q0 3 -3 3h-65.4z" fill="#2a78d6"/>
+<text x="305.4" y="428" font-size="12">72</text>
+<text x="305.4" y="444" font-size="12">72</text>
+<text x="218" y="478" text-anchor="end">Goggles</text>
+<path d="M230 458h59.7q3 0 3 3v8q0 3 -3 3h-59.7z" fill="#a9a9a4"/>
+<path d="M230 474h59.7q3 0 3 3v8q0 3 -3 3h-59.7z" fill="#2a78d6"/>
+<text x="299.7" y="470" font-size="12">66</text>
+<text x="299.7" y="486" font-size="12">66</text>
+<text x="218" y="520" text-anchor="end">Coils and field sensors</text>
+<path d="M230 500h55q3 0 3 3v8q0 3 -3 3h-54.9z" fill="#a9a9a4"/>
+<path d="M230 516h55q3 0 3 3v8q0 3 -3 3h-54.9z" fill="#2a78d6"/>
+<text x="295" y="512" font-size="12">61</text>
+<text x="295" y="528" font-size="12">61</text>
+<text x="218" y="562" text-anchor="end">Blanks</text>
+<path d="M230 542h53.1q3 0 3 3v8q0 3 -3 3h-53z" fill="#a9a9a4"/>
+<path d="M230 558h41.7q3 0 3 3v8q0 3 -3 3h-41.6z" fill="#2a78d6"/>
+<text x="293.1" y="554" font-size="12">59</text>
+<text x="281.7" y="570" font-size="12">47</text>
+<text x="218" y="604" text-anchor="end">Edge and screws</text>
+<path d="M230 584h28.4q3 0 3 3v8q0 3 -3 3h-28.3z" fill="#a9a9a4"/>
+<path d="M230 600h33.1q3 0 3 3v8q0 3 -3 3h-33.1z" fill="#2a78d6"/>
+<text x="268.4" y="596" font-size="12">33</text>
+<text x="273.1" y="612" font-size="12">38</text>
+</svg>

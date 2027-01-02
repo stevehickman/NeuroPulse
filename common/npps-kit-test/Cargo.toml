@@ -1,0 +1,20 @@
+[package]
+name = "neurone-npps-kit-test"
+version = "0.1.0"
+edition = "2021"
+description = "A test and nothing else: the EEG kit's own firmware against the apps' end of the channel (NP-SIM-FW-001 §40, REQ-SIMFW-52). Nothing links it."
+publish = false
+
+[dev-dependencies]
+neurone-npps-core = { path = "../npps-core" }
+neurone-npps-channel = { path = "../npps-channel" }
+neurone-eeg-kit = { path = "../../firmware/eeg_kit" }
+rand_core = { version = "0.6", default-features = false }
+serde_json = "1"
+
+# The firmware's own setting, and for its reason: a minute of a session has to take a second or two.
+[profile.dev]
+opt-level = 2
+
+# Its own workspace root, so no build of an app has to resolve the firmware.
+[workspace]

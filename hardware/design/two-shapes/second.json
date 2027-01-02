@@ -1,0 +1,37 @@
+{
+ "_generator": "hardware/design/two-shapes/second.ts",
+ "checks": [
+  {
+   "pair": "hex45 + hex25",
+   "modules": 33,
+   "pointsEachBody": [
+    6545,
+    2331
+   ],
+   "leastSidewaysDistanceMm": 1.01,
+   "lowestRimAgainstTheLineMm": -1.08,
+   "mainSearchPct": 63.41,
+   "secondSearch": {
+    "share": 59.7,
+    "large": 28,
+    "small": 1
+   }
+  },
+  {
+   "pair": "hex50 + pent28.9",
+   "modules": 27,
+   "pointsEachBody": [
+    7917,
+    5460
+   ],
+   "leastSidewaysDistanceMm": 1.02,
+   "lowestRimAgainstTheLineMm": -0.04,
+   "mainSearchPct": 66.23,
+   "secondSearch": {
+    "share": 61.5,
+    "large": 23,
+    "small": 0
+   }
+  }
+ ]
+}

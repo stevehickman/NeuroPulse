@@ -260,9 +260,23 @@ tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 // The Session tab lists the bundled protocols, which the shared NPPS core parses, and on the JVM that core is a
 // native library. The test run builds the host copy and points the JVM at it (as :core's tests do).
+// The EEG kit's other end is a pretend one, an example of common/npps-channel that nothing but these tests builds or runs.
+val buildPretendEegKit by tasks.registering(Exec::class) {
+    group = "build"
+    description = "Builds the pretend EEG kit the desktop tests talk to. Never packaged."
+    dependsOn(project(":core").tasks.named("buildNppsCoreHost")) // one cargo at a time
+    workingDir = File(repoRoot, "common")
+    commandLine("cargo", "build", "--release", "--locked", "-p", "neurone-npps-channel", "--example", "pretend_kit")
+    inputs.dir(File(repoRoot, "common/npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(File(repoRoot, "common/Cargo.lock"))
+    outputs.dir(File(repoRoot, "common/target/release/examples"))
+}
 tasks.matching { it.name == "desktopTest" }.configureEach {
-    dependsOn(project(":core").tasks.named("buildNppsCoreHost"))
+    dependsOn(project(":core").tasks.named("buildNppsCoreHost"), buildPretendEegKit)
     (this as Test).systemProperty("java.library.path", File(repoRoot, "common/target/release").absolutePath)
+    systemProperty("life.neurone.pretendKit", File(repoRoot, "common/target/release/examples/pretend_kit").absolutePath)
+    // Where EegLiveScreenTest writes pictures of the live screen, for a person to look at; unset, it writes none.
+    providers.gradleProperty("eegScreenshots").orNull?.let { systemProperty("life.neurone.eegScreenshots", it) }
 }
 
 // IosPinningTest (REQ-SHDR-04) evaluates certificate trust for real, with SecTrustEvaluateWithError. In a test binary spawned

@@ -58,6 +58,7 @@ cd app/android
 gradle :desktop:run                              # desktop window (builds the NPPS native library first)
 gradle :web:wasmJsBrowserDevelopmentRun          # browser
 gradle :shared:desktopTest                       # the cross-platform flow, headless
+gradle :shared:desktopTest --tests "*EegLiveScreen*" -PeegScreenshots=/some/folder   # and pictures of the live EEG screen, over a pretend kit
 gradle :core:wasmJsNodeTest                      # the NPPS core through the WebAssembly binding, under Node
 gradle :core:jvmTest                             # the rules
 gradle :app:assembleDebug                        # Android (SDK + NDK)

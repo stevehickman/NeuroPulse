@@ -17,10 +17,12 @@ class SharedClearActions(
     private val forgetHub: () -> Unit,
     /** The presence gate's key, when the host has one; destroyed with the data key so no key outlives what it guarded (issue 935). */
     private val gated: GatedSecretKeyStore? = null,
+    /** Stops what is still writing the person's data, before the key is destroyed. */
+    private val before: suspend () -> Unit = {},
 ) : ClearActions {
     override suspend fun run(step: String): Boolean = try {
         when (step) {
-            "destroyEncryptionKey" -> { destroyKey(); gated?.destroy(); true }
+            "destroyEncryptionKey" -> { before(); destroyKey(); gated?.destroy(); true }
             "forgetPairingRecord" -> { forgetHub(); true }
             else -> false
         }
