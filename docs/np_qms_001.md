@@ -4,9 +4,9 @@
 
 **Document:** NP-QMS-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -323,3 +323,4 @@ This QMS Manual is the apex document. The Design History File (NP-DHF-001) index
 | 1 | 2026-05-13 | Interim Quality (CEO) | Initial release. QMS established at company formation. All NP-QMS, NP-DHF, NP-RM, NP-SW, and NP-QMS-CAPA procedures released simultaneously. |
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 4 | 2027-01-02 | NeurOne Quality | **The software item table: the main processor is the STM32N657 (2026-12-22).** |

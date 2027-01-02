@@ -4,9 +4,9 @@
 
 **Document:** NP-COST-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -411,3 +411,4 @@ a cost that the PD decision then invalidates.** Raised as **OI-COST-10**.
 | **1** | **2026-08-16** | NeurOne Systems Engineering | Initial release. Re-derives CLAUDE.md §2.1 BOM / COGS / GM% against the hex-tile architecture; retail untouched. **Result: all four T1 configurations gross-margin negative**, Pro unaffected. Corrects the commissioning brief's additive framing — `NP-DRV-SHELL-002` Rev 2 §10.1's $175–225 already contains the $114.12 controller tier and the $32–64 socket arrays, and supersedes Rev 1's $125–216. Establishes that **`OI-HUB-C08` cannot be closed from the record** and is under-scoped (OI-COST-07): `OI-HEXTILE-02` has selected no emitter, so the dominant BOM line is unpriced on both sides of the subtraction. Records three unsourced assumptions (tile population, full-L1-per-config, per-config COGS multiplier) as OI-COST-01/04/05 rather than burying them, and the finding that **no single BOM→COGS rule is recoverable** from the six published pairs. Confirms §2.2 charger policy unaffected. Raises OI-COST-01…07. |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this model costs is replaced (decision log, 2026-12-30). Nothing is re-costed, and no price is set.** |

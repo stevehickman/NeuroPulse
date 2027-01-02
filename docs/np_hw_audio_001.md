@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-AUDIO-001
 
-**Revision:** 32
+**Revision:** 33
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — **requirements-grade. Every geometric and acoustic value an FAI would inspect is absent, and §8 says which, rather than supplying a placeholder.**
 
@@ -1318,3 +1318,4 @@ envelope budgets (`OI-AUDIOHW-05`). The restatements of 40 mm elsewhere in the r
 | 30 | 2026-12-08 | NeurOne Systems Engineering | **§2 A11.2: the bone-conduction element keeps the mastoid (OI-ACC-13, closed); the vibrotactile pad moves off it. No requirement changed.** |
 | 31 | 2026-12-08 | NeurOne Hardware Engineering | **REQ-AUDIO-18 and REQ-AUDIO-30: "a binaural command" and "an isochronic command" where they said mode 0 and mode 1 (NP-CONV-001 §6.1). No requirement changes.** |
 | 32 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 33 | 2027-01-02 | NeurOne Systems Engineering | **§6.4.5, §6.4.6: the text names the main processor, not the retired i.MX RT1062. No conclusion changes.** |

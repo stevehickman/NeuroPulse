@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 26
+**Revision:** 27
 
-**Date:** 2026-12-20
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -659,3 +659,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 24 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 25 | 2026-12-15 | NeurOne Firmware Engineering | **RISK-25 control C3 names who may give the app confirmation: the app whose protocol key signed the running session, or a physical action on the helmet (NP-FW-HUB-001 REQ-FWHUB-138, OI-FWHUB-53, the user, 2026-12-15); specified, not built, and until it is any central on an encrypted link can confirm. No score changed; the safety lead's and the Quality Lead's review is owed.** |
 | 26 | 2026-12-20 | NeurOne Systems Engineering | **§4.5 and §4.6: the tolerability study is drafted (`NP-CLIN-VIBPAD-001` Rev 1), and the pad is released only within its tested envelope, the study after `OI-HLIM-15`; new control rows for `RISK-VIBPAD-01`: the instructions name diagnosed vestibular disorders and require seated use (`NP-IFU-001` IFU-51, decided, not in force), and no control reaches people with an undiagnosed asymmetry, a residual the entry's rating states (the principal, 2026-12-20). Still unrated.** |
+| 27 | 2027-01-02 | NeurOne Quality | **A note at the top: RISK-06, RISK-20 and RISK-22 reason from the replaced module and shell (decision log, 2026-12-30). No risk is re-scored and no disposition changes.** |

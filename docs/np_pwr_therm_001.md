@@ -4,9 +4,9 @@
 
 **Document:** NP-PWR-THERM-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; resolves the five threads grouped in issue #336 as far as the evidence reaches, and says explicitly where it stops. **Modifies no locked section.** CLAUDE.md §2.2 and §4.5 are read, re-derived and analysed; §9 says what §4.5 has to become and routes the edit, and §6 does the same for §2.2. Every figure is produced by `scripts/check-power-envelope.ts`, not transcribed.
 
@@ -853,3 +853,4 @@ worth a check that it still follows from them.
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |

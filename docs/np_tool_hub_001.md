@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-HUB-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2027-01-01
+**Date:** 2027-01-02
 
 **Status:** BASELINED — **F-01's probe-contact geometry is GATED on `NP-HW-NASAL-001` OI-NASAL-09 (Rev 2; see F-01)**
 
@@ -214,3 +214,4 @@ Taken together, these three facts place the hub enclosure **externally mounted a
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 7 | 2027-01-01 | NeurOne Hardware Engineering | **`OI-HTOOL-08` names the vibrotactile pad, no longer the mastoid pad (`OI-ACC-15`). No feature changed.** |
+| 8 | 2027-01-02 | NeurOne Hardware Engineering | **A note at the top: most of the hub moves off the head (decision log, 2026-12-30), so §2's placement is the older design. No dimension changes.** |

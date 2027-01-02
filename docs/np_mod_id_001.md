@@ -4,9 +4,9 @@
 
 **Document:** NP-MOD-ID-001
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-31
+**Date:** 2027-01-02
 
 **Status:** DRAFT
 
@@ -1012,3 +1012,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 11 | 2026-12-31 | NeurOne Systems Engineering | **§5.2: a note that the module's light calibration does not fit the odometer's memory layout as it stands, with the arithmetic. The layout does not change.** |
 | 12 | 2026-12-31 | NeurOne Software Engineering | **§6.3, §9: the proposed coarsening widths (250 sessions, 25 mating cycles) are withdrawn; a module's carried-in use is coarsened into the rated-life buckets of OI-PRIV-82 Q4 A, taken from its own odometer, and no separate baseline is sent. Exact counts sent in the characterisation window are the helmet's own. OI-MODID-02 folded into OI-PRIV-125.** |
+| 13 | 2027-01-02 | NeurOne Software Engineering | **§4.3: the main processor is the STM32N657 (2026-12-22).** |

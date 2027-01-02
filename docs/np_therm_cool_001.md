@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-COOL-001
 
-**Revision:** 20
+**Revision:** 21
 
-**Date:** 2026-12-26
+**Date:** 2027-01-02
 
 **Status:** DRAFT — DESIGN STUDY. Not a tooling, firmware or release baseline. Modifies no locked section and changes no safety requirement.
 
@@ -1546,3 +1546,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 18 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 19 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 20 | 2026-12-26 | NeurOne Systems Engineering + principal | **OI-THCOOL-06: the boss carries 234 interconnect pins, 260 at 20 positions, not 216 (OI-HUB-C25). The item is otherwise unchanged.** |
+| 21 | 2027-01-02 | NeurOne Thermal / Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |

@@ -19,6 +19,8 @@
 
 ## Current revision
 
+**Rev 114 (2027-01-02) — §4.1 and §4.4 follow decisions already taken.** §4.1: the firmware port to the STM32N657 is not finished; the images build for it and nothing has run on it (`OI-FWHUB-55`), where the text said it was not yet ported. §4.4: that one adult size covers 52 to 62 cm heads is unproven until people have worn a trial shell, with an aim of at least 75 % of adults (the principal, 2026-12-30; `OI-HFE-09`), where the text stated it as fact. No limit changes.
+
 **Rev 113 (2026-12-30) — §3: the 1064 nm smart-module upgrade is on hold, and 1170 nm deep PBM is delivered by a separate applicator. No limit changed.**
 
 **What changed.** Two phrases of the modality roster. The 1064 nm module type stays reserved, with its socket fit; every 1064 nm and 1170 nm limit, the 400 mW/cm² peak and `REQ-UPG-01` stand as they were.

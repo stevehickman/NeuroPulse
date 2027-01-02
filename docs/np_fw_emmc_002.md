@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 69
+**Revision:** 70
 
-**Date:** 2027-01-01
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -2509,6 +2509,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 67 | 2026-12-31 | **§A.7 (9) new (OI-PRIV-119): the design of the helmet ID, the fleet record field and the transfer secret on the hub, in NP-FW-HUB-001 §6.13; the user's rulings of 2026-12-29 (K, D2, T1) recorded.** |
 | 68 | 2027-01-01 | **§A.7 (9) (b): the fleet record format that will carry the helmet ID is 3, not 2, which the fixed record length took (NP-FW-HUB-001 REQ-FWHUB-152). No other change.** |
 | 69 | 2027-01-01 | **§D.8 new: ECR-EMMC-004, a 1 MiB partition for the retained store, cut from the end of the safety MCU staging area; §B.3: the reset leaves it alone, and what it may hold is a list (OI-PRIV-127).** |
+| 70 | 2027-01-02 | **§C.4: the unlock steps name the main processor, not the retired i.MX RT1062. The sequence is unchanged.** |
 
 Open items created by this document:
 

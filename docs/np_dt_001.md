@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 21
+**Revision:** 22
 
-**Date:** 2027-01-01
+**Date:** 2027-01-02
 
 **Status:** DRAFT
 
@@ -595,3 +595,4 @@ All changes must update the §10 revision history entry.
 | 19 | 2026-12-23 | NeurOne Firmware Engineering | **DO-SW-01 names the STM32N657 eMMC driver in place of the deleted i.MX RT1062 one.** |
 | 20 | 2026-12-31 | NeurOne Quality | **§3.1 and §5: DI-PERF-06 (1064 nm module) is marked on hold and kept; DI-PERF-13 (1170 nm) notes that a separate applicator carries the laser. No input or limit changed.** |
 | 21 | 2027-01-01 | NeurOne Systems Engineering | **§3.2 `DI-SAFE-07`: the opening sentence states enforcement by the safety MCU as required and not built, as the row's own note already said (`OI-FMEA-18`). The requirement is unchanged.** |
+| 22 | 2027-01-02 | NeurOne Systems Engineering | **`DI-USE-01`, `DI-USE-02`, `DI-PERF-23`, `DI-PERF-24`: dated notes that the 52 to 62 cm range is unproven (`OI-HFE-09`) and that the new catch does not meet 1 N on paper. `DI-PERF-15`: the retired 40 mm driver size is struck. `DO-FW-08`: the main processor is the STM32N657 (2026-12-22). No input or limit is loosened.** |

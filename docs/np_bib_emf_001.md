@@ -4,9 +4,9 @@
 
 **Document:** NP-BIB-EMF-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE — literature review and claim-substantiation record; asserts no measurement
 
@@ -592,3 +592,4 @@ Stated explicitly, because a bibliography is easy to over-read:
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-10 | NeurOne Systems Engineering | **§7.2 (d) and §8 `OI-BIBEMF-04`: the first half is done, and `regulatory-strategy.md` §8's T1 required-standards line names IEC 60601-1-2. Still open: whether IEC 61000-4-8 magnetic immunity depends on Layer 2, and the item still gates any L2 removal.** No figure, layer or other open item changed. |
 | 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 10 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the outer bowl named here is the older shell's (decision log, 2026-12-30). No finding changes.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 29
+**Revision:** 30
 
-**Date:** 2026-12-31
+**Date:** 2027-01-02
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -902,3 +902,4 @@ the debug-port lock (`OI-SEC-02`).
 | 27 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: after the main processor is locked, the factory step removes all power and repeats the proof across a reset (ST ES0620 Rev 5 §2.2.17). The section names the STM32N657 as the part the RPMB key belongs to.** |
 | 28 | 2026-12-26 | NeurOne Software Engineering | **§7.9: what the host verifier's verdict is, corrected, and `OI-UPG-10` raised.** The section said that `tier_record.rs` gives the safety MCU's verdict. It gives it on every genuine record, and is stricter on two kinds of signature that no genuine record carries. It now refuses every small-order authority key the MCU refuses. No requirement changed, and no firmware changed. |
 | 29 | 2026-12-31 | NeurOne Regulatory Affairs | **§3.3, §4.1, §5.1, §6.4, §7.4 and §7.5: the 1170 nm laser is a separate applicator since 2026-12-30, not a T2-D socket tile. Where it plugs in is not decided and must be asked of Regulatory and Safety. `REQ-UPG-01` stands word for word. §4.1 also notes that the socket has 20 contacts since P-6.** |
+| 30 | 2027-01-02 | NeurOne Regulatory Affairs | **A note at the top: the bowls §3.1, §4 and §5 reason from are replaced (decision log, 2026-12-30). `REQ-UPG-01` to `REQ-UPG-03` stand as written.** |

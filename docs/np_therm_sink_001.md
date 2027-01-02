@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-SINK-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-28
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; **specification of the term `NP-THERM-CFD-N1-001` `OI-N1-02` declares BLOCKING.** It is a resistance-network study on the delivered 80-socket lattice, not a mesh CFD and not a bench measurement; `OI-R1-01` (mesh independence) and `OI-R1-02` (THERM-1b correlation) both remain open. It closes `OI-N1-02` by *recovering* the number rather than choosing one, and it changes the answer to `N1-D-1`.
 
@@ -855,3 +855,4 @@ specifying is worth a check that it still follows from the document it was recov
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 8 | 2026-12-28 | NeurOne Thermal / Systems Engineering | **§15: OI-SINK-11 raised (SPEC-SINK-04's 0.18 W/K and its 100 µm agree only for a film of about 1500 W/m·K, a value with no source) and OI-SINK-12 raised (the via's mass, separable joint and shield crossing are undesigned). No requirement or figure changed.** |
+| 9 | 2027-01-02 | NeurOne Thermal / Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |
