@@ -70,6 +70,13 @@ object MigrationFlow {
     // on them, because it asks for no more than its last listing holds, and a listing is counted.
     private val FILE_WORK = setOf("overwriteFile", "syncFile", "deleteFile")
 
+    // What a restore does on this device alone, with nothing to wait for. Everything else may take as long as a network or a folder does.
+    private val ON_THIS_DEVICE = setOf("writeKeys", "readKeys", "applyItem", "readItems")
+
+    /** Whether [effect] puts an item of the bundle in the store. The core names the item; a record of the flow's own has none. */
+    private fun restores(effect: JsonObject): Boolean =
+        effect["type"]!!.jsonPrimitive.content == "applyItem" || "item" in effect
+
     /**
      * Run [flow] ("backup", "inspect", "restore", "clear" or "probe") to its end and return its `done` object. [secret] is what
      * a backup or restore derives its key from; [keys] is the key-value store the plain-key items live in (the items the core
@@ -96,6 +103,12 @@ object MigrationFlow {
         keyFor: ((JsonObject) -> BundleKey?)? = null,
         /** After how many turns a flow is taken for one that never ends. A test passes fewer. */
         maxTurns: Int = MAX_TURNS,
+        /**
+         * A restore has put what it brings in the store, under the app that is running (SWR-MG-10). Told once for a run, and not at all for
+         * one that wrote none of it: when everything is written and read back and before anything is waited for, the old phone or a slow
+         * folder, because a save in that time would write what the app held before over it. One that ends part way through is told of then.
+         */
+        onRestored: () -> Unit = {},
     ): JsonObject {
         val p = buildJsonObject {
             params.forEach { (k, v) -> put(k, v) }
@@ -108,9 +121,19 @@ object MigrationFlow {
             }
         }
         var answer = ask("flow") { put("flow", flow); put("params", p) }
+        var untold = false
+        val restoring = { effect: JsonObject ->
+            if (restores(effect)) {
+                untold = true // Before it is done: a write that fails may have put a part there.
+            } else if (untold && effect["type"]!!.jsonPrimitive.content !in ON_THIS_DEVICE) {
+                untold = false
+                onRestored()
+            }
+        }
         try {
-            return drive(flow, answer, { answer = it }, host, secret, keys, store, files, link, random, clock, secretProvider, keyFor, maxTurns)
+            return drive(flow, answer, { answer = it }, restoring, host, secret, keys, store, files, link, random, clock, secretProvider, keyFor, maxTurns)
         } finally {
+            if (untold) onRestored()
             // A flow over a direct link keeps its two channel keys in the core and names them in its state (SWR-MG-32 (f)).
             // The core wipes them when the flow ends by itself; if this driver stops part-way (the person cancelled, the
             // link or the host threw), the last state it holds says which to wipe. After a normal end there is no state.
@@ -122,6 +145,7 @@ object MigrationFlow {
         flow: String,
         first: JsonObject,
         latest: (JsonObject) -> Unit,
+        before: (JsonObject) -> Unit,
         host: MigrationHost,
         secret: BundleSecret?,
         keys: KeyValueStore?,
@@ -141,6 +165,7 @@ object MigrationFlow {
             val turn = answer
             val effect = turn["effect"]!!.jsonObject
             if (effect["type"]!!.jsonPrimitive.content !in FILE_WORK) turns++
+            before(effect)
             // The key a `deriveKey` effect asks for stays in the core (SWR-MG-32 (b)): the result carries its handle, the
             // core uses it in the turn that reads the result, and it is released as soon as that turn is over, whether the
             // turn answered or threw.

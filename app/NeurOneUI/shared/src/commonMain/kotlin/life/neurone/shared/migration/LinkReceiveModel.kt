@@ -19,6 +19,7 @@ import life.neurone.core.data.SystemRandomSource
 import life.neurone.core.migration.LinkLimits
 import life.neurone.core.migration.LinkReceiveSession
 import life.neurone.core.migration.LinkTransport
+import life.neurone.core.migration.MigrationFlow
 import life.neurone.core.migration.MigrationItemStore
 
 // The new phone's side of a direct move, with no Compose in it (SWR-MG-10; issue #569 package 6u): the code typed, the other
@@ -51,8 +52,8 @@ class LinkReceiveModel(
     private val items: List<MigrationItemStore> = emptyList(),
     private val random: RandomSource = SystemRandomSource,
     /**
-     * The move has ended, in whatever way, once it could write: what it put in the store is read again by the app that is running, or its next
-     * save loses it. The old phone may have been told that everything is here (SWR-MG-08), and one that failed may have written a part.
+     * The move has written to the store ([MigrationFlow.run]): the app that is running reads it again, or its next save loses it. Before the
+     * old phone is told that everything is here (SWR-MG-08), and also for a move that failed once it had written a part.
      */
     private val onRestored: () -> Unit = {},
     private val limits: LinkLimits = LinkLimits(),
@@ -71,7 +72,7 @@ class LinkReceiveModel(
         val transport = transport ?: return
         state.value = LinkReceiveStep.Working
         state.value = try {
-            val done = LinkReceiveSession(transport, keys, items, random, limits = limits).run(text) { kdf -> askSecret(kdf) }
+            val done = LinkReceiveSession(transport, keys, items, random, limits = limits, onRestored = onRestored).run(text) { kdf -> askSecret(kdf) }
             if (done["ok"]!!.jsonPrimitive.boolean) LinkReceiveStep.Done(restoreReportOf(done)) else LinkReceiveStep.Failed(done["reason"]!!.jsonPrimitive.content)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -79,9 +80,6 @@ class LinkReceiveModel(
             LinkReceiveStep.Failed("link_failed")
         } catch (ignored: Exception) {
             LinkReceiveStep.Failed("step_failed") // The key-value store itself failed (a full disk), as for a clear.
-        } finally {
-            // Before the secret nothing is written, and an app that reads its store again forgets what is in memory only (REQ-SW03-13).
-            if (state.value == LinkReceiveStep.Restoring) onRestored()
         }
     }
 

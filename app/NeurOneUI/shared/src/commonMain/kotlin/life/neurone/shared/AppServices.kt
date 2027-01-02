@@ -597,7 +597,8 @@ class AppServices(
     /**
      * A restore, from a backup or from another phone, wrote the carried keys straight to the store, under every store that read them when
      * the app started: each reads them again, so the restored protocols, history and limits show and are not written over by the next save
-     * (`OI-PRIV-19`, `SWR-MG-10`).
+     * (`OI-PRIV-19`, `SWR-MG-10`). Called once for a restore, before it waits for anything ([life.neurone.core.migration.MigrationFlow.run]):
+     * a second time would forget the download of a session that ended in between (`REQ-SW03-13`).
      */
     fun reloadAfterRestore() {
         // The gate closed on a restore and cut it short: nothing can be read now, and each store reads its keys again at the unlock.

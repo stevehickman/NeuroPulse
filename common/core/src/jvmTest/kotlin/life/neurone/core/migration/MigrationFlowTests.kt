@@ -164,10 +164,10 @@ private class Phone(val kv: InMemoryKeyValueStore = InMemoryKeyValueStore(), pri
 
     suspend fun restore(
         route: RouteDescriptor, backupRoute: BackupRoute? = null, store: ObjectStore? = null, secret: String = SECRET, link: Link? = null,
-        code: String? = if (link != null) CODE else null,
+        code: String? = if (link != null) CODE else null, onRestored: () -> Unit = {},
     ) = MigrationFlow.run(
         "restore", params(route) { code?.let { put("pairing", buildJsonObject { put("code", it) }) } }, host(backupRoute), passphrase(secret), kv, store,
-        link = link, random = random,
+        link = link, random = random, onRestored = onRestored,
     )
 
     /** A restore over [link] where the person declines to give the secret: the driver stops part-way, after the pairing. */
@@ -238,6 +238,77 @@ class MigrationFlowTests {
         assertNull(route.readClaim(), "a UHDR-only bundle is not claimed")
         assertFalse(r.flag("confirmed"))
         assertTrue(r.flag("askConsent") && r.flag("tellConsentNotRestored"), "a UHDR-only restore never brings the consent record")
+    }
+
+    /** A route that notes what is asked of it, and when. */
+    private class NotedRoute(private val inner: InMemoryBackupRoute, private val events: MutableList<String>) : BackupRoute by inner {
+        override suspend fun createClaimIfAbsent(claim: JsonObject): Boolean { events += "claim"; return inner.createClaimIfAbsent(claim) }
+        override suspend fun writeConfirmation(confirmation: JsonObject) { events += "confirm"; inner.writeConfirmation(confirmation) }
+    }
+
+    // The app saves what it held before over what is restored, unless it has read it again by then. Whatever the restore waits for is time
+    // for a save.
+    // @verifies SWR-MG-10
+    @Test
+    fun theAppHearsOfARestoreOnceWhenEverythingIsWrittenAndBeforeTheOldPhoneIsTold() = runTest {
+        val events = mutableListOf<String>()
+        val inner = InMemoryBackupRoute()
+        val route = NotedRoute(inner, events)
+        Phone(seed = 1).also { it.fill() }.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
+        inner.dropConfirmationWrites = 1
+
+        val fresh = Phone(seed = 50)
+        val r = fresh.restore(route, route, onRestored = {
+            events += "told"
+            carriedKeys.values.flatten().forEach { assertEquals("value-of-$it", fresh.kv.getString(it), it) }
+            // The next save. It is not taken for a write that went wrong: everything was read back before this.
+            fresh.kv.putString("np.session.history", "with a session more")
+        })
+
+        assertTrue(r.ok && r.flag("confirmed"))
+        assertEquals(listOf("claim", "told", "confirm", "confirm"), events)
+        assertEquals("with a session more", fresh.kv.getString("np.session.history"))
+    }
+
+    // A restore that changed nothing the app shows is not told of: reading the store again forgets what is in memory only (REQ-SW03-13).
+    // @verifies SWR-MG-10
+    @Test
+    fun theAppHearsNothingOfARestoreThatIsRefusedAlsoWhenThePhoneNotedTheBundle() = runTest {
+        var told = 0
+        val route = InMemoryBackupRoute()
+        Phone(seed = 1).also { it.fill() }.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
+
+        assertEquals("authentication_failed", Phone(seed = 50).restore(route, route, secret = "another long enough one", onRestored = { told++ }).reason)
+        assertTrue(Phone(seed = 60).restore(route, route).ok)
+        val second = Phone(seed = 70)
+        assertEquals("claimed", second.restore(route, route, onRestored = { told++ }).reason)
+        assertEquals("1", second.kv.getString("np.migration.seen-epoch"), "the flow wrote a record of its own")
+        assertEquals(0, told)
+    }
+
+    // @verifies SWR-MG-10
+    @Test
+    fun theAppHearsOfARestoreThatStopsPartWayThrough() = runTest {
+        val route = InMemoryBackupRoute()
+        Phone(seed = 1).also { it.fill() }.backup("migrate", BundleKeyMethod.PASSPHRASE, route, route)
+        val kept = InMemoryKeyValueStore()
+        // Full at the third value of the restore, after some of what it brings is there.
+        val full = object : life.neurone.core.common.KeyValueStore by kept {
+            private var left = 2
+            override fun putString(key: String, value: String) {
+                if (key != "np.migration.seen-epoch" && left-- == 0) error("the disk is full")
+                kept.putString(key, value)
+            }
+        }
+        var told = 0
+        val host = StandardMigrationHost(emptyList(), route, null)
+        val params = buildJsonObject { put("route", route.toJson()); put("hostItems", JsonArray(emptyList())) }
+
+        assertFailsWith<IllegalStateException> {
+            MigrationFlow.run("restore", params, host, passphrase(SECRET), full, random = StepRandom(80), onRestored = { told++ })
+        }
+        assertEquals(1, told)
+        assertNull(route.readConfirmation(), "and the old phone is told nothing")
     }
 
     // The backup location keeps every bundle it was given and can hand back any of them (`OI-PRIV-09`). The rule is the core's;
