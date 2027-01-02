@@ -64,7 +64,7 @@ const sum = (rs: Row[]) =>
     ([a, b], r) => [a + Number(r.unit_usd_low) * Number(r.qty_buy), b + Number(r.unit_usd_high) * Number(r.qty_buy)],
     [0, 0],
   ) as [number, number];
-const cell = (s: string) => s.replace(/\|/g, "\\|") || "-";
+const cell = (s: string) => s.replace(/[\\|]/g, "\\$&") || "-";
 const price = (s: string) => (s === "" ? "" : `$${Number(s).toFixed(2)}`);
 const dates = [...new Set(rows.map((r) => r.evidence_date))].join(", ");
 

@@ -146,7 +146,7 @@ export const REC = lines();
 export const round = (n: number, to = 10) => Math.round(n / to) * to;
 export const money = (n: number, to = 10) => `$${round(n, to).toLocaleString("en-US")}`;
 export const three = (t: Three, to = 10) => t.map((v) => money(v, to)).join(" | ");
-export const cell = (s: string) => s.replace(/\|/g, "\\|") || "-";
+export const cell = (s: string) => s.replace(/[\\|]/g, "\\$&") || "-";
 
 const ENQUIRY: Record<string, string> = {
   "Carbon shell": "Send a sketch to two or three composite shops in western Washington and ask for one shell, mould included",
