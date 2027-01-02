@@ -18,6 +18,11 @@
 
 ---
 
+> **⚠ 2026-12-30: the product facts in this brief have moved** ([decision log](status/completed-decisions.md),
+> 2026-12-30). The 1064 nm module is on hold and is not offered in the home range for now; 1170 nm is delivered by a
+> separate applicator, not a socket module. The questions are kept, because both may come back to counsel, but
+> Regulatory has to restate the product before this is sent. No limit changes.
+
 ## 1. Purpose
 
 This document extends the scope of the existing RISK-03 regulatory opinion engagement (Issue #5) to cover three new items arising from the addition of the 1064nm [smart zone module](GLOSSARY.md#smart-module) to the [NeurOne Home](GLOSSARY.md#t1) and [NeurOne Pro](GLOSSARY.md#t2) platforms. The existing RISK-03 engagement covers the 400 mW/cm² peak pulsed irradiance claim for the 660nm + 808–830nm [LED](GLOSSARY.md#led) channels. No 1064nm-specific regulatory opinion has been obtained.

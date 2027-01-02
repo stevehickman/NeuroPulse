@@ -164,8 +164,8 @@ the electrode area in the signed descriptor. Derivation, and why the 150 is prov
 
 ### 4.1 Processor stack
 - **Main:** STMicroelectronics STM32N657 (Cortex-M55, up to 800 MHz, run at 600 MHz) · FreeRTOS · USB-HS OTG (the principal, 2026-12-22;
-  replaces the NXP i.MX RT1062, two of whose key-hardware facts NXP publishes only under NDA). **The firmware is not yet ported**
-  (`OI-FWHUB-55`): code and documents that name the RT1062 describe the retired part until it is
+  replaces the NXP i.MX RT1062, two of whose key-hardware facts NXP publishes only under NDA). **The firmware port is not
+  finished** (`OI-FWHUB-55`): the images build for it, and nothing has run on it. Code and documents that still name the RT1062 describe the retired part
 - **Safety MCU:** STM32G071 (**NOT G031**, whose 8 KB SRAM is too small for the EMF firmware) ·
   bare-metal · **owns all stimulation GPIO enable lines**
 - **Storage:** 8 GB industrial eMMC · LittleFS · firmware partition write-protected · **separate
@@ -213,8 +213,9 @@ supports EEG signal quality, not therapeutic outcome) and `docs/np_emc_cav_001.m
 
 ### 4.4 Fit system → `docs/reference/hardware-detail.md`
 
-**1 adult SKU covers 52–62cm heads** (Boa occipital dial, 5-position bridge, spring-decoupled pods).
-Ranges, ratings, materials: §4.4 of the detail file. Whether one SKU can register a 10-20 montage
+**1 adult SKU is meant to cover 52–62cm heads, unproven until people have worn a trial shell** (the principal,
+2026-12-30; the aim is at least 75 % of adults; what "covers" means is `OI-HFE-09`). Boa occipital dial, 5-position
+bridge, spring-decoupled pods. Ranges, ratings, materials: §4.4 of the detail file. Whether one SKU can register a 10-20 montage
 across that range is `docs/np_hw_eegnet_001.md`, not this section.
 
 ### 4.5 Power → `docs/reference/hardware-detail.md`

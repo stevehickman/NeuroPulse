@@ -133,8 +133,8 @@ band and the terminate-never-pause rule. Sizing: `NP-THERM-COOL-001` §7.5; norm
 
 ## 3. Shared-electronics base envelope (inherited by every protocol)
 
-Set by the hub electronics, **⊂** which every modality operates: [STM32G071](GLOSSARY.md#stm32g071) −40/+85‡, [i.MX RT1062](GLOSSARY.md#imx-rt1062)
-industrial‡, [eMMC](GLOSSARY.md#emmc) −40/+85‡, **22 F [supercap](GLOSSARY.md#supercapacitor) −40/+65‡ (high temp accelerates the 5-yr aging budget)**.
+Set by the hub electronics, **⊂** which every modality operates: [STM32G071](GLOSSARY.md#stm32g071) −40/+85‡, [STM32N657](GLOSSARY.md#stm32n657)
+not stated (its package is not chosen, `OI-FWHUB-56`; the retired [i.MX RT1062](GLOSSARY.md#imx-rt1062) was industrial‡), [eMMC](GLOSSARY.md#emmc) −40/+85‡, **22 F [supercap](GLOSSARY.md#supercapacitor) −40/+65‡ (high temp accelerates the 5-yr aging budget)**.
 Working base envelope **−10 to +45 °C §** (conservative; parts capable wider, supercap +65 is the ceiling,
 self-heating + fan set the practical top). Any protocol's envelope is the base ∩ its modality envelopes (§4).
 

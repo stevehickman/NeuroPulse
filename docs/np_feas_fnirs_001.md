@@ -24,6 +24,13 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. Risk B's separations (40.0 mm between tile centres, ~21 to 59 mm between emitters and detector)
+> are for the 40 mm tile and are not recomputed. The larger pitch moves tile centres further apart, not closer, so it
+> does not ease the finding. The 1064 nm module is on hold.
+
 ## 1. Purpose
 
 Neurode Labs' headband pairs [tRNS](GLOSSARY.md#trns) stimulation with **[fNIRS](GLOSSARY.md#fnirs)** (functional near-infrared spectroscopy, claimed "152" sensors) for real-time hemodynamic brain-activity visualization. fNIRS is the one Neurode capability category with **no [NeurOne](GLOSSARY.md#neurone) equivalent** (see §9 gap note). This document assesses whether NeurOne can add fNIRS **on its existing [NIR](GLOSSARY.md#nir) optics** — i.e. as a firmware + minor-hardware effort rather than a new sensing subsystem — and identifies the technical blockers that would prevent a straight reuse.
@@ -47,7 +54,7 @@ Minimum ingredients: (a) ≥2 suitable wavelengths, (b) a detector at a defined 
 | Transcranial [LEDs](GLOSSARY.md#led) | 660nm + 808–830nm on each [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm) tile, tiled across the [hex-socket lattice](GLOSSARY.md#tile-socket) (NP-HEX-ZM-001) — count scales with tiles populated, not a fixed 5-zone total; +1064nm on T1-C smart tiles | Light **sources** — already scalp-coupled and per-channel PWM-addressable |
 | Dual [photodiodes](GLOSSARY.md#photodiode) / zone | PD1 (behind [PDMS](GLOSSARY.md#pdms), forward emission) + PD2 (scalp-facing, backscatter). [Smart module](GLOSSARY.md#smart-module): [InGaAs](GLOSSARY.md#ingaas) Hamamatsu G12180-010A | Candidate **detectors** — but co-located with source (see Risk B) |
 | Hub [TIA](GLOSSARY.md#tia) + gain switch | Per-socket TIA (47 kΩ; 22 kΩ for InGaAs via DG2788A) — every socket [I2C](GLOSSARY.md#i2c)/TIA-capable per SMART-1 (NP-HEX-ZM-001 §4a) | Detector front-end — gain path already switchable (extensible) |
-| [Main processor](GLOSSARY.md#main-processor) | [i.MX RT1062](GLOSSARY.md#imx-rt1062) M7, 600 MHz, ~98.9% idle | mBLL + source multiplexing + scalp regression trivially fit |
+| [Main processor](GLOSSARY.md#main-processor) | [STM32N657](GLOSSARY.md#stm32n657) ([Cortex-M55](GLOSSARY.md#cortex-m)), run at 600 MHz; its CPU load is not measured. *(Until 2026-12-22: [i.MX RT1062](GLOSSARY.md#imx-rt1062), ~98.9 % idle.)* | mBLL + source multiplexing + scalp regression trivially fit |
 | [PPG](GLOSSARY.md#ppg) optics ([VNS](GLOSSARY.md#vns) clip) | 808–830nm PPG for [HRV](GLOSSARY.md#hrv) | Proves NeurOne already does NIR photoplethysmetric sensing |
 
 The sources, a detector class, a switchable-gain TIA, and abundant compute already exist. The gaps are **wavelength choice, detector geometry, far-field SNR, and coupling** — not the absence of optics.

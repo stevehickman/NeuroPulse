@@ -17,13 +17,19 @@ no helmet hardware is committed yet. Each part below says which it is.
 | **Module type marks** | A raised figure on each module that says what type it is | **Designed, not built** (not in tooling) |
 | **Raised placement card** | A raised-line map of the helmet in the box, for the standard module layouts | **Designed, not built** |
 
+**The helmet's design changed on 2026-12-30, and this guide follows it.** Sockets: 31, where the earlier design had about 80. Each
+module is held by its own catch: you press it in by hand, and a tool releases it. The clamps that held modules in groups are gone.
+None of this is built. The app and its software still work with the earlier layout of about 80 sockets. The landmarks and the counts under
+"Finding a socket by touch" were worked out for that layout and are to be redone for the new one. If Clinical
+agrees, electrodes will sit in a soft net instead of in modules; this guide still describes them as modules.
+
 Nothing in the designed parts is a safety function. **The only thing that stops a wrongly fitted helmet from running is the placement
 check**, and that is built. The rest exists so that you can get it right without help.
 
 ## The idea in one paragraph
 
-A helmet has about 80 identical hexagonal sockets, and every module fits any socket. So there are two separate questions: **what is this
-module** (a small, fixed set of types) and **which socket am I touching** (one of about 80). The type is told to you by a mark on the
+A helmet has 31 identical hexagonal sockets, and every module fits any socket. So there are two separate questions: **what is this
+module** (a small, fixed set of types) and **which socket am I touching** (one of 31). The type is told to you by a mark on the
 module. The position is told to you by the app, in words, using landmarks you can feel inside the helmet. Most protocols care about only
 a few positions; everywhere else any module of the right kind is correct.
 
@@ -32,7 +38,7 @@ a few positions; everywhere else any module of the right kind is correct.
 Each protocol carries a **required module map**: for every socket, either *any module* (called "don't care") or one or more allowed
 types. In practice almost every socket is "any module". A typical [neurofeedback](../GLOSSARY.md#neurofeedback) build needs about nine electrode modules at named sites
 and base modules everywhere else. So the job is **"fill every socket with a base module, then place these few specific ones"**, not
-"check eighty sockets".
+"check every socket".
 
 If the map is not met, **the protocol does not start**, and the app says so. Nothing is delivered. A blocked start costs you time; it
 is not a hazard.
@@ -43,10 +49,9 @@ is not a hazard.
 2. **Take the placements the protocol names, one at a time.** The app gives the count ("place 3 of 9") and what type to pick up.
 3. **Pick up the module and identify it by touch** (see "Telling modules apart" below).
 4. **Find the socket from the spoken position** (see "Finding a socket by touch").
-5. **Seat it.** A module fits one way round. A wrongly turned module does not seat; turn it until it goes in.
-6. **Close the cluster clamp.** Modules are held in groups (clusters) of three to seven. A module counts as seated only when its cluster's
-   clamp is closed, so place a cluster's modules, close its clamp, then listen for the read-back.
-7. **Act on the read-back.** The app reports the whole cluster at once and says how to fix any mistake as a movement, such as "move it one
+5. **Turn it the right way.** A module fits one way round: one corner is cut. A wrongly turned module does not seat; turn it until it goes in.
+6. **Press it in by hand until its catch holds it**, then listen for the read-back. A module that has not caught is not seated.
+7. **Act on the read-back.** The app reports what it found and says how to fix any mistake as a movement, such as "move it one
    socket toward the midline", never as a socket number.
 8. **When the last placement is confirmed, start the protocol.** If the helmet still refuses, the app names what is missing.
 
@@ -64,8 +69,8 @@ one raised bar at a time, so you identify it by shape, not by counting small dot
 |---------------|-------------|
 | one straight bar | base light module ([T1-A](../GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)) |
 | two bars meeting at a corner | [EEG](../GLOSSARY.md#eeg) / electrode module (T1-B) |
-| three bars forming an open "U" | 1064 nm smart light module (T1-C) |
-| four bars forming a closed square | 1170 nm deep light module (Pro only) |
+| three bars forming an open "U" | 1064 nm smart light module (T1-C), on hold since 2026-12-30 and not offered for now |
+| four bars forming a closed square | 1170 nm deep light module (Pro only); no longer a module since 2026-12-30, a separate applicator delivers it |
 
 Two points that make this reliable. **The gap in the open "U" is always on the same side**, the side that lines up with the module's
 orientation feature, so the difference between the "U" and the closed square is a single point check, not a trace of the whole outline.
@@ -112,7 +117,7 @@ cannot see, plan to do the placement with them, using the spoken wording above.
 example a 660/808 nm base module versus a 1064 nm [smart module](../GLOSSARY.md#smart-module)), so that every participant receives the same light. Record, in your
 own study notes, the layout used. Do not rely on "any module" at such a socket.
 
-**Maintenance workers.** After you swap or reseat a module: seat it fully (one way round only), close its cluster clamp, then confirm in the
+**Maintenance workers.** After you swap or reseat a module: press it in until its catch holds it (one way round only), then confirm in the
 app that it is **identified** and that the sockets-filled count is right. A module that will not seat is turned the wrong way; do not force it. If a module is
 seated but still not identified after re-seating, treat it as faulty and follow your service tier's document (`README.md` lists them).
 
@@ -120,7 +125,7 @@ seated but still not identified after re-seating, treat it as faulty and follow 
 
 | What you see or hear | What to do |
 |----------------------|------------|
-| "A module is seated but could not be identified" | Re-seat it, close the cluster clamp, wait for the app to confirm |
+| "A module is seated but could not be identified" | Re-seat it, press it in until its catch holds it, wait for the app to confirm |
 | The protocol will not start and names missing modules | Fit the named types at the named sockets; the app lists each shortfall |
 | "No compatible module" at a socket | The module there is the wrong type for this protocol; swap it |
 | The protocol is for another helmet version | Nothing was sent; use a protocol written for this helmet |
@@ -128,5 +133,5 @@ seated but still not identified after re-seating, treat it as faulty and follow 
 
 ## What this guide does not cover
 
-Taking a module out (releasing the cluster clamp, which needs the bowls open, and lifting the module on its spring), cleaning the helmet, and the spoken read-back while the helmet is worn are
+Taking a module out (releasing its catch with the tool), cleaning the helmet, and the spoken read-back while the helmet is worn are
 described in the maintenance and service documents. This guide is about placing a module correctly.

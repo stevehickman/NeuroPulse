@@ -32,6 +32,15 @@
 
 ---
 
+> **⚠ 2026-12-30: the module's release and the shell are replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. A module is pressed in by hand and a tool releases its own catch, in place of the eject lever
+> that CT-02 and §7.2 name (retired earlier, 2026-12-10) and the cluster clamp after it. **The promise of 1 N or less to
+> take a module out is not met by the catch on paper (33 N calculated) and is not loosened:** Human Factors and Safety
+> decide it. The §7.2 study needs a new task and a new measure before it runs. That one size fits 52 to 62 cm is
+> unproven until a trial shell has been worn (`OI-HFE-09`).
+
 ## 1. Purpose and Scope
 
 This document is the [Human Factors Engineering](GLOSSARY.md#hfe) (HFE) plan for [NeurOne](GLOSSARY.md#neurone), satisfying [IEC 62366-1](GLOSSARY.md#iec-62366-1) and [FDA](GLOSSARY.md#fda)'s 2016 HFE Guidance. It defines the use specification, the use-related risk analysis (URRA), the formative evaluation plan, the summative validation plan, and the acceptance criteria that close NP-DT-001 VE-12 and discharge DI-REG-07.

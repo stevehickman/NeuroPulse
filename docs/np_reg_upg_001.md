@@ -30,6 +30,13 @@
 
 ---
 
+> **⚠ 2026-12-30: the bowls this document reasons from are replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. §3.1, §4 and §5 argue from an outer bowl that is never opened and from latches. Whether each
+> argument holds for the new shell, the place of the [TMS](GLOSSARY.md#tms) window included, has not been re-worked. **The rulings do not
+> depend on it:** `REQ-UPG-01` to `REQ-UPG-03` stand as written.
+
 > **Why this document exists.** `NP-HW-TACSDRV-001` Rev 2 §4.1.1 (g) found that its siting
 > recommendation had assumed, without saying so, that **[T2](GLOSSARY.md#t2) is always built as T2**. The record treats a
 > [T1](GLOSSARY.md#t1) → T2 upgrade as something that will happen and never says how. That is `OI-TACSDRV-06`. It has

@@ -590,10 +590,10 @@
   /* ── pages ─────────────────────────────────────────────────────────────────── */
   /* folder, tracked files, description key */
   var REPO = [
-    ["firmware/", 570, "REPO_FIRMWARE"], ["common/", 404, "REPO_COMMON"], ["app/", 342, "REPO_APP"], ["docs/", 352, "REPO_DOCS"],
-    ["protocols/", 77, "REPO_PROTOCOLS"], ["scripts/", 73, "REPO_SCRIPTS"], ["editscripts/", 51, "REPO_EDITSCRIPTS"], ["npps/", 37, "REPO_NPPS"],
-    ["simulator/", 68, "REPO_SIMULATOR"], ["ci/", 28, "REPO_CI"], [".github/", 25, "REPO_GITHUB"], ["infra/", 63, "REPO_INFRA"],
-    ["locales/", 12, "REPO_LOCALES"], ["cad/", 7, "REPO_CAD"], ["tutorial/", 6, "REPO_TUTORIAL"], ["hardware/", 3, "REPO_HARDWARE"]
+    ["firmware/", 666, "REPO_FIRMWARE"], ["common/", 518, "REPO_COMMON"], ["app/", 372, "REPO_APP"], ["docs/", 446, "REPO_DOCS"],
+    ["protocols/", 77, "REPO_PROTOCOLS"], ["scripts/", 87, "REPO_SCRIPTS"], ["editscripts/", 51, "REPO_EDITSCRIPTS"], ["npps/", 37, "REPO_NPPS"],
+    ["simulator/", 71, "REPO_SIMULATOR"], ["ci/", 33, "REPO_CI"], [".github/", 26, "REPO_GITHUB"], ["infra/", 89, "REPO_INFRA"],
+    ["locales/", 12, "REPO_LOCALES"], ["cad/", 7, "REPO_CAD"], ["tutorial/", 17, "REPO_TUTORIAL"], ["hardware/", 80, "REPO_HARDWARE"]
   ];
   /* term key, definition key */
   var GLOSSARY = [

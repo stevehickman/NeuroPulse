@@ -30,6 +30,12 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet §5's swap test was sized for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The ~300 swaps over ~30 seals rest on the older socket and module counts; the new standard fit
+> is 16 modules. No test or accept criterion changes here: Quality resizes the sample for the new design.
+
 > **What this document is for.** `NP-FAI-ZM-001` Rev 1 was three things in one file: an [FAI](GLOSSARY.md#fai) *method*,
 > an FAI *checklist for the zone-module [FPC](GLOSSARY.md#fpc) assembly*, and — through its §9 risk cross-reference —
 > the closure evidence for eleven entries in the risk register. When the [zone module](GLOSSARY.md#zone-module) was retired the

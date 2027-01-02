@@ -30,6 +30,14 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The software, the protocol library and `hardware/profiles/hw-v1.json` are still version 1, so
+> the results here describe what is built today, not the new helmet. The 80-socket and per-tile figures are not
+> recomputed for the new module. No limit changes. The cases at +35 °C and above are hotter than any room a module is to
+> light in: the stop is +30 °C (decided 2026-12-31, not built; `NP-ENV-OPRANGE-001` §2).
+
 > **Rev 4 (2026-09-23) — figures annotated only (`OI-THCOOL-21`, GitHub #407).** The two dated notes
 > quoting `NP-PWR-THERM-001`'s thermal ceiling (§3.2's and §9's) now carry the current values beside the
 > published ones: **30.5 / 8.8 / 17.5 W** emitter and **37.5 / 15.8 W** device draw, down ≤ 3 % because the

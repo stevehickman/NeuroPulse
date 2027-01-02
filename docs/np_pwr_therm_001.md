@@ -30,6 +30,14 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The thermal bounds here come from the two-bowl heat path and 40 mm tiles. None is recomputed,
+> and none may be quoted for the new helmet until Thermal re-runs it. No limit changes. The cases at +35 °C and above
+> are hotter than any room a module is to light in: the stop is +30 °C (decided 2026-12-31, not built;
+> `NP-ENV-OPRANGE-001` §2).
+
 > **⚠ READ FIRST — the one-paragraph version.**
 >
 > Issue #336 groups five threads on the grounds that *"resolving any one of them alone just moves

@@ -30,6 +30,12 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The channel counts quoted here are for 80 sockets and are not recomputed. The finding that
+> drive belongs on the module is unchanged.
+
 > **Rev 4 (2026-09-29) — the language change is made, by principal direction, in a form this study did not list.** `NP-NPPS-REF-001` Rev 17: a `pbm_transcranial` block states **one wavelength exactly as its source used it** (`wavelength: "810nm"`, §4.1a). User-editable `wavelength_rules` (§7a) decide which channel delivers it. Several wavelengths are several blocks, run in parallel or in series with a new `start` field (§5). This is §6.1's option (b) generalised from a fixed enum to any stated wavelength, and separate blocks give per-channel magnitude, which was option (a)'s advantage, without its nested block. **§6.1's warning is closed by construction:** an unknown or unmapped wavelength is refused, never defaulted, so an `"808nm"` protocol cannot silently turn 660 nm back on. The web compiler's actual defect was worse than the one §6.1 feared: any value other than `"660_808nm"` compiled to all three channels. The iOS, Android and Windows parsers are not yet ported (`NP-NPPS-REF-001` Rev 17 banner). The study's findings and costs are otherwise unchanged.
 
 > **⚠ READ FIRST — the headline result, and the premise correction that produces it.**

@@ -30,6 +30,14 @@
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The software, the protocol library and `hardware/profiles/hw-v1.json` are still version 1, so
+> the results here describe what is built today, not the new helmet. Use it to check a protocol against version 1. No
+> figure is recomputed and no limit changes. Vascular Baseline and the two 1064 nm protocols are to leave the shipped
+> library if Clinical agrees; until then they stay.
+
 > **Rev 2 (2026-10-04) — every table re-derived after PBM intensity became absolute (`NP-NPPS-REF-001` Rev 18, `OI-NPPS-ABS-01`).** The library now states irradiance in mW/cm² with one block per wavelength, and `scripts/check-pbm-power.ts` reads **every** PBM block of a file against the per-channel full-scale table in `app/web/src/lib/pbmDrive.ts`, where Rev 1 read the first block against a percentage of full drive. Blocks that start at different times (Schiffer's F3 then F4) are no longer summed as if concurrent, and a CW block with a duty other than 100 % is noted as "refused by the parser", since `OI-SESPWR-03` closed the same day. **What moved:** the old "Depression (DLPFC)" and "Anxiety (PFC)" rows are gone, replaced by the Cassano, Schiffer, Maiello and Wang protocols that state their own irradiances (36, 250, 30 and 310 mW/cm²); the cognitive-1064 row is now `04-memory-boost` and its zone is 17 sockets; the pediatric autism protocol states 850 nm, which no channel delivers under the default wavelength rules, so it is **refused and has no row**; and **CW draw is no longer one number**, because CW now spans 0.6 to 20.0 W per tile with the irradiance each trial used. The conclusions of Rev 1 survive in kind, and §2.1, §2.2, §2.3 and §2.4 say where they did not survive in degree. **Caveat on the rows that carry a converted figure:** ten wellness presets, Woźniak-Mitał and Parkinson's state an irradiance that is their old percentage restated against 403 mW/cm² (register rows UC-064 to UC-066), and **1064 nm rows are capped at what CH_C delivers** (28 mW/cm²), because the compiler refuses the irradiance the protocols ask for.
 
 > **⚠ READ FIRST — what this document is and is not.**

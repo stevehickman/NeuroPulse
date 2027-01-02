@@ -344,7 +344,7 @@ Each clause earns its place:
 - **The window is denominated in ticks and sessions, never in wall-clock time.** This is not a
   preference; it is forced by the same fact `NP-FW-EMMC-002` §H had to design around. The device has
   no battery, no coin cell and no `VBAT` rail — CLAUDE.md §4.5 is [USB-C](GLOSSARY.md#usb-c) powered throughout, with
-  Autonomous running from a power bank — so the RT1062's [SNVS](GLOSSARY.md#snvs) [RTC](GLOSSARY.md#rtc) has no backup domain and wall time is
+  Autonomous running from a power bank — so the [main processor](GLOSSARY.md#main-processor)'s [RTC](GLOSSARY.md#rtc) has no backup domain and wall time is
   re-supplied by the phone. A calendar expiry would be **both losable and settable backwards**
   (completed-decisions, 2026-08-12). The window is therefore `np_hal_get_tick_ms()` elapsed since
   redemption, plus a session budget, plus a per-session duration cap.

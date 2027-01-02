@@ -8,7 +8,7 @@
 
 | Task | Notes |
 |------|-------|
-| [Zone module](../GLOSSARY.md#zone-module) replacement | The module is held by its cluster clamp and connects through spring contact pads, not a connector. It is reached with the helmet's bowls open. Replacement modules come from [NeurOne](../GLOSSARY.md#neurone) through the Depot |
+| [Zone module](../GLOSSARY.md#zone-module) replacement | The module is held by its cluster clamp and connects through spring contact pads, not a connector. It is reached with the helmet's bowls open. **Since 2026-12-30** the design has one shell and no cluster clamp: a tool releases each module's own catch (designed, not built). Replacement modules come from [NeurOne](../GLOSSARY.md#neurone) through the Depot |
 | Recovery after a failed firmware update ([USB](../GLOSSARY.md#usb) recovery, "[DFU](../GLOSSARY.md#dfu)") | The helmet has two firmware banks and a USB recovery path |
 | Storage ([eMMC](../GLOSSARY.md#emmc)) recovery | **Without ever reading user data.** You route the helmet to the Depot; you do not swap the chip. See below |
 | Impact (record and route) | After a drop or knock: tier B does not inspect for clearance |

@@ -30,6 +30,10 @@
 
 ---
 
+> **⚠ On hold since 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): the 1064 nm module is
+> out of the home range for now. Its type, its socket fit and its limits are kept, and so is this specification, but
+> nothing is to be bought against it. When it returns, its board is drawn for the flat 45 mm module.
+
 > **⚠ Rev 3 (2026-09-25) — SPLIT IN PLACE (`NP-ART-001` `OI-ART-03`), and the §7.1 audit's clusters (a) and (b) dispositioned (`NP-CONV-001` `OI-CONV-08`). GitHub #394. Nothing is deleted, and no part is selected or de-selected.**
 >
 > **Part A, LIVE:** the 1064 nm emitter procurement specification (§3.1–§3.4, §3.6, and §3.7 as

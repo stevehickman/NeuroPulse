@@ -30,6 +30,13 @@
 
 ---
 
+> **⚠ 2026-12-30: the shell and modules several rows below refer to are replaced**
+> ([decision log](status/completed-decisions.md), 2026-12-30): one shell with a light socket frame in place of two
+> bowls, and one flat hexagon, 45 mm across flats, in 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2
+> after people have worn a trial shell. It is calculated, not built. RISK-06, RISK-20 and RISK-22 reason from the 40 mm
+> face, the ~80 socket rims and the cluster clamps; a tool now releases each module's own catch. No risk is re-scored
+> and no disposition changes here: Quality reviews them for the new design.
+
 > **Read this first.** `NP-RISK-001` was not a stale specification. It was **the [ISO 14971](GLOSSARY.md#iso-14971) baseline
 > risk file**: `NP-RM-001` §8.1 placed RISK-01…25 under [QMS](GLOSSARY.md#qms) change control by naming that document,
 > `NP-QMS-DC-001` lists it as the risk-management record type, `NP-QMS-CAPA-001` §[CAPA](GLOSSARY.md#capa) routes risk
