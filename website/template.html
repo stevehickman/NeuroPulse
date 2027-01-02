@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NeurOne website</title>
+<meta name="claude:search" content="A draft company website for NeurOne, a brain-wellness helmet still in design. Visitors browse the product line, search a protocol library and a list of studies, run a virtual helmet in an embedded simulator, and try small demos of its feedback loop and safety cut-offs. Deep red pages with a glowing helmet picture. A review mode labels each section so it can be removed. Also a product landing page or marketing site.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="NeurOne is a wearable helmet, in design, that reads brain activity and adjusts light, sound and gentle stimulation as you go.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#home" data-skip>Skip to content</a>
+<header class="top">
+  <a class="logo" href="#home" aria-label="NeurOne home"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2 24.4 8v12L14 26 3.6 20V8z" fill="#ff3b2e"/><circle cx="14" cy="14" r="4" fill="#9fd8ff"/></svg>NeurOne</a>
+  <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav" aria-label="Main">
+{{nav}}
+{{action}}
+  </nav>
+</header>
+{{body}}
+<footer class="foot"><div class="in">
+<div class="cols">
+{{footer}}
+</div>
+<p>NeurOne Home is designed as a general wellness product for adults 18 and over. It does not diagnose, treat or monitor any medical condition. NeurOne Pro is in development and is not cleared by any regulator. Pictures are illustrations.</p>
+<p>Draft website, December 2026. No cookies, no trackers, nothing loaded from other companies.</p>
+</div></footer>
+<script type="module" src="assets/site.js"></script>
+{{review}}
+<!-- Keeps what a visitor typed when a new version of the preview page is published. Only does anything on claude.ai. -->
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

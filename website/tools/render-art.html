@@ -1,0 +1,68 @@
+<!DOCTYPE html><meta charset="utf-8"><title>NeurOne website art</title>
+<style>body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/simulator/vendor/three/build/three.module.js"}}</script>
+<script type="module">
+// Draws the website's pictures. An illustration of the design basis of 2026-12-30 (one shell, 31 identical flat hexagonal
+// modules, electrodes in a soft net), not an engineering model: positions and proportions are approximate.
+import * as T from 'three';
+const q = new URLSearchParams(location.search), view = q.get('view') || 'inside';
+const W = +q.get('w') || 1500, H = +q.get('h') || 1300;
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+document.body.append(r.domElement);
+const s = new T.Scene(), helmet = new T.Group(); s.add(helmet);
+const SX = .84, SY = .98, SZ = 1.04;
+
+// Glow sprite, additive
+const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const glowTex = new T.CanvasTexture(c);
+const glow = (color, size, op) => { const m = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color, blending: T.AdditiveBlending, transparent: true, opacity: op, depthWrite: false })); m.scale.set(size, size, 1); return m; };
+
+// Shell: outer and inner surfaces with a closed rim, cut lower at the back and temples than at the brow
+const rim = a => 1.72 - .17 * Math.cos(a) + .05 * Math.cos(2 * a);      // polar angle of the rim, a = 0 at the brow (+z)
+function dome(R, mat, side) {
+  const nu = 160, nv = 80, P = [], I = [];
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const a = i / nu * Math.PI * 2, t = j / nv * rim(a); P.push(R * SX * Math.sin(t) * Math.sin(a), R * SY * Math.cos(t), R * SZ * Math.sin(t) * Math.cos(a)); }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const k = i * (nv + 1) + j, m = k + nv + 1; I.push(k, k + 1, m, m, k + 1, m + 1); }
+  const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setIndex(I); G.computeVertexNormals();
+  mat.side = side; const o = new T.Mesh(G, mat); o.castShadow = o.receiveShadow = true; return o;
+}
+const Ro = 1.2, Ri = 1.12;
+helmet.add(dome(Ro, new T.MeshPhysicalMaterial({ color: 0xf3efec, roughness: .38, clearcoat: .5, clearcoatRoughness: .3 }), T.DoubleSide));
+helmet.add(dome(Ri, new T.MeshStandardMaterial({ color: 0x241012, roughness: .9 }), T.DoubleSide));
+const lip = []; for (let i = 0; i < 200; i++) { const a = i / 200 * Math.PI * 2, t = rim(a), R = (Ro + Ri) / 2; lip.push(new T.Vector3(R * SX * Math.sin(t) * Math.sin(a), R * SY * Math.cos(t), R * SZ * Math.sin(t) * Math.cos(a))); }
+helmet.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(lip, true), 400, .055, 16, true), new T.MeshStandardMaterial({ color: 0x17090b, roughness: .75 })));
+
+// Module: a flat hexagon with one cut corner, a lattice of emitters on its face
+function hexShape(R, cut) { const sh = new T.Shape(), v = []; for (let k = 0; k < 6; k++) v.push([R * Math.cos(k * Math.PI / 3), R * Math.sin(k * Math.PI / 3)]);
+  if (cut) { const m = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], b = v[1]; v.splice(1, 1, m(b, v[0], .22), m(b, v[2], .22)); }
+  v.forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); sh.closePath(); return sh; }
+const bodyMat = new T.MeshPhysicalMaterial({ color: 0x2b0d10, roughness: .35, clearcoat: .8, clearcoatRoughness: .2, emissive: 0x3a0206, emissiveIntensity: .6 });
+const offMat = new T.MeshPhysicalMaterial({ color: 0x33272a, roughness: .5, clearcoat: .4 });
+const R0 = .222, bodyG = new T.ExtrudeGeometry(hexShape(R0, true), { depth: .11, bevelEnabled: true, bevelSize: .012, bevelThickness: .012, bevelSegments: 3 });
+const dotG = new T.SphereGeometry(.0088, 10, 8), red = new T.MeshBasicMaterial({ color: 0xff5a48, toneMapped: false }), dim = new T.MeshBasicMaterial({ color: 0x5a1a1c });
+const dots = []; for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) { const x = .036 * (a + b / 2), y = .036 * b * Math.sqrt(3) / 2; if (Math.abs(y) < .165 && Math.abs(x * .866 + y * .5) < .165 && Math.abs(x * .866 - y * .5) < .165) dots.push([x, y]); }
+function moduleMesh(on) { const o = new T.Group(), b = new T.Mesh(bodyG, on ? bodyMat : offMat); b.receiveShadow = true; o.add(b);
+  const im = new T.InstancedMesh(dotG, on ? red : dim, dots.length), M = new T.Matrix4(); dots.forEach(([x, y], i) => im.setMatrixAt(i, M.makeTranslation(x, y, .124))); o.add(im);
+  if (on) { const f = new T.Mesh(new T.ShapeGeometry(hexShape(R0 * .93, true)), new T.MeshBasicMaterial({ color: 0xff1f1a, transparent: true, opacity: .34, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); f.position.z = .13; o.add(f); }
+  return o; }
+const centre = new T.Vector3(0, .02, 0), mods = [];
+[[0, 1, 0], [.47, 6, 0], [.93, 12, .262], [1.38, 12, 0]].forEach(([t, n, off]) => { for (let k = 0; k < n; k++) { const a = off + k / n * Math.PI * 2, R = Ri - .02; mods.push([t, a, new T.Vector3(R * SX * Math.sin(t) * Math.sin(a), R * SY * Math.cos(t), R * SZ * Math.sin(t) * Math.cos(a))]); } });
+if (view !== 'module') mods.forEach(([t, a, p]) => { const m = moduleMesh(true); m.position.copy(p); m.lookAt(centre.clone().add(new T.Vector3(0, .25 * Math.cos(t), 0))); helmet.add(m);
+  const q = p.clone().multiplyScalar(.86), gl = glow(0xff2a1f, .62, .22); gl.position.copy(q); helmet.add(gl); });
+
+// Soft net with eight electrodes: what the helmet reads, always blue
+const ice = new T.MeshPhysicalMaterial({ color: 0x7cc8ff, emissive: 0x2f9dff, emissiveIntensity: 1.15, roughness: .4 });
+const el = [[.62, .42], [.62, -.42], [1.12, .95], [1.12, -.95], [.72, 1.57], [.72, -1.57], [1.12, 2.45], [1.12, -2.45]].map(([t, a]) => { const R = .86; return new T.Vector3(R * SX * Math.sin(t) * Math.sin(a), R * SY * Math.cos(t), R * SZ * Math.sin(t) * Math.cos(a)); });
+if (view === 'inside') { el.forEach(p => { const o = new T.Mesh(new T.CylinderGeometry(.036, .044, .05, 28), ice); o.position.copy(p); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p.clone().normalize()); helmet.add(o); const gl = glow(0x64bfff, .26, .5); gl.position.copy(p); helmet.add(gl); });
+  const line = new T.MeshStandardMaterial({ color: 0x6db9ee, roughness: .8, emissive: 0x2a8fe0, emissiveIntensity: .8 }), top = new T.Vector3(0, .84 * SY, 0);
+  const web = (a, b) => { const mid = a.clone().add(b).multiplyScalar(.5).normalize().multiplyScalar(.87).multiply(new T.Vector3(SX, SY, SZ)); helmet.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([a, mid, b]), 30, .0055, 8), line)); };
+  [0, 1, 4, 5].forEach(i => web(top, el[i])); [[0, 1], [0, 2], [1, 3], [0, 4], [1, 5], [2, 4], [3, 5], [4, 6], [5, 7], [6, 7]].forEach(([a, b]) => web(el[a], el[b])); }
+
+const cam = new T.PerspectiveCamera(30, W / H, .1, 50), key = new T.DirectionalLight(0xfff4ee, 3.1); key.position.set(-3, 5, 4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = .03; key.shadow.bias = -.0005; s.add(key, new T.HemisphereLight(0xffd9d2, 0x30080c, .75));
+const back = new T.DirectionalLight(0xff6a55, 1.6); back.position.set(4, 1, -3); s.add(back);
+if (view === 'inside') { const p = new T.PointLight(0xff2a1f, 5, 4, 1.6); p.position.set(0, .05, 0); helmet.add(p); helmet.rotation.set(-1.02, -.5, .1); cam.position.set(0, .1, 4.95); cam.lookAt(-.02, .06, 0); }
+if (view === 'module') { helmet.visible = false; const stack = new T.Group(); [[-.36, -.05, 0, true], [.2, .1, -.25, true], [.12, -.36, .2, false]].forEach(([x, y, z, on]) => { const m = moduleMesh(on); m.position.set(x, y, z); m.rotation.set(-.55, .35 + x * .5, .2 + y); m.scale.setScalar(1.25); stack.add(m); if (on) { const gl = glow(0xff2a1f, 1.1, .28); gl.position.set(x, y + .05, z + .25); stack.add(gl); } }); s.add(stack); cam.position.set(0, .15, 2.9); cam.lookAt(-.03, -.09, 0); }
+r.render(s, cam); document.title = 'ready';
+</script>
