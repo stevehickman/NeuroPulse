@@ -517,14 +517,16 @@ On the last row a credential document found in the clear in the host's store is 
 
 **Choice and sign-in.** Signing out of the chosen account returns the backup to this device and drops the choice. A sign-in the provider ended does **not**: the place stays cloud, its calls fail with the sign-in status, and the row says to sign in again under Settings. Falling back to this device without a word would keep a backup where the person did not choose. An account whose sign-in was ended cannot be newly chosen.
 
-**A service that goes silent** (`SWR-MG-21` (f)). A call that is not answered, or whose answer stops part way, ends by the time its 120 s have passed and counts as no answer; the backup or restore then ends as it does with no network. The limit is kept by the platform's transport, so every other call of the app ends too (a sign-in's after 30 s, UC-113).
+**A service that goes silent** (`SWR-MG-21` (f)). A call that is not answered, whose answer stops part way, or whose answer is still coming, ends by the time its 120 s have passed and counts as no answer; the backup or restore then ends as it does with no network. The limit is kept by the platform's transport, so every other call of the app ends too (a sign-in's after 30 s, UC-113).
 
 **Until 2026-12-28 this held only up to the answer's headers, on Android and on a computer.** What went wrong after them, while the body was still coming, ended nothing:
 
 - **Android** (`OkHttpTransport`). OkHttp 4.12.0 calls back with the headers and only logs an error thrown while that callback reads the body (`RealCall.AsyncCall.run`), so neither a lost connection nor the time limit reached the caller. Such an error is now answered as no answer.
 - **A computer** (`JdkHttpTransport`). The JDK client's own request timeout stops counting when the headers arrive. Measured on Java 17.0.7 with a limit of 2 s: a server that never answered was given up after 2.0 s, and one that stopped part way through its answer was still waited for after 12 s, when the measurement ended. The transport now holds the whole call to the limit, and cancels the exchange when it has passed. To stop waiting is not enough: the client then kept the connection and read on, all of a 64 MB answer that nobody waited for.
 
-**What the limit costs.** On Android and on a computer it covers the whole call, so a bundle that takes longer than 120 s to download is not restored there. On iOS it is a limit on silence, which starts again whenever data arrives, so a slow download goes on; that is what Apple's pages say of `timeoutInterval` and `timeoutIntervalForRequest`, both of which `IosHttpTransport` sets (read 2026-12-28), and no test holds it.
+**Until 2026-12-31 iOS held it only against silence.** `IosHttpTransport` set `timeoutInterval` and `timeoutIntervalForRequest`, which start again whenever data arrives (Apple's pages, read 2026-12-28). Measured on an iOS 27.2 simulator with a limit of 1 s: a server that never answered, and one that stopped part way, were given up in time, and one that sent a byte every 100 ms was still waited for after 10 s, when the measurement ended. The transport now holds the whole call to the limit, as the computer's does, and cancels the task when it has passed. `timeoutIntervalForResource` was not used: it belongs to the session, and each call has a limit of its own.
+
+**What the limit costs.** It covers the whole call on every platform, so a bundle that takes longer than 120 s to download, or to upload in one call, is neither restored nor kept. Until 2026-12-31 a slow download went on past the limit on iOS. How large a bundle is has not been measured (UC-115).
 
 **Tests.** `CloudStoresTests` (4, `:cloudauth`): the routes, which services are offered, the account's token going to the service and a fresh one after expiry, a refused sign-in, iCloud's container. `CloudBackupTest` (6) and `CloudBackupRowTest` (3, `:shared`): the choice and its persistence, the route and the recordings flag, the recordings left off a cloud place, a choice refused, sign-out against an ended sign-in, `AppServices.backupPlace`, and the row. Taking out the recordings guard, or letting a choice outlive its account, makes tests fail.
 
@@ -858,9 +860,9 @@ null and nothing is sent. What the system would allow no longer decides it: not 
 network security configuration can change, and not App Transport Security, which an `Info.plist` key can.
 
 - Android's transport has the same internal test variant as the computer's: plain `http` to a loopback literal only. The test for "is it a
-  loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by both transports. It is stricter than the
+  loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by every transport. It is stricter than the
   computer's former copy: it also refuses `127.1`, `127.0.0.01` and other spellings some parsers read as a loopback address and others as a
-  name to look up. iOS has no variant; its contract check needs no plain listener.
+  name to look up. iOS has such a variant since 2026-12-31, internal to `:shared`, for the checks of a call's time limit (§4c.9).
 - Both JVM transports run one set of checks, `HttpsOnlyChecks` (`common/cloudstore` tests, beside `HttpTransportChecks`). A plain listener on
   127.0.0.1 counts what reaches it, so a refusal is shown by nothing arriving. The iOS test uses a socket listener on 127.0.0.1. Its
   control, the same request over `https`, does connect, so a plain request that had been sent would have been seen.

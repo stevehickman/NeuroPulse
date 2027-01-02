@@ -2,9 +2,11 @@ package life.neurone.shared
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
+import life.neurone.core.net.isLoopbackLiteral
 import kotlinx.cinterop.readBytes
 import platform.CoreFoundation.CFDataGetBytePtr
 import platform.CoreFoundation.CFDataGetLength
@@ -43,10 +45,11 @@ import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * iOS's [HttpTransport]: an ephemeral `NSURLSession` (no cookies, no cache, no credential storage) that refuses redirects. A request
- * that is not answered (no network, a timeout, a certificate that did not verify) gives null.
+ * that is not answered (no network, a timeout, a certificate that did not verify, an answer that stops part way) gives null.
  *
  * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). An address of any other scheme, plain `http` included, gives null and
  * the session is never handed it, so no connection is opened and no name is looked up. App Transport Security may refuse some of it too,
@@ -54,14 +57,23 @@ import kotlin.coroutines.resume
  * transport keeps the rule itself, as the desktop's and Android's do.
  */
 @OptIn(ExperimentalForeignApi::class)
-class IosHttpTransport(
+class IosHttpTransport internal constructor(
     /**
      * When set, the session talks to this host only: a connection is refused unless its leaf public key (SPKI SHA-256,
      * `sha256/<base64>`) is among [pins], and a server-trust challenge from any other host is refused.
      */
-    private val pinnedHost: String? = null,
-    private val pins: Set<String> = emptySet(),
+    private val pinnedHost: String?,
+    private val pins: Set<String>,
+    /**
+     * For this transport's own tests only, whose server is a plain-HTTP listener on this machine: plain `http` to a loopback **literal**
+     * (`isLoopbackLiteral`; no name, which the host may resolve elsewhere) and to no other host, the rule every test transport keeps
+     * (`SWR-MG-30` (f)). Internal, so nothing outside this module can make one, and nothing in the app does.
+     */
+    private val plainHttpToLoopback: Boolean,
 ) : HttpTransport {
+
+    /** The transport the app uses: `https` only. */
+    constructor(pinnedHost: String? = null, pins: Set<String> = emptySet()) : this(pinnedHost, pins, plainHttpToLoopback = false)
 
     /** A redirect is answered with the 3xx and not followed; a pinned host's certificate is checked against its pins. */
     private class Delegate(private val pinnedHost: String?, private val pins: Set<String>) : NSObject(), NSURLSessionTaskDelegateProtocol {
@@ -101,20 +113,23 @@ class IosHttpTransport(
         delegateQueue = null,
     )
 
-    override suspend fun post(request: HttpRequest): HttpResponse? = suspendCancellableCoroutine { cont ->
+    override suspend fun post(request: HttpRequest): HttpResponse? {
         val url = NSURL.URLWithString(request.url)
-        // The scheme is compared without regard to case (RFC 3986 §3.1).
-        if (url == null || url.scheme?.lowercase() != "https") {
-            cont.resume(null)
-            return@suspendCancellableCoroutine
-        }
+        if (url == null || !sendable(url)) return null
         val req = NSMutableURLRequest(uRL = url).apply {
             setHTTPMethod(request.method)
             if (request.method != "GET") setHTTPBody(request.body.toNSData())
             setTimeoutInterval(request.timeoutSeconds.toDouble())
             request.headers.forEach { (k, v) -> setValue(v, forHTTPHeaderField = k) }
         }
-        val task = session.dataTaskWithRequest(req) { data, response, error ->
+        // The limit is on the whole call (SWR-MG-21 (f)). The session's own timeouts count how long nothing comes and start again whenever data
+        // does, so a server that kept sending a little held a call open for as long as it liked.
+        return withTimeoutOrNull(request.timeoutSeconds.seconds) { exchange(req) }
+    }
+
+    /** The whole answer to [request], or null. A caller that stops waiting ends the exchange too. */
+    private suspend fun exchange(request: NSURLRequest): HttpResponse? = suspendCancellableCoroutine { cont ->
+        val task = session.dataTaskWithRequest(request) { data, response, error ->
             val http = response as? NSHTTPURLResponse
             val answer = if (error != null || http == null) {
                 null
@@ -128,6 +143,13 @@ class IosHttpTransport(
         }
         cont.invokeOnCancellation { task.cancel() }
         task.resume()
+    }
+
+    /** `https`; or, for the tests' variant only, plain `http` to a loopback literal. The scheme is compared without regard to case (RFC 3986 §3.1). */
+    private fun sendable(url: NSURL): Boolean = when (url.scheme?.lowercase()) {
+        "https" -> true
+        "http" -> plainHttpToLoopback && isLoopbackLiteral(url.host)
+        else -> false
     }
 }
 
