@@ -2,7 +2,7 @@
 
 > Relocated from CLAUDE.md Rev 32 §15 to slim the always-loaded core. Authoritative content for marketing messaging. Referenced from CLAUDE.md → Document Map.
 
-## Mastoid LRA pad vs Apple Watch — messaging for marketing literature
+## Vibrotactile pad vs Apple Watch — messaging for marketing literature (history, not approved; written for the retired mastoid LRA pad)
 
 > **The Apple Watch app is retired (2026-10-21, `NP-APP-ROADMAP-001` Rev 9).** Do not offer, mention or compare against a [NeurOne](../GLOSSARY.md#neurone) Watch app. The copy below is kept as history and is not approved for use.
 >
@@ -46,7 +46,8 @@ style preference: each is intended-use evidence under [FDA](../GLOSSARY.md#fda)'
 - **Never present T1 as upgradeable to Pro, or to a medical device.** No *"upgrade your Home to
   Pro"*, no *"Pro-ready"*, no upgrade path drawn from a T1 product page. A T1 is a wellness product
   for its whole life. Upgrades *within* T1 (adding tiles, the 1064 nm [smart module](../GLOSSARY.md#smart-module)) are fine to
-  promote as they are today.
+  promote as they are today. **On hold since 2026-12-30** (decision log, 2026-12-30): the 1064 nm module is not offered for now, so do not promote it.
+  Adding tiles is unaffected.
 - **Do not publish "your modules carry over to Pro" yet.** It is true by design (`REQ-UPG-03`), but
   it links a wellness product to a [510(k)](../GLOSSARY.md#510k) device. It waits on counsel's answers to `NP-REG-UPG-001`
   §6.6 Q1 and Q2 (`OI-UPG-02`).

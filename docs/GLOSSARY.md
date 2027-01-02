@@ -390,7 +390,7 @@ Forms: `CFR` · Source: [Wikipedia](https://en.wikipedia.org/wiki/Code_of_Federa
 
 ### CFRP
 
-**Carbon-fibre-reinforced polymer.** A composite of carbon fibres in a polymer matrix, stiff, light and electrically conductive. The helmet's outer bowl is a CFRP laminate, with a non-conductive window at the TMS coil site.
+**Carbon-fibre-reinforced polymer.** A composite of carbon fibres in a polymer matrix, stiff, light and electrically conductive. The helmet's outer shell is a CFRP laminate, with a non-conductive window at the TMS coil site.
 
 Forms: `CFRP` · Source: [Wikipedia: Carbon fiber reinforced polymer](https://en.wikipedia.org/wiki/Carbon_fiber_reinforced_polymer)
 
@@ -516,7 +516,7 @@ Forms: `ConsentStore` · Source: [CLAUDE.md §6.0](../CLAUDE.md#60-two-consent-s
 
 ### control hub
 
-**Control hub.** The NeurOne enclosure that holds the radios' antennas (never the headset), the hub electronics, the hub's service and accessory ports and the intranasal probe dock; its placement, externally at the headset's occipital arch outside the shielded shell, is a working assumption, not yet CAD-locked (`OI-HTOOL-01`). "The hub" in the firmware and hardware documents (`NP-FW-HUB-001`, `NP-HW-HUB-001`) means this unit and its electronics.
+**Control hub.** The NeurOne enclosure that holds the radios' antennas (never the headset), the hub electronics, the hub's service and accessory ports and the intranasal probe dock; its placement, externally at the headset's occipital arch outside the shielded shell, is a working assumption, not yet CAD-locked (`OI-HTOOL-01`), and since 2026-12-30 most of it is to move off the head. "The hub" in the firmware and hardware documents (`NP-FW-HUB-001`, `NP-HW-HUB-001`) means this unit and its electronics.
 
 Forms: `control hub` · Source: [NP-TOOL-HUB-001 §2](np_tool_hub_001.md#2-background--hub-placement-assumption)
 
@@ -934,7 +934,7 @@ Forms: `eQMS` · Source: [NP-QMS-001 §12](np_qms_001.md#12-qms-formalisation-ro
 
 ### ERM
 
-**Eccentric rotating mass (motor).** A vibration motor that spins an off-centre mass, whose frequency and amplitude are coupled to its speed. NeurOne documents mention it as the alternative rejected in favour of an LRA.
+**Eccentric rotating mass (motor).** A vibration motor that spins an off-centre mass, whose frequency and amplitude are coupled to its speed. NeurOne documents mention it only as the alternative passed over for an LRA, which was itself retired.
 
 Forms: `ERM` · Source: [Wikipedia: Haptic technology](https://en.wikipedia.org/wiki/Haptic_technology)
 
@@ -1258,7 +1258,7 @@ Forms: `helmet commitment`, `Helmet commitment` · Source: [NP-FW-EMMC-002 §A.7
 
 ### helmet ID
 
-**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). Its storage and its field in the SHDR record are not yet designed (`OI-PRIV-119`).
+**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). 128 random bits, read on the hub by the admin pairing alone; its storage and its field in the SHDR record are designed and not built (`OI-PRIV-119`, `NP-FW-HUB-001` §6.13).
 
 Forms: `helmet ID`, `unprinted helmet ID` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
 
@@ -1404,7 +1404,7 @@ Forms: `hygiene sleeve` · Source: [NP-HW-NASAL-001 §6](np_hw_nasal_001.md#6-th
 
 ### i.MX RT1062
 
-**NXP i.MX RT1062.** A 600 MHz Arm Cortex-M7 crossover microcontroller of NXP's i.MX RT1060 family. It was NeurOne's main processor until the principal replaced it with the STM32N657 on 2026-12-22; firmware and documents that still name it await the port (`OI-FWHUB-55`).
+**NXP i.MX RT1062.** A 600 MHz Arm Cortex-M7 crossover microcontroller of NXP's i.MX RT1060 family. It was NeurOne's main processor until the principal replaced it with the STM32N657 on 2026-12-22; code and documents that still name it describe the retired part (`OI-FWHUB-55`).
 
 Forms: `i.MX RT1062` · Source: [NXP i.MX RT1060 product page](https://www.nxp.com/products/i.MX-RT1060)
 
@@ -1710,7 +1710,7 @@ Forms: `LOINC` · Source: [Wikipedia: LOINC](https://en.wikipedia.org/wiki/LOINC
 
 ### LRA
 
-**Linear resonant actuator.** A vibration actuator that drives a mass on a spring at its resonant frequency, giving precise haptic frequency control. NeurOne documents prefer an LRA to an ERM for vibrotactile output.
+**Linear resonant actuator.** A vibration actuator that drives a mass on a spring at its resonant frequency, and responds only near it. The 40 Hz vibrotactile pad was first specified with one; it was retired on 2026-12-08 because coin LRAs resonate at about 150–240 Hz (`NP-ACC-PRIORITY-001` `OI-ACC-11`).
 
 Forms: `LRA`, `linear resonant actuator` · Source: [Wikipedia: Haptic technology](https://en.wikipedia.org/wiki/Haptic_technology)
 
@@ -1748,7 +1748,7 @@ Forms: none (`MAC` also means a Bluetooth or network MAC address in these docume
 
 ### main processor
 
-**Main processor.** The STMicroelectronics STM32N657 (Cortex-M55, FreeRTOS; firmware port from the i.MX RT1062 pending) that runs SW-02, the Class B hub firmware: session orchestration, EEG signal processing and device management. It sends the safety MCU an SPI heartbeat every 200 ms and requests stimulation enables, but the safety MCU, not it, owns every enable line.
+**Main processor.** The STMicroelectronics STM32N657 (Cortex-M55, FreeRTOS; firmware port from the i.MX RT1062 not finished, `OI-FWHUB-55`) that runs SW-02, the Class B hub firmware: session orchestration, EEG signal processing and device management. It sends the safety MCU an SPI heartbeat every 200 ms and requests stimulation enables, but the safety MCU, not it, owns every enable line.
 
 Forms: `main processor`, `Main processor` · Source: [hardware-detail.md §4.1](reference/hardware-detail.md#41-processor-stack--detail)
 
@@ -2482,6 +2482,12 @@ Forms: `research suggestion portal`, `suggestion portal` · Source: [consent-eng
 
 Forms: `resonance breathing`, `Resonance breathing`, `resonance-frequency breathing`, `Resonance frequency breathing` · Source: [NP-FW-HRV-001 §7](np_fw_hrv_001.md#7-breathing-pacer--resonance-frequency-sweep)
 
+### retained store
+
+**Retained store.** The one store on the helmet that a factory reset leaves alone and firmware can still write. It holds only the records named in its list, none of them about a person.
+
+Forms: `retained store`, `Retained store` · Source: [NP-FW-NVRAM-001 §3.6](np_fw_nvram_001.md)
+
 ### revision fragment
 
 **Revision fragment.** The file `docs/revisions/pending/<slug>.md` that a PR adds instead of writing any revision number: one `## <serial>` section per controlled document it changes, a `## DHF` section, and, where needed, `## LOG`, `## CLAUDE.md`, `## OPEN` and `## INPUT` sections. When the PR merges, the revision numbers, history rows, DHF `Rev` cells, the decision-log entry and the `CLAUDE.md` revision are assigned from it.
@@ -2696,7 +2702,7 @@ Forms: `SiO₂` · Source: [Wikipedia: Silicon dioxide](https://en.wikipedia.org
 
 ### SKU
 
-**Stock keeping unit.** A distinct item a business stocks and sells, identified by its own code. NeurOne documents use it for each distinct product or board variant, as in "one adult SKU covers 52–62 cm heads".
+**Stock keeping unit.** A distinct item a business stocks and sells, identified by its own code. NeurOne documents use it for each distinct product or board variant, as in "one adult SKU", the single adult helmet size.
 
 Forms: `SKU` · Source: [Wikipedia](https://en.wikipedia.org/wiki/Stock_keeping_unit)
 
@@ -2708,7 +2714,7 @@ Forms: `sLORETA`, `Standardized Low Resolution Brain Electromagnetic Tomography`
 
 ### smart module
 
-**Smart zone module (tile type T1-C).** The 1064 nm smart PBM tile, whose on-module driver runs three independent emitter channels (660, 808 and 1064 nm), with InGaAs photodiodes for dose metering. It is the T1 accessory upgrade for deeper PBM, and the `SMART-1` decision requires every socket to be I2C- and TIA-capable so that any socket can take one (the hub-side fan-out is not yet built).
+**Smart zone module (tile type T1-C).** The 1064 nm smart PBM tile, whose on-module driver runs three independent emitter channels (660, 808 and 1064 nm), with InGaAs photodiodes for dose metering. It is the T1 accessory upgrade for deeper PBM (on hold since 2026-12-30: reserved, not offered for now), and the `SMART-1` decision requires every socket to be I2C- and TIA-capable so that any socket can take one (the hub-side fan-out is not yet built).
 
 Forms: `smart module`, `smart zone module`, `smart-module` · Source: [modality-stack.md, T1 item 1](reference/modality-stack.md#t1--8-modalities)
 
@@ -2890,7 +2896,7 @@ Forms: `T1`, `NeurOne Home` · Source: [CLAUDE.md §1](../CLAUDE.md#1-product-ov
 
 ### T1-A, T1-B, T1-C, T2-D
 
-**Hex-tile types.** The four tile types, which share one size and one mould and differ only by element population: T1-A base PBM, T1-B the EEG and electrode tile (two Ag/AgCl electrodes with reduced PBM), T1-C the 1064 nm smart PBM tile, and T2-D the T2 tile for 1170 nm deep PBM. Every T1 type must run on a T2 socket, and a T2-D tile in a T1 unit's socket must be refused (`REQ-UPG-01`).
+**Hex-tile types.** The four tile types, which share one size and one mould and differ only by element population: T1-A base PBM, T1-B the EEG and electrode tile (two Ag/AgCl electrodes with reduced PBM), T1-C the 1064 nm smart PBM tile (reserved, on hold since 2026-12-30), and T2-D the T2 tile for 1170 nm deep PBM (retired in place on 2026-12-30: a separate applicator delivers it). Every T1 type must run on a T2 socket, and a T2-D tile in a T1 unit's socket must be refused (`REQ-UPG-01`).
 
 Forms: `T1-A`, `T1-B`, `T1-C`, `T2-D` · Source: [NP-HEX-ZM-001 §4a](np_hex_zm_001.md#4a-module-type-taxonomy)
 
@@ -3340,7 +3346,7 @@ Forms: `ZIF`, `zero insertion force` · Source: [Wikipedia: Zero insertion force
 
 ### zone module
 
-**Zone module (hex tile).** The universal hexagonal module (a rigid 40 mm hexagon in the Option A baseline) that tiles the helmet interior, one mould and one footprint for every type, replacing the earlier position-unique zone modules. Types differ only by element population, the firmware inventories whatever is plugged in by UID, and the tiles a purchaser bought carry over to their T2.
+**Zone module (hex tile).** The universal hexagonal module (a rigid flat hexagon, 45 mm across flats, since 2026-12-30, designed but not yet built; before that a 40 mm domed one) that tiles the helmet interior, one mould and one footprint for every type, replacing the earlier position-unique zone modules. Types differ only by element population, the firmware inventories whatever is plugged in by UID, and the tiles a purchaser bought carry over to their T2.
 
 Forms: `zone module`, `hex tile` · Source: [NP-HEX-ZM-001 §1](np_hex_zm_001.md#1-purpose)
 

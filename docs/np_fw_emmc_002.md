@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 65
+**Revision:** 70
 
-**Date:** 2026-12-26
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -420,6 +420,26 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    read of the digest, the look-up and re-bind calls and their signed form (the reviewer's, `OI-EMMC2-02`), the new
    unit's commit of its secret, and whether a NeurOne-authorized override covers an owner with neither the app nor the
    registered email.
+9. **The helmet ID and the transfer secret on the hub** (`OI-PRIV-119`; designed 2026-12-31, the record of `e` built; `NP-FW-HUB-001`
+   §6.13, `REQ-FWHUB-144` to `REQ-FWHUB-146`). This replaces the *Not designed* sentences of (2) and (5), which are
+   retained as written. **(a)** The helmet ID is 128 bits from the helmet's own TRNG, drawn at the step that writes the
+   tier record (`REQ-UPG-04`), written once where no reset step and no field path reaches (the main processor's fuses
+   recommended, the factory region of `OI-RESET-07` the fallback; the part's fuse map is not yet read), recorded by no
+   factory record beside the serial, and read only by the admin pairing. **(b)** The fleet record's format 3 carries it
+   once in its header, with a signature block over the record by the fleet key of Q2 below. **(c)** The hub
+   keeps `e` and at most one pending `e′` in one record; a registration is an admin-signed *prepare* (which reuses a
+   pending `e′`, so a lost answer is retried with the same value) and, once the registry answers `registered`, an
+   admin-signed *commit* naming `SHA-256(e′)`; the app reads only the digest of `e′`, and `e` only to transfer. A
+   commit that replaces an earlier `e` is the hub's sign of a change of hands. **Ruled 2026-12-29 by the user, each as
+   recommended** (`docs/human-input/oi-priv-119-helmet-id-and-transfer-secret.md` §4): **Q1 K**, a factory reset keeps
+   `e`, so it lives in a store outside Config the reset does not touch (the [retained store](GLOSSARY.md#retained-store), `NP-FW-NVRAM-001` §3.6), and a buyer of a reset helmet
+   who registers removes the earlier owner from the registry; **Q2 D2**, two helmet keys, a recall key certified naming
+   the serial and a fleet key certified naming the helmet ID, with no per-serial list in the fleet and no factory log
+   pairing them (restating `OI-PRIV-106` (4) and, for the fleet, `REQ-WARR-10` (e)); **Q3 [T1](GLOSSARY.md#t1)**, the warranty token stays,
+   fleet-only, as the fleet's era key, the commit that replaces an earlier `e` empties the module book and draws a new
+   token (`REQ-FWHUB-146`), and the new-token command of §A.4a (3) is retired. An era key derived from `e` is ruled out:
+   the registry holds `SHA-256(e)`. **Built 2026-12-29:** the hub's record of `e` and `e′` and the hand-over
+   (`np_transfer_secret.c`), over a seam for the store that does not exist yet.
 ---
 
 ## §B — Device Factory Reset Procedure
@@ -473,6 +493,11 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that no factory reset procedure exists for 
 > whose count is no longer the helmet's is refused, so a guest session run after the list was read is never erased
 > unseen (`NP-FW-HUB-001` §4.7.5). A user who wants a guest log kept claims it before the reset. Not built: no guest log
 > is written yet (§C.8.3).
+>
+> **Rev 66 (2026-12-26): a reset before the helmet goes to a new owner backs up everyone (the principal,
+> 2026-12-26, `OI-PRIV-20`, `REQ-SHDR-10` (r)).** In a transfer every user on the list is selected, current or not, and the
+> warranty owner cannot deselect any: the wipe starts only when every profile's export is held. This narrows the choice
+> above, which stays for a reset where the owner keeps the helmet. Unclaimed guest logs are still never exported. Not built.
 
 ### B.3 Reset sequence
 
@@ -788,6 +813,12 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > R-5 to R-12 are not changed by this callout. R-10 waits on the factory region and on the Config store on the
 > target (`OI-RESET-05`).
 
+> **Rev 69 (2027-01-01): one store is outside the reset, and what it may hold is a list (`OI-PRIV-127`).** The
+> transfer secret of §A.7 (2) survives a reset (the user, 2026-12-29), in the retained store of `NP-FW-NVRAM-001` §3.6: a
+> partition no step from R-5 to R-10 names (§D.8). It holds only the records that section lists, none of them about a
+> person, and `scripts/check-retained-store.ts` fails when one is added without being admitted. R-7a's SANITIZE acts on
+> unmapped blocks, so it leaves the records and purges their superseded copies.
+
 ### B.4 Power-loss resilience
 
 > **Rev 4 correction (2026-09-26, `NP-FW-NVRAM-001` §3.4 and §3.4.1, `OI-NVRAM-05`).** The second
@@ -957,8 +988,8 @@ typedef struct {
 ```
 0. Attempt limit (§C.7): refuse with LOCKOUT if the back-off has not elapsed; else charge the attempt
 1. App prompts biometric / PIN
-2. App stretches the credential: Argon2id(credential, argon2id_salt, m=65536, t=4, p=1) → 32 bytes, on the phone (REQ-EMMC2-08), and sends them to i.MX RT1062 via secure USB-C protocol
-3. i.MX RT1062 runs Argon2id(input, argon2id_salt, m=256, t=4, p=1), then hw_bind with the fused key → WKMD (32 bytes, in SRAM)
+2. App stretches the credential: Argon2id(credential, argon2id_salt, m=65536, t=4, p=1) → 32 bytes, on the phone (REQ-EMMC2-08), and sends them to the main processor via secure USB-C protocol
+3. The main processor runs Argon2id(input, argon2id_salt, m=256, t=4, p=1), then hw_bind with the fused key → WKMD (32 bytes, in SRAM)
 4. AES-256-GCM decrypt(ukmd_ciphertext, WKMD, ukmd_nonce) → authenticate tag → extract UKMD (64 bytes, in SRAM)
 5. Refuse the key if K1 = K2 (REQ-EMMC2-06); else mount UHDR partition with K1 ‖ K2 as the AES-256-XTS key
 6. Zero WKMD from SRAM (it is not needed after UKMD is derived)
@@ -1648,6 +1679,21 @@ user, 2026-12-11), so nothing on the hub uses the Scratch partition for research
 | §16, processor ownership | *Research anonymization engine · [i.MX RT1062](GLOSSARY.md#imx-rt1062) [main processor](GLOSSARY.md#main-processor) · Class B* | *Research anonymisation engine · the app (`common/npps-core`, `NP-SW-001` `SW03-M03`), not the main processor · SW-03 Class B* | `OI-ANON-07` |
 
 §10's other uses (UHDR key rotation staging, [EDF+](GLOSSARY.md#edf) export staging) are not this ECR's.
+
+### D.8 `ECR-EMMC-004`: a partition for what a factory reset leaves alone (added Rev 69)
+
+**`ECR-EMMC-004`** — raised against `NP-FW-EMMC-001`, a `.docx` and therefore not edited here (`OI-CONV-04`), on the pattern of
+§D.7. The user chose a partition of its own for the retained store on 2026-12-31 (`OI-PRIV-127` Q1 A;
+`NP-FW-NVRAM-001` §3.6). No device has been provisioned with the table, so nothing is re-flashed.
+
+| Clause | Was | Becomes | Decision |
+|---|---|---|---|
+| §4.2 `EMMC-PT-03`, partition 3 | Safety MCU Firmware Staging, 4 MiB | 3 MiB, the same start. The image it stages is at most the [safety MCU](GLOSSARY.md#safety-mcu)'s 128 KiB of flash (`NP-SW-CI-001`) | `OI-PRIV-127` |
+| §4.2 `EMMC-PT-03`, new partition 8 | — | **Retained store**, 1 MiB, at 260 MiB, between partitions 3 and 4; raw sectors; AES-256-GCM under a key only this helmet can make; no hardware write protection, and never in one group with the factory region (`OI-RESET-07`) | `OI-PRIV-127` |
+| §4.2, size check | 1 + 128 + 128 + 4 + 16 + 512 + 6,903 + 500 = 8,192 MiB | 1 + 128 + 128 + 3 + 1 + 16 + 512 + 6,903 + 500 = 8,192 MiB. That the total is larger than an 8 GB card is `OI-FWHUB-63`'s, and the table is re-cut there | `OI-PRIV-127` |
+
+The table's numbers are the partitions' identities, not their order on the card, so Config stays partition 4. The code is
+`firmware/bootloader/include/np_config.h`.
 
 ---
 
@@ -2459,6 +2505,11 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 63 | 2026-12-23 | **§B.3: a callout records that the driver under R-5 to R-7a is now the STM32N657's; no reset step changed.** |
 | 64 | 2026-12-24 | **§A.4a: the registry service now matches (1) as Rev 47 rewrote it: it takes the purchase transaction ID and no purchase date, claims the ID at a `SaleRecord` seam only after every other check, stores the date and never the ID, refuses `transaction_not_matched` and `transaction_spent`, gives back an ID claimed for a registration it did not store, and `purchase_date` is `NOT NULL`. Not built: the sale record (not designed) and the manual override (`OI-PRIV-111`).** |
 | 65 | 2026-12-26 | **§A.4, §A.4a, §A.5, §A.6 (notes), §A.7 (new): the registry holds no token and no serial (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118). §A.4a (1) carries the helmet commitment, the transfer digest and the previous transfer secret in place of the token, (2) signs an end over the commitment, (3) needs no new token to register again, (5) the live-token list is withdrawn; the Rev 24 link is withdrawn; transfer is by the helmet's transfer secret and the fleet keys on an unprinted helmet ID. §A.7 writes down the design: the commitment, the transfer secret, the claim, the prediction return, the helmet ID and (7) the blind-signed credential that admits reports only from registered helmets and (8) the service depot's look-up by transfer digest and owner-signed re-bind (the user's rulings of 2026-12-25 on OI-PRIV-118 (8) and (7); OI-PRIV-122, OI-PRIV-124), with what is built (the registry, REQ-WARR-07, REQ-WARR-12, REQ-WARR-18) and what is open (OI-PRIV-119 to OI-PRIV-121; the constructions, OI-EMMC2-02).** |
+| 66 | 2026-12-26 | **§B.2 (the principal, 2026-12-26, `OI-PRIV-20`): in a reset before the helmet goes to a new owner every user is selected for export and none can be deselected; the choice stays for a reset where the owner keeps the helmet.** |
+| 67 | 2026-12-31 | **§A.7 (9) new (OI-PRIV-119): the design of the helmet ID, the fleet record field and the transfer secret on the hub, in NP-FW-HUB-001 §6.13; the user's rulings of 2026-12-29 (K, D2, T1) recorded.** |
+| 68 | 2027-01-01 | **§A.7 (9) (b): the fleet record format that will carry the helmet ID is 3, not 2, which the fixed record length took (NP-FW-HUB-001 REQ-FWHUB-152). No other change.** |
+| 69 | 2027-01-01 | **§D.8 new: ECR-EMMC-004, a 1 MiB partition for the retained store, cut from the end of the safety MCU staging area; §B.3: the reset leaves it alone, and what it may hold is a list (OI-PRIV-127).** |
+| 70 | 2027-01-02 | **§C.4: the unlock steps name the main processor, not the retired i.MX RT1062. The sequence is unchanged.** |
 
 Open items created by this document:
 

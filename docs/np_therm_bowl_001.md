@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-BOWL-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; answers `NP-EMC-CAV-001` `OI-EMCCAV-07` (GitHub #403). A resistance-network analysis on the model of record (`NP-THERM-SINK-001`); **asserts no measurement.** `EMF-1` has never run, and every dB figure used here is a design target.
 
@@ -29,6 +29,14 @@
 **Parent Document:** NP-EMC-CAV-001 §10 (`OI-EMCCAV-07`)
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The heat path here (module, socket, gap between the bowls, outer bowl) is the older one. No
+> figure is recomputed, and none may be quoted for the new helmet until Thermal re-runs it. The 42 °C and 62 °C limits
+> are unchanged. The cases at +35 °C and above are hotter than any room a module is to light in: the stop is +30 °C
+> (decided 2026-12-31, not built; `NP-ENV-OPRANGE-001` §2).
 
 > **⚠ READ FIRST — the one-paragraph version.**
 >
@@ -322,3 +330,4 @@ exactly at its default; `NP-THERM-SINK-001` §8.1's 31.4 W and §6's 31.1 °C id
 | 2 | 2026-09-23 | NeurOne Thermal / Systems Engineering | **`OI-THBOWL-05` answered by `OI-THCOOL-21` (GitHub #407); no figure changes.** `scripts/check-thermal-bowl.ts` reconciled to the shared `scripts/thermal-outward-path.ts` and to `check-thermal-sink.ts`'s explicit as-was exports — its report is byte-identical to Rev 1's. The 0.335 / 0.355 question: the current path is 0.335; SINK's k 0.05 foam gives 0.350 on R1's film (asserted). **Caveat inherited:** the "post" cases hold R1's exterior; the re-loft's 4.6 % smaller exterior makes the bowl and coil figures slight under-estimates (`OI-SINK-10`). |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 5 | 2027-01-02 | NeurOne Thermal / Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |

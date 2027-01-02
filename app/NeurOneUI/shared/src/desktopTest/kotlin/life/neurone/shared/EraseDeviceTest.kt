@@ -14,9 +14,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.runTest
+import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.GatedSecretKeyStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import life.neurone.core.common.InMemorySecretKeyStore
+import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.SecretKeyStore
 import life.neurone.core.migration.DirectoryFileStore
 import life.neurone.core.session.Ed25519ProtocolSigner
@@ -24,6 +26,7 @@ import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.EraseDeviceModel
 import life.neurone.shared.migration.EraseStep
+import life.neurone.shared.migration.Wiped
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.SettingsScreen
 import org.jetbrains.compose.resources.StringResource
@@ -47,7 +50,7 @@ class EraseDeviceTest {
         override fun destroy() = throw IllegalStateException("the credential tool timed out")
     }
 
-    private fun gatt(kv: InMemoryKeyValueStore) = NeurOneGattManager(UnavailableBleCentral(), scope, kv)
+    private fun gatt(kv: KeyValueStore) = NeurOneGattManager(UnavailableBleCentral(), scope, kv)
 
     // @verifies SWR-MG-30#d
     @Test fun an_erase_ends_the_cloud_sign_ins_first_and_says_when_a_providers_access_may_remain() = runTest {
@@ -153,7 +156,7 @@ class EraseDeviceTest {
         val data = life.neurone.core.common.EncryptedKeyValueStore(kv, secrets, emptySet())
         val gated = GatedFake()
 
-        val ok = life.neurone.shared.migration.SharedClearActions(data, gatt(kv), gated).run("destroyEncryptionKey")
+        val ok = life.neurone.shared.migration.SharedClearActions(data::destroyKey, gatt(kv)::forgetHub, gated).run("destroyEncryptionKey")
 
         assertTrue(ok)
         assertNull(secrets.load())
@@ -181,8 +184,48 @@ class EraseDeviceTest {
         val kv = InMemoryKeyValueStore().also { it.putString("np.session.history", "history of the person") }
         val model = EraseDeviceModel(kv, null, null, gatt(kv))
         model.erase()
-        assertTrue(model.step.value is EraseStep.Done)
+        assertFalse((model.step.value as EraseStep.Done).keyKept, "nothing was ever sealed here, so there is no key")
         assertNull(kv.getString("np.session.history"))
+    }
+
+    // A computer's credential store can be out of reach for a whole run, whose data is then locked (`SWR-MG-13`). Its keys are still in it.
+    // @verifies SWR-MG-17#b
+    @Test fun an_erase_that_cannot_reach_a_key_store_says_that_a_key_was_kept_if_anything_is_sealed_under_it() = runTest {
+        val history = "np.session.history"
+        val owners = EncryptedKeyValueStore.OWNER_ROLE_KEY
+        for ((sealed, unreachable, kept) in listOf(
+            Triple(history, "the person's", true), Triple(history, "the owner's", false),
+            Triple(owners, "the owner's", true), Triple(owners, "the person's", false),
+        )) {
+            val kv = InMemoryKeyValueStore().also { it.putString(sealed, "np-enc:1:sealed") }
+            fun store(whose: String) = InMemorySecretKeyStore().takeIf { whose != unreachable }
+            val model = EraseDeviceModel(kv, null, store("the person's"), gatt(kv), owner = store("the owner's"))
+            model.erase()
+            assertEquals(kept, (model.step.value as EraseStep.Done).keyKept, "$sealed, without $unreachable key store")
+            assertNull(kv.getString(sealed))
+        }
+    }
+
+    // The first try has asked everybody and forgotten everything by the time it fails, so the second finds nothing left to report.
+    // @verifies SWR-MG-17#b
+    // @verifies SWR-MG-30#d
+    @Test fun an_erase_that_took_two_tries_says_what_either_of_them_could_not_do() = runTest {
+        val stored = InMemoryKeyValueStore().also { it.putString("np.session.history", "np-enc:1:sealed") }
+        var tries = 0
+        val full = object : KeyValueStore by stored {
+            override fun putString(key: String, value: String) {
+                check(tries > 1 || key != EncryptedKeyValueStore.clearedMarkerKey()) { "the disk is full" }
+                stored.putString(key, value)
+            }
+        }
+        val model = EraseDeviceModel(full, null, null, gatt(full), beforeWipe = { if (++tries == 1) 2 else 0 }, endCloudAccess = { tries == 1 })
+        model.erase()
+        assertTrue(model.step.value is EraseStep.Failed)
+        assertNull(stored.getString("np.session.history"))
+
+        model.erase()
+        val done = model.step.value as EraseStep.Done
+        assertEquals(Triple(true, 2, true), Triple(done.keyKept, done.analyticsIdsNotErased, done.cloudAccessMayRemain))
     }
 
     private class Relay(private val status: Int?, private val kv: InMemoryKeyValueStore) : life.neurone.core.net.HttpTransport {
@@ -286,7 +329,7 @@ class EraseDeviceTest {
         Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_button, Res.string.settings_erase_phone_failed,
     )
 
-    private fun services(endRun: (() -> Unit)?, kv: InMemoryKeyValueStore, restart: ((EraseStep.Done) -> Unit)? = null) = AppServices(
+    private fun services(endRun: (() -> Unit)?, kv: InMemoryKeyValueStore, restart: ((Wiped) -> Unit)? = null) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = kv
             override val bleCentral = UnavailableBleCentral()
@@ -359,7 +402,7 @@ class EraseDeviceTest {
         val kv = InMemoryKeyValueStore().also { it.putString("np.session.history", "history of the person") }
         val restarts = mutableListOf<EraseStep.Done>()
         var historyAtRestart: String? = "not asked"
-        val app = services(null, kv, restart = { done -> historyAtRestart = kv.getString("np.session.history"); restarts += done })
+        val app = services(null, kv, restart = { done -> historyAtRestart = kv.getString("np.session.history"); restarts += done as EraseStep.Done })
         setContent {
             strings = (used + phoneUsed).associateWith { stringResource(it) }
             SettingsScreen(app)

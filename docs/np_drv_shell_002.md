@@ -4,9 +4,9 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 14
+**Revision:** 16
 
-**Date:** 2026-12-26
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -29,6 +29,14 @@
 **Parent Document:** None
 
 ---
+
+> **⚠ 2026-12-30: the mechanical basis of this document is replaced** ([decision log](status/completed-decisions.md), 2026-12-30).
+> It was written for 40 mm domed modules in ~80 sockets on the inner of two bowls, held by cluster clamps. The new design
+> has one shell with a light socket frame screwed inside; one rigid flat hexagon, 45 mm across flats and 14 mm deep, for
+> every socket; 31 sockets, as helmet version 2
+> after people have worn a trial shell; and a catch on each module. The two bowls are the fallback. All of it is
+> calculated, not built. The networks, the socket count of version 1, the cluster count, and every requirement, check and
+> safety enable below stand as written until this document is revised for the new design.
 
 > **Rev 5 (2026-09-25) — the `SAFE_EN[n]` polarity conflict is resolved (GitHub #437; `NP-RISK-004` §2.2 adopted). No BOM, network, socket or connector change.**
 > `SAFE_EN[n]` stays active-high and keeps its name. The "opposite convention" was the safety-MCU
@@ -156,6 +164,8 @@ universal 40 mm hex tile populating a lattice of **~80 sockets** across the L1 i
 retired document's supersession note states the gap plainly: *"no document yet specifies FPC/cable
 routing, bend radius, or channel geometry for the ~80-socket [hex-tile lattice](GLOSSARY.md#tile-socket)."* This document
 closes that gap.
+
+> **⚠ Replaced 2026-12-30 (decision log, same date): a 45 mm flat module and 31 sockets,** as helmet version 2, after a trial shell.
 
 It also absorbs three residuals that were left explicitly unowned:
 
@@ -920,6 +930,10 @@ hold over a doubly-curved cluster.
 > are open in CAD** (`NP-HW-HEXTILE-001` HT-DRC-22). A 10 + 10 staggered array centred on the tile is
 > symmetric under a 180° rotation, so it would have to take its mis-key asymmetry from the pad
 > pattern or an off-centre array (`NP-HW-HEXTILE-001` §7.1).
+>
+> **⚠ `CURV-1` replaced 2026-12-30 (decision log, same date): the new module and its seat are both flat, so the array's
+> datum is a plane and the sagitta below does not arise.** `REQ-SKT-01` and `SH2-DRC-08` stand as written; whether the
+> curved pair in `SH2-DRC-08` is still the right test piece is decided when this document is revised.
 >
 > **★ `CURV-1` (principal direction, 2026-09-21, `NP-HEX-ZM-001` §3.1) — the array's datum is
 > CURVED, at the module's own compromise radius `R_m ≈ 87 mm`.** The module is a **median-curved**
@@ -1937,6 +1951,7 @@ pass/fail with supporting evidence.
 | **OI-SHELL2-13** | **NEW — `SEAT#` is a SINGLE-POINT detector and `SH2-DRC-10b` asks it a whole-interface question.** §5.1.3(a) places `SEAT#` at a mechanical extreme so it mates last, and `SH2-DRC-10b` requires *"no plausible-but-wrong dose reading at any insertion depth"*. One point sees lift **at itself**: a tilt about an axis through `SEAT#` lifts the core while `SEAT#` reads home, and the §5.4a plunger permits tilt in any direction. **This is a hole in the CURRENT arrangement, not one created by any §5.1.6a alternative** — `ALT-SKT-B` moves the point without closing it. Closing it properly costs contacts (three extremes 120° apart, or a two-pad sense loop across a diameter), and contact count is the one budget §5.1.5 and RISK-22 have already closed. **So either `SH2-DRC-10b`'s criterion is narrowed to the tilt directions one point can see, or the count is reopened with §5.1.5's rule.** Do not let the bench close it by testing only the favourable direction. | ME/EE/FW | `SH2-DRC-10b`; couples to `OI-SHELL2-03` |
 | **OI-SHELL2-14** | **NEW — are arc / non-rectangular spring-pin fields available in this class at all?** §5.1.6a's `ALT-SKT-C` is the only topology that drives height variation to **exactly zero**, and its viability turns on a supplier question nobody has asked: spring-pin blocks at this size are supplied as **rectangular grids**, and `NP-HW-HEXTILE-001` §7.1 deliberately puts the springs in the socket to keep the module a passive gold pad. A 19-pin arc is a custom pin field on the wearing half. **Ask this before costing anything else in §5.1.6a** — a "no" closes `ALT-SKT-C` outright and a "yes" makes it the leading candidate, and either answer is cheap to get. Fold into `OI-SHELL2-05`'s quotation round. | EE/Supply | `ALT-SKT-C`; `OI-SHELL2-05` |
 | **OI-SHELL2-15** | **NARROWED 2026-12-09 (the principal) — implement REQ-SKT-02 (§6.1).** Raised the same day by `NP-TOOL-SHELL-002` OI-TSHELL2-10. **Decided (§6.2):** (a) the gate is an 8-input NOR (74HC4078 class) into a 3-input AND with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`, with a pull-up on each `SEAT#` (REQ-SKT-03); (b) the cluster MCU tests the gate at every power-up through one diode-coupled test output and one read-back, the hub withholds `SAFE_EN[n]` from a cluster that fails, and the app is told per cluster, per-socket reading deferred (REQ-SKT-05); (c) the filter cuts with no added delay and restores only after a hold-off (REQ-SKT-04); (d) the blanking plug's element is an overmoulded PCB insert with hard-gold pads and 1 kΩ, `SEAT#` keeping the tile's last-to-mate stagger (`NP-ART-001` A26). **Still open:** (1) the pull-up value above REQ-SKT-03's bound, the test drive against REQ-SKT-05's, and the parts; (2) the hold-off time (into `docs/status/unjustified-choices.md` unless derived); (3) placement on the 0.80 mm board against the clamp boss (BOARD-1) and the two MCU pins in a pin budget no document holds; (4) the cluster MCU and hub firmware for REQ-SKT-05, not built; (5) a specification for the plug and its insert (none exists, `NP-ART-001` A26); (6) cost (`OI-SHELL2-05`). Original text: implement REQ-SKT-02: the gate's logic part and placement, `SEAT#` routing to the cluster MCU, debounce (`OI-HEXTILE-08`, RISK-18), and the plug's conductive element | EE Lead + ME + FW | SH2-DRC-29 to SH2-DRC-31; cluster controller schematic; blanking plug design |
+| **OI-SHELL2-16** | **Raised 2026-12-27 — which net is the outer shield on: the EEG DRL output, or system ground?** `docs/reference/hardware-detail.md` §4.3 bonds the shell to the DRL **output**, a driven node. `NP-HEX-ZM-001` §5.3(b) says the shield must stay referenced to hub/system **ground** through the latch contacts (≤ 50 mΩ), and that this is what makes it a driven shield. `NP-TOOL-SHELL-002` §4.1 L-3 carries both and marks them decided. They are two nets: built as written, the latch contacts short the DRL amplifier's output to ground. **Decide:** (1) the net, and correct the documents that say otherwise; (2) the bond point, series resistor and current limit, none of which is specified; (3) how L1, L2 and L3 connect to each other, since the [PETG](GLOSSARY.md#petg) around the mu-metal insulates it; (4) if the shell is driven, the insulation and leakage limits for a patient-connected conductor on the outside of the helmet, with Safety. **Unchanged either way:** no LED or stimulation return current in the shield (`REQ-EMI-08`). `OI-FWHUB-73`, the DRL amplifier the firmware leaves off, needs this answer first. Found in the hardware document review of 2026-12-25 (`hardware/design/review/G1-emf-thermal.md` §3.4, finding G1-01) | EE Lead + EMC + Safety | DRL circuit; latch contacts; boss contact groups (`OI-SHELL2-02`); `OI-FWHUB-73` |
 
 ---
 
@@ -1995,3 +2010,5 @@ pass/fail with supporting evidence.
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 13 | 2026-12-09 | NeurOne Systems Engineering | **§3.2: socket contacts in three free heights. §5.1.6a: NP-HW-HEXTILE-001 §7.3 orders mating by pin height, not pad length. §6.2: the blanking plug inherits the last-to-mate order from the socket's pin heights. §11: SH2-DRC-05a also checks each pin's free height against §7.3's bound (NP-HW-HEXTILE-001 OI-HEXTILE-28).** |
 | 14 | 2026-12-26 | NeurOne Systems Engineering + principal | **OI-HUB-C25 decided (the principal): §5.2 gains conductor 13, PBM_CRANIAL_PERMIT; §3, §4.3, §5.3, §7.1, §7.3 and SH2-DRC-13 follow (13 pins per tail, 234 populated, 260 at 20 positions). SAFE_EN[n]'s source is corrected to the hub (HUB-REQ-C05). §7.1a: the 12 to 11 reduction is closed, not taken. Not re-costed.** |
+| 15 | 2026-12-28 | NeurOne Systems Engineering | **§12: OI-SHELL2-16 raised. The documents bond the outer shield both to the EEG DRL output and to system ground, which are different nets. No requirement or figure changed.** |
+| 16 | 2027-01-01 | NeurOne Hardware Engineering | **A note at the top, §1.1, §5.1.6: the mechanical basis is replaced by a flat 45 mm module and 31 sockets, and the array datum is a plane (decision log, 2026-12-30). `REQ-SKT-01`, `SH2-DRC-08` and the safety enables stand as written.** |

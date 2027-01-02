@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-SINK-001
 
-**Revision:** 7
+**Revision:** 9
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; **specification of the term `NP-THERM-CFD-N1-001` `OI-N1-02` declares BLOCKING.** It is a resistance-network study on the delivered 80-socket lattice, not a mesh CFD and not a bench measurement; `OI-R1-01` (mesh independence) and `OI-R1-02` (THERM-1b correlation) both remain open. It closes `OI-N1-02` by *recovering* the number rather than choosing one, and it changes the answer to `N1-D-1`.
 
@@ -29,6 +29,14 @@
 **Parent Document:** NP-THERM-CFD-N1-001 §5 (`OI-N1-02`)
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The heat path here (module, socket, gap between the bowls, outer bowl) is the older one. No
+> figure is recomputed, and none may be quoted for the new helmet until Thermal re-runs it. The 42 °C and 62 °C limits
+> are unchanged. The cases at +35 °C and above are hotter than any room a module is to light in: the stop is +30 °C
+> (decided 2026-12-31, not built; `NP-ENV-OPRANGE-001` §2).
 
 > **⚠ READ FIRST — the one-paragraph version.**
 >
@@ -199,7 +207,7 @@ than adding to it. It cannot be what R1's "perfect sink" stood for.
 > **What this gives `OI-HUB-C19`, which is the routing `OI-N1-02` asks for.** That item's residual
 > reads "confirm hub thermal headroom for ~1.8 W against the `NP-TOOL-HUB-001` F-04 fan/heatsink
 > path". **It is decoupled from the tile field and can be closed on hub electronics alone** — the
-> ~1.8 W boost loss, the RT1062, the radios. A hub sink sized for a few watts is an ordinary part.
+> ~1.8 W boost loss, the [main processor](GLOSSARY.md#main-processor), the radios. A hub sink sized for a few watts is an ordinary part.
 > `NP-TOOL-HUB-001` F-04's *door* is unaffected; its stated *rationale* is not (§11).
 
 ---
@@ -804,6 +812,8 @@ and its four-inadmissible / fourteen-recoverable split will not survive as state
 | **OI-SINK-09** | *(Rev 2.)* **Carry the TMS-window cut-out into `SPEC-SINK-04`, and cost it thermally.** §7.1(3): the film may not cover CLAUDE.md §4.3's non-conductive window. Needs the window footprint (`NP-HELMET-GEOM-001` §3.3) and `OI-UPG-05`'s answer on whether T1 bowls carry one; the local `Σk·t` loss under the TMS site is an input to `OI-SINK-01` and to `OI-PWRTH-01` | Thermal + ME |
 
 | **OI-SINK-10** | **⚠ TO THE PRINCIPAL — the binding 3 mm re-loft makes the one scalp-side figure in the set WORSE (Rev 3, §3a).** `REQ-CAV-04` was taken on a per-area comparison (outward 0.410 → 0.335, `NP-EMC-CAV-001` §8.2) that is correct per unit area and is all any other script models. This model also carries the **exterior area**, which the re-loft shrinks 4.6 %: `SPEC-SINK-01` **1.08 → 1.14 K/W**, N = 6 floor-case face **+0.2 K** (40.7 → 40.9 °C, S3), occlusion crossing **φ 0.72 → 0.64**, bare-shell floor ceiling **2 → 1**. The deletion's own term helps by 0.02 K; the geometry costs 0.19 K. **Not a control gap** — the 42 °C interlock and Path B1 observe it — and **no limit has been adjusted**. Decide: (a) accept, and record that the deletion is thermally neutral-to-slightly-adverse at the scalp rather than favourable; or (b) take the re-loft on the **inner face only**, holding the exterior (a thicker outer bowl — mass, and a `MECH-2` / `NP-TOOL-SHELL-001` re-scope question); or (c) something else. `THERM-1b` (`OI-R1-02`) is what would measure it. Couples to `OI-EMCCAV-07` (#403), whose outer-bowl heat budget sits on the same exterior | Principal (Thermal + ME) |
+| **OI-SINK-11** | **Raised 2026-12-27 — `SPEC-SINK-04`'s two halves disagree for a film that can be bought.** It asks for `Σk·t` ≥ 0.18 W/K, "i.e." bare shell plus ≥ 100 µm of film. The bare shell gives 0.031, so 100 µm must supply about 0.15 W/K, which needs **k ≈ 1500 W/m·K**, the value `scripts/check-thermal-sink.ts` hard-codes for S2 and S3 with no source (`UC-465`). The review read one catalogue datasheet (Panasonic PGS, EYG series, marked discontinued): 700 W/m·K at 100 µm, 1000 at 70 µm, 1350 at 40 µm, 1600 at 25 µm; thicker film conducts worse. With 100 µm at 700 the model, rerun on a scratch copy at 25 °C, gives `Σk·t` 0.101, **4 tiles instead of 10**, and a face of **42.9 °C at N = 6, over the 42 °C limit**, against 40.9. **Decide:** (1) that 0.18 W/K governs and the thickness is only an example, or the reverse; (2) the film, from a current datasheet, probably several thin sheets; (3) its sheet conductance against §7.1's 250 S assumption, since the same datasheet puts 3 × 100 µm at 300 S; (4) then the script's constant and §7's cost, mass and thickness. No figure in this document is changed by raising this. `hardware/design/review/G1-emf-thermal.md` §5.3, finding G1-02. Feeds `OI-SINK-01` | ME + Thermal + EMC |
+| **OI-SINK-12** | **Raised 2026-12-27 — the via that carries ~90 % of the heat is a fitted number, not a part.** `calibrateVia()` in `scripts/check-thermal-multitile.ts` back-solves its resistance from R1's published export fraction. `OI-SINK-08` asks which **material**; this item asks for the rest. (1) **Mass:** 80 copper rods of 4 mm radius and 29 mm length weigh about 1.04 kg (13 g each), and no document totals them, though §2.2 rejects a trunk on mass. (2) **Joint:** the bowls separate for service, so each via needs a contact that opens and closes, and none is specified (`OI-THCOOL-05` holds its resistance). (3) **Shield:** copper through the inner bowl needs `REQ-EMI-10`'s fluxgate re-qualification, and through the outer bowl it makes up to 80 holes in mu-metal that `NP-HEX-ZM-001` §5.3(d) requires unbroken. Stopping at the outer bowl's inner face avoids the holes but, over a bare 4 mm radius footprint with no spreading credited, adds about 102 K/W per via, so it needs a spreader on that face, which no document has. **Decide the path, then re-run this document's figures on it.** `hardware/design/review/G1-emf-thermal.md` §5.2, finding G1-06 | ME + Thermal + EMC |
 
 **Closed since issue:** `OI-SINK-02` and `OI-SINK-05` — `NP-PWR-THERM-001` Rev 1, 2026-09-15 (§4a and §3c).
 
@@ -844,3 +854,5 @@ specifying is worth a check that it still follows from the document it was recov
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 8 | 2026-12-28 | NeurOne Thermal / Systems Engineering | **§15: OI-SINK-11 raised (SPEC-SINK-04's 0.18 W/K and its 100 µm agree only for a film of about 1500 W/m·K, a value with no source) and OI-SINK-12 raised (the via's mass, separable joint and shield crossing are undesigned). No requirement or figure changed.** |
+| 9 | 2027-01-02 | NeurOne Thermal / Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |

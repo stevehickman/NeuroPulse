@@ -4,9 +4,9 @@
 
 **Document:** NP-FEAS-PBMCH-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — exploratory; costed feasibility study. Creates no locked decision and no design input. Feeds a go/no-go on making CH_A (660 nm) and CH_B (808 nm) independently commandable end to end.
 
@@ -29,6 +29,12 @@
 **Parent Document:** NP-HW-HEXTILE-001
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The channel counts quoted here are for 80 sockets and are not recomputed. The finding that
+> drive belongs on the module is unchanged.
 
 > **Rev 4 (2026-09-29) — the language change is made, by principal direction, in a form this study did not list.** `NP-NPPS-REF-001` Rev 17: a `pbm_transcranial` block states **one wavelength exactly as its source used it** (`wavelength: "810nm"`, §4.1a). User-editable `wavelength_rules` (§7a) decide which channel delivers it. Several wavelengths are several blocks, run in parallel or in series with a new `start` field (§5). This is §6.1's option (b) generalised from a fixed enum to any stated wavelength, and separate blocks give per-channel magnitude, which was option (a)'s advantage, without its nested block. **§6.1's warning is closed by construction:** an unknown or unmapped wavelength is refused, never defaulted, so an `"808nm"` protocol cannot silently turn 660 nm back on. The web compiler's actual defect was worse than the one §6.1 feared: any value other than `"660_808nm"` compiled to all three channels. The iOS, Android and Windows parsers are not yet ported (`NP-NPPS-REF-001` Rev 17 banner). The study's findings and costs are otherwise unchanged.
 
@@ -950,3 +956,4 @@ Append-only per `NP-CONV-001` §6.
 | 4 | 2026-09-29 | NeurOne Firmware Engineering | **The language change is made** (`NP-NPPS-REF-001` Rev 17): one stated wavelength per block, user-editable wavelength rules, and `start` for series. It generalises §6.1 option (b), and separate blocks supply option (a)'s per-channel magnitude. §6.1's defaulting hazard is closed by refusal. Banner only; no finding changed |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 7 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). The finding is unchanged.** |

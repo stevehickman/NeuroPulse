@@ -50,6 +50,7 @@ class PulseShapesScreenTest {
         override fun getBoolean(key: String, default: Boolean) = inner.getBoolean(key, default)
         override fun putBoolean(key: String, value: Boolean) { written += key; inner.putBoolean(key, value) }
         override fun remove(key: String) = inner.remove(key)
+        override fun sync() = inner.sync()
     }
 
     private val swell = NPPulseShapeDefinition(name = "Slow swell", dutyPercent = 80.0, rampPercent = 40.0, curve = NPPulseShapeDefinition.CURVE_LINEAR)

@@ -25,7 +25,10 @@ export interface MigrationHost {
   perform(effect: FlowEffect): Promise<Record<string, unknown>> | Record<string, unknown>;
 }
 
-/** The app's key-value store, as the flows need it: get, put and remove, and nothing else. The same role and the same names on every platform. */
+/**
+ * The app's key-value store, as the flows need it: get, put and remove, and nothing else. The same role and the same names on every platform.
+ * A change is in storage once its call returns, and the call throws when it cannot be, as `localStorage` has it.
+ */
 export interface KeyValueStore {
   getString(key: string): string | null | undefined;
   putString(key: string, value: string): void;
@@ -59,9 +62,9 @@ export interface StoredFile {
 
 /**
  * The calls the old phone's clear asks of the app's files (SWR-MG-06), and nothing else: the core decides how a file is
- * overwritten (every byte, in chunks, then a sync, then the delete). `list` reports the UHDR-class files still there; the bytes
- * of a write are lower-case hex. A call that cannot be done rejects, and the clear stops at that step and resumes at the next
- * launch. The same role and names on every platform (Kotlin `FileStore`, Swift `FileStore`, C# `IFileStore`).
+ * overwritten (every byte, run by run, then a sync, then the delete). `list` reports the UHDR-class files still there; the bytes
+ * of a write are lower-case hex. A call that cannot be done rejects, and the clear stops at that step; the next try, or the next launch,
+ * begins with the first step again. The same role and names on every platform (Kotlin `FileStore`, Swift `FileStore`, C# `IFileStore`).
  */
 export interface FileStore {
   list(): Promise<StoredFile[]>;
@@ -103,10 +106,16 @@ export interface FlowOptions {
   random?: RandomBytes;
   /** The pipe to the phone that holds the bundle: a restore then runs its object calls over it (SWR-MG-10). */
   link?: Link;
+  /** After how many turns a flow is taken for one that never ends. A test passes fewer. */
+  maxTurns?: number;
 }
 
 // A restore of a large history is a few turns per item; this only stops a flow that never ends.
 const MAX_TURNS = 100_000;
+
+// Not counted towards it (SWR-MG-06): the overwrite takes as many of these calls as the app's files are long. It cannot go on for ever on
+// them, because it asks for no more than its last listing holds, and a listing is counted.
+const FILE_WORK = ['overwriteFile', 'syncFile', 'deleteFile'];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function run(flow: FlowName, params: Record<string, unknown>, host: MigrationHost, options: FlowOptions = {}): Promise<any> {
@@ -129,9 +138,11 @@ async function run(flow: FlowName, params: Record<string, unknown>, host: Migrat
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function drive(flow: FlowName, first: any, latest: (answer: any) => void, host: MigrationHost, options: FlowOptions): Promise<any> {
+  const { maxTurns = MAX_TURNS } = options;
   let answer = first;
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
+  for (let turns = 0; turns < maxTurns; ) {
     if (answer.done) return answer.done;
+    if (!FILE_WORK.includes(answer.effect.type)) turns++;
     // The key a `deriveKey` effect asks for stays in the core (SWR-MG-32 (b)): the result carries its handle, the core
     // uses it in the turn that reads the result, and it is released as soon as that turn is over, whether it answered or threw.
     const held: { key?: BundleKey } = {};
@@ -143,7 +154,7 @@ async function drive(flow: FlowName, first: any, latest: (answer: any) => void, 
       if (held.key) releaseBundleKey(held.key);
     }
   }
-  throw new Error(`The ${flow} flow did not end in ${MAX_TURNS} turns`);
+  throw new Error(`The ${flow} flow did not end in ${maxTurns} turns`);
 }
 
 async function perform(e: FlowEffect, host: MigrationHost, { secret, keys, store, files, link, random = systemRandom }: FlowOptions, held: { key?: BundleKey }): Promise<Record<string, unknown>> {
@@ -151,12 +162,8 @@ async function perform(e: FlowEffect, host: MigrationHost, { secret, keys, store
     case 'now':
       // The pairing code's expiry reads the platform clock (SWR-MG-10).
       return { seconds: Math.floor(Date.now() / 1000) };
-    case 'random': {
-      const n = e.bytes as number;
-      const bytes = random(n);
-      if (bytes.length !== n) throw new Error(`The random source gave ${bytes.length} bytes, not ${n}`);
-      return { bytes: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') };
-    }
+    case 'random':
+      return { bytes: randomHex(random, e.bytes as number) };
     case 'deriveKey':
       if (secret === undefined) throw new Error('no secret to derive a key from');
       held.key = deriveBundleKey(secret, e.kdf as Record<string, unknown>);
@@ -171,9 +178,7 @@ async function perform(e: FlowEffect, host: MigrationHost, { secret, keys, store
       };
     case 'writeKeys':
       if (!keys) break;
-      for (const k of e.remove as string[]) keys.remove(k);
-      for (const [k, v] of Object.entries(e.set as Record<string, string>)) keys.putString(k, v);
-      return { ok: true };
+      return e.durable ? writeDurably(e, keys) : writeKeys(e, keys);
     case 'objectGet':
     case 'objectPut':
     case 'objectCreate':
@@ -187,13 +192,37 @@ async function perform(e: FlowEffect, host: MigrationHost, { secret, keys, store
       if (!link) break;
       return performLink(e, link);
     case 'listFiles':
-    case 'writeFile':
+    case 'overwriteFile':
     case 'syncFile':
     case 'deleteFile':
       if (!files) break;
-      return performFile(e, files);
+      return performFile(e, files, random);
   }
   return host.perform(e);
+}
+
+function writeKeys(e: FlowEffect, keys: KeyValueStore): Record<string, unknown> {
+  for (const k of e.remove as string[]) keys.remove(k);
+  for (const [k, v] of Object.entries(e.set as Record<string, string>)) keys.putString(k, v);
+  return { ok: true };
+}
+
+/**
+ * The same, for a write the core goes on from only once it is in storage (SWR-MG-08). A store may go on answering with a value it could
+ * not write: what was there is put back, or this run would act on what the next one never finds.
+ */
+function writeDurably(e: FlowEffect, keys: KeyValueStore): Record<string, unknown> {
+  const before = [...(e.remove as string[]), ...Object.keys(e.set as object)].map((k) => [k, keys.getString(k)] as const);
+  try {
+    return writeKeys(e, keys);
+  } catch {
+    for (const [k, v] of before) {
+      try {
+        if (v === null || v === undefined) keys.remove(k); else keys.putString(k, v);
+      } catch { /* what could not be written cannot always be put back either */ }
+    }
+    return { failed: true };
+  }
 }
 
 /** One link call. A link that breaks is reported to the core as failed; the core decides what that means (SWR-MG-11). */
@@ -209,16 +238,26 @@ async function performLink(e: FlowEffect, link: Link): Promise<Record<string, un
   }
 }
 
+function randomHex(random: RandomBytes, n: number): string {
+  const bytes = random(n);
+  if (bytes.length !== n) throw new Error(`The random source gave ${bytes.length} bytes, not ${n}`);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** One file call of the clear. A call that rejects is reported to the core as failed, and the clear stops at that step (SWR-MG-06). */
-async function performFile(e: FlowEffect, files: FileStore): Promise<Record<string, unknown>> {
+async function performFile(e: FlowEffect, files: FileStore, random: RandomBytes): Promise<Record<string, unknown>> {
   const path = (e.path as string | undefined) ?? '';
   try {
     switch (e.type) {
       case 'listFiles':
         return { files: await files.list() };
-      case 'writeFile':
-        await files.write(path, e.offset as number, e.data as string);
+      case 'overwriteFile': {
+        // The random bytes are made here, so they never cross into the core, which has no use for them.
+        const length = e.length as number;
+        const fresh = randomHex(random, e.random as number);
+        await files.write(path, e.offset as number, fresh.repeat(Math.ceil((length * 2) / fresh.length)).slice(0, length * 2));
         return { ok: true };
+      }
       case 'syncFile':
         await files.sync(path);
         return { ok: true };

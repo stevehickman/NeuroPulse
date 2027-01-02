@@ -55,6 +55,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     val cardiacWarningAcknowledged by gatt.cardiacWarningAcknowledged.collectAsState()
     val pairingRequired by gatt.pairingRequired.collectAsState()
     val adapterState by gatt.adapterState.collectAsState()
+    val compileWarnings by services.compileWarnings.collectAsState()
 
     val edf = services.edfDownload
     val fileTransfer = services.platform.rememberFileTransfer()
@@ -107,6 +108,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             }
         }
         val programming = programMode
+        val sender = services.openProfile.id
         // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
         // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
         scope.launch {
@@ -149,37 +151,31 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             // SWR-UP-01/-02: the upload is not over when the last chunk is written. The helmet's report decides whether it
             // holds the protocol, and the library marks the family used for a confirmed or an unknown outcome, never for a
             // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
-            // marks nothing.
+            // marks nothing. The recorder waits for that report, because this screen may be gone before it comes.
             if (result is ProtocolUploader.Result.Success) {
-                scope.launch {
-                    val verdict = uploader.verify(result.sentHash)
-                    services.protocolLibrary.recordUploadResult(
-                        entry, result.sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal,
-                    )
-                    // The "sent" message above was true when it was shown; this says what the helmet then decided, whatever its
-                    // reason. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3).
-                    // A final answer for other bytes says nothing about this upload: the helmet may hold something else.
-                    // A write the link refused never reached the helmet, so no answer is not "stored": it is shown as a refusal
-                    // unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
-                    val cause = verdict.causeFor(result.sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
-                    // Autonomous says "stored" only when the helmet holds the protocol (SWR-UP-02, SWR-HV-08, as the flow of the retired SwiftUI app did): every
-                    // refusal, and an answer for other bytes, is shown instead and nothing is reported stored.
-                    if (programming) {
-                        snackbar.showSnackbar(
-                            when (val outcome = ProgrammingOutcome.of(cause)) {
-                                is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
-                                ProgrammingOutcome.Stored -> storedOnHub
-                            },
-                        )
-                    } else {
-                        cause?.let { snackbar.showSnackbar(refusalText.getValue(it)) }
-                    }
-                }
+                services.showCompileWarnings(sender, result.warnings)
+                services.uploadRecorder.follow(entry, result.sentHash, result.upload, autonomous = programming, sender)
             }
             showMenu = false
             programMode = false
             if (!(programming && result is ProtocolUploader.Result.Success)) snackbar.showSnackbar(message)
         }
+    }
+
+    // What the helmet decided, once it is known and this tab is open (SWR-UP-02, SWR-HV-08): a refusal, or for Autonomous that the protocol is
+    // stored. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3). Said again if the screen goes before the message has had its time.
+    val uploadNotice by services.uploadRecorder.notice.collectAsState()
+    val uploadWords = when (val outcome = uploadNotice?.outcome) {
+        null -> ""
+        is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
+        ProgrammingOutcome.Stored -> storedOnHub
+    }
+    LaunchedEffect(uploadNotice, uploadWords) {
+        val notice = uploadNotice ?: return@LaunchedEffect
+        // A browser builds a screen before it has loaded the words. This runs again when it has them.
+        if (uploadWords.isEmpty()) return@LaunchedEffect
+        snackbar.showSnackbar(uploadWords)
+        services.uploadRecorder.told(notice)
     }
 
     consentNeeded?.let { missing ->
@@ -280,6 +276,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 { EdfDownloadSection(edf, session.epoch, fileTransfer) }
             } else null,
             onConnect = requestConnect,
+            // SWR-PF-04 (a): what the fleet predicts for a part fitted now, put to whoever is about to start a session. It blocks nothing.
+            beforeSession = { PredictionReminderCards(services) },
             onChooseProtocol = { showMenu = true },
             // The Session tab opens only once first-run setup has finished (the first-setup gate), as the card of the retired SwiftUI app appeared on its complete step.
             onProgramAutonomous = { programMode = true; showMenu = true },
@@ -302,6 +300,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 1 -> ({ clinicianViewGrant = liveViewGrants.single().id })
                 else -> ({ choosingClinician = true })
             },
+            compileWarnings = compileWarnings,
+            onDismissCompileWarnings = services::dismissCompileWarnings,
         )
     }
 }

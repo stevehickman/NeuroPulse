@@ -140,6 +140,9 @@ The **most-limiting** modality/module sets the protocol envelope. **Module const
 independently of modality** (the user's point): e.g., [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (1064 smart) adds on-module electronics
 (ATtiny + [FETs](GLOSSARY.md#fet)) limits the base T1-A lacks; T2-D (1170) adds a [TEC](GLOSSARY.md#tec). The whole envelope is ⊂ survival (§1).
 
+> **Since 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): T1-C is on hold, and 1170 nm is delivered by a
+> separate applicator, not a T2-D module. The rule is unchanged: the applicator's limits join the intersection the same way.
+
 ### 3.2 First-pass modality drivers (numbers pending datasheets + THERM-1a)
 
 | Modality | Pulls in the… | Driver | Class |
@@ -154,7 +157,7 @@ independently of modality** (the user's point): e.g., [T1-C](GLOSSARY.md#t1-a-t1
 | Visual stim ([micro-LED](GLOSSARY.md#micro-led) goggles) | — ([MPE](GLOSSARY.md#mpe) is temp-independent) | LED operating range; safety is [IEC 62471](GLOSSARY.md#iec-62471) MPE | Safety (optical) |
 | EC lens | **low-temp** | bistable EC switching slows/stalls cold (failsafe clears to 75 %) | Efficacy/function |
 | Active [EMF](GLOSSARY.md#emf) cancel ([fluxgate](GLOSSARY.md#fluxgate-magnetometer)) | edges | fluxgate temp drift degrades cancellation accuracy | Efficacy (shielding) |
-| **Shared electronics** (RT1062 / [STM32G071](GLOSSARY.md#stm32g071) / [eMMC](GLOSSARY.md#emmc) / supercap) | **base envelope (all protocols)** | industrial-grade parts set the absolute floor/ceiling every protocol inherits | Safety/function |
+| **Shared electronics** ([STM32N657](GLOSSARY.md#stm32n657) / [STM32G071](GLOSSARY.md#stm32g071) / [eMMC](GLOSSARY.md#emmc) / supercap) | **base envelope (all protocols)** | industrial-grade parts set the absolute floor/ceiling every protocol inherits | Safety/function |
 
 **Reading:** the *high-temp* bound is set by the thermal modalities (PBM, and 1170 TEC tightest) and is an
 **output of the THERM-1a CFD** (which sweeps ambient) — so we are not deriving it from scratch. The

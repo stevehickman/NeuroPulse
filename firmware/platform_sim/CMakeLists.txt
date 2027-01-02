@@ -58,7 +58,6 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_upload_check.c
     ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
     ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-102: the factory-reset command, routed by magic from the same mailbox
-    ../hub_control/src/np_token_cmd.c          # REQ-FWHUB-110: the new-token command, routed by magic from the same mailbox
     ../hub_control/src/np_profile_cmd.c        # REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34)
     ../hub_control/src/np_profile_open.c       # REQ-FWHUB-139 (d) to (f): the open profile
     ../hub_control/src/np_proto_verify.c
@@ -117,6 +116,10 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_ppx_config.c
     ../hub_control/src/np_session_stop.c
     ../hub_control/src/np_warranty_token.c
+    ../hub_control/src/np_transfer_secret.c     # REQ-FWHUB-146: np_hub_control_app_main settles a hand-over
+    ../hub_control/src/np_retained_store.c      # REQ-FWHUB-148: over np_sim_storage.c, which keeps none
+    ../hub_control/src/np_modref_book.c
+    ../hub_control/src/np_module_ref.c
     ../hub_control/src/np_pairing_table.c
     ../hub_control/src/np_pairing_reset.c        # REQ-FWHUB-103: task_protocol_rx polls it; the sim binds no toggle, so it never clears
     # the storage they keep their settings in: the store over LittleFS, in the device's own Config-instance geometry (np_sim_gatt.c)
@@ -132,6 +135,11 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_hub_freertos_hooks.c
     ../hub_control/src/np_module_registry.c
     ../hub_control/src/np_session_log.c
+    ../hub_control/src/np_prediction_store.c     # REQ-FWHUB-150: the GATT table and the hub's boot name it; its file is np_sim_storage.c's
+    ../hub_control/src/np_prediction_resolve.c   # REQ-FWHUB-150 (e): the hub's boot installs it
+    ../hub_control/src/np_port_auth.c     # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict
+    ../hub_control/src/np_fault_state.c   # REQ-FWHUB-151: the logger notes each fault it writes
+    ../hub_control/src/np_storage_health.c   # REQ-FWHUB-153: read at bring-up; the twin has no eMMC to read
     ../hub_control/src/np_session_count.c
     ../hub_control/src/np_ppx_roles.c
     ../hub_control/src/np_adaptation_log.c     # np_session_log.c flushes the adaptation ring
@@ -266,7 +274,10 @@ add_library(np_sim_pbm STATIC
 target_include_directories(np_sim_pbm PUBLIC ${NP_SIM_INCLUDES})
 target_compile_definitions(np_sim_pbm PUBLIC NP_FREERTOS_POSIX_HOST _GNU_SOURCE)
 target_compile_options(np_sim_pbm PRIVATE -std=gnu11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
-target_link_libraries(np_sim_pbm PUBLIC np_crypto np_littlefs m pthread)
+target_link_libraries(np_sim_pbm PUBLIC np_crypto np_littlefs
+    # the host build of common/npps-boot (the transfer secret's digest, the module reference), as the device's hub links it
+    ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS} m pthread)
+add_dependencies(np_sim_pbm np_bootloader_npps_boot_host)
 foreach(w ${NP_SIM_WRAPPED_LOGS})
     target_link_options(np_sim_pbm PUBLIC "LINKER:--wrap=${w}")
 endforeach()

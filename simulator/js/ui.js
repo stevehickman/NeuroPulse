@@ -210,7 +210,7 @@ export class UIManager {
     // firmware when it is a module there.  This one is driven by no shipped protocol, so a switch is the only way to see it without the
     // firmware: it says "in use", for the demonstration.  (The intranasal probe and the cervical pads come from protocols now.)
     const ACCESSORIES = [
-      { key: 'hapticPad',   label: 'Mastoid Haptic Pad',   sub: 'Show in use · 40 Hz LRA · on the helmet' },
+      { key: 'hapticPad',   label: 'Haptic Pad (temple)',  sub: 'Show in use · 40 Hz · on the helmet' },
     ];
 
 

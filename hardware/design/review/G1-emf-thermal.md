@@ -274,12 +274,12 @@ The smaller surface costs 0.19 K. Removing the foam gives back 0.02 K. No safety
 
 | ID | Conflict | Use for now |
 |---|---|---|
-| **G1-01** | **Shield net.** DRL output (HWD §4.3) against hub/system ground (HEXZM §5.3(b)). Note D §4.1 L-3 carries both as "decided" | Neither. EE decides, `OI-SHELL2-16` |
-| **G1-02** | **Film.** ≥ 0.18 W/K against "≥ 100 µm" (SINK §4). Catalogue film meets the second and not the first. Note D §1.5 and §5.5 repeat "met by ≥ 100 µm" | 0.18 W/K, `OI-SINK-11` |
+| **G1-01** | **Shield net.** DRL output (HWD §4.3) against hub/system ground (HEXZM §5.3(b)). Note D §4.1 L-3 carries both as "decided" | Neither. EE decides: `OI-SHELL2-16` |
+| **G1-02** | **Film.** ≥ 0.18 W/K against "≥ 100 µm" (SINK §4). Catalogue film meets the second and not the first. Note D §1.5 and §5.5 repeat "met by ≥ 100 µm" | 0.18 W/K; `OI-SINK-11` |
 | **G1-03** | **Coil position.** Inner face of the bowl (BOWL §3.1) against "not stated relative to the mu-metal" (SINK §7.1) | Open. It decides whether formers use gap space or exterior space |
 | **G1-04** | **Via material.** Polymer (GEOM §3.2) against copper (SINK §2.1). Same as note D C-11 | Open, `OI-SINK-08` |
 | **G1-05** | **Via resistance.** 0.0059 m²K/W (SINK §5) against 0.0096 (COOL §3) | 0.0059 when quoting SINK results; say which |
-| **G1-06** | **Via against the shield.** Copper vias through both bowls against `REQ-EMI-10` and an unbroken mu-metal liner *(inference)* | Open, `OI-SINK-12` |
+| **G1-06** | **Via against the shield.** Copper vias through both bowls against `REQ-EMI-10` and an unbroken mu-metal liner *(inference)* | Open: `OI-SINK-12` |
 | **G1-07** | **Where the via ends.** Hub heatsink (COOL §6.7, `NP-TOOL-HUB-001` §2) against the outer bowl (SINK `SINK-D-2`). Same as note D C-12 | Outer bowl |
 | **G1-08** | **Coil heat.** Hub (`NP-PWRSRC-001` §4.4) against the outer bowl (HEXZM §5.3.1). Same as note D C-14 | Windings on the bowl; driver loss wherever the driver sits |
 | **G1-09** | **Outward resistance.** 0.335 m²K/W (CAV §8.2), 0.350 or 0.355 (SINK §3.1; BOWL §2). They differ in the foam and surface-film assumptions. Note C §6.5 quotes 0.393 from an older study, which predates the deletion *(inference)* | 0.335 for the decision record; run the SINK model for design |
@@ -313,13 +313,13 @@ Note D's stack, its ±0.80 mm clamp figure, its spreader summary and its reading
 | `OI-BIBEMF-04` | Whether magnetic immunity testing needs L2 | Any change to L2 |
 | `OI-BIBEMF-05` | Whether active cancellation is worth its cost | Worth asking before the driver and formers are designed *(inference)* |
 | `OI-BIBEMF-07` | No BOM line for the stack | Cost of every item in §1 |
-| `OI-SHELL2-16` (new) | DRL against system ground (G1-01) | DRL circuit, latch contacts, boss pins |
-| `OI-SINK-11` (new) | Film conductivity (G1-02) | Film selection |
-| `OI-SINK-12` (new) | Via mass, separable joint and shield crossing (§5.2, G1-06) | Via, socket and both bowls |
+| `OI-SHELL2-16` | DRL against system ground (G1-01) | DRL circuit, latch contacts, boss pins |
+| `OI-SINK-11` | Film conductivity (G1-02) | Film selection |
+| `OI-SINK-12` | Via mass, separable joint and shield crossing (§5.2, G1-06) | Via, socket and both bowls |
 | `OI-FWHUB-73` | EEG chip's DRL amplifier is off in firmware; needs `OI-SHELL2-16` answered first | DRL circuit |
 | `OI-THCOOL-05` | Via interface resistance (contact, spreading, sink) | Via contact; close with `OI-SINK-08` and `OI-SINK-12` |
 
-The three marked *new* were raised on 2026-12-25 from this review. They are drafted on the branch `claude/emf-thermal-open-items` and are not on `main` until that is merged. The numbers could change if another pull request takes them first.
+`OI-SHELL2-16`, `OI-SINK-11` and `OI-SINK-12` were raised on 2026-12-27 from this note's findings G1-01, G1-02 and G1-06. The first drafts, of 2026-12-25, were lost before they reached `main`.
 
 Tests that would settle figures here, none run: `EMF-1`, `EMF-1a` to `-1f`, `EMF-1-SINK-1`, `EMF-1-SINK-2`, `EMF-2`, `EMF-3`, `THERM-1b`.
 

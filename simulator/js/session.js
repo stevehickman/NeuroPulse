@@ -174,7 +174,7 @@ export class SessionEngine {
       pattern: m.tms?.pattern ?? 'rTMS',
     };
 
-    // ── Intranasal Y-probe, cervical VNS pads, mastoid haptic pad ─────────────────────────────────────────────────
+    // ── Intranasal Y-probe, cervical VNS pads, haptic pad ─────────────────────────────────────────────────────────
     // Accessories of their own (NP-SIM-FW-001 §21): `active` is what puts one in use, and so on screen, while the session runs.
     const intranasalState = {
       active: live && (m.intranasal?.active ?? false),

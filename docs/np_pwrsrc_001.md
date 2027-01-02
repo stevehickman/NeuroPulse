@@ -4,9 +4,9 @@
 
 **Document:** NP-PWRSRC-001
 
-**Revision:** 8
+**Revision:** 10
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; not a tooling, firmware or release baseline. Every numeric value is derived from the cited specifications, from the authored protocol library, or from the two committed scripts named in §1; none is measured. **Modifies no locked section.** CLAUDE.md §2 (charger policy) and §4 (power table) are read, quoted and analysed but not edited — §12 and §13 say what they would have to become and route the change to the principal.
 
@@ -29,6 +29,14 @@
 **Parent Document:** NP-PWR-BUDGET-001
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The software, the protocol library and `hardware/profiles/hw-v1.json` are still version 1, so
+> the results here describe what is built today, not the new helmet. No figure is recomputed and no limit changes.
+> Vascular Baseline and the two 1064 nm protocols are to leave the shipped library if Clinical agrees; until then they
+> stay, and so do their figures here.
 
 > **⚠ READ FIRST — three answers, before the analysis that produced them.**
 >
@@ -1167,7 +1175,7 @@ of discharge.**
 
 > **`OI-PWRSRC-11` — BLOCKING for `OI-PWR-13`.** How long can the hub hold its rails after the last
 > source is removed, and is that longer than a safe stimulation ramp-down? CLAUDE.md §3 requires a
-> hardware-enforced **30 s tDCS ramp** — **certainly longer than any plausible hold-up.** So either the
+> **30 s tDCS ramp** (the hub's software commands it; no hardware enforces it, `NP-DT-001` `DI-SAFE-07`) — **certainly longer than any plausible hold-up.** So either the
 > ramp has a defined power-loss exception or the discharge path must be passive and rail-independent.
 > **A pre-existing gap in the single-source design that multi-source makes visible.**
 
@@ -1426,7 +1434,7 @@ the redaction pattern needs no correlation work, while the raw value would.
 
 | Processor | Class | Can it see a rail? |
 |---|---|---|
-| [i.MX RT1062](GLOSSARY.md#imx-rt1062) main | **B** | Negotiates PD, so it knows the contract. Owns the [session runner](GLOSSARY.md#session-runner) and the governor |
+| [STM32N657](GLOSSARY.md#stm32n657) main | **B** | Negotiates PD, so it knows the contract. Owns the [session runner](GLOSSARY.md#session-runner) and the governor |
 | [STM32G071](GLOSSARY.md#stm32g071) safety MCU | **C**, bare-metal, ~1,600 lines / 9 modules | **Owns every stimulation enable [GPIO](GLOSSARY.md#gpio) and has no representation of available power** (`OI-PWR-13`) |
 
 **The tempting design puts arbitration in the safety MCU, and it is the wrong call.** PD contract
@@ -1585,7 +1593,7 @@ an owner-signed action on the owning register.
 
 | ID | Sev | Hazard | Cause | Consequence | Control | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| **RISK-PWRSRC-01** | **High** | Stimulation continues into a collapsing rail after the last source is removed | No battery; the 22 F supercapacitor is specified for duty-cycle transients, not hold-up; no hold-up requirement exists | Uncontrolled termination of an active tDCS/tACS/VNS output, bypassing the hardware-enforced 30 s ramp | `PWR_ADEQUATE` latched Class C input (D-6) + a **passive** discharge path independent of the rails. `OI-PWRSRC-11` must dimension the hold-up first. **Rev 4 (2026-10-28): the cable pull is now the accepted way for a wearer to stop a session when the app link is unavailable (`OI-UI-KMP-09`, `NP-SW-001` `SWR-SS-08`), and the user instruction `IFU-01` in `NP-IFU-001` is held until this risk is measured** | Safety + EE | **OPEN — BLOCKING for `OI-PWR-13` and for `IFU-01`** |
+| **RISK-PWRSRC-01** | **High** | Stimulation continues into a collapsing rail after the last source is removed | No battery; the 22 F supercapacitor is specified for duty-cycle transients, not hold-up; no hold-up requirement exists | Uncontrolled termination of an active tDCS/tACS/VNS output; for tDCS, without the 30 s ramp, which the hub's software commands and which no hardware enforces (`NP-DT-001` `DI-SAFE-07`: the safety MCU's slope check is not built), so no independent barrier stands behind it | `PWR_ADEQUATE` latched Class C input (D-6) + a **passive** discharge path independent of the rails. `OI-PWRSRC-11` must dimension the hold-up first. **Rev 4 (2026-10-28): the cable pull is now the accepted way for a wearer to stop a session when the app link is unavailable (`OI-UI-KMP-09`, `NP-SW-001` `SWR-SS-08`), and the user instruction `IFU-01` in `NP-IFU-001` is held until this risk is measured** | Safety + EE | **OPEN — BLOCKING for `OI-PWR-13` and for `IFU-01`** |
 | **RISK-PWRSRC-02** | **High** | A protocol is permitted that the assembly cannot thermally sustain | Governor checks watts against contract only; the thermal budget is not a computable number anywhere | Scalp reaches the applied-part limit during an otherwise valid session, on a source the buyer was told would run it | `min(electrical, thermal)`, thermal bound provisionally the **conservative 28 W** | Firmware + Thermal | **OPEN — `OI-PWRSRC-12`** |
 | **RISK-PWRSRC-03** | **High** | Cumulative thermal dose accumulates unbounded at the interlock ceiling | The 42 °C interlock caps temperature and has no duration input; a cascaded protocol runs for hours at the ceiling — 292 CEM43 in one session | Thermal injury from a session in which every real-time interlock functioned correctly throughout | D-8: predicted-dose check at admission (B) + measured time-at-limit counter (C). `OI-PWRSRC-01` | Safety + Thermal | **OPEN — the §5 finding** |
 | **RISK-PWRSRC-04** | Medium | Measured EMF shielding degraded by a new power inlet | Switched high current inside the occipital-arch assembly; Layer 5 qualified for USB-C only | The primary **measured** technical claim fails at qualification, after tooling | Mains outside the shielded volume (D-4); any new inlet bench-verified, not argued | EE + EMC | **OPEN — inherits `OI-PWR-12`** |
@@ -1632,7 +1640,7 @@ Fresh family, append-only, never renumbered — `NP-CONV-001` §4.
 | **OI-PWRSRC-08** | **What PD contract can a power bank actually hold, for a full session, at end of charge?** CLAUDE.md §4 defines Autonomous as running *"from any USB-C PD power bank"* and gives no envelope. **Autonomous is CLAUDE.md §1's primary competitive moat, and its width is undocumented** (§7.2) | Product + EE. Blocks §13's Autonomous column |
 | **OI-PWRSRC-09** | **The 24 V emitter rail's converter topology inverts at EPR** — 20 V in is a boost, 48 V EPR is a buck, resized ~40 W → ~232 W with ~19 W of loss inside the hub (§7.3) | EE. Gates S-2 |
 | **OI-PWRSRC-10** | **Is an IEC 62368-1 commodity PD brick adequate for a device with conductive applied parts under IEC 60601-1?** *"The certified charger is the barrier"* does not identify which standard certified it. **This applies to the inlet that ships today**, and CLAUDE.md §2's *"any PD-compliant charger must work"* is the stance under test (§9.3a) | **Regulatory + EE. BLOCKING for `VE-11`** |
-| **OI-PWRSRC-11** | **Dimension the hub's hold-up.** No battery; the 22 F supercapacitor is specified for duty-cycle transients, and no controlled document gives its rail voltage or usable depth of discharge. CLAUDE.md §3's hardware-enforced **30 s tDCS ramp** is certainly longer than any plausible hold-up (§10.1) | **Safety + EE. BLOCKING for `OI-PWR-13` and, since Rev 4, for `IFU-01` in `NP-IFU-001`** (the cable pull is the accepted link-independent stop, `SWR-SS-08`). Pre-exists multi-source |
+| **OI-PWRSRC-11** | **Dimension the hub's hold-up.** No battery; the 22 F supercapacitor is specified for duty-cycle transients, and no controlled document gives its rail voltage or usable depth of discharge. CLAUDE.md §3's **30 s tDCS ramp** (commanded by the hub's software, not enforced by hardware) is certainly longer than any plausible hold-up (§10.1) | **Safety + EE. BLOCKING for `OI-PWR-13` and, since Rev 4, for `IFU-01` in `NP-IFU-001`** (the cable pull is the accepted link-independent stop, `SWR-SS-08`). Pre-exists multi-source |
 | **OI-PWRSRC-12** | **The thermal budget must become a number the governor can read.** §7.0 shows it binds below the electrical budget in every row. Until it exists, use the conservative **28 W**, marked provisional as `SR-FAN-03`'s constants are | **Firmware + Thermal. BLOCKING for `OI-PWRSRC-14`** |
 | ~~**OI-PWRSRC-13**~~ | ~~**One source of truth for `TILE_W`, the overhead constant and the thermal constants, emitted into both the TypeScript audits and the C runtime, with a CI check that they agree.** Three committed scripts and a future hub governor read the same model in two languages~~ **CLOSED 2026-09-26 (Rev 3, GitHub #440).** Source: `hardware/np_pbm_model.json`, 17 constants, each with its source and status (provisional / placeholder / external limit). TS audits read it via `scripts/pbm-model.ts`. The C runtime gets `firmware/hub_control/include/np_pbm_model.generated.h` as scaled integers (mW, 0.1 °C, s). `scripts/check-pbm-model.ts` is a CI gate with a self-test: header ≡ JSON, and no script binds a model constant to a literal. **This guarantees one number, not a correct one:** every value stays provisional until `OI-PWR-01`. A C-side no-literal rule waits for `OI-FWHUB-09` to write the governor body | Firmware + CI. `NP-CONV-001` §8. **CLOSED** |
 | **OI-PWRSRC-14** | **The purchaser-facing display is blocked on the thermal budget, the predicted dose and the tier/entitlement state** (§12.3 items 3, 4, 7). Not blocked on hardware. **Shipping earlier means shipping the F3-b-as-F3-a and F4-as-F3 defects deliberately** | Product + App. **Blocked, not pending** |
@@ -1732,3 +1740,5 @@ safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-12 | NeurOne Systems Engineering | **§20: the `OI-PWRSRC-24` row, closed. §2.1's correction note has said "Recorded as `OI-PWRSRC-24`" since Rev 1 and the table had no row; the row records that correction (1,775 W is a real demand, not a compiler artefact) and that nothing was left open.** `NP-CONV-001` `OI-CONV-11`. No figure changes. |
 | 8 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 9 | 2027-01-01 | NeurOne Systems Engineering | **§10.1, `RISK-PWRSRC-01` and `OI-PWRSRC-11` no longer call the 30 s tDCS ramp hardware-enforced (`OI-FMEA-18`): the hub's software commands it, and no independent barrier stands behind it. No score, control or open question changed.** |
+| 10 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). The governor table: the main processor is the STM32N657 (2026-12-22). No figure is recomputed and no limit changes.** |

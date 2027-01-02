@@ -391,7 +391,7 @@ is built.
 
 | Area | In one line | Owning detail |
 |------|-------------|---------------|
-| Processors | Main STM32N657 (Class B; port from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) pending, `OI-FWHUB-55`) + safety STM32G071 (Class C) | `CLAUDE.md` §4.1 · `docs/reference/hardware-detail.md` |
+| Processors | Main STM32N657 (Class B; port from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) not finished, `OI-FWHUB-55`) + safety STM32G071 (Class C) | `CLAUDE.md` §4.1 · `docs/reference/hardware-detail.md` |
 | Storage | Industrial eMMC, [LittleFS](GLOSSARY.md#littlefs), write-protected firmware, separate UHDR and SHDR partitions | `docs/np_fw_emmc_002.md` · `docs/np_soup_lfs_001.md` |
 | Connectivity | USB-C default; [Bluetooth LE](GLOSSARY.md#ble) and Wi-Fi from the hub, never the headset | `CLAUDE.md` §4.1 |
 | Control hub | Cranial socket interface, [I2C](GLOSSARY.md#i2c) fan-out, PD front end | `docs/np_hw_hub_001.md` · `docs/np_fw_hub_001.md` |

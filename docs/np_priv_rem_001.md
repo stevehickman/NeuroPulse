@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-REM-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-15
+**Date:** 2026-12-27
 
 **Status:** ACTIVE
 
@@ -817,12 +817,12 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Step 1 — Age gate in app consent flow (Month 3):**
 - Add the minimum age declaration checkbox as the first screen of the consent flow, per NP-APP-ROADMAP-001 §9.2.
   - *"The consent flow" here means the whole onboarding chain — age gate → biometric/BIPA disclosure → research consent — not the research-consent screens alone. CLAUDE.md Rev 37 §6.2 reordered the research-consent screens so that the reciprocity screen (L4 + L1) comes first among them; the age gate still precedes all of it. The two orderings are about different sequences and do not conflict. Verified against the onboarding chain in `app/ios/NeurOne/NeurOneApp.swift` (`presentNextOnboardingStep()`), which gates on `ageConfirmed` before anything else.*
-- Text: "I confirm I am 16 years of age or older." (Not pre-ticked. Required to proceed.)
-- Legal counsel confirms 16 is correct (OI-PA-01). Expected outcome: yes — covers [COPPA](GLOSSARY.md#coppa) (13), most EU GDPR member states (16), BIPA (adults-only for written release), UK Children's Code (18 for some data types, but NeurOne's use is therapeutic not commercial).
+- Text: "I confirm I am 18 years of age or older." (Not pre-ticked. Required to proceed.)
+- The threshold is 18 (the principal, 2026-12-27; it was 16). Legal counsel confirms it (OI-PA-01). Expected outcome: yes — covers [COPPA](GLOSSARY.md#coppa) (13), most EU GDPR member states (16), BIPA (adults-only for written release), UK Children's Code (18 for some data types, but NeurOne's use is therapeutic not commercial).
 - The age declaration is stored in UHDR as a consent record: `age_declaration_accepted: bool` + `age_declaration_date: week_ordinal` (no precise timestamp).
 
 **Step 2 — Privacy notice update:**
-- Add to the app privacy notice: "NeurOne is intended for use by individuals aged 16 and older. If you are under 16, please do not use this app."
+- Add to the app privacy notice: "NeurOne is intended for use by individuals aged 18 and older. If you are under 18, please do not use this app."
 - For EU GDPR: mention that parental or guardian consent is required for users under the applicable member state age threshold if they use the app.
 
 **Step 3 — T2 minor patient pathway (Month 9, before T2 clinical launch):**
@@ -1143,3 +1143,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the engine is implemented in `common/npps-core`, not `firmware/anon/`, and the performer is a software engineer for the Rust core (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2). The step's tasks, its reviewer and its gate are unchanged.** |
 | 13 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the hub's firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07 closed), no longer only retired; the step's tasks are unchanged.** |
 | 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 15 | 2026-12-27 | NeurOne Software Engineering | **STEP-36: the declaration text and the privacy-notice line say 18, not 16 (the principal, 2026-12-27).** |

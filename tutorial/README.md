@@ -61,10 +61,15 @@ never ships in an app. So its strings stay out of the apps' files, their transla
 
 ## Keeping it true
 
-Every answer was checked against the file its `cite` names, on `origin/main` at `5693d066` (2026-12-06). The tutorial goes stale the way any
-second copy of a fact does. When a change moves one of these, update the question in the same change:
+Every answer was checked against the file its `cite` names, on `origin/main` at `5693d066` (2026-12-06). On 2027-01-02, at
+`9b868aff`, these were checked again and corrected: the main processor, the safety link's frames, protocol signing keys, the
+presence gate, the SHDR link, the merge queue, the revision fragments and the folder counts. The rest was only read for
+conflicts with `CLAUDE.md`. The tutorial goes stale the way any second copy of a fact does. When a change moves one of these, update the question in the same change:
 
 - the safety MCU gate order, status bits or enable masks (`firmware/safety_mcu/`, `firmware/common/include/np_spi_wire_types.h`)
+- the frames between the hub and the safety MCU, and their sizes (`firmware/common/include/np_spi_wire_types.h`)
+- who signs a protocol and which keys the hub accepts (`docs/np_fw_hub_001.md` section 7.3, `REQ-SW03-73`)
+- the main processor (`CLAUDE.md` §4.1)
 - the heartbeat, watchdog or IWDG figures (`firmware/common/include/np_shared_constants.h`, `np_safety_config.h`)
 - the consent admission order or withdrawal logic (`common/core/.../consent/`)
 - the transfer-encryption table and the upload challenge (`docs/np_fw_hub_001.md` section 2.5, `REQ-FWHUB-97`)

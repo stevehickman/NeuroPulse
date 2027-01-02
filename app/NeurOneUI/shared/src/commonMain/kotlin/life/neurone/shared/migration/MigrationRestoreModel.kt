@@ -1,5 +1,6 @@
 package life.neurone.shared.migration
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,7 +77,9 @@ class MigrationRestoreModel(
     private val storageChecks: Boolean = false,
     /**
      * Runs when a restore has put keys in the store. The restore writes them straight to it, under every store that read them when the
-     * app started, so the host passes the call that makes those stores read them again (`OI-PRIV-19`).
+     * app started, so the host passes the call that makes those stores read them again (`OI-PRIV-19`). It runs as soon as they are written,
+     * before the old phone is told and before the recordings are copied, and for a restore that stopped once it had written a part
+     * ([MigrationFlow.run]).
      */
     private val onRestored: () -> Unit = {},
 ) {
@@ -172,19 +175,21 @@ class MigrationRestoreModel(
         }
         var recordings: WaveformRestoreResult? = null
         val done = try {
-            MigrationFlow.run("restore", params, host, secret, keys, place.store, random = random).also { r ->
+            MigrationFlow.run("restore", params, host, secret, keys, place.store, random = random, onRestored = onRestored).also { r ->
                 // The recordings are restored under the same secret, only from a health-data backup, and only after the rest has opened.
                 if (r["ok"]!!.jsonPrimitive.boolean && restoreReportOf(r).kind == BackupKind.UHDR) recordings = if (place.carriesRecordings) waveforms?.restore(place, secret) else null
             }
+        } catch (cutShort: CancellationException) {
+            throw cutShort
+        } catch (ignored: Exception) {
+            null // The key-value store itself failed (a full disk), as for a clear.
         } finally {
             secret.destroy()
         }
-        if (done["ok"]!!.jsonPrimitive.boolean) {
-            // The restore wrote its keys straight to the store, under every cache that read them at launch.
-            onRestored()
+        if (done != null && done["ok"]!!.jsonPrimitive.boolean) {
             state.value = RestoreStep.Done(restoreReportOf(done).withWaveforms(recordings))
         } else {
-            val reason = done["reason"]!!.jsonPrimitive.content
+            val reason = done?.get("reason")?.jsonPrimitive?.content ?: "step_failed"
             // A secret that does not open the backup is the person's to retry; every other reason ends the restore.
             state.value = if (reason == "authentication_failed") {
                 RestoreStep.EnterSecret(info, SecretProblem(reason, null, MessageGroup.REASONS))

@@ -37,7 +37,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import life.neurone.core.platform.formatFixed
@@ -94,6 +97,8 @@ fun SessionScreen(
     /** The phone's own HRV (SDNN, ms) for this session, read-only and for display only; null where the host has none. */
     /** Shown under a finished session: the offer to download its recording (Download), or nothing where the host keeps none. */
     finishedContent: (@Composable () -> Unit)? = null,
+    /** Shown above the offer to choose a protocol while no session runs and a helmet is connected; it never holds a session back. */
+    beforeSession: (@Composable () -> Unit)? = null,
     /** Opens the protocol menu to program a protocol for Autonomous (no phone needed); null hides the offer (first-run setup not finished). */
     onProgramAutonomous: (() -> Unit)? = null,
     /**
@@ -101,6 +106,9 @@ fun SessionScreen(
      * would show anything live.
      */
     onShowClinician: (() -> Unit)? = null,
+    /** What the compiler warned of in the protocol last sent (`REQ-NPPS-71` (e)); empty when there is nothing to say, or once dismissed. */
+    compileWarnings: List<String> = emptyList(),
+    onDismissCompileWarnings: () -> Unit = {},
 ) {
     var showStopConfirm by remember { mutableStateOf(false) }
     // The controls follow the helmet's state (SWR-SS-05): a paused session is still a session in progress.
@@ -118,6 +126,12 @@ fun SessionScreen(
 
         ConnectionBanner(connectionState)
         Spacer(Modifier.height(16.dp))
+
+        // Shown whether or not the link is still up: it is about the protocol that was sent.
+        if (compileWarnings.isNotEmpty()) {
+            CompileWarningsCard(compileWarnings, onDismissCompileWarnings)
+            Spacer(Modifier.height(16.dp))
+        }
 
         if (connectionState == ConnectionState.CONNECTED) {
             if (pairingRequired) {
@@ -159,6 +173,7 @@ fun SessionScreen(
                     finishedContent()
                     Spacer(Modifier.height(16.dp))
                 }
+                beforeSession?.invoke()
                 Button(onClick = onChooseProtocol, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.session_choose_protocol_button))
                 }
@@ -584,6 +599,30 @@ internal fun PairingRequiredCard() {
             Text(stringResource(Res.string.ble_pairing_required_title), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(Res.string.ble_pairing_required_body), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/**
+ * The compiler's warnings for the protocol that was just sent (`REQ-NPPS-71` (e)). A card in the screen and not a dialog: an accepted
+ * upload starts the session at once, and a dialog would cover the panic control (`SWR-SS-09`).
+ */
+@Composable
+private fun CompileWarningsCard(warnings: List<String>, onDismiss: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(Res.string.upload_compile_warnings_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(Res.string.upload_compile_warnings_body), style = MaterialTheme.typography.bodyMedium)
+            warnings.forEach { warning ->
+                Spacer(Modifier.height(8.dp))
+                Text(warning, style = MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_ok)) }
         }
     }
 }

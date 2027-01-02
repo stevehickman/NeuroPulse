@@ -14,7 +14,7 @@
 
 | Market | Is T1 a regulated device there? (engineering reading, unconfirmed) | If it is | If it is not |
 |---|---|---|---|
-| **United States** | No, while it stays within FDA's general wellness policy (intended use, low risk), as below | — | As below |
+| **United States** | No, while it stays within FDA's general wellness policy (intended use, low risk), as below. **Whether its electrical stimulation passes the low-risk test is open (`OI-REGSTRAT-07`)** | — | As below |
 | **EU / EEA** | **Probably yes.** [EU MDR](../GLOSSARY.md#eu-mdr) (EU) 2017/745 **Annex XVI** brings brain-stimulation equipment that applies electrical currents or magnetic or electromagnetic fields penetrating the cranium into MDR scope without a medical purpose; Implementing [Regulation (EU) 2022/2346](../GLOSSARY.md#regulation-eu-20222346) sets its common specifications and, as understood here, Implementing [Regulation (EU) 2022/2347](../GLOSSARY.md#regulation-eu-20222347) places it in **Class III**. T1's [BES](../GLOSSARY.md#bes)/tACS and [tDCS](../GLOSSARY.md#tdcs) read as in scope; whether [PBM](../GLOSSARY.md#pbm), the visual and audio modalities and the [EEG](../GLOSSARY.md#eeg) bring other Annex XVI groups in is not checked (`OI-UPG-02`, `NP-REG-UPG-001` §6.5) | [CE marking](../GLOSSARY.md#ce-marking) under the MDR with a notified body, clinical data under the common specifications, the MDR's post-market duties (`NP-PMS-001` §8), an authorised representative if [NeurOne](../GLOSSARY.md#neurone) is established outside the EU; a timeline and cost unlike the US wellness route | CE marking as consumer electrical and radio equipment (the Radio Equipment Directive 2014/53/EU, the [EMC](../GLOSSARY.md#emc) and Low Voltage Directives, [RoHS](../GLOSSARY.md#rohs)), the [General Product Safety Regulation](../GLOSSARY.md#gpsr) (EU) 2023/988 (accident reporting, recalls), WEEE and the Batteries Regulation |
 | **United Kingdom** | **Great Britain: not checked.** The UK [Medical Devices Regulations 2002](../GLOSSARY.md#uk-mdr-2002) have, as understood here, no counterpart to Annex XVI, so a product without a medical purpose may fall outside them; the [MHRA](../GLOSSARY.md#mhra) has proposed bringing some such products in. **Northern Ireland: as the EU** (Windsor Framework) | GB: [UKCA](../GLOSSARY.md#ukca) (or CE recognition) and MHRA registration, as for [T2](../GLOSSARY.md#t2). NI: the EU MDR, as above | GB: UKCA or CE marking as electrical and radio equipment (Electrical Equipment (Safety), EMC and Radio Equipment Regulations), general product safety law. NI: as the EU |
 | **Canada** | **Not checked.** The Food and Drugs Act defines a device by its use, including modifying a body function; Canada has no published counterpart to FDA's general wellness policy as understood here. Brain stimulation intended to modify neuronal activity may be a device whatever the claims | A Medical Device Licence (Class II or above) with an MDSAP-certified [QMS](../GLOSSARY.md#qms), as for T2 | The Canada Consumer Product Safety Act (incident reporting within two days, s.14), [ISED](../GLOSSARY.md#ised) radio certification, electrical safety certification, English and French labelling |
@@ -35,6 +35,10 @@
 
 ### T1 — United States: FDA general wellness pathway
 - General wellness device (same category as Muse, sens.ai, Apollo Neuro)
+- **Open since 2027-01-01 (`OI-REGSTRAT-07`): the policy covers only low-risk products, and FDA's guidance of 6 January 2026
+  (section IV) gives "a neurostimulation product that claims to improve memory" as an example that is not low risk, "due to
+  the risks to a user's safety from electrical stimulation".** BES, tDCS and the ear clip's [VNS](../GLOSSARY.md#vns) are electrical stimulation. The
+  question for counsel is drafted, not sent: `docs/human-input/oi-regstrat-07-us-wellness-electrical-stimulation.md`
 - Consumer naming: "Brainwave entrainment stimulation" (not [tACS](../GLOSSARY.md#tacs)), "Cortical priming stimulation" (not tDCS)
 - Required standards: [IEC 60601-1](../GLOSSARY.md#iec-60601-1), [IEC 60601-1-2](../GLOSSARY.md#iec-60601-1-2), [IEC 60601-2-10](../GLOSSARY.md#iec-60601-2-10), [IEC 62471](../GLOSSARY.md#iec-62471), [IEC 62133](../GLOSSARY.md#iec-62133), FCC Part 15
 - Cybersecurity: [SBOM](../GLOSSARY.md#sbom), vulnerability disclosure policy, documented [OTA](../GLOSSARY.md#ota) update approach
@@ -121,6 +125,8 @@
 >    safety MCU withholds every T2 enable line unless its signed [OTP](../GLOSSARY.md#otp) identity is T2. The image carries
 >    a placeholder key, so every unit is T1 until `OI-UPG-08`. The software-feature gate does not
 >    exist (`OI-UPG-01`).
+>    **Since 2026-12-30 (decision log, 2026-12-30):** a separate applicator, not a T2-D tile, delivers 1170 nm. `REQ-UPG-01` is
+>    unchanged: a home unit never enables it. Where the applicator plugs in is not decided.
 > 3. **Promotion.** T1 is never presented as upgradeable to a medical device. *"Your modules carry
 >    over to Pro"* is not published until counsel has answered Q1 and Q2.
 >
@@ -149,7 +155,8 @@ T1 and a T2 market (above); T1's EU status turns on that question (`OI-REGSTRAT-
 
 **Needed under every model:** a tier identity the device can check. T2-D tiles, the cervical VNS
 accessory and possibly the qEEG cap fit interfaces every T1 unit has, so physical absence does not
-stop them. `OI-UPG-01` extends `NP-PWRSRC-001` D-9's device-bound entitlement to modality gating.
+stop them. *(Since 2026-12-30 the 1170 nm laser is a separate applicator, not a T2-D tile. Where it plugs in is not decided, so
+physical absence is not assumed to stop it either.)* `OI-UPG-01` extends `NP-PWRSRC-001` D-9's device-bound entitlement to modality gating.
 **Since the decision it is a requirement, `REQ-UPG-01`.** *(2026-09-24:* the firmware half is built
 (`NP-REG-UPG-001` §7.7). A signed, UID-bound record in the safety MCU's OTP decides the tier, the [MCU](../GLOSSARY.md#mcu)
 withholds every T2 enable line on a unit that is not T2, and `NP_PROTO_FLAG_T2_TIER` is read by

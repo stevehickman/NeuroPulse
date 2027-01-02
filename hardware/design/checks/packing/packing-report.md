@@ -42,7 +42,7 @@ The frame is that of [surface.ts](../../cad/skeleton/surface.ts): +x forward, +y
 | Working area of a tile | 35 mm across flats, 10.61 cm² (2.5 mm rim) | `OI-HEXTILE-01`: the rim width has no derivation | **Assumed** in the source |
 | Electrode pod | 5.7 mm radius, wholly inside the working area | Smallest candidate in `NP-HW-EEGNET-001` §1.4 | Candidate, not chosen |
 
-The assumed values are study inputs. None has a row in `docs/status/unjustified-choices.md`. If any is taken into a controlled document, it needs one (CLAUDE.md §19).
+The assumed values are study inputs, listed together as `UC-463` in `docs/status/unjustified-choices.md`. One taken into a controlled document needs its own row (CLAUDE.md §19).
 
 **Shells packed**
 

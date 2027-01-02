@@ -2,6 +2,7 @@ package life.neurone.core.analytics
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -36,11 +37,12 @@ internal class TestOhttpGateway(seed: ByteArray = ByteArray(32) { 5 }) {
         listOf(privateKey.copyOf()),
     ).answer
 
-    /** The gateway's answer to what [opened] opened, sealed with [status]. */
-    fun reply(opened: JsonObject, status: Int): ByteArray = NppsCore.migration(
+    /** The gateway's answer to what [opened] opened, sealed with [status], and with [list] as its typed body when there is one. */
+    fun reply(opened: JsonObject, status: Int, list: ByteArray? = null, type: String = "application/octet-stream"): ByteArray = NppsCore.migration(
         buildJsonObject {
             put("op", "ohttpGatewaySeal"); put("enc", opened["enc"]!!); put("secret", opened["secret"]!!)
-            put("status", status); put("headers", JsonArray(emptyList())); put("body", ""); put("entropy", ByteArray(16) { 1 }.toHex())
+            put("status", status); put("headers", JsonArray(if (list == null) emptyList() else listOf(JsonArray(listOf(JsonPrimitive("content-type"), JsonPrimitive(type))))))
+            put("body", (list ?: ByteArray(0)).toHex()); put("entropy", ByteArray(16) { 1 }.toHex())
         },
     )["response"]!!.jsonPrimitive.content.hexToBytes()
 }

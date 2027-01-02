@@ -16,6 +16,16 @@ reusable) + `docs/np_pwr_budget_001.md` + `docs/reference/accessories-roadmap.md
 
 **Previous:** 2026-07-29 (rev 1, commit `79e2ccc`)
 
+> ### ⚠ 2026-12-30: the helmet rows of this list, and the dependency graph, are for a replaced design
+>
+> The design basis changed ([decision log](../docs/status/completed-decisions.md), 2026-12-30; calculated, not built).
+> **§A** (two bowls, ~80 sockets, 18 cluster clamps, four rim latches, labyrinth lip) and **§C** (the 40 mm domed tile)
+> describe the older helmet, whose shell is kept as the fallback. The new one is one shell with a light socket frame screwed inside; one flat hexagon,
+> 45 mm across flats and 14 mm deep, with one cut corner as its key, for all 31 sockets; and a catch on each
+> module, released with a tool. The 1064 nm type (TILE-T1C) is on hold, and 1170 nm comes from a separate applicator, not
+> TILE-T2D. Most of the hub (**§D**) moves off the head. **Do not draw from §A, §C or §D until this list is re-based.** No row is
+> re-dimensioned here.
+
 > **★ Principal direction 2026-08-11 — bezel height decided at `h_b` = 1.0 mm** (the calculated
 > NP-THERM-BEZEL-001 value), conditional on it allowing forced cooling airflow. **Condition tested and
 > met**: the bezel gap is a still-air conduction decoupler and is not in the forced-airflow path at
@@ -75,7 +85,7 @@ Rev-1 IDs are preserved verbatim — the graph references them.
 | ~~EEG-ROUTE-CHANNEL~~ | ~~EEG cable routing channel (molded, outer-CFRP inner surface)~~ | **RETIRED** | **[SUPERSEDED — NP-DRV-SHELL-002 §1.1, §9.1, §10.2.]** The rev-1 entry described the retired 5-slot architecture: a molded 8×5mm channel with retention clips, keeping the EEG harness ≥15mm from the zone-module FPC bundle by putting them on opposite sides of the shell wall. **There is no zone-module FPC bundle and no separate EEG harness.** EEG electrodes now live inside T1-B tiles on the same L1 carrier as PBM drive current; the retired REQ-ST-01..07 shell channel features are **deleted from shell tooling** (a net simplification of the shell tool — the complexity moves into L1 lamination). ≥15mm is unachievable and **not claimed**; the <5 µVpp artifact threshold it served is **retained verbatim** as SH2-DRC-16 and met by four other mechanisms (§K, §L-6). Kept as a tombstone row so the dependency graph and any drawing referencing it resolve to an explicit retirement rather than a missing part. |
 | ~~ZONE-PLUG-ANCHOR~~ | ~~Zone-slot plug anchor post~~ | **RETIRED** | **[SUPERSEDED.]** Rev 1 flagged this `[ARCH-TRANSITION]` and asked whether it needed re-derivation at ~80 sockets or was superseded by the tethered `ELEC-HYDRO-CAP` / `BLANK-PLUG` model. **It is superseded.** Its color-coded ZM-01…05 5-zone scheme encodes the retired five-slot architecture; the blanking plug now seals exactly like a filled socket and needs no separate tether post, and NP-HFE-002 retired the tactile/colour keying layer this scheme served (see below). No successor part. |
 | PORT-COVER-ANCHOR (shell) | Accessory port cover anchor post (USB-C, hub L/R accessory ports) | 3 | Same boss geometry as the retired ZONE-PLUG-ANCHOR (Ø4.0×3.5mm boss, through-slot for a tether loop, ≥500 tug cycles @5N); Shore 40A TPE tether, neutral (non-zone) color. ≥15mm tether clearance from port centreline (full-size USB-C plug insertion with cover hanging clear). |
-| TEMPORAL-WING-BOSS | Temporal wing anchor boss (mastoid pad mount) | 2 (bilateral) **[PROVISIONAL]** | Recessed snap-fit receiver, 34×34×5mm envelope, 30mm diameter opening (mates 40Hz mastoid LRA pad accessory). Snap release 3–6N axial. Withstands 15N axial / 10N lateral shear (FEA before first cut). Flush/recessed when pad not attached; tethered dust cover when empty. Non-labelled in Rev 1 tooling pending HOPE Phase 3 clinical result. |
+| TEMPORAL-WING-BOSS | Temporal wing anchor boss (vibrotactile pad mount, temple region) | 2 (bilateral) **[PROVISIONAL]** | Recessed snap-fit receiver, 34×34×5mm envelope, 30mm diameter opening (mates the 40 Hz vibrotactile pad accessory; its actuator is not selected, `OI-ACC-11`). Snap release 3–6N axial. Withstands 15N axial / 10N lateral shear (FEA before first cut). Flush/recessed when pad not attached; tethered dust cover when empty. Location: the temple, coordinate open (`OI-TSHELL2-09`). Inactive and unmarked until the pad's own release gates pass (`OI-ACC-11`, `OI-ACC-12`, `OI-HLIM-15`); HOPE Phase 3, which this row used to wait on, read out on 2026-11-16 and has no bearing on the pad. |
 
 > **Retired module-keying features (NP-HFE-002 Rev 1, 2026-07-31).** The five-layer RISK-15 keying
 > scheme is superseded, and **layers 3–5 are retired outright, not re-scaled**: braille + raised
@@ -147,7 +157,7 @@ successor.**
 
 | ID | Part | Qty | Key CAD constraints |
 |----|------|----|----------------------|
-| EARCUP-HOUSING | Over-ear cup housing (planar magnetic 40mm driver + bone-conduction mount) | 2 | Separate rim-mounted subassembly (per §A datum decision — vault stack terminates at the ear cutout already excluded from the lattice); mounts to the outer-bowl (L3) rim. Own environmental seal, separate from the L1/L2/L3 helmet seam. **The ear-cup footprint is one of the two inputs that sets the active-surface boundary (ACT-1, open), which decides which boundary tiles are element-masked.** |
+| EARCUP-HOUSING | Over-ear cup housing (planar magnetic driver, size not fixed since 2026-11-15, `REQ-AUDIO-02`, + bone-conduction mount) | 2 | Separate rim-mounted subassembly (per §A datum decision — vault stack terminates at the ear cutout already excluded from the lattice); mounts to the outer-bowl (L3) rim. Own environmental seal, separate from the L1/L2/L3 helmet seam. **The ear-cup footprint is one of the two inputs that sets the active-surface boundary (ACT-1, open), which decides which boundary tiles are element-masked.** |
 | BAYONET-MOUNT | Aluminium bayonet mount (mesh frame retention) | 2 | Replaces plastic detent (plastic flattens at 500–1,000 cycles); metal-to-metal rated for device lifetime. |
 | MESH-FRAME | Snap-in mesh frame (silver-coated nylon, 40dB RF) | 2 | User-replaceable, no tools; driver-impedance monitoring detects both acoustic fouling and RF-shielding loss via the same signal. |
 | BONECONDUCT-ISOLATOR | Bone conduction piezo silicone isolator | 2 | Shore 20–30A silicone mount; piezo element is brittle, isolator absorbs impact. Note the bone-conduction **insertion-confirmation tone** was retired by NP-HFE-002 §7.2 — the transducer remains, that one use of it does not. |

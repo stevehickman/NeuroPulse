@@ -17,6 +17,11 @@ updated: 2026-08-04
 > `## Decisions` governs promotion to tooling. Engineering narrative + [BOM](GLOSSARY.md#bom)/EMF
 > detail live in the companion brief **NP-HEX-ZM-001** (`docs/np_hex_zm_001.md`).
 
+> **⚠ Replaced 2026-12-30 ([decision log](status/completed-decisions.md), 2026-12-30):** the module is now one rigid flat
+> hexagon, 45 mm across flats and 14 mm deep, in 31 sockets, with a catch of its own; the cluster clamps go, and the two
+> bowls are the fallback. All of it is calculated, not built. The criteria below still describe the 40 mm domed module.
+> Their text and their check marks are unchanged, and none of them is evidence for the new module.
+
 ## Problem
 
 Today each snap-in [zone module](GLOSSARY.md#zone-module) is fitted to the helmet with a position-unique
@@ -101,9 +106,9 @@ bench.
 ## Criteria
 
 ### Geometry (Option A rigid)
-- [ ] ISC-1: Recommended module flat-to-flat width is 40 mm (±0 design point), vertex span ≈ 46 mm — stated in the brief with the sizing equation.
+- [ ] ISC-1: Recommended module flat-to-flat width is 40 mm (±0 design point), vertex span ≈ 46 mm — stated in the brief with the sizing equation. **(Replaced 2026-12-30: 45 mm; decision log, 2026-12-30.)**
 - [ ] ISC-2: Workable width range 34–46 mm is documented with the floor driver (bezel + embedding; the lever-arm floor is removed by cluster clamps, ISC-33) and ceiling driver (rigid fit) named per bound.
-- [ ] ISC-3: Module curvature fixed at R_m = 87 mm (curvature-median); dome depth at W=40 computed (~3.1 mm).
+- [ ] ISC-3: Module curvature fixed at R_m = 87 mm (curvature-median); dome depth at W=40 computed (~3.1 mm). **(Replaced 2026-12-30: flat face, no dome; decision log, 2026-12-30.)**
 - [ ] ISC-4: Worst-case skull-mismatch sagitta at W=40 is ≤1.1 mm (Δs = (W²/6)·Δκ, Δκ=0.0039 mm⁻¹) and shown absorbed by [PDMS](GLOSSARY.md#pdms) window standoff + ≤0.8 mm gasket.
 - [ ] ISC-5: Active-coverage fraction at W=40 with 2.5 mm bezel is ≥76%, tabulated across the workable range.
 - [x] ISC-6: Module count for a ~420 cm² tileable vault is ⌊420/13.86⌋ = 30 at the 40 mm design point (27–33 for area uncertainty); geometry ceiling 41 at the smallest workable W (34 mm). Derived — not asserted — by `scripts/sync-socket-map.ts`, which fails the build if the shipped lattice disagrees.
@@ -112,6 +117,13 @@ bench.
 - [ ] ISC-8: Anti: no module width is specified small enough that bezel reduces skull element coverage below the single-zone baseline.
 
 ### Module-type taxonomy (see brief §4a)
+
+> **Since 2026-12-30 (decision log, 2026-12-30), read the criteria below with two changes.** Their text is kept as it was.
+> - **[T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (1064 nm) is on hold:** reserved, not offered in the home range for now, and it may return with its socket fit
+>   and limits kept. A design with no T1-C does not fail ISC-49, ISC-53, ISC-55, ISC-56 or ISC-62 for that reason.
+> - **[T2](GLOSSARY.md#t2) adds no tile type:** a separate applicator delivers 1170 nm, not a T2-D tile. A design with no T2-D does not
+>   fail ISC-54 for that reason, and the 1170 nm exception in ISC-55 is no longer used.
+
 - [ ] ISC-49: [T1](GLOSSARY.md#t1)'s cranial modalities are covered by exactly three tile types: [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base PBM (no EEG), T1-B EEG/electrode, T1-C 1064 smart PBM (no EEG).
 - [ ] ISC-50: T1-A (base, non-EEG) includes 660–670 + 808–830 nm PBM + PD1/PD2 + [NTC](GLOSSARY.md#ntc), no electrode.
 - [ ] ISC-51: T1-B carries a dual-rated Ag/AgCl electrode that both records EEG AND delivers [BES](GLOSSARY.md#bes)/tACS/tDCS — so no separate stim-electrode tile type exists.
@@ -480,6 +492,11 @@ bench.
 - 2026-07-15 — **CLAUDE.md integration deferred:** the redesign is a study; the
   big locked docs/status/pending-decisions.md + docs/reference/durability-maintenance.md tables are not edited until the go/no-go PASS
   promotes it. Prevents recording an un-gated decision as "locked".
+- 2026-12-30 — **The helmet's design basis changed (principal decision; decision log, 2026-12-30).** It replaces the
+  2026-07-15 entries on Option A, the clamp clusters and the two bowls, which stay above as the record. One shell with a
+  screwed-in socket frame; one rigid flat hexagon, 45 mm across flats and 14 mm deep, with one cut corner as its key; 31
+  sockets as helmet version 2, after a trial shell; a catch on each module, pressed in by hand and released with a tool.
+  The two-bowl design is the fallback if the test piece fails. Calculated, not built.
 
 ## Changelog
 

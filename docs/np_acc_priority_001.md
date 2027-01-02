@@ -4,9 +4,9 @@
 
 **Document:** NP-ACC-PRIORITY-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-20
+**Date:** 2027-01-01
 
 **Status:** DRAFT — awaiting principal + product sign-off. Ranks nothing that is locked; sets no price.
 
@@ -18,7 +18,7 @@
 
 **References:** [NP-THERM-COOL-001](np_therm_cool_001.md) Rev 11 (§6.7 the two thermal accessories, §6.7.1 the binding-term argument, §8 D-3 the two-item precedent this generalises, §8/§9 the rejected options); [NP-PWRSRC-001](np_pwrsrc_001.md) Rev 1 (§5.5 CEM43 and time-at-ceiling, §8 mains siting, §12 the honest-source prohibition); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 §3.4 (the efficacy floor); [NP-APP-ROADMAP-001](np_app_roadmap_001.md) Rev 3 (§3 core-app prerequisite, §4.2 the four Watch phases, §6 the regulatory declaration that sets the Watch app's class, §7/§10 OI-WA-02); [NP-FMEA-GEOM-001](np_fmea_geom_001.md) FMEA-G02-01 (electrode impedance cutoff); [NP-FMEA-001](np_fmea_001.md) FMEA-M06 (pre-session and mid-session impedance); [NP-DP-001](np_dp_001.md) (partner optician network, Month 10); [NP-TOOL-LENS-001](np_tool_lens_001.docx) Rev 2 (lens and goggle-arm tooling); [NP-TOOL-HUB-001](np_tool_hub_001.md) Rev 1 F-02 (port-cover anchor posts, OI-ART-07); [NP-CONV-001](np_conv_001.md) §4.0 (document naming), §8 (falsify before trusting); [CLAUDE.md](../CLAUDE.md) §1 (tier timelines), §2 (configurations, the cost floor and `OI-COST-10`), §3 (modality roster and the accessory-bearing modalities), §5 (measurement-triggered reminders), §6; [`docs/reference/accessories-roadmap.md`](reference/accessories-roadmap.md); [`docs/reference/modality-stack.md`](reference/modality-stack.md); [`docs/reference/commercial-model.md`](reference/commercial-model.md) §2.1/§2.2/§2.3; [`docs/reference/service-network.md`](reference/service-network.md); [`docs/reference/hardware-detail.md`](reference/hardware-detail.md); [`docs/status/pending-decisions.md`](status/pending-decisions.md) §13.2, §13.4; [`docs/np_cost_001.md`](np_cost_001.md); [NP-HW-FITOVER-001](np_hw_fitover_001.md) Rev 1 (the deferred fit-over assembly ranked at 19, and the decision that closes `OI-ACC-01`); [NP-HFE-001](np_hfe_001.md) CT-03; [NP-FW-BENCH-001](np_fw_bench_001.md) (`OI-VIS-03`/`-04`, `OI-BENCH-08`)
 
-**Related Issues:** GitHub Issue #344 (this document); #24 (cervical tcVNS), #25 (S3 Rx / optician network), #30 (HOPE Phase 3), #31 (mastoid pad), #32 (Watch app), #73 (T2 programme)
+**Related Issues:** GitHub Issue #344 (this document); #24 (cervical tcVNS), #25 (S3 Rx / optician network), #30 (HOPE Phase 3), #31 (40 Hz vibrotactile pad), #32 (Watch app), #73 (T2 programme)
 
 **Gate:** No gate. Not tooling-blocking — with one exception recorded in §7: the vibrotactile pad's anchor boss is a first-cut provision whose window closes with shell tooling, independently of the ranking.
 
@@ -453,3 +453,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 16 | 2026-12-20 | NeurOne Systems Engineering | **§5 rank 1 gate (3) and §8 `OI-ACC-12` (b): the study protocol is drafted as `NP-CLIN-VIBPAD-001` Rev 1, DRAFT, every figure a proposal (UC-408 to UC-416); Clinical still owes n, the pass criteria, the sites, the cost and the rest of its §16; of its §12.2, the principal answered Q-P1 and Q-P2 on 2026-12-20 and §5 rank 1 gate (3) says what it decides: tolerability and delivery at the skin, never the EEG, which is reported only; and the pad is released only within the envelope the study tested. The study waits for `OI-HLIM-15`; the pad's instructions name diagnosed vestibular disorders and require seated use (`NP-IFU-001` IFU-51), and the undiagnosed residual is stated in the rating of `RISK-VIBPAD-01` (Q-P3).** |
 | 17 | 2026-12-20 | NeurOne Software Engineering | **§8: removes an unresolved merge-conflict block (two copies of the `OI-ACC-03` to `OI-ACC-13` rows) committed with #1482. The rows kept are #1482's, which add the `NP-CLIN-VIBPAD-001` protocol draft and the principal's 2026-12-20 gate answers to `OI-ACC-12`, with main's glossary link on `OI-ACC-10`. No content decided or changed.** |
+| 18 | 2027-01-01 | NeurOne Systems Engineering | **The reference to GitHub #31 names the 40 Hz vibrotactile pad, no longer the mastoid pad (`OI-ACC-15`). No rank or criterion changed.** |

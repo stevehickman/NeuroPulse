@@ -62,6 +62,7 @@
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
 #include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
 #include "np_log_backend.h"      /* np_log_hal_part_*, np_log_hal_count_* */
+#include "np_prediction_store.h" /* np_pred_hal_*          (2) */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
 #include "np_uhdr_key.h"         /* np_uhdr_hal_*         (10) */
@@ -827,6 +828,24 @@ np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
 np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
 {
     (void)buf;
+    NP_PLATFORM_TRAP();
+}
+
+/* REQ-FWHUB-150: the fleet's predicted faults, a file of their own on the SHDR
+ * partition.  Same file layer, same trap (OI-LOG-05..07); a boot whose check
+ * refused SHDR never reaches them (np_pred_boot). */
+np_hub_status_t np_pred_hal_read(uint8_t *buf, size_t cap, size_t *len_out)
+{
+    (void)buf;
+    (void)cap;
+    (void)len_out;
+    NP_PLATFORM_TRAP();
+}
+
+np_hub_status_t np_pred_hal_write(const uint8_t *buf, size_t len)
+{
+    (void)buf;
+    (void)len;
     NP_PLATFORM_TRAP();
 }
 

@@ -172,11 +172,47 @@ set(NP_APP_LIBS
     np_platform
 )
 
+# ── no_std Rust from common/npps-boot (CLAUDE.md §22) ─────────────────────────
+# The retained store's seal, the transfer secret's digest and the module
+# reference (REQ-FWHUB-149, -145, -141).  The same crate and flags as the
+# bootloader's archive (firmware/bootloader/CMakeLists.txt), built apart from it
+# with the `retained` feature: in one archive, the AES-256-GCM changed what the
+# compiler inlined in the bootloader and left panic paths in it (measured
+# 2026-12-31: 8 KB more, and three panic symbols its CI job refuses).
+find_program(CARGO cargo REQUIRED)
+set(NP_APP_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../common)
+set(NP_APP_RUST_DIR   ${CMAKE_BINARY_DIR}/npps-boot-app)
+set(NP_APP_RUST_LIB   ${NP_APP_RUST_DIR}/thumbv8m.main-none-eabihf/bootloader/libneurone_npps_boot.a)
+file(GLOB NP_APP_RUST_SOURCES CONFIGURE_DEPENDS ${NP_APP_COMMON_DIR}/npps-boot/src/*.rs)
+add_custom_command(
+    OUTPUT ${NP_APP_RUST_LIB}
+    COMMAND ${CMAKE_COMMAND} -E env "RUSTFLAGS=-C target-cpu=cortex-m55"
+            ${CARGO} build --locked
+                --manifest-path ${NP_APP_COMMON_DIR}/Cargo.toml
+                -p neurone-npps-boot --features c-abi,retained
+                --target thumbv8m.main-none-eabihf --profile bootloader
+                --target-dir ${NP_APP_RUST_DIR}
+    DEPENDS ${NP_APP_RUST_SOURCES}
+            ${NP_APP_COMMON_DIR}/npps-boot/Cargo.toml
+            ${NP_APP_COMMON_DIR}/Cargo.toml
+            ${NP_APP_COMMON_DIR}/Cargo.lock
+    COMMENT "Building common/npps-boot (no_std Rust) for the application"
+    VERBATIM
+)
+add_custom_target(np_application_npps_boot DEPENDS ${NP_APP_RUST_LIB})
+add_dependencies(np_application np_application_npps_boot)
+
 target_link_libraries(np_application PRIVATE
     -Wl,--whole-archive
     ${NP_APP_LIBS}
     -Wl,--no-whole-archive
     m
+    # After the C libraries.  Rust's compiler_builtins also defines cosf, memcpy
+    # and the double helpers, and an archive searched first supplies them: placed
+    # before `m`, it replaced newlib's in the whole image (measured 2026-12-31).
+    c
+    gcc
+    ${NP_APP_RUST_LIB}
 )
 
 set(NP_APP_LINKER_SCRIPT

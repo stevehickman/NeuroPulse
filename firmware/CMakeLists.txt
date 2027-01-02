@@ -116,6 +116,10 @@
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
 #                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
 #                             → np_shdr_record_tests      (REQ-FWHUB-125..127 the SHDR fleet record)
+#                             → np_transfer_secret_tests  (REQ-FWHUB-145, -146 the transfer secret)
+#                             → np_retained_store_tests   (REQ-FWHUB-148 the store a reset leaves alone)
+#                             → np_retained_driver_tests  (REQ-FWHUB-149 its place, its seal, and a reset past it)
+#                             → np_prediction_store_tests (REQ-FWHUB-150 the fleet's predicted faults)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
@@ -639,6 +643,31 @@ if(NP_BUILD_TESTS)
         COMMAND np_shdr_record_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-145, REQ-FWHUB-146: the transfer secret and the hand-over its commit owes (NP-FW-HUB-001 §6.13, OI-PRIV-119).
+    add_test(NAME np_transfer_secret_tests
+        COMMAND np_transfer_secret_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-148: the store a factory reset leaves alone (NP-FW-NVRAM-001 §3.6, OI-PRIV-127).
+    add_test(NAME np_retained_store_tests
+        COMMAND np_retained_store_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-149, -155: the same store on the card and under its seal, with a factory reset run past it.
+    add_test(NAME np_retained_driver_tests
+        COMMAND np_retained_driver_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-149 (b), (c): the application's own hardware key, the seal's.
+    add_test(NAME np_app_key_tests
+        COMMAND np_app_key_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-150: the fleet's predicted faults kept on the helmet (NP-FW-HUB-001 §6.14, OI-PRIV-126).
+    add_test(NAME np_prediction_store_tests
+        COMMAND np_prediction_store_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
@@ -650,10 +679,6 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
     add_test(NAME np_reset_cmd_tests
         COMMAND np_reset_cmd_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-    # REQ-FWHUB-110, REQ-FWHUB-111 (c): the new-token command (NP-FW-HUB-001 §4.8, OI-PRIV-108).
-    add_test(NAME np_token_cmd_tests
-        COMMAND np_token_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
     # REQ-FWHUB-139: the profile-unlock command (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004).
     add_test(NAME np_profile_cmd_tests

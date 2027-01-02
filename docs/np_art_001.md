@@ -4,9 +4,9 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 19
+**Revision:** 22
 
-**Date:** 2026-12-09
+**Date:** 2027-01-01
 
 **Status:** ACTIVE
 
@@ -61,10 +61,20 @@ design · **⛔** blocked, with the blocking item named · **—** not applicabl
 
 ### 2.1 Cranial assembly
 
+> **⚠ 2026-12-30: rows A1 to A7 list the parts of the design before that date**
+> ([decision log](status/completed-decisions.md), 2026-12-30). The new design has one shell with a light socket frame
+> screwed inside; one rigid flat hexagon, 45 mm across flats and 14 mm deep, for every socket; 31 sockets, as helmet
+> version 2 after a trial shell; and a catch on each module in place of the cluster clamps (A7). The
+> two bowls (A5, A6) are the fallback. It is calculated, not built, and the documents that will govern it are not
+> written, so every status below is unchanged.
+>
+> A1 is now one 45 mm mould with a flat face. A3's 19 contacts are out of date for either design: a socket has 20, by
+> `P-6` (`NP-HW-HEXTILE-001` §7.2).
+
 | # | Artifact | Governing spec | Spec maturity | Tooling spec | Risk register | FAI checklist |
 |---|---|---|---|---|---|---|
 | **A1** | **Hex-tile module shell** — one universal 40 mm mould, all tile types | `NP-HEX-ZM-001` §6, `NP-HW-HEXTILE-001` | DESIGN STUDY | ✅ `NP-TOOL-HEXTILE-001` (DRAFT) | ✅ `NP-RISK-003` | ⛔ **GATE-1, GATE-2, OI-HEXTILE-01** |
-| **A2** | **Hex-tile [FPC](GLOSSARY.md#fpc) + element population** — [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) / T1-B / T1-C / T2-D | `NP-HW-HEXTILE-001` §4–§6 | DESIGN STUDY | — (FPC fab drawing, not a mould) | ✅ `NP-RISK-003` | ⛔ **OI-HEXTILE-02, -12, -05** |
+| **A2** | **Hex-tile [FPC](GLOSSARY.md#fpc) + element population** — [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) / T1-B / T1-C / T2-D. **Since 2026-12-30** (decision log, 2026-12-30): T2-D is no longer a tile (the 1170 nm laser is A28), and T1-C is reserved and on hold. | `NP-HW-HEXTILE-001` §4–§6 | DESIGN STUDY | — (FPC fab drawing, not a mould) | ✅ `NP-RISK-003` | ⛔ **OI-HEXTILE-02, -12, -05** |
 | **A3** | **Socket + 19-contact array** on L1 | `NP-DRV-SHELL-002` §5.1, `NP-HW-HEXTILE-001` §7.1–7.2 | contact count CLOSED at 19 | ⛔ **OI-SHELL2-03(b)** | ✅ `NP-RISK-004` | ⛔ **OI-HEXTILE-11, SH2-DRC-05a** |
 | **A4** | **Cluster controller board** (18 off, laminated into L1) | `NP-DRV-SHELL-002` §3.2 | DRAFT | ⛔ **OI-SHELL2-04** | ✅ `NP-RISK-004` | ⛔ **OI-SHELL2-04, -05, -11** |
 | **A5** | **L1 inner-bowl laminate** (rigid-flex into moulded carrier) | `NP-DRV-SHELL-002` §4.1, `NP-HELMET-GEOM-001` §2 | DESIGN STUDY | ⛔ `NP-TOOL-SHELL-002` (DRAFT; carrier features requirements-only, S2-F09) — geometry blocked on **MECH-1, OI-SHELL2-02** | ✅ `NP-RISK-004` | ⛔ **MECH-1** |
@@ -128,7 +138,7 @@ finding, as A16's was.
 |---|---|---|---|---|---|---|---|
 | **A17** | **T2 clinical electrode cap** (21-ch wet-gel [qEEG](GLOSSARY.md#qeeg), [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1, clinical tACS). **Added for `OI-ART-08`** | CLAUDE.md §3 (T2); `NP-HW-TCAP-001` §8 | `NP-HW-TCAP-001` Rev 2 (wiring and channel assignment only) | DRAFT, no mechanical content | ⛔ none | ⛔ none (`OI-TCAP-06`) | ⛔ **F1, F2, F4.** Named here as `NP-FAI-TCAP-001`, a named absence. FAI-HD01, -HD03 and -HD04 (`NP-FW-HD-001` §12) inspect this part (`NP-FAI-001` `OI-FAI-06`) |
 | **A18** | **[T1](GLOSSARY.md#t1) [tES](GLOSSARY.md#tes) stimulation pads and leads** ([tDCS](GLOSSARY.md#tdcs), and [BES](GLOSSARY.md#bes)/tACS where no T1-B pod fits) | `NP-FW-MMSOCK-001` P-1, **decided 2026-09-23** | ⛔ **none** | — | ⛔ none | ⛔ **partial only:** `NP-RISK-002` §4.7 (`RISK-TESPAD-01`, tDCS sessions run back to back; held there because A18 has no specification; entered unscored Rev 23, rating `OI-RISK2-12`). The pad's own hazards have no entry (`OI-ART-11`) | ⛔ F1 |
-| **A19** | **40 Hz mastoid vibrotactile [LRA](GLOSSARY.md#lra) pad** (accessory, `NP-ACC-PRIORITY-001` rank 1, class C1) | `docs/reference/accessories-roadmap.md` (provisional); mounts on `NP-TOOL-SHELL-002` S2-F01 (was `NP-TOOL-SHELL-001` F-04) | ⛔ none | provisional | ⛔ none | ✅ `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, vestibular, and §4.6 `RISK-VIBPAD-02`, skin; held there because A19 has no specification; entered unscored Rev 20 and Rev 21) | ⛔ F1 |
+| **A19** | **40 Hz vibrotactile pad**, at the temple (accessory, `NP-ACC-PRIORITY-001` rank 1, class C1) | `docs/reference/accessories-roadmap.md` (provisional); mounts on `NP-TOOL-SHELL-002` S2-F01 (was `NP-TOOL-SHELL-001` F-04) | ⛔ none | provisional | ⛔ none | ✅ `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`, vestibular, and §4.6 `RISK-VIBPAD-02`, skin; held there because A19 has no specification; entered unscored Rev 20 and Rev 21) | ⛔ F1 |
 | **A20** | **[TEC](GLOSSARY.md#tec) base-station chiller** (rank 5, C2) | accessories roadmap (provisional); `NP-THERM-SINK-001` | ⛔ none | provisional | ⛔ none | ⛔ none | ⛔ F1 |
 | **A21** | **Hip ice / PCM pack** (rank 15) | accessories roadmap (provisional) | ⛔ none | provisional | ⛔ none | ⛔ none | ⛔ F1 |
 | **A22** | **Tethered covers**: interface protection covers, [accessory port](GLOSSARY.md#accessory-port) covers (ranks 10–11) and the **lens-rim guard** | box contents; `NP-TOOL-HUB-001` F-02 (anchor and ≤ 20 mm tether only); `NP-TOOL-LENS-001` F-07 (hook only; *"the lens rim guard is a separate tool"*) | ⛔ none for the covers themselves | — | ⛔ none (the anchors are in A8 and A10) | the tether-reach hazard is in `NP-RISK-004` (`RISK-HUB-01`) | ⛔ F1. The port inventory is `NP-TOOL-HUB-001` `OI-HTOOL-08` |
@@ -137,6 +147,7 @@ finding, as A16's was.
 | **A25** | **Posterior aggregation node (PAN)** | `NP-HW-TACSDRV-001` Rev 2 §4.1.1 | ⛔ none | — | — (PCB) | ⛔ none | ⛔ F1. **Recorded against `OI-TACSDRV-03`**, and conditional on `OI-TACSDRV-01` |
 | **A26** | **Blanking plug** for empty and add-on hex sockets. **Added 2026-12-08 for `NP-TOOL-SHELL-002` `OI-TSHELL2-03`** | `NP-HELMET-GEOM-001` §3.1, §4; `NP-TOOL-SHELL-002` §4; `NP-FMEA-GEOM-001` FMEA-G03-02 | ⛔ none. `NP-HELMET-GEOM-001` §3.1 states constraints, not a part: the same seal and retention as a live module, marks the socket inactive, cleanable; lead recommendation an overmoulded PC core with an LSR seal face, opaque, on the identical hex footprint. **Since 2026-12-09 it also asserts `SEAT#` as a tile does** (a `SEAT#` pad and a `PGND` pad joined through 1 kΩ, at a tile's pad positions; `NP-DRV-SHELL-002` REQ-SKT-02); **its conductive element is an overmoulded PCB insert (decided 2026-12-09, `NP-DRV-SHELL-002` §6.2):** two pads in the tile's hard-gold plating and a 1 kΩ resistor, the plug inheriting the tile's last-to-mate order from the socket's spring-pin heights (`NP-HW-HEXTILE-001` §7.3, corrected 2026-12-09) so a part-seated plug reads open. No specification describes the plug or the insert (`NP-DRV-SHELL-002` OI-SHELL2-15 (5)) | lead recommendation only; PC/LSR [overmould](GLOSSARY.md#overmould) over a PCB insert | ⛔ none. It is not the A1 tile-shell mould (PC/LSR overmould) | ⛔ none of its own. The unplugged-socket failure is FMEA-G03-02. Two of that failure's three mitigations (de-energised contacts, an inventory poll that sees a missing plug) are not true of the design; re-rated S3 × P3 = [ALARP](GLOSSARY.md#alarp) on 2026-12-09. **ALARP analysis done 2026-12-09** (`NP-RISK-004` §2.4, RISK-SHELL-05): the plug asserts `SEAT#` and a cluster with an open socket gets no 24 V, in hardware; provisional residual S3 × P1, unverified until `NP-DRV-SHELL-002` SH2-DRC-29 | ⛔ F1. **While seated** the socket retains it (cluster clamp and socket key, `NP-TOOL-SHELL-002` §4.2 (1)). **Once removed** it is stowed in the hard case (A23), decided 2026-12-08 |
 | **A27** | **Temporal stability wing** ×2 (snap-on; stored in the hub dock). **Added 2026-12-08 for `NP-TOOL-SHELL-002` `OI-TSHELL2-03`** | CLAUDE.md §4.4; `NP-HELMET-GEOM-001` fit system list; `NP-TOOL-SHELL-002` §1.2 | ⛔ none. No geometry and no material beyond the boss's [PC/ABS](GLOSSARY.md#pcabs) | — | ⛔ **partial only:** `NP-TOOL-SHELL-002` S2-F01, the anchor boss for the 40 Hz vibrotactile pad (A19), and nothing else. The wing body, its snap interface to the outer bowl and its hub dock have no specification (`NP-TOOL-HUB-001` names no wing dock) | ⛔ none | ⛔ F1. `NP-TOOL-SHELL-002` TS2-01 to TS2-05 inspect the boss only |
+| **A28** | **1170 nm laser applicator** ([T2](GLOSSARY.md#t2)): the separate applicator that delivers 1170 nm deep [PBM](GLOSSARY.md#pbm). **Added 2026-12-30**, when T2-D left A2 | decision log, 2026-12-30; CLAUDE.md §3 (T2) | ⛔ none | — | ⛔ none | ⛔ none of its own. The laser's tile-based entries stay in `NP-RISK-003` until this part has a risk file | ⛔ F1 |
 
 > **A18 is the one that matters now.** It is a shipping T1 part, and the hub treats its contact area as
 > a **fixed device constant**, `NP_BES_ELECTRODE_AREA_MCM2`, the number the Class C charge interlock
@@ -327,3 +338,6 @@ worse than one with a stale section.
 | 17 | 2026-12-12 | NeurOne Systems Engineering | **§2.5 A18: the risk register cell points at `NP-RISK-002` §4.7 (`RISK-TESPAD-01`, unscored), where tDCS sessions run back to back are held because A18 has no specification. It is marked partial: the pad's own hazards have no entry (`OI-ART-11`).** |
 | 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 19 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug inherits the last-to-mate order from the socket's spring-pin heights (NP-HW-HEXTILE-001 §7.3, corrected), not from a pad stagger of its own.** |
+| 20 | 2026-12-31 | NeurOne Systems Engineering | **§2.1 and §2.5: T2-D leaves A2, and A28, the 1170 nm laser applicator, is added with no specification, tooling, risk file or FAI checklist yet.** |
+| 21 | 2027-01-01 | NeurOne Systems Engineering | **§2.1: rows A1 to A7 are marked as the parts of the older design; A1 is one 45 mm mould (decision log, 2026-12-30); A3 has 20 contacts. No limit, requirement or status changes.** |
+| 22 | 2027-01-01 | NeurOne Systems Engineering | **§2.5 A19 is named the 40 Hz vibrotactile pad, at the temple, no longer a mastoid LRA pad (`OI-ACC-15`; `OI-ACC-13`, `OI-ACC-11`).** |

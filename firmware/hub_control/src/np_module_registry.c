@@ -106,7 +106,7 @@ extern np_hub_status_t np_mod_hd_tdcs_control(uint8_t slot, const void *params, 
 extern np_hub_status_t np_mod_hd_tdcs_telemetry(uint8_t slot, np_telem_record_t *out);
 extern np_hub_status_t np_mod_hd_tdcs_shutdown(uint8_t slot);
 
-/* Accessory: mastoid LRA 40Hz vibrotactile pad */
+/* Accessory: 40Hz vibrotactile pad */
 extern np_hub_status_t np_mod_vibrotactile_detect(uint8_t slot, np_hub_mod_type_t *type_out);
 extern np_hub_status_t np_mod_vibrotactile_init(uint8_t slot);
 extern np_hub_status_t np_mod_vibrotactile_control(uint8_t slot, const void *params, uint16_t len);

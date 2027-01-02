@@ -33,10 +33,22 @@
 //! caller's (a C callback), so the SAES access stays in C. The C symbol is `np_rpmb_key_derive`
 //! (`firmware/bootloader/include/np_rpmb_kdf.h`), called by `np_rpmb_key_n6.c`, which is in no
 //! image until the bootloader's port; the device's `np_rpmb_key_get()` is still the failing stub.
+//!
+//! THE MODULE REFERENCE ([`module_ref`], `REQ-FWHUB-141`, `OI-PRIV-123` (7)): `NP-MOD-ID-001` §4.1's
+//! `HMAC-SHA256(key, module_uid)` truncated to 16 bytes, under a key one helmet holds (`OI-PRIV-82` Q5 A). C symbol
+//! `np_module_ref_derive`.
+//!
+//! THE RETAINED STORE'S SEAL (`retained`, `REQ-FWHUB-149`, `OI-PRIV-127`): the key only one helmet can make, and the
+//! AES-256-GCM seal of the records a factory reset leaves alone. C symbols `np_retained_key_derive`, `np_retained_seal`
+//! and `np_retained_open`, with the feature `retained`; the hub application's build has it, the bootloader's does not.
 #![cfg_attr(target_os = "none", no_std)]
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 pub mod kdf;
+pub mod module_ref;
+#[cfg(feature = "retained")]
+pub mod retained;
+pub mod transfer_digest;
 
 use hmac::{Hmac, Mac};
 use sha2::Sha256;

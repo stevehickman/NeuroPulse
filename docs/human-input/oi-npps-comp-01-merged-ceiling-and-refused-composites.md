@@ -65,7 +65,7 @@ until a decision is made. Neither file says why it was authored as it was, and g
 as if overlapping layers blend, which no rule defines.
 
 **Q6. "Full Multi-Modal [RCT](../GLOSSARY.md#rct)"** (`protocols/predefined/composite-01-full-rct.npps`, `merge`).
-- **Why it is refused:** Gamma Focus (audio 75 [dB](../GLOSSARY.md#db), 40 Hz, 60 s on and 30 s off) and [HRV](../GLOSSARY.md#hrv) Coherence Training (audio 60 dB)
+- **Why it is refused:** Gamma Focus (audio 75 [dB](../GLOSSARY.md#db), 40 Hz, with no on and off schedule) and [HRV](../GLOSSARY.md#hrv) Coherence Training (audio 60 dB)
   drive audio together from 300 s to 1500 s.
 - **The claim:** its description says it replicates "the 2025 nationally-conducted RCT protocol". No author, journal,
   design or parameters appear anywhere in the repository, so the claim cannot be checked.

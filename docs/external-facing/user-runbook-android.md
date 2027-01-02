@@ -54,11 +54,13 @@ The data that describes the helmet itself is kept apart from yours, and goes to 
 - The backup file is saved where you choose in the phone's file picker. Its name is random and its date shows as 1 January 1970 on purpose, so the file says nothing about you.
 - **Automatic backup** can be switched on in the same place. If your data cannot be read at that moment, no backup is made and the app asks again.
 - **Restore** on a clean install: **Restore from a backup**, choose the file and enter the code. A wrong code is refused and changes nothing.
-- **Erase:** the in-app erase is **not offered on phones yet**. To remove everything, back up first if you want to keep anything, then **Settings → Apps → NeurOne → Uninstall**. A fresh install starts at the age gate.
+- **Erase:** Settings, **Erase this phone's data**. You tick a box first, and it **cannot be undone**, so back up first if you want to keep
+  anything. It erases everything NeurOne keeps on this phone, for everyone who uses the app on it. Backups you made are kept, and so is
+  anything on your helmet. Afterwards the app starts again by itself, at the age gate, and says that its data is erased.
 
 ## Taking it off
 
-Settings → Apps → NeurOne → Uninstall. To remove the hub's pairing as well, forget it in **Settings → Connected devices**. A test build made on a different computer cannot be installed over this one: uninstall first (back up first).
+Erase first (above), while the phone is online, then **Settings → Apps → NeurOne → Uninstall**. Uninstalling alone also removes the app's data from the phone, but any usage statistics you shared stay until they expire, and the app's access to a cloud account is not ended. To remove the hub's pairing as well, forget it in **Settings → Connected devices**. A test build made on a different computer cannot be installed over this one: uninstall first (back up first).
 
 ## If something goes wrong
 

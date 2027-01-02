@@ -217,7 +217,7 @@ class FleetUploaderTests {
     private val keyConfig = ohttpGateway.keyConfig
 
     /** The relay and the gateway in one: opens the message, notes the token inside it, answers with [innerStatus] sealed. */
-    private inner class Gateway(var innerStatus: Int = 204) : HttpTransport {
+    private inner class Gateway(var innerStatus: Int = 204, var list: ByteArray? = null, var type: String = "application/octet-stream") : HttpTransport {
         val seen = mutableListOf<HttpRequest>()
         var innerToken: String? = null
         var innerBody: String? = null
@@ -226,7 +226,7 @@ class FleetUploaderTests {
             val g = ohttpGateway.open(request.body)
             innerToken = (((g["headers"] as JsonArray)[0]) as JsonArray)[1].jsonPrimitive.content
             innerBody = g["body"]!!.jsonPrimitive.content
-            val reply = ohttpGateway.reply(g, innerStatus)
+            val reply = ohttpGateway.reply(g, innerStatus, list, type)
             return HttpResponse(200, mapOf("Content-Type" to FleetOhttp.RESPONSE_MEDIA_TYPE), reply)
         }
     }
@@ -292,6 +292,59 @@ class FleetUploaderTests {
     // @verifies REQ-SHDR-07#d
     @Test fun aGatewayKeyThatIsNotAKeyConfigurationSendsNothing() = runBlocking {
         assertFalse(uploader(FakeTokenStore(), consented = true, transport = never, key = "zz").upload("r".encodeToByteArray()))
+    }
+
+    // ── The predicted faults in the answer (`OI-PRIV-126`) ─────────────────────────────────────────────────────────────
+
+    /** An empty list, and one prediction: the helmet's supercapacitor. */
+    private val noFaults = "4e5050460100".hexToBytes()
+    private val oneFault = noFaults.copyOf(5) + byteArrayOf(1, 1, 8) + "SUPERCAP".encodeToByteArray() + byteArrayOf(3) + "low".encodeToByteArray() + byteArrayOf(1) + "m".encodeToByteArray()
+
+    /** What the uploader hands on after one staged upload answered by [gateway]. */
+    private fun returned(gateway: HttpTransport, during: (WarrantyAnalyticsGate) -> Unit = {}): List<Pair<String, String>> = runBlocking {
+        val r = rig()
+        r.gate.grant(HUB)
+        r.gate.stage(HUB, "record".encodeToByteArray())
+        val handed = mutableListOf<Pair<String, String>>()
+        val transport = object : HttpTransport {
+            override suspend fun post(request: HttpRequest): HttpResponse? = gateway.post(request).also { during(r.gate) }
+        }
+        FleetUploader(
+            r.tokens, r.gate, transport, gatewayKeyConfigHex = keyConfig, storeContext = EmptyCoroutineContext,
+            onPredictions = { hub, list -> handed += hub to list.toHex() },
+        ).also { it.setHubIdentifier(HUB) }.uploadStaged()
+        handed
+    }
+
+    // @verifies SWR-PF-01#a,c REQ-SHDR-27#e
+    @Test fun aListIsTakenOnlyFromA200ToTheAppsOwnUpload() {
+        assertEquals(listOf(HUB to oneFault.toHex()), returned(Gateway(200, oneFault)))
+        assertEquals(listOf(HUB to noFaults.toHex()), returned(Gateway(200, noFaults)), "an empty list is a list")
+        assertEquals(emptyList(), returned(Gateway(200)), "a 200 with no list")
+        for (status in listOf(204, 400, 410, 503)) assertEquals(emptyList(), returned(Gateway(status, oneFault)), "status $status")
+        assertEquals(emptyList(), returned(Gateway(200, oneFault, type = "text/html")))
+        // The relay's own answer, and one it changed.
+        val relay = object : HttpTransport {
+            override suspend fun post(request: HttpRequest) = HttpResponse(200, mapOf("Content-Type" to "application/octet-stream"), oneFault)
+        }
+        assertEquals(emptyList(), returned(relay))
+        val tampering = object : HttpTransport {
+            override suspend fun post(request: HttpRequest) = Gateway(200, oneFault).post(request)!!.let { a -> HttpResponse(a.status, a.headers, a.body.copyOf().also { it[40] = (it[40] + 1).toByte() }) }
+        }
+        assertEquals(emptyList(), returned(tampering))
+    }
+
+    // @verifies SWR-PF-01#b
+    @Test fun aListThatCannotBeReadWholeIsNotHandedOn() {
+        assertEquals(emptyList(), returned(Gateway(200, oneFault.copyOf(oneFault.size - 1))))
+        assertEquals(emptyList(), returned(Gateway(200, oneFault + 0)))
+        assertEquals(emptyList(), returned(Gateway(200, ByteArray(0))), "no bytes are not an empty list")
+    }
+
+    // @verifies SWR-PF-02#a
+    @Test fun aListIsNotHandedOnOnceTheOwnersConsentEnded() {
+        assertEquals(emptyList(), returned(Gateway(200, oneFault)) { it.revoke(HUB) })
+        assertEquals(emptyList(), returned(Gateway(200, oneFault)) { it.endCustody(HUB) })
     }
 
     // ── Custody of the staged record and the owner's decisions (`OI-PRIV-63`) ───────────────────────────────────────

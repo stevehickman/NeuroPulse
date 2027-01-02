@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-AUDIO-001
 
-**Revision:** 32
+**Revision:** 33
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — **requirements-grade. Every geometric and acoustic value an FAI would inspect is absent, and §8 says which, rather than supplying a placeholder.**
 
@@ -624,7 +624,7 @@ acoustic hazards above belong in `OI-RISK2-02`'s analysis (§7), not in `CLAUDE.
 #### 6.4.5 Latency — A cannot run on the architecture the record has
 
 `REQ-AUDIO-04` places origination, mixing and synthesis in the hub, through the hub I²S codec via
-SAI (`NP-FW-HUB-001` §8.5), with the RT1062 processing audio in [DMA](GLOSSARY.md#dma) blocks under [FreeRTOS](GLOSSARY.md#freertos). A feedback
+SAI (`NP-FW-HUB-001` §8.5), with the [main processor](GLOSSARY.md#main-processor) handling audio in [DMA](GLOSSARY.md#dma) blocks under [FreeRTOS](GLOSSARY.md#freertos). A feedback
 loop's usable bandwidth is limited by its delay: delay in the loop is phase lag, and phase lag at
 the loop's crossover is what makes it unstable. A block-processed path through a processor and a
 cable is the wrong kind of path for it. **A therefore needs a dedicated low-latency loop** — a
@@ -646,9 +646,9 @@ reference to `ConsentStore`: there is no path by which it could be stored, logge
 1, written to eMMC, or transmitted, rather than a setting that says it is not.
 
 - **Under A** the loop can be confined to the in-cup ANC engine, so raw audio **never reaches the
-  RT1062**; the hub receives, at most, a derived number. That is the stronger structural position,
+  main processor**; the hub receives, at most, a derived number. That is the stronger structural position,
   and it is A's one privacy advantage.
-- **Under B** raw audio reaches the RT1062 for the probe window only. The structural control is that
+- **Under B** raw audio reaches the main processor for the probe window only. The structural control is that
   the microphone is **unpowered outside the measurement window**, the capture buffer is reduced to
   the derived figure and cleared in the same call, and the audio module exposes no interface that
   returns samples. Whether that is enforced by a CI gate in the manner of
@@ -1318,3 +1318,4 @@ envelope budgets (`OI-AUDIOHW-05`). The restatements of 40 mm elsewhere in the r
 | 30 | 2026-12-08 | NeurOne Systems Engineering | **§2 A11.2: the bone-conduction element keeps the mastoid (OI-ACC-13, closed); the vibrotactile pad moves off it. No requirement changed.** |
 | 31 | 2026-12-08 | NeurOne Hardware Engineering | **REQ-AUDIO-18 and REQ-AUDIO-30: "a binaural command" and "an isochronic command" where they said mode 0 and mode 1 (NP-CONV-001 §6.1). No requirement changes.** |
 | 32 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 33 | 2027-01-02 | NeurOne Systems Engineering | **§6.4.5, §6.4.6: the text names the main processor, not the retired i.MX RT1062. No conclusion changes.** |

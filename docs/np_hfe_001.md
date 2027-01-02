@@ -4,9 +4,9 @@
 
 **Document:** NP-HFE-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -31,6 +31,15 @@
 **Supersedes:** None (first issue). Referenced as "planned Month 9" in NP-DHF-001, NP-DP-001, NP-DT-001 VE-12/OI-DT-03 prior to this document.
 
 ---
+
+> **⚠ 2026-12-30: the module's release and the shell are replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. A module is pressed in by hand and a tool releases its own catch, in place of the eject lever
+> that CT-02 and §7.2 name (retired earlier, 2026-12-10) and the cluster clamp after it. **The promise of 1 N or less to
+> take a module out is not met by the catch on paper (33 N calculated) and is not loosened:** Human Factors and Safety
+> decide it. The §7.2 study needs a new task and a new measure before it runs. That one size fits 52 to 62 cm is
+> unproven until a trial shell has been worn (`OI-HFE-09`).
 
 ## 1. Purpose and Scope
 
@@ -216,3 +225,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 2 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 5 | 2027-01-02 | NeurOne Human Factors Engineering | **A note at the top: the eject lever of CT-02 and §7.2 is gone, a tool releases each module's catch, and the 1 N promise is not met on paper and not loosened (decision log, 2026-12-30). The 52 to 62 cm range is unproven (`OI-HFE-09`).** |

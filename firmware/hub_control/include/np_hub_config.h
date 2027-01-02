@@ -14,9 +14,10 @@
  * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
  * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
 #define NP_HUB_RESET_MAGIC          0x4E504852UL
-/* "NPHT" — the new-token blob, the third blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.8.1, REQ-FWHUB-110; OI-PRIV-108).
- * Encoded as the other two are, and differs from each in the last letter; each verifier refuses the others' blobs as
- * BAD_MAGIC first (4.8.2).  Its layout and version are np_token_cmd.h's. */
+/* "NPHT" — the new-token blob's magic (NP-FW-HUB-001 4.8.1, REQ-FWHUB-110; OI-PRIV-108), RETIRED with the command (the
+ * user's ruling of 2026-12-29 on OI-PRIV-119 Q3, T1).  No verifier reads it: an NPHT blob goes to the descriptor path,
+ * which refuses it as BAD_MAGIC.  Kept defined so that no later blob kind takes the value and a token blob signed
+ * before the retirement can never verify as that kind. */
 #define NP_HUB_TOKEN_MAGIC          0x4E504854UL
 /* "NPHU" — the profile-unlock blob, the fourth blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.9.1, REQ-FWHUB-139;
  * OI-PRIV-34 (NP-PRIV-ANALYSIS-004)).  Encoded as the others are, and differs from each in the last letter; each verifier
@@ -118,7 +119,7 @@
 #define NP_HUB_SLOT_PBM_1170NM      13U   /* T2: 1170nm deep PBM laser unit */
 #define NP_HUB_SLOT_CLIN_TACS       14U   /* T2: 21-ch clinical tACS (≤4mA) */
 #define NP_HUB_SLOT_HD_TDCS         15U   /* T2: sLORETA-guided 4×1 HD-tDCS (shares CLIN_TACS HW) */
-#define NP_HUB_SLOT_VIBROTACTILE    16U   /* Accessory: mastoid LRA 40Hz ± 0.5Hz pad */
+#define NP_HUB_SLOT_VIBROTACTILE    16U   /* Accessory: 40Hz ± 0.5Hz vibrotactile pad */
 /* BES/tACS and tDCS share one driver (np_mod_stim.c) but are separate slots:
  * the safety MCU gates them on separate enable bits (NP_SAFETY_EN_BES_TACS /
  * NP_SAFETY_EN_TDCS) and they carry different parameter structs. Appended at the

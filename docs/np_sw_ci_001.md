@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 92
+**Revision:** 95
 
-**Date:** 2026-12-25
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -2545,7 +2545,9 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-locale-strings.ts` | `tooling-ci.yml` `locale-strings` | User-facing text lives in `locales/`, never in code. | `app/** locales/** firmware/** common/core/** tutorial/**` |
 | `scripts/check-platform-seam-decls.ts` | `tooling-ci.yml` `seam-decls` | Every platform seam is declared in exactly one place: its header. | `firmware/hub_control/** firmware/application/** firmware/safety_mcu/** firmware/platform/**` |
 | `scripts/check-consumable-triggers.ts` | `tooling-ci.yml` `consumable-triggers` | Every consumable replacement prompt is [measurement-triggered](GLOSSARY.md#measurement-triggered), and says which measurement (CLAUDE.md §2.3). | `docs/reference/commercial-model.md app/android/** common/core/** firmware/**` |
+| `scripts/check-prediction-catalogue.ts` | `tooling-ci.yml` `consumable-triggers` | Every predicted fault the app shows is a reminder by the [reminder engine](GLOSSARY.md#reminder-engine)'s rules: never safety-critical, carrying a value the helmet measured, and named in every locale (NP-SW-001 §6.3.11, `SWR-PF-03` (e)). | `common/core/** locales/** app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/PredictedFaults.kt` |
 | `scripts/check-lfs-caller-rules.ts` | `tooling-ci.yml` `lfs-caller-rules` | The littlefs caller rules stay true of the code. | `firmware/** scripts/check-lfs-caller-rules.ts` |
+| `scripts/check-retained-store.ts` | `tooling-ci.yml` `lfs-caller-rules` | Nothing outlives a factory reset unless it was admitted by name (`REQ-FWHUB-148`, NP-FW-NVRAM-001 §3.6). | `firmware/** scripts/check-retained-store.ts` |
 | `scripts/check-migration-keys.ts` | `tooling-ci.yml` `migration-keys` | Every key an app stores is sorted for migration, on every platform. | `app/** common/lib/** common/core/** common/cloudauth/** common/npps/migration-keys.json common/npps-core/src/migration_flow.rs scripts/check-migration-keys.ts` |
 | `scripts/check-analytics-track-callers.ts` | `tooling-ci.yml` `analytics-track-callers` | No analytics event is sent before the sealed relay path is built, and no call site names a term of the telemetry policy. | `app/** common/** scripts/check-analytics-track-callers.ts` |
 | `scripts/check-release-pins.ts` | `tooling-ci.yml` `release-pins` | A release build cannot ship with the placeholder fleet certificate pins. | `common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetConfig.kt scripts/check-release-pins.ts` |
@@ -5024,10 +5026,16 @@ The check compares each list with the files its jobs actually open, both ways.
 (`watch.py`, Python standard library) that puts an inotify watch on every directory holding a tracked file and
 records each file closed without having been written (`IN_CLOSE_NOWRITE`). The kernel raises that event whichever
 process opened the file: a compiler, Gradle hashing its inputs, a container through a bind mount, a read through
-io_uring, or the runner loading a local action. A file opened for writing is not a read. The action's post step
+io_uring, or the runner loading a local action. A file opened for writing is not a read. Before it watches
+anything, the action waits into the next second and runs `git update-index --refresh` once. A fresh checkout is
+racily clean (its files carry the index's second), so the first git command that refreshes the whole index
+rehashes every tracked file. `git diff -- <path>` does that whenever a step has rewritten a tracked file with the
+same content, and on the first traced web-ci run (2026-12-03) its golden check read all 2085 tracked files that way.
+After the refresh git rehashes only the files a step rewrites. The action's post step
 stops the watcher and prints the tracked files read into the job's log. The workflow's last job,
 `relevance-reads`, runs only under the same input, needs every other job, reads the logs back through the API
-(`actions: read`) and runs `scripts/check-relevance-reads.ts`. inotify was chosen over `strace`, which §6.22.5
+(`actions: read`, with `gh api --allow-escape-sequences`, because a job log carries the build tools' colour codes,
+which the script strips) and runs `scripts/check-relevance-reads.ts`. inotify was chosen over `strace`, which §6.22.5
 used: `strace` misses a read made through io_uring and a read inside a container, and stopping on every system
 call slows a Gradle build several times over.
 
@@ -5077,19 +5085,23 @@ cache, and Gradle's build cache still hashes every input. The traced run is on `
 that runs only on a pull request is not observed, and a file only it reads shows as *listed, not read* until it
 carries `# not-read:`.
 
-**Tests.** `check-relevance-reads.ts --self-test` had 26 cases when this section was written (34 since §6.22.10): fourteen on the comparison (a clean run passes with
+**Tests.** `check-relevance-reads.ts --self-test` had 28 cases after the fixes of 2026-12-03 (36 since §6.22.10): fifteen on the comparison (a clean run passes with
 every exemption in play and judges both its lists; a read outside the list, a read the list excludes with `!`, an unread listed file and an
 entry with no reader are each found; an untracked read is ignored; a failed, untraced or overflowed job leaves its
 list unjudged; a lost directory is skipped; a second matrix leg does not hide an unread file; a run with no
-complete trace fails; log lines parse with timestamps, carriage returns and spaces), eleven on the wiring (correct
-wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and one that runs the real tracer on a scratch repository
-and asserts that a file read by the script and one read by a child are recorded, and a written file and an
-untracked one are not. **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
+complete trace fails; log lines parse with timestamps, carriage returns and spaces; colour codes do not hide a
+record), eleven on the wiring (correct
+wiring passes, each rule above broken once including #1210's unparseable file, and the no-Linux exemption lapses), and two that run the real tracer on a scratch repository whose
+index shares its files' second: a file read by the script and one read by a child are recorded, and a written file
+and an untracked one are not; and `git diff -- <path>` after a same-content rewrite records that file alone
+(without the refresh it records the whole repository). **Falsified:** dropping the tracer exemption, the lost-directory skip, the `not-read`
 exemption, the job-result condition or the position check each fail at least one case. **Dry run:** the web-ci
 reads traced under `strace` for §6.22.5, converted to the log format and judged against the current list, gave
 one real finding, `common/npps-ffi/include/module.modulemap`, which only the Apple build reads; `web-ci.yml` now
-excludes it. **Not yet observed on GitHub:** the first weekly `build-all.yml` run, or a manual dispatch of a traced
-workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
+excludes it. **First observed on GitHub 2026-12-03,** a manual dispatch of web-ci with `trace_reads`. The comparison step
+failed before judging: `gh` refuses a response holding terminal escape sequences unless told otherwise. Fetched by
+hand, the job's trace was complete and held every tracked file, the racy-index refresh above. Both are fixed; the
+next traced run is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
 [MCU](GLOSSARY.md#mcu), tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
 findings on that run.
 
@@ -5474,3 +5486,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | 90 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22: the provisional choice of silicon revision, X only, is stated.** |
 | 91 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16 and §9.2: the ARM_CM7 port and the Cortex-M7 headers are recorded as removed.** |
 | 92 | 2026-12-25 | NeurOne Systems Engineering | **Open items: OI-SWCI-58 raised. The impedance sense inputs share PA4 to PA7 with SPI1 and PB0 and PB1 with the BES and tDCS enables, and NP_NTC4 names ADC channel 12 where PB11 is channel 15 (ST DS12232 Rev 5, Table 12). No firmware or pin assignment changed.** |
+| 93 | 2027-01-01 | NeurOne Firmware Engineering | **§5.0.2: the declaration table gains scripts/check-retained-store.ts, run by tooling-ci.yml lfs-caller-rules: nothing outlives a factory reset unless admitted by name (REQ-FWHUB-148).** |
+| 94 | 2026-12-31 | NeurOne Software Engineering | **§5.0.2: the gate table gains `scripts/check-prediction-catalogue.ts` (`tooling-ci.yml` `consumable-triggers`; OI-PRIV-126, SWR-PF-03 (e)).** |
+| 95 | 2027-01-01 | NeurOne Software Engineering | **§6.22.9, after the first traced web-ci dispatch (2026-12-03). That run's comparison step failed because `gh api` refused a job log holding terminal escape sequences. It now passes `--allow-escape-sequences`, falling back without it on an older `gh`, and strips colour codes before parsing. The run's trace held all 2085 tracked files, because its golden check's `git diff -- <path>` refreshed a racily clean index and rehashed every file. `.github/actions/trace-reads` now waits into the next second and runs `git update-index --refresh` before it watches. Self-test 26 → 28 cases, the new tracer case falsified by removing the refresh.** |

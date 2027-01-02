@@ -1,7 +1,7 @@
 # Vendored littlefs — NeurOne integration notes
 
 littlefs **v2.11.3**, the storage filesystem for the **SW-02 main processor**
-(NXP i.MX RT1062, Cortex-M7 @ 600 MHz). IEC 62304 Class B SOUP — the formal
+(STMicroelectronics STM32N657, Cortex-M55 run at 600 MHz). IEC 62304 Class B SOUP — the formal
 record is `VERSION`, NP-SW-001 §9.4, and the hazard analysis
 `docs/np_soup_lfs_001.md` (NP-SOUP-LFS-001 Rev 3).
 

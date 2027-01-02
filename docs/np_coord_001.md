@@ -4,9 +4,9 @@
 
 **Document:** NP-COORD-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -144,7 +144,7 @@ disagree, `NP-RISK-002` wins, and the disagreement is a defect in this table.
 | G1-08 | Hirose FH34S 1,000-cycle rating from datasheet | OPEN | RISK-01 → **RETIRED** | **RETIRED** | Hex tiles have no connector. `NP-DRV-SHELL-002` §8.2 replaced the tail with a back-face compression pad array. The socket contact array is A3, and its own items are `OI-HEXTILE-11` and `SH2-DRC-05a` |
 | G1-09 | LED V_f ±0.10 V bin control confirmed by supplier | OPEN | RISK-08 → CARRIED, `NP-RISK-003` | **CARRIED** (A2) | `NP-PROC-FPC-001` §2.1, which is **load-bearing for string construction** (Rev 4). It cannot close while `OI-HEXTILE-02` has no emitter to bin |
 | G1-10 | [BOM](GLOSSARY.md#bom) updated to BCR421W, no BCR421U | OPEN | RISK-07 → **RETIRED** | **RETIRED** | D-3 put a driver on every tile. *A driver operated beyond its rating* is now inside `OI-HEXTILE-07` |
-| G1-11 | Photodiode part, baffle geometry, integrated-TIA decision | OPEN, mould-blocking | RISK-06 → CARRIED, `NP-RISK-003` | **CARRIED** (A1, A2) | Baffle: `NP-TOOL-HEXTILE-001` F-TH-04. PD selection: `NP-HW-HEXTILE-001`. The 40 mm face makes it harder (`NP-RISK-002` RISK-06) |
+| G1-11 | Photodiode part, baffle geometry, integrated-TIA decision | OPEN, mould-blocking | RISK-06 → CARRIED, `NP-RISK-003` | **CARRIED** (A1, A2) | Baffle: `NP-TOOL-HEXTILE-001` F-TH-04. PD selection: `NP-HW-HEXTILE-001`. The 40 mm face makes it harder (`NP-RISK-002` RISK-06). Since 2026-12-30 the module is a flat 45 mm hexagon (decision log, 2026-12-30); this has not been re-assessed for it |
 | G1-12 | [SiO₂](GLOSSARY.md#sio₂) sputtering process house confirmed | OPEN | RISK-04 → CARRIED, `NP-RISK-003` | **CARRIED** (A1, A2) | RISK-04 in `NP-RISK-003`. The qualification is `NP-FAI-001` `OI-FAI-01`, and GitHub #7 |
 | G1-13 | ZONE_ID firmware debounce | **CLOSED** 2026-05-10 | RISK-18 → CARRIED, re-scoped | **CLOSED**. Its subject is retired | The ZONE_ID pin is gone. The hazard shape transfers to `SEAT#` (`NP-RISK-004` RISK-18; `NP-DRV-SHELL-002` `SH2-DRC-10b`) |
 | G1-14 | [PDMS](GLOSSARY.md#pdms) thermal-cycling qualification (FAI-TC02) | OPEN, BLOCKING | RISK-04 | **CARRIED** (A1, A2) | As G1-12. **FAI-TC02 has never been run** (`NP-RISK-002` RISK-04) |
@@ -287,3 +287,4 @@ Revisions 1–11 are recorded in `docs/superseded/np_coord_001.docx` §6, under 
 | **12** | **2026-09-25** | NeurOne Systems Engineering + Quality | **Re-issued in Markdown as a gate-definition document (`OI-ART-02`, GitHub #394), with the dotted revision scheme resolved (`OI-CONV-03`).** The gates themselves stay `NP-DP-001`'s phase-exit reviews (§6.1, §10) and are not moved. **What each review checks** is re-defined as a per-artifact disposition over `NP-ART-001` §2, with separate criteria for fabrication-package and tooled artifacts, reconciling Rev 11's release semantics with `NP-DP-001` §6.1's phase deliverables (§2). The rule for gate items is tied to `NP-CONV-001` §7.1 (§3). **Every Rev 11 item ID dispositioned** against `NP-RISK-002` §3 (§4): 24 carried, 6 closed, 7 retired, 2 programme. G3-09 is issued for the first time: `NP-PRIV-REM-001` STEP-14 and `NP-INT-FHIR-001` had required it since 2026-06-03 and cited it as if it existed. Revision labels flattened `A`…`A.10` → 1…11, with the reasoning and the one unknown (`A.1`'s date) stated (§6). Rev 11 retained unedited at `docs/superseded/np_coord_001.docx`. Raises `OI-COORD-01…04`. |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 15 | 2027-01-02 | NeurOne Quality | **G1-11: the module is a flat 45 mm hexagon since 2026-12-30, not re-assessed here. No status changes.** |

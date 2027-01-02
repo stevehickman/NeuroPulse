@@ -51,6 +51,7 @@ page slows to an unusable rate (note the frame rate and the graphics hardware).
 
 1. With nothing running, turn a zone on in the **Zone Modules** list. Its sockets light on the helmet.
 2. Pick one or more wavelengths (660, 808, 1064 nm; 1064 needs the [smart module](../GLOSSARY.md#smart-module)) and a pulse frequency for that zone.
+   **On hold since 2026-12-30:** the 1064 nm module is not offered for now. The simulator still shows 1064 nm.
 3. Different zones may have different frequencies.
 4. Where two zones share a socket, a zone contained entirely in another keeps its own settings on its sockets; otherwise the zone you chose last wins.
 5. Start the session as in Procedure 2.

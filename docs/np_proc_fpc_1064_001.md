@@ -4,9 +4,9 @@
 
 **Document:** NP-PROC-FPC-1064-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** BASELINED
 
@@ -29,6 +29,10 @@
 **Parent Document:** NP-PROC-FPC-001 **Rev 4** (base module FPC procurement — the 660/808 nm binning specifications this document inherits are unchanged by Rev 4; *the "Rev 1" this field carried was the parent's stale header read through* `NP-CONV-001` *§4.1, see that document's Rev 4 banner*)
 
 ---
+
+> **⚠ On hold since 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): the 1064 nm module is
+> out of the home range for now. Its type, its socket fit and its limits are kept, and so is this specification, but
+> nothing is to be bought against it. When it returns, its board is drawn for the flat 45 mm module.
 
 > **⚠ Rev 3 (2026-09-25) — SPLIT IN PLACE (`NP-ART-001` `OI-ART-03`), and the §7.1 audit's clusters (a) and (b) dispositioned (`NP-CONV-001` `OI-CONV-08`). GitHub #394. Nothing is deleted, and no part is selected or de-selected.**
 >
@@ -488,3 +492,4 @@ Silicon PD pair in base module: ~$1.50–3.00 total. InGaAs PD pair adds **+$17�
 | 1 | 2026-05-13 | NeurOne Hardware Engineering | Initial release (GitHub Issue #54). Superseded in part on 2026-07-28 (module count, BOM, pricing). |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2027-01-02 | NeurOne Hardware Engineering | **A note at the top: the 1064 nm module is on hold (decision log, 2026-12-30). The specification is kept.** |

@@ -19,7 +19,7 @@ All commands run from the repository root.
 ## Firmware (`firmware/`)
 
 The firmware is two safety classes. Class C is the safety MCU (STM32G071). Class B is everything
-else (i.MX RT1062). Host tests cover both. They build for your machine, not the target.
+else (STM32N657). Host tests cover both. They build for your machine, not the target.
 
 ### Host tests
 
@@ -77,12 +77,12 @@ bun scripts/check-host-test-floors.ts build/host-cov --class B     # --class C f
 Each is a separate CMake project with its own toolchain file.
 
 ```sh
-# Bootloader (i.MX RT1062)
+# Bootloader (STM32N657)
 cmake -B build/cross-boot -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/firmware/cmake/arm-none-eabi.cmake \
       -DCMAKE_BUILD_TYPE=Release firmware/bootloader
 cmake --build build/cross-boot
 
-# Main firmware (i.MX RT1062, links np_application.elf)
+# Main firmware (STM32N657, links np_application.elf)
 cmake -B build/cross -G Ninja -DCMAKE_TOOLCHAIN_FILE=$PWD/firmware/cmake/arm-none-eabi.cmake \
       -DCMAKE_BUILD_TYPE=Release firmware
 cmake --build build/cross

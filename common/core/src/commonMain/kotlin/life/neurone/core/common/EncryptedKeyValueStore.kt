@@ -299,6 +299,7 @@ class EncryptedKeyValueStore(
     }
 
     override fun remove(key: String) = inner.remove(key)
+    override fun sync() = inner.sync()
 
     /** A flag as text: `true` and `false`, and `1` and `0`, which some host stores give for a flag they kept as a number. */
     private fun flagOf(text: String): Boolean? = when (text) { "1" -> true; "0" -> false; else -> text.toBooleanStrictOrNull() }
@@ -386,6 +387,18 @@ class EncryptedKeyValueStore(
          */
         const val OWNER_BACKUP_KEY = "np.warranty-owner.backup-key"
 
+        /** The random id the owner's bundle is named for, so no other owner's backup is written over it (`REQ-SHDR-10` (s)). The bundle carries it. */
+        const val OWNER_BUNDLE_ID_KEY = "np.warranty-owner.bundle-id"
+
+        /**
+         * The owner's automatic backup while it is on: the place it was turned on for, when the last backup was made there, and what stopped
+         * the last run (`REQ-SHDR-10` (u)). Absent while it is off. No bundle carries it, since the place is this device's.
+         */
+        const val OWNER_SCHEDULE_KEY = "np.warranty-owner.schedule"
+
+        /** What tells a bundle this device wrote or restored, kept by the core: one it may replace without asking (`REQ-SHDR-10` (s)). */
+        const val OWNER_KNOWN_BUNDLES_KEY = "np.warranty-owner.known-bundles"
+
         /**
          * The keys whose values are sealed at rest (SWR-MG-06, SWR-MG-16), from the core's one list (`itemKeys`, `sealedAtRest`):
          * every key the apps store, which is UHDR until shown not to be (`CLAUDE.md` §5.1): every key of every item a migration
@@ -430,8 +443,12 @@ class EncryptedKeyValueStore(
         fun hostPlainKeys(): Set<String> =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["hostPlain"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
 
-        /** The plain host key an interrupted clear keeps its finished steps under (`SWR-MG-08`), named by the core. */
+        /** The plain host key that says a clear has begun (`SWR-MG-08`), named by the core. [ClearRecord] reads it. */
         fun clearProgressKey(): String =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["clearProgressKey"]!!.jsonPrimitive.content
+
+        /** The plain host key a finished clear keeps its notice under until it is read (`SWR-MG-06`), named by the core. */
+        fun clearedMarkerKey(): String =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["clearedMarkerKey"]!!.jsonPrimitive.content
     }
 }

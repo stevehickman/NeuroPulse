@@ -38,12 +38,30 @@ class IosPlatformServices(
     override val authorizationLauncher: life.neurone.core.cloudauth.AuthorizationLauncher? = IosAuthorizationLauncher(),
     override val redirectPlatform: life.neurone.core.cloudauth.RedirectPlatform? = life.neurone.core.cloudauth.RedirectPlatform.IOS,
     /**
-     * Starts the app afresh in place after the person's erase, since an iOS app is not to quit itself (SWR-MG-17 (d)); [IosApp] passes its
-     * [RestartableAppServices]' restart. Having it is what offers the erase on this phone. The erase also deletes the data key and, when the
-     * gate is offered, the gated key from the Keychain, which removing the app would leave behind (`OI-PRIV-78`).
+     * Starts the app afresh in place after the person's erase, or the clear that follows a move (SWR-MG-06), since an iOS app is not to quit
+     * itself (SWR-MG-17 (d)); [IosApp] passes its [RestartableAppServices]' restart. Having it is what offers the erase on this phone. The
+     * erase also deletes the data key and, when the gate is offered, the gated key from the Keychain, which removing the app would leave
+     * behind (`OI-PRIV-78`).
      */
-    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
-) : PlatformServices {
+    override val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? = null,
+) : HostPlatformServices {
+
+    // What this host has not, and why (HostPlatformServices).
+    /** The hub is a real one. */
+    override val simulatedHub: Boolean = false
+    /** A backup goes to one fixed folder, which the Files app shows ([migrationPlace]), so there is no folder to choose. */
+    override val folderPlaces: life.neurone.shared.migration.FolderPlaces? = null
+    /** An app that starts itself at sign-in is a computer's; [backgroundBackup] wakes this one. */
+    override val loginItem: LoginItem? = null
+    /** State is kept on disk and sealed; the erase is [restartAfterErase]'s. */
+    override val holdsStateInMemoryOnly: Boolean = false
+    override val eraseLocalData: (() -> Unit)? = null
+    /** An iOS app is not to quit itself ([restartAfterErase]). */
+    override val endRunAfterErase: (() -> Unit)? = null
+    /** iOS gives an app no such switch; the host covers its app-switcher snapshot itself (REQ-SW03-36 (d)). */
+    override val screenCaptureBlocker: ScreenCaptureBlocker? = null
+    /** [migrationFiles] leaves the one backup folder out already. */
+    override fun migrationFilesExcluding(backupFolder: String?): FileStore? = migrationFiles
 
     /** The phone's camera, for reading a colleague's key code (`REQ-NPPS-44` (i)); opened only while the scan view is on screen. */
     override val qrScanner: QrScanner? = IosQrScanner()
@@ -82,6 +100,9 @@ class IosPlatformServices(
      */
     /** A direct move to another phone on the same Wi-Fi: sockets written once for every host that has them (SWR-MG-10). */
     override val linkTransport: LinkTransport = LanLinkTransport()
+
+    /** The idle timer, off while a direct move, a clear or an erase needs the screen (SWR-MG-06, SWR-MG-10, SWR-MG-17). */
+    override val screenKeeper: ScreenKeeper = IosScreenKeeper
 
     /** Removing an iOS app deletes its container and runs none of its code (`REQ-SW03-19` (h), `SWR-MG-30` (g)). */
     override val removalRunsNoCode: Boolean = true
@@ -151,6 +172,7 @@ class UserDefaultsKeyValueStore(
         if (defaults.objectForKey(key) == null) default else defaults.boolForKey(key)
     override fun putBoolean(key: String, value: Boolean) = defaults.setBool(value, forKey = key)
     override fun remove(key: String) = defaults.removeObjectForKey(key)
+    override fun sync() = check(defaults.synchronize()) { "the user defaults could not be written" }
 }
 
 /**

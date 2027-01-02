@@ -313,6 +313,12 @@ object GattIds {
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: Int = 0x0019
+    // READ/WRITE, encrypted link only: the faults the fleet predicts for this helmet, as the hub keeps
+    // them (NP-HELMET-PREDICTIONS-V1; REQ-FWHUB-150, SWR-PF-02), in pages. Write a page number (2 B
+    // little-endian; 0 builds the set anew), then read that page: CRC-32 of the whole set (4 B), its
+    // length (2 B), the page number (2 B), all little-endian, then up to PREDICTED_FAULTS_PAGE_BYTES
+    // bytes. Any pairing reads it; no GATT write changes the set.
+    const val PREDICTED_FAULTS_ID: Int = 0x0025
 }
 
 // The 128-bit UUID of each id above: 4E455550-0000-1000-8000-00805F9B34FB with its second group replaced.
@@ -438,6 +444,12 @@ object GattUuidStrings {
     // READ/NOTIFY 16 B: state, active-part index, elapsed ms, remaining ms, active-modality mask
     // (SWR-SS-07).
     const val SESSION_PROGRESS_ID: String = "4E455550-0019-1000-8000-00805F9B34FB"
+    // READ/WRITE, encrypted link only: the faults the fleet predicts for this helmet, as the hub keeps
+    // them (NP-HELMET-PREDICTIONS-V1; REQ-FWHUB-150, SWR-PF-02), in pages. Write a page number (2 B
+    // little-endian; 0 builds the set anew), then read that page: CRC-32 of the whole set (4 B), its
+    // length (2 B), the page number (2 B), all little-endian, then up to PREDICTED_FAULTS_PAGE_BYTES
+    // bytes. Any pairing reads it; no GATT write changes the set.
+    const val PREDICTED_FAULTS_ID: String = "4E455550-0025-1000-8000-00805F9B34FB"
     val REQUIRED_IDS: List<String> = listOf(
         SESSION_STATE_ID,
         SESSION_STATUS_ID,
@@ -509,6 +521,14 @@ object GattSizes {
     // remaining ms, 4 B total ms, 1 B ramp phase (0 none, 1 down, 2 held, 3 cervical VNS checks, 4 up), 1
     // B ramp percent, 4 B ramp remaining ms (0xFFFFFFFF unknown) (all little-endian).
     const val SESSION_PROGRESS_LEN: Int = 22
+    // PREDICTED_FAULTS READ: the 8 B page header and at most PREDICTED_FAULTS_PAGE_BYTES bytes. The
+    // longest value any characteristic here has (NP_GATT_VALUE_MAX, set by CVNS_FAULT_STATUS), so a page
+    // takes the room already there.
+    const val PREDICTED_FAULTS_LEN: Int = 84
+    // PREDICTED_FAULTS: the bytes of the set one page carries (PREDICTED_FAULTS_LEN less the header).
+    const val PREDICTED_FAULTS_PAGE_BYTES: Int = 76
+    // PREDICTED_FAULTS WRITE: the page number, little-endian.
+    const val PREDICTED_FAULTS_SELECT_LEN: Int = 2
 }
 
 // Bounds on the individual profile the limits store keeps (NP-SW-001 REQ-SW03-32, OI-PRIV-11).
@@ -683,6 +703,9 @@ object PersistedKeys {
     const val CONSUMABLE_RESET_KEY: String = "np.consumable.pending-resets"
     // Per-consumable reminder snooze counts.
     const val SNOOZE_KEY: String = "np.consumable.snooze-counts"
+    // How often each predicted fault's reminder was snoozed on this install, per helmet (SWR-PF-03 (a)).
+    // Keyed by a salted hash of the helmet and a digest of the part and fault; it holds no list.
+    const val PREDICTION_SNOOZE_KEY: String = "np.prediction.snooze-counts"
     // Study participations the user has joined.
     const val PARTICIPATION_KEY: String = "np.consent.study-participations"
     // Locally stored research suggestions.

@@ -7,6 +7,9 @@
  * np_rpmb_key_n6.c.  This file moves words, and refuses what the hardware reports
  * as an error.  Pages are ST RM0486 Rev 5.  It has never run on the part.
  *
+ * The application links the same binding, built with NP_KEY_APPLICATION, for its
+ * own key (np_app_key.h) and not for these two.
+ *
  * ── The random number generator (REQ-RPMBK-12) ───────────────────────────────
  * After every SAES reset the engine draws from the RNG by itself (p. 2308).  So
  * np_trng_start() is called before the first reset, and nothing here stops,
@@ -23,6 +26,7 @@
 
 #include <stddef.h>
 
+#include "np_app_key.h"
 #include "np_emmc.h"
 #include "np_rpmb_key.h"
 #include "np_rpmb_key_n6.h"
@@ -302,9 +306,7 @@ static bool clocks_on(void)
            (rd(NP_KEY_REG_APB4ENR2) & BSEC_CLK) != 0U;
 }
 
-/* ── np_rpmb_key.h ────────────────────────────────────────────────────────── */
-
-np_status_t np_rpmb_key_get(uint8_t key[32])
+static np_status_t get(np_status_t (*derive)(const np_rpmb_key_n6_ops_t *, uint8_t *), uint8_t key[32])
 {
     if (key == NULL) {
         return NP_ERR_ROLLBACK_STORE;
@@ -315,7 +317,23 @@ np_status_t np_rpmb_key_get(uint8_t key[32])
     if (np_trng_start() != NP_OK || !clocks_on() || !saes_self_test()) {
         return NP_ERR_ROLLBACK_STORE;
     }
-    return np_rpmb_key_n6_derive(&OPS, key);
+    return derive(&OPS, key);
+}
+
+#ifdef NP_KEY_APPLICATION
+
+np_status_t np_app_key_retained(uint8_t key[32])
+{
+    return get(np_app_key_n6_retained, key);
+}
+
+#else
+
+/* ── np_rpmb_key.h ────────────────────────────────────────────────────────── */
+
+np_status_t np_rpmb_key_get(uint8_t key[32])
+{
+    return get(np_rpmb_key_n6_derive, key);
 }
 
 np_status_t np_rpmb_key_seal(void)
@@ -328,3 +346,5 @@ np_status_t np_rpmb_key_seal(void)
      * flag counts here: a failed random draw leaves no key behind. */
     return ((rd(NP_KEY_REG_SR) & SR_KEYVALID) == 0U) ? NP_OK : NP_ERR_GENERIC;
 }
+
+#endif /* NP_KEY_APPLICATION */

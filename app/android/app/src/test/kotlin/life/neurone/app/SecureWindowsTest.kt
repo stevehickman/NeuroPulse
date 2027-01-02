@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 /**
  * Which windows [AndroidScreenCaptureBlocker] sets `FLAG_SECURE` on, and when (`REQ-SW03-36` (c); NP-PRIV-ANALYSIS-006 F-12). The
- * decision is [SecureWindows]; a recording stand-in takes the place of an activity's window, so the test runs on the JVM with no
+ * decision is [FlaggedWindows]; a recording stand-in takes the place of an activity's window, so the test runs on the JVM with no
  * Android framework. That the flag call reaches a real window, and that the window is then kept out of capture, is not shown here.
  */
 class SecureWindowsTest {
@@ -17,7 +17,7 @@ class SecureWindowsTest {
         var calls = 0
     }
 
-    private fun windows() = SecureWindows<Window> { w, secure ->
+    private fun windows() = FlaggedWindows<Window> { w, secure ->
         w.secure = secure
         w.calls++
     }
@@ -32,13 +32,13 @@ class SecureWindowsTest {
         assertEquals(false, a.secure, "a window created while capture is allowed is left clear")
         assertEquals(false, b.secure)
 
-        tracker.setBlocked(true)
-        assertTrue(tracker.blocked)
+        tracker.set(true)
+        assertTrue(tracker.on)
         assertEquals(true, a.secure, "every live window takes the flag when capture is blocked")
         assertEquals(true, b.secure)
 
-        tracker.setBlocked(false)
-        assertFalse(tracker.blocked)
+        tracker.set(false)
+        assertFalse(tracker.on)
         assertEquals(false, a.secure, "every live window loses the flag when capture is released")
         assertEquals(false, b.secure)
     }
@@ -48,7 +48,7 @@ class SecureWindowsTest {
         val tracker = windows()
         val before = Window("before rotation")
         tracker.created(before)
-        tracker.setBlocked(true)
+        tracker.set(true)
 
         // A rotation destroys the activity and creates a new one while the screen still holds the guard.
         tracker.destroyed(before)
@@ -56,7 +56,7 @@ class SecureWindowsTest {
         tracker.created(after)
         assertEquals(true, after.secure, "the new activity's window is secure from creation, before any further request")
 
-        tracker.setBlocked(false)
+        tracker.set(false)
         assertEquals(false, after.secure, "and is cleared with the others when capture is released")
     }
 
@@ -70,8 +70,8 @@ class SecureWindowsTest {
         tracker.destroyed(gone)
         val callsAtDestroy = gone.calls
 
-        tracker.setBlocked(true)
-        tracker.setBlocked(false)
+        tracker.set(true)
+        tracker.set(false)
         assertEquals(callsAtDestroy, gone.calls, "a destroyed window is never touched again")
         assertEquals(false, gone.secure)
         assertEquals(false, kept.secure)

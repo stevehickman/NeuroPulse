@@ -25,9 +25,11 @@
   user's: another place, another device, another schedule. The two may share a medium and are
   never commingled. The app has one warranty-owner page for everything collected from the owner,
   consents included, and it is the first page when a new helmet is registered. **Built:** the
-  store, the kind of bundle that carries it (`REQ-SHDR-10` (p)) and the owner's recovery code
-  (`REQ-SHDR-10` (q)). **Not built:** the owner's backup, restore and transfer, and the page at
-  registration (`OI-PRIV-20`).
+  store, the kind of bundle that carries it (`REQ-SHDR-10` (p)), the owner's recovery code
+  (`REQ-SHDR-10` (q)), and the runs that write and restore the bundle (`REQ-SHDR-10` (s)) with
+  their screens (`REQ-SHDR-10` (t)), and the owner's automatic backup, on a schedule of its own
+  (`REQ-SHDR-10` (u)). **Not built:** a helmet identity that survives a change of phone
+  (`OI-PRIV-20`).
 - **A user's move has no effect on the warranty owner's data** (the principal, 2026-11-30,
   `OI-PRIV-63`; `REQ-SHDR-10` (e) to (k)). It is sealed under the owner's own key, in no user
   tier; only an erase or the owner's own move removes it. The owner's move carries all of it; a
@@ -53,8 +55,12 @@
   **Built (2026-12-10):** the owner's records are two values, the consent the upload opens and the
   owner's other decisions, which the upload's view never opens (`REQ-SHDR-10` (l)); and the role
   record with its offer, decline, take-up, hand-over and give-up rules, in the shared core
-  (`OwnerRoleRecord`). **Not built:** the offer at a profile's login and its screens (no login per
-  profile yet, `REQ-SW03-47`), reading and removing the helmet's admin pairing (`OI-SIMFW-71`), and
+  (`OwnerRoleRecord`). **Built (2026-12-26):** a person says on the owner's page that they own the
+  helmet; the page then opens for their profile only; and they hand the role to another person on
+  the install, who accepts when their own profile opens and makes a code and a backup of their own
+  (`REQ-SW03-48` (h)). Opening a profile is a selection until each has a login. **Not built:** the
+  offer at a profile's login and a screen for giving the role up (no login per profile yet,
+  `REQ-SW03-47`), reading and removing the helmet's admin pairing (`OI-SIMFW-71`), and
   the owner key with its two wraps (`OI-PRIV-89` (3), `OI-EMMC2-02`).
 - **An install holds several people, each with their own sealed state** (the user, 2026-12-09,
   `OI-PRIV-59`; `REQ-SW03-47`). Consent, treatment consent, the biometric release and the history

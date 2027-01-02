@@ -4,9 +4,9 @@
 
 **Document:** NP-MOD-ID-001
 
-**Revision:** 10
+**Revision:** 13
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT
 
@@ -125,7 +125,7 @@ boundary with the **consent** boundary, which is the correct place for it:
 ### 4.3 Provisioning, enrolment, and rotation
 
 - **Generation.** The first device of a fleet generates a 256-bit `fleet_key`
-  from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) [TRNG](GLOSSARY.md#trng) with [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b) health tests, on the same path
+  from the [STM32N657](GLOSSARY.md#stm32n657) [TRNG](GLOSSARY.md#trng) with [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b) health tests, on the same path
   already specified for the [warranty token](GLOSSARY.md#warranty-token) (NP-FW-EMMC-002 §A.2).
 - **Storage.** Config partition, under the AES-256-XTS SHDR key — alongside the
   warranty token, and with the same properties.
@@ -205,6 +205,15 @@ into the unused bytes only as far as the tile's register window reaches: 50 byte
 The CRC covers the module's own UID as well as the payload, so a record
 physically transplanted between modules fails validation rather than silently
 transferring one part's history to another.
+
+> **Rev 11 (2026-12-31) — the module's light calibration needs room too; decided, not built.** Each module is to store its own
+> light calibration, 36 bytes and a check code (the principal, the helmet design-basis entry in the
+> [decision log](status/completed-decisions.md); `NP-FW-PBM1064-001` §6.6). **It does not fit this layout.** Each slot has 28 bytes
+> after its record. Taking it as one block with a 4-byte check code like the odometer's, 40 of the 128 bytes would go to
+> it, which leaves 44 for each slot: enough for today's 36-byte record, and less than the 50 it may grow to. The choice between
+> that and the processor's flash, where the identity block is (`NP-FW-HEXTILE-001` §7), is not made here, and this
+> layout does not change. The values are a factory fact about the part and stay in the SHDR class
+> (`NP-FW-NVRAM-001` §8.1). Nothing about what leaves the device changes.
 
 ### 5.3 Write-endurance budget
 
@@ -375,6 +384,18 @@ fingerprint.
 Exact bucket widths are left open pending real fleet-size figures — a bucket
 that is large relative to the fleet is wasted precision, and one that is small
 is no mitigation. **OI-MODID-02** (§9).
+
+> **Rev 12 (2026-12-31) — the bucket widths above are withdrawn; the coarsening is the rated-life bucket of
+> `OI-PRIV-125`.** The user ruled on 2026-12-25 (`OI-PRIV-82` Q4 A) that every count of use is coarsened on the helmet into
+> a few buckets of the part's rated life. A module's carried-in use is such a count, so the 250-session and 25-mate widths
+> proposed above, which had no derivation, are replaced. A module's use leaves the helmet only as that bucket. It is taken
+> from the module's own odometer for the figures it keeps (`session_count`, `mate_cycles_observed`, `emitter_on_seconds`,
+> §5.2), so a worn module does not look new on its next helmet, and no separate carried-in baseline is sent: §6.2's
+> columns are not added (the fleet schema has none). The exact counts a helmet in the
+> characterisation window sends (`REQ-SHDR-25`) are that helmet's own totals, never the odometer's, because an exact
+> total in two helmets' rows is the join this section exists to break. The edges are
+> 50%, 80% and 100% of the rated life, provisional (`UC-469`; the user, 2026-12-31), and a helmet sends no bucket until
+> the part's rated life has a source. Nothing is built.
 
 ---
 
@@ -744,7 +765,7 @@ item is unaffected and remains a live judgment.
 | **OI-MODID-08** | **NP-PRIV-NOTICE-001 Rev 3 §2 conflict.** The notice states SHDR *"contains no user biology and cannot identify you — it describes your device's condition only."* True of the standard set; **false for an opted-in single-user device**, where per-socket drive time is a record of which areas of that user's head are treated. Scope the §2 claim to non-participating devices and cross-reference the enrolment disclosure | **BLOCKING — must land BEFORE enrolment copy ships** |
 | **OI-MODID-07** | **ELEVATED — now the sole guarantor of the consent model.** Extend `PII-01` to reject a per-session subject tag (`session_tag`, `anon_session_tag`, and the T2 anonymized-session-tag concept generally). §7.5.1 rests entirely on no wearer identifier ever entering SHDR; this check is what enforces it, and the T2 tag is designed with the *clinic* holding the mapping. Without it the registrant-scoped consent argument fails in every configuration, not just some | **BLOCKING for schema Rev 5** |
 | **OI-MODID-06** | Cohort-vs-fleet skew analysis plan (§7.6) — which comparison variables, and the statement of assumption required before generalising a positive socket result beyond the cohort | Review gate (§7.4) |
-| **OI-MODID-02** | Coarsening bucket widths for carried-in baselines (§6.3), sized against real fleet figures | Schema Rev 5 |
+| ~~**OI-MODID-02**~~ | **Folded into `OI-PRIV-125` (2026-12-31):** a carried-in baseline is coarsened into the rated-life buckets of `OI-PRIV-82` Q4 A, so its widths are chosen there and nowhere else (§6.3, the callout). Original text: ~~Coarsening bucket widths for carried-in baselines (§6.3), sized against real fleet figures~~ | — (was: schema Rev 5) |
 | **OI-MODID-03** | EEPROM retention derating at the module's actual time-at-temperature distribution vs the 55 °C / 40-year figure (§5.4) | Module firmware release |
 | **OI-MODID-04** | `fleet_key` enrolment UX and its authentication requirements; behaviour when an owner sells one device out of a group | App + firmware |
 | **OI-MODID-05** | N and M for the §7.3 window, and the effect-size threshold for the §7.4 decision rule. **Rev 6:** the §7.3 window is replaced by `NP-FW-EMMC-002` §H's (512 records per helmet, `NP_ACCEL_CHAR_RECORD_BUDGET`; the principal, 2026-12-01, `NP-FW-NVRAM-001` D-43), so N and M are no longer this programme's to set. What stays open: whether that budget gives the §7.4 model enough sessions per helmet (UC-242), and the effect-size threshold | Programme start |
@@ -989,3 +1010,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | 8 | 2026-12-12 | NeurOne Systems Engineering | **§5.2 and §9: `mate_cycles_observed` is to be 32 bits (the principal, 2026-12-11), and the 32-byte slot has one spare byte; new `OI-MODID-10` holds the layout choice, with `throttle_events` the same case.** |
 | 9 | 2026-12-12 | NeurOne Systems Engineering | **§5.2, §5.3, §5.3.1, §8.3 and §9: two 64-byte slots in place of four of 32, each holding one 36-byte record, and `mate_cycles_observed` and `throttle_events` are uint32 (the principal, 2026-12-11). Two slots keep all of the power-loss protection; §5.3's endurance figures halve (46 years in the clinic case), and the mate writes add 250 per slot over the part's life. `OI-MODID-10` closed.** |
 | 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 11 | 2026-12-31 | NeurOne Systems Engineering | **§5.2: a note that the module's light calibration does not fit the odometer's memory layout as it stands, with the arithmetic. The layout does not change.** |
+| 12 | 2026-12-31 | NeurOne Software Engineering | **§6.3, §9: the proposed coarsening widths (250 sessions, 25 mating cycles) are withdrawn; a module's carried-in use is coarsened into the rated-life buckets of OI-PRIV-82 Q4 A, taken from its own odometer, and no separate baseline is sent. Exact counts sent in the characterisation window are the helmet's own. OI-MODID-02 folded into OI-PRIV-125.** |
+| 13 | 2027-01-02 | NeurOne Software Engineering | **§4.3: the main processor is the STM32N657 (2026-12-22).** |

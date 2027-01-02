@@ -13,7 +13,6 @@ import io.ktor.utils.io.readAvailable
 import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.core.buildPacket
 import io.ktor.utils.io.core.writeText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -79,7 +78,7 @@ class LanLinkTransport(
         val server = aSocket(selector).tcp().bind("0.0.0.0", 0)
         val port = (server.localAddress as InetSocketAddress).port
         val udp = aSocket(selector).udp().bind(InetSocketAddress("0.0.0.0", discoveryPort)) { reuseAddress = true }
-        var linked = false
+        var link: Link? = null
         return try {
             coroutineScope {
                 val answering = launch {
@@ -90,17 +89,18 @@ class LanLinkTransport(
                     }
                 }
                 try {
-                    TcpLink(server.accept().connection(), selector).also { linked = true }
+                    TcpLink(server.accept().connection(), selector).also { link = it }
                 } finally {
                     answering.cancel()
                 }
             }
-        } catch (e: CancellationException) {
+        } catch (e: Throwable) {
+            link?.close() // The wait ended just as the other phone connected, and that one must not wait on a link that nobody has.
             throw e
         } finally {
             runCatching { udp.close() }
             runCatching { server.close() }
-            if (!linked) runCatching { selector.close() }
+            if (link == null) runCatching { selector.close() }
         }
     }
 

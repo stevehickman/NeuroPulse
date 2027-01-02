@@ -36,6 +36,13 @@ area-equiv radius), adiabatic side walls. **Not** mesh-independence-verified.
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The heat path here (module, socket, gap between the bowls, outer bowl) is the older one. No
+> figure is recomputed, and none may be quoted for the new helmet until Thermal re-runs it. The 42 °C and 62 °C limits
+> are unchanged.
+
 ## 1. Headline
 
 - **C2 (Path-A admissibility): NO-GO — decisively.** The 62 °C junction throttle does **not** bound the

@@ -4,9 +4,9 @@
 
 **Document:** NP-PWR-BUDGET-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a derived engineering estimate with its assumption chain stated inline, not a measured or locked figure. See §7 (Decisions) and §8 (Open Items). **Does not modify CLAUDE.md §4.5** — that requires a principal decision (§7).
 
@@ -29,6 +29,14 @@
 **Parent Document:** CLAUDE.md §4.5
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The software, the protocol library and `hardware/profiles/hw-v1.json` are still version 1, so
+> the results here describe what is built today, not the new helmet. The 80-socket and per-tile figures are not
+> recomputed for the new module. No limit changes. The cases at +35 °C and above are hotter than any room a module is to
+> light in: the stop is +30 °C (decided 2026-12-31, not built; `NP-ENV-OPRANGE-001` §2).
 
 > **Rev 4 (2026-09-23) — figures annotated only (`OI-THCOOL-21`, GitHub #407).** The two dated notes
 > quoting `NP-PWR-THERM-001`'s thermal ceiling (§3.2's and §9's) now carry the current values beside the
@@ -517,3 +525,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 8 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |

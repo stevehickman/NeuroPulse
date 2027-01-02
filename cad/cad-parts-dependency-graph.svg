@@ -609,20 +609,20 @@
 <title>TEMPORAL_WING_BOSS</title>
 <polygon fill="#cfe2f3" stroke="#c0392b" stroke-width="2" stroke-dasharray="5,2" points="692.95,-1374.08 535.6,-1374.08 535.6,-1325.92 692.95,-1325.92 692.95,-1374.08"/>
 <text xml:space="preserve" text-anchor="middle" x="614.28" y="-1357.38" font-family="Helvetica,sans-Serif" font-size="10.00">TEMPORAL&#45;WING&#45;BOSS (x2)</text>
-<text xml:space="preserve" text-anchor="middle" x="614.28" y="-1346.12" font-family="Helvetica,sans-Serif" font-size="10.00">Mastoid pad anchor boss</text>
+<text xml:space="preserve" text-anchor="middle" x="614.28" y="-1346.12" font-family="Helvetica,sans-Serif" font-size="10.00">Vibrotactile pad anchor boss</text>
 <text xml:space="preserve" text-anchor="middle" x="614.28" y="-1334.88" font-family="Helvetica,sans-Serif" font-size="10.00">[PROVISIONAL]</text>
 </g>
-<!-- MASTOID_PAD_CLIP -->
+<!-- VIBROTACTILE_PAD_CLIP -->
 <g id="node75" class="node">
-<title>MASTOID_PAD_CLIP</title>
+<title>VIBROTACTILE_PAD_CLIP</title>
 <polygon fill="#f9cb9c" stroke="#c0392b" stroke-width="2" stroke-dasharray="5,2" points="1633,-1301.08 1477.15,-1301.08 1477.15,-1252.92 1633,-1252.92 1633,-1301.08"/>
-<text xml:space="preserve" text-anchor="middle" x="1555.08" y="-1284.38" font-family="Helvetica,sans-Serif" font-size="10.00">Mastoid LRA pad clip</text>
+<text xml:space="preserve" text-anchor="middle" x="1555.08" y="-1284.38" font-family="Helvetica,sans-Serif" font-size="10.00">Vibrotactile pad clip</text>
 <text xml:space="preserve" text-anchor="middle" x="1555.08" y="-1273.12" font-family="Helvetica,sans-Serif" font-size="10.00">(accessory)</text>
-<text xml:space="preserve" text-anchor="middle" x="1555.08" y="-1261.88" font-family="Helvetica,sans-Serif" font-size="10.00">[PROVISIONAL &#45; HOPE Ph.3]</text>
+<text xml:space="preserve" text-anchor="middle" x="1555.08" y="-1261.88" font-family="Helvetica,sans-Serif" font-size="10.00">[PROVISIONAL &#45; inactive]</text>
 </g>
-<!-- TEMPORAL_WING_BOSS&#45;&gt;MASTOID_PAD_CLIP -->
+<!-- TEMPORAL_WING_BOSS&#45;&gt;VIBROTACTILE_PAD_CLIP -->
 <g id="edge45" class="edge">
-<title>TEMPORAL_WING_BOSS&#45;&gt;MASTOID_PAD_CLIP</title>
+<title>TEMPORAL_WING_BOSS&#45;&gt;VIBROTACTILE_PAD_CLIP</title>
 <path fill="none" stroke="#555555" d="M693.7,-1343.9C867.72,-1330.37 1285.1,-1297.92 1466.93,-1283.78"/>
 <polygon fill="#555555" stroke="#555555" points="1466.93,-1286.58 1474.69,-1283.17 1466.5,-1281 1466.93,-1286.58"/>
 <text xml:space="preserve" text-anchor="middle" x="1013.2" y="-1342.36" font-family="Helvetica,sans-Serif" font-size="8.00">30mm receiver + snap&#45;detent geometry sets the mating pad clip&#39;s required dimensions</text>

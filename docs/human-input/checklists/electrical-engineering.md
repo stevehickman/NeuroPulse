@@ -9,14 +9,11 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (10)
+## Not yet answered (8)
 
 - [ ] **`OI-FWHUB-36`**, the device-only [electrode impedance](../../GLOSSARY.md#electrode-impedance) test: [oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md). *DRAFT, not sent.*
   - **Asked of you (the impedance front end, the reference loads):** with Mechanical Engineering, an option for Q1 (who runs the test, and in what: the owner's dock, a service harness, or split), Q2 (whether the load connects at the electrode surface or at the port) and Q4 (whether the maintenance session's dock rule covers the test as it stands); and for Q5, the route by which the load values and the pass window will be derived (the figures wait on `OI-SWCI-34`).
   - **With:** Mechanical Engineering, and the [safety MCU](../../GLOSSARY.md#safety-mcu) owner for Q3.
-- [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. **Hardware Engineering** (no checklist of its own; the module designs sit closest to this one).
-  - **Asked of you:** (a)(iii), one mapping from the wire's four tile types to part numbers and element sets, and confirm that a tile type always means one element set (option A assumes it); (e), which modules count as available (fitted now, recommended).
-  - **Lead:** Software Engineering, with Safety on (f).
 - [ ] **`OI-PWRSRC-11`**, the hub's hold-up: [oi-pwrsrc-11-hub-hold-up.md](../oi-pwrsrc-11-hub-hold-up.md). *DRAFT, ready to send.*
   - **Asked of you:** with the Safety lead, what the outputs do when the last power source goes (the headset has no battery), the acceptance criterion, the bench measurement, and what `IFU-01` may say.
 - [ ] **`OI-SIMFW-15`**, the stimulation seam's contract: [oi-simfw-15-stim-seam-contract.md](../oi-simfw-15-stim-seam-contract.md). *DRAFT, not sent.*
@@ -35,7 +32,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-ACC-05`**, measuring mesh fouling in the audio cup: [oi-acc-05-mesh-fouling-measurement.md](../oi-acc-05-mesh-fouling-measurement.md). *DRAFT, not sent; no recommendation until the bench answers exist (GitHub #1411).* Added 2026-12-11, after the snapshot.
   - **Asked of you (with the audio cup's acoustic owner):** Q1, a bench answer on whether driver impedance separates a clean, a fouled and a damaged mesh; Q2, whether the in-cup microphone can sit on the ear side of the mesh and tell fouling from a seal leak; Q3, say so if neither works.
   - **With:** the Privacy Lead (Q4). Product and Firmware decide the item once the facts are in.
-- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+- [x] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *ANSWERED 2026-12-24 by the principal: the recommendations accepted, with three amendments (section 6; GitHub #1326). The item stays open and no procedure is issued.* Added 2026-12-11, after the snapshot.
   - **Asked of you:** the rows of §2 and §3 that name Hardware.
   - **Lead:** the principal (service owner).
 

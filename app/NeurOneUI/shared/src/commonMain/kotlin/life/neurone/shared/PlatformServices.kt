@@ -23,6 +23,9 @@ import life.neurone.shared.ble.BleCentral
  * past it. Keeping it small is the point: every member is a place where behaviour can differ
  * between platforms, so each one has to earn its place. Add a member only when no common
  * implementation exists, and prefer a type from `:core` over a new one here.
+ *
+ * The defaults here are for tests. A host implements [HostPlatformServices], which has none, so it says of every member what it supplies or
+ * that it has nothing to supply (`REQ-SW03-88`).
  */
 interface PlatformServices {
 
@@ -134,7 +137,8 @@ interface PlatformServices {
     /**
      * Where the key that protects the app's UHDR-class data is kept: the platform's own keystore (SWR-MG-06). Null when the
      * host has no keystore it can destroy a key in. The shared app then keeps its data unencrypted and says the device cannot
-     * clear itself, because a clear that cannot destroy the key would only claim to protect what it leaves readable.
+     * clear itself, because a clear that cannot destroy the key would only claim to protect what it leaves readable. Null can also mean that
+     * the keystore cannot be reached now (a computer's), so a launch that finishes a clear or an erase asks again at each try (`SWR-MG-08`).
      */
     val secretKeyStore: SecretKeyStore? get() = null
 
@@ -192,7 +196,8 @@ interface PlatformServices {
      * The save and open dialogs for a backup that is a file the person carries, or null when the host has none. A host with a
      * [migrationPlace] of its own needs no file; one without (a phone, a browser) supplies this, and the screens then make the
      * backup as a file ([life.neurone.shared.migration.PortableFilePlace]). Composable because Android registers its dialogs
-     * with the composition.
+     * with the composition. The same object for the whole run: a dialog may be answered after the screen that opened it was built again,
+     * and the backup that waits for the answer is the run's ([AppServices.backingUp]).
      */
     @Composable
     fun rememberFileTransfer(): FileTransfer? = null
@@ -210,20 +215,21 @@ interface PlatformServices {
      * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it, or
      * [restartAfterErase], is what offers the person "erase the data on this device" (SWR-MG-17): the erase deletes the files and the
      * stored keys, and the run still holds the old state in memory, so the run must end rather than carry on and write it back. With
-     * it the person is offered a button that closes the app (SWR-MG-17 (c)). Null for a host that cannot end its run: a phone, which
-     * starts afresh in place instead ([restartAfterErase]), and the browser, which has [eraseLocalData]. A phone's data does not go
-     * with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives the app, and removing the app tells no analytics relay and
-     * no cloud provider), so a phone is offered the erase too.
+     * it the person is offered a button that closes the app (SWR-MG-17 (c)), after an erase and after the clear that follows a move
+     * (SWR-MG-06). Null for a host that cannot end its run: a phone, which starts afresh in place instead ([restartAfterErase]), and the
+     * browser, which has [eraseLocalData]. A phone's data does not go with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives
+     * the app, and removing the app tells no analytics relay and no cloud provider), so a phone is offered the erase too.
      */
     val endRunAfterErase: (() -> Unit)? get() = null
 
     /**
      * Drops this run's in-memory state and starts the app afresh in place, for a host that keeps its state on disk and cannot end its own
      * run (the phones: an iOS app is not to quit itself, SWR-MG-17 (d)). The host keeps its services in a [RestartableAppServices] and
-     * passes its `restart` here; the erase calls it as soon as it is done, with what it reported, so the old run never gets the chance
-     * to write its state back, and the fresh run tells the person what the erase did. Used only when [endRunAfterErase] is null.
+     * passes its `restart` here; the erase, or the clear that follows a move (SWR-MG-06), calls it as soon as it is done, with what it
+     * reported, so the old run never gets the chance to write its state back, and the fresh run tells the person what was done. Used only
+     * when [endRunAfterErase] is null.
      */
-    val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? get() = null
+    val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? get() = null
 
     /**
      * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then
@@ -243,8 +249,14 @@ interface PlatformServices {
     val screenCaptureBlocker: ScreenCaptureBlocker? get() = null
 
     /**
-     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Null on a host with no camera screen: the key is then
-     * typed or pasted, as before.
+     * The host's switch for keeping the screen from going dark by itself, on while a direct move between two phones needs the link
+     * (SWR-MG-10) and while a phone is cleared or erased (SWR-MG-06, SWR-MG-17). The phones supply one. Null for a computer and a browser.
+     */
+    val screenKeeper: ScreenKeeper? get() = null
+
+    /**
+     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Every host has one. With null the key is typed or
+     * pasted.
      */
     val qrScanner: QrScanner? get() = null
 
@@ -272,8 +284,9 @@ interface PlatformServices {
  * [label] names the place for the person, such as the folder; it is shown as given and is never a user's data.
  * [carriesRecordings] is whether the recordings in the UHDR folder may go beside the bundle: a cloud service keeps the bundle only,
  * because every object crosses the store's calls whole, in memory, and a recording is not small (SWR-MG-21).
- * [id] names the place for the app from one run to the next: a chosen folder as the folder choice keeps it (`np.backup.folder`), else
- * the label. The recordings a person deleted that a folder backup still holds are kept against it (`REQ-SW03-37` (b)).
+ * [id] names the place for the app from one run to the next: a chosen folder as the folder choice keeps it (`np.backup.folder`), a cloud
+ * account by its own id, else the label. The recordings a person deleted that a folder backup still holds are kept against it
+ * (`REQ-SW03-37` (b)), and so is the place the warranty owner turned automatic backup on for (`REQ-SHDR-10` (u)).
  * [showsWriteTimes] is whether the folder shows when each file was written, because the host cannot set a file's times there
  * (Android's document-tree folders); the backup screen then says so (`REQ-SW03-29` (f), `OI-BACKUP-02`).
  */

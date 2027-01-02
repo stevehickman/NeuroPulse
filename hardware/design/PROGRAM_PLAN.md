@@ -88,8 +88,9 @@ Session G3's result, for the present shell (`checks/headfit-report.md`). Calcula
 
 5. **Safety-processor pins are double-booked (confirmed in the code; now `OI-SWCI-58`).** The four contact-impedance inputs are on PA4 to
    PA7, which are also the link to the main processor. They are marked provisional (`OI-SWCI-34`), with no record of the clash.
-6. **The light-therapy permit signal has no wire (confirmed; now `OI-HUB-C25`).** Each cluster switch needs `PBM_CRANIAL_PERMIT` and
-   `SAFE_EN[n]`; the 12-pin cluster cable lists only `SAFE_EN[n]`. Documents also disagree on which processor drives `SAFE_EN[n]`.
+6. **The light-therapy permit signal had no wire: settled 2026-12-26 (the principal, `OI-HUB-C25`).** Each cluster switch needs
+   `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`; the 12-pin cluster cable listed only `SAFE_EN[n]`. A 13th conductor now carries the permit
+   (13 pins per cable, 234 at the hub, 260 at 20 positions), and the hub drives `SAFE_EN[n]`. The schematic is still owed (`OI-HUB-C22`).
 7. **Patient isolation, leakage, electrode surge protection and loss of USB-C power are not designed.**
 8. **The latch interlock** that blocks stimulation until all four latches close has no electrical owner.
 9. **The T1 stimulation pad's safety note may be reversed** on whether a larger or smaller pad is the unsafe
@@ -174,7 +175,7 @@ touch the scalp are held there (decision 7).
 
 | ID | Board | Can it be finished? |
 |---|---|---|
-| S1 | Cluster controller (one design, 18 fitted) | Furthest along, but needs the permit wire settled |
+| S1 | Cluster controller (one design, 18 fitted) | Furthest along; the permit wire is settled (conductor 13, `OI-HUB-C25`) |
 | S2 | Tile T1-A: light source board and driver | Provisional until an emitter is chosen |
 | S3 | Tiles T1-B (EEG) and T1-C | Provisional; electrode position and pod diameter are open |
 | S4 | Central wiring node in the shell, with the EEG amplifiers | After the EEG choice and converter part are settled |

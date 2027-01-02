@@ -91,7 +91,7 @@ protocol "Full T1 Immersive" {
     tdcs {
         intensity: 1.0mA
         electrode_pairs: [["Fp1", "P3"]]
-        ramp: 30s  # hardware-enforced
+        ramp: 30s  # the minimum: the compiler and the hub refuse a shorter ramp
         interval_on: 20m
         interval_off: 10m
         repeat: 1

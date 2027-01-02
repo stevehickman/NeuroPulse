@@ -387,11 +387,25 @@ class NeurOneGattManager(
     val encryptedReadShown: StateFlow<Boolean> = _encryptedReadShown
 
     /**
-     * True when the link refused a write of the protocol upload since the last upload began ([beginProtocolUpload]):
-     * the helmet does not hold what was sent. Cleared when the next upload begins and when the link drops.
+     * One protocol upload ([beginProtocolUpload]): the link it goes out on and the serial of the helmet at the other end, so that
+     * a helmet the app joins later can be told from the one that was sent the protocol ([linkedToHelmetOf]). It is kept in
+     * memory only and never logged: the serial identifies the helmet (CLAUDE.md §5.1).
      */
-    private val _uploadWriteRefused = MutableStateFlow(false)
-    val uploadWriteRefused: StateFlow<Boolean> = _uploadWriteRefused
+    class Upload internal constructor(internal val link: Any?, internal val serial: ByteArray?) {
+        /**
+         * True once the link has refused a write of this upload: the helmet does not hold what was sent. A link that drops
+         * takes the refusal back, unless another upload has begun since: a link that goes down fails the write it is
+         * carrying, and the helmet may have taken that one.
+         */
+        var writeRefused: Boolean = false
+            internal set
+    }
+
+    /** The upload last begun on this link, or null. */
+    private var upload: Upload? = null
+
+    /** The link that is up, or null. Each is an object of its own, so that an upload can tell its link from a later one. */
+    private var link: Any? = null
 
     /** Every write the link refused, by characteristic, for a screen or a test to act on. Nothing is replayed. */
     private val _writeRefusals = MutableSharedFlow<UUID>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -406,6 +420,28 @@ class NeurOneGattManager(
         central.forgetHub()
         applyDisconnection()
         if (central.adapterState == AdapterState.ON) startScanning()
+    }
+
+    /**
+     * Drops the link for good: this manager hears of no helmet again. For a run that is over once its data was cleared (SWR-MG-06): it would
+     * hold on to a helmet that the next run, or the new phone, is to use.
+     */
+    fun letGo() {
+        central.setListener(NoListener)
+        reconnectJob?.cancel()
+        central.stopScan()
+        central.disconnect()
+        applyDisconnection()
+    }
+
+    private object NoListener : BleCentralListener {
+        override fun onAdapterStateChanged(state: AdapterState) {}
+        override fun onDeviceFound(deviceId: String) {}
+        override fun onConnected(deviceId: String) {}
+        override fun onDisconnected(deviceId: String) {}
+        override fun onCharacteristicsDiscovered(characteristics: Set<UUID>) {}
+        override fun onCharacteristicChanged(uuid: UUID, value: ByteArray) {}
+        override fun onCharacteristicRead(uuid: UUID, value: ByteArray) {}
     }
 
     private val zoneFrameAssembler = ZoneModuleFrameAssembler()
@@ -427,6 +463,53 @@ class NeurOneGattManager(
     val characterisationWindow: StateFlow<life.neurone.core.ble.CharWindowReport?> = _characterisationWindow
 
     /** SHDR-class opaque warranty token (NP-FW-EMMC-002 §A). Never mixed into session state. */
+    /**
+     * The faults the fleet predicts for this helmet, as the helmet holds them (PREDICTED_FAULTS, `REQ-FWHUB-150`; `SWR-PF-02` (b)):
+     * SHDR-class, read afresh on every connection and kept nowhere else. Null until it is read whole, for a helmet that does not
+     * publish it, and after a dropped link.
+     */
+    private val _helmetPredictions = MutableStateFlow<life.neurone.core.prediction.HelmetPredictionSet?>(null)
+    val helmetPredictions: StateFlow<life.neurone.core.prediction.HelmetPredictionSet?> = _helmetPredictions
+
+    private var predictedFaultsCharPresent = false
+    private var predictionPages: life.neurone.core.prediction.PredictionPages? = null
+
+    /**
+     * Read the helmet's set from its first page. Only once the encrypted-only read has succeeded on this link: selecting a page is a
+     * write, which the app makes to no peer before that (`OI-PRIV-17`).
+     */
+    private fun readPredictedFaults() {
+        if (!predictedFaultsCharPresent || !_encryptedReadShown.value) return
+        predictionPages = life.neurone.core.prediction.PredictionPages()
+        readPredictedFaultsPage(0)
+    }
+
+    private fun readPredictedFaultsPage(page: Int) {
+        val id = UUID.fromString(GattUuidStrings.PREDICTED_FAULTS_ID)
+        if (writeEncrypted(id, byteArrayOf(page.toByte(), (page shr 8).toByte()))) central.read(id)
+    }
+
+    private fun applyPredictedFaultsPage(value: ByteArray) {
+        when (val next = (predictionPages ?: return).accept(value)) {
+            is life.neurone.core.prediction.PredictionPages.Next.Read -> readPredictedFaultsPage(next.page)
+            is life.neurone.core.prediction.PredictionPages.Next.Done -> {
+                predictionPages = null
+                // A set that cannot be read whole leaves nothing shown, not the set before it: the helmet no longer holds that one.
+                _helmetPredictions.value = life.neurone.core.prediction.HelmetPredictionSet.parse(next.set)
+            }
+            life.neurone.core.prediction.PredictionPages.Next.Stop -> predictionPages = null
+        }
+    }
+
+    /**
+     * Give the helmet the list its upload was answered with (`SWR-PF-02` (a)). **Always false today.** The helmet takes a list only
+     * from its admin pairing, inside an authenticated session of the secure channel (`REQ-FWHUB-150` (b), `NP-FW-HUB-001` §2.5), and
+     * that channel is not built (`OI-SIMFW-71`). No characteristic takes one: a bare write over the link would let any phone that
+     * pairs put faults in front of the owner. The caller keeps the list and offers it again.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun replacePredictedFaults(hub: String, list: ByteArray): Boolean = false
+
     private val _warrantyToken = MutableStateFlow<ByteArray?>(null)
     val warrantyToken: StateFlow<ByteArray?> = _warrantyToken
 
@@ -613,7 +696,11 @@ class NeurOneGattManager(
     }
 
     override fun onConnected(deviceId: String) {
+        // One link at a time. Android closes the last one without reporting it gone when another helmet is joined in its place, and what that
+        // one's helmet gave, its serial above all, is not this one's.
+        if (link != null) applyDisconnection()
         _connectionState.value = ConnectionState.CONNECTED
+        link = Any()
         _hubIdentifier.value = deviceId
         central.discoverCharacteristics(UUID.fromString(GattUuidStrings.SERVICE_ID), DISCOVERY_IDS)
     }
@@ -670,6 +757,9 @@ class NeurOneGattManager(
         if (UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID) in characteristics) {
             central.read(UUID.fromString(GattUuidStrings.CHAR_WINDOW_ID))
         }
+        // REQ-FWHUB-150 (SWR-PF-02): optional (hub firmware). Read in pages, once the encrypted-only read has succeeded.
+        predictedFaultsCharPresent = UUID.fromString(GattUuidStrings.PREDICTED_FAULTS_ID) in characteristics
+        readPredictedFaults()
         // SWR-UP-01: optional (hub firmware); read at link and notified, and read again after each upload.
         uploadCheckCharPresent = UUID.fromString(GattUuidStrings.UPLOAD_CHECK_ID) in characteristics
         if (uploadCheckCharPresent) {
@@ -742,6 +832,7 @@ class NeurOneGattManager(
                     if (activeUserTag == before) sendActiveUserTag()
                     flushConsumableResets()
                     sendStealth()
+                    readPredictedFaults()
                 }
             }
             return
@@ -767,6 +858,11 @@ class NeurOneGattManager(
             // The warranty owner's characterisation window (REQ-FWHUB-99): SHDR-class, never session state. A value the parser
             // refuses is not the hub's answer and leaves what was read before.
             GattParser.parseCharWindow(value)?.let { _characterisationWindow.value = it }
+            return
+        }
+        if (uuid == UUID.fromString(GattUuidStrings.PREDICTED_FAULTS_ID)) {
+            // The fleet's predicted faults (REQ-FWHUB-150): SHDR-class, never session state.
+            applyPredictedFaultsPage(value)
             return
         }
         if (uuid == UUID.fromString(GattUuidStrings.SOCKET_MAP_ID)) {
@@ -864,7 +960,7 @@ class NeurOneGattManager(
         if (_connectionState.value != ConnectionState.CONNECTED) return
         _writeRefusals.tryEmit(uuid)
         if (uuid != UUID.fromString(GattUuidStrings.PROTOCOL_UPLOAD_ID)) return
-        _uploadWriteRefused.value = true
+        upload?.writeRefused = true
         if (serialRetryJob?.isActive != true) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
     }
 
@@ -895,9 +991,18 @@ class NeurOneGattManager(
         if (_connectionState.value == ConnectionState.CONNECTED && serialRetryJob?.isActive != true) central.read(UUID.fromString(GattUuidStrings.DEVICE_SERIAL_ID))
     }
 
-    /** A new upload starts: a refusal recorded for the last one says nothing about this one. */
-    fun beginProtocolUpload() {
-        _uploadWriteRefused.value = false
+    /** A new upload starts on this link. A write the link refuses from here on is of this upload and not of the one before. */
+    fun beginProtocolUpload(): Upload = Upload(link, deviceSerial).also { upload = it }
+
+    /**
+     * Whether the app is linked now to the helmet that [sent] went to: the link has not dropped since, or the helmet on this one
+     * has given the same serial. A helmet with no serial of its own reads as all zeros (`REQ-FWHUB-90` (b)), as any other such
+     * helmet does, so that shows nothing.
+     */
+    fun linkedToHelmetOf(sent: Upload): Boolean {
+        if (sent.link === link) return true
+        val serial = sent.serial ?: return false
+        return serial.any { it != 0.toByte() } && serial.contentEquals(deviceSerial)
     }
 
     /**
@@ -1065,7 +1170,9 @@ class NeurOneGattManager(
         setEegKitPresent(false)
         _pairingRequired.value = false
         _encryptedReadShown.value = false // the next link shows it again, or is not written to
-        _uploadWriteRefused.value = false
+        upload?.writeRefused = false
+        upload = null
+        link = null
         _connectionState.value = ConnectionState.DISCONNECTED
         _allCharacteristicsResolved.value = false
         _session.value = SessionState.EMPTY   // clear stale UHDR display state
@@ -1101,6 +1208,9 @@ class NeurOneGattManager(
         _hubFirmwareVersion.value = null
         _warrantyToken.value = null
         _characterisationWindow.value = null // the next link may be another helmet
+        _helmetPredictions.value = null      // and none of its predictions are kept beyond the connection (SWR-PF-02 (b))
+        predictedFaultsCharPresent = false
+        predictionPages = null
         _hubIdentifier.value = null
         deviceSerial = null
         activeUserTag = null   // the next link may be another helmet, with another tag
@@ -1153,6 +1263,7 @@ class NeurOneGattManager(
                 GattUuidStrings.CARDIAC_SENSITIVITY_ID,
                 GattUuidStrings.STEALTH_ID,
                 GattUuidStrings.CHAR_WINDOW_ID, // the characterisation window (REQ-FWHUB-99)
+                GattUuidStrings.PREDICTED_FAULTS_ID, // the fleet's predicted faults, in pages (REQ-FWHUB-150)
                 GattUuidStrings.UPLOAD_CHALLENGE_ID, // the one-time upload challenge (REQ-FWHUB-97)
                 GattUuidStrings.EEG_KIT_WRITE_ID, // the EEG kit's secure channel (REQ-SW03-90)
                 GattUuidStrings.EEG_KIT_NOTIFY_ID,

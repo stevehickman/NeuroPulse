@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-FITOVER-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** DRAFT — **DEFERRED CONCEPT. Not on the development plan, not funded, not scheduled.** Specifies an assembly the programme has deliberately chosen not to build. No tooling, firmware, BOM or schedule commitment follows from this document.
 
@@ -273,7 +273,7 @@ therapeutic claim the first does not, or the programme acquires two evidence bas
 ### 6.3 It forecloses nothing by waiting
 
 `NP-ACC-PRIORITY-001` §3.1 Test 3 asks whether deferring an item forecloses anything. Here it does
-not, and that is worth stating because it is the opposite of the mastoid-pad anchor boss (§7 of that
+not, and that is worth stating because it is the opposite of the vibrotactile pad's anchor boss (§7 of that
 document), where the provision window closes at first tooling cut.
 
 A fit-over assembly is a **separate assembly**, not a feature of the committed one. No boss, no
@@ -330,3 +330,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2027-01-01 | NeurOne Hardware Engineering | **The anchor boss it is compared with is named the vibrotactile pad's, no longer the mastoid pad's (`OI-ACC-15`). No requirement changed.** |

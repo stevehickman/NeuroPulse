@@ -4,9 +4,9 @@
 
 **Document:** NP-DP-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -106,7 +106,7 @@ Both tiers share a single chassis, processor stack, and firmware platform. The T
 
 ## 5. Product Overview
 
-NeurOne is a closed-loop multi-modal neuromodulation wearable platform consisting of a head-worn device and a [control hub](GLOSSARY.md#control-hub), sharing a single chassis, [NXP](GLOSSARY.md#nxp) [i.MX RT1062](GLOSSARY.md#imx-rt1062) [main processor](GLOSSARY.md#main-processor), [STM32G071](GLOSSARY.md#stm32g071) [safety MCU](GLOSSARY.md#safety-mcu), 8 GB [eMMC](GLOSSARY.md#emmc) storage, [USB-C](GLOSSARY.md#usb-c) 3.2 Gen 1 primary connectivity, and BT 5.3 LE / [Wi-Fi 6](GLOSSARY.md#wi-fi-6) wireless connectivity.
+NeurOne is a closed-loop multi-modal neuromodulation wearable platform consisting of a head-worn device and a [control hub](GLOSSARY.md#control-hub), sharing a single chassis, [STM32N657](GLOSSARY.md#stm32n657) [main processor](GLOSSARY.md#main-processor), [STM32G071](GLOSSARY.md#stm32g071) [safety MCU](GLOSSARY.md#safety-mcu), 8 GB [eMMC](GLOSSARY.md#emmc) storage, [USB-C](GLOSSARY.md#usb-c) 3.2 Gen 1 primary connectivity, and BT 5.3 LE / [Wi-Fi 6](GLOSSARY.md#wi-fi-6) wireless connectivity.
 
 The platform is designed for autonomous closed-loop operation without a smartphone. All therapeutic [session protocols](GLOSSARY.md#session-protocol) are cryptographically signed. The Safety MCU (STM32G071) owns all stimulation enable [GPIO](GLOSSARY.md#gpio) lines and maintains an independent hardware [watchdog](GLOSSARY.md#watchdog); an application crash cannot cause unsafe stimulation.
 
@@ -565,7 +565,7 @@ Software development is governed by NP-SW-001 (IEC 62304 Software Development Pl
 | Software item | Classification | Primary design phase | Gate |
 |--------------|---------------|---------------------|------|
 | SW-01: Safety MCU (STM32G071, bare-metal) | **Class C** | Phase 1–2 (firmware written Phase 0); FMEA Phase 1 | G3 |
-| SW-02: Main processor (i.MX RT1062, [FreeRTOS](GLOSSARY.md#freertos)) | **Class B** | Phase 1–2 (firmware written Phase 0); HAL stubs Phase 2 | G2 |
+| SW-02: Main processor (STM32N657, [FreeRTOS](GLOSSARY.md#freertos)) | **Class B** | Phase 1–2 (firmware written Phase 0); HAL stubs Phase 2 | G2 |
 | SW-03: iOS/Android app | **Class B** | Phase 2–4; Watch sync app post-launch | G3/validation |
 
 All firmware source code is in the NeurOne GitHub repository and constitutes DHF design output records per NP-DHF-001 §5.
@@ -672,3 +672,4 @@ Responsibility for maintaining this document: Quality Lead (from Month 6) or CEO
 | 1 | 2026-05-17 | Steve Hickman | Initial release. Formalises design and development plan per 21 CFR §820.30(b) and ISO 13485:2016 §7.3.1. Incorporates all design decisions made during pre-formation concept phase (pre-2026-05-13). |
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 4 | 2027-01-02 | NeurOne Systems Engineering | **§1 and the software table: the main processor is the STM32N657 (2026-12-22).** |

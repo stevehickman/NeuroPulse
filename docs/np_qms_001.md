@@ -4,9 +4,9 @@
 
 **Document:** NP-QMS-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -257,7 +257,7 @@ Three software items, each with assigned IEC 62304 safety class:
 | Software item | Class | Rationale |
 |---|---|---|
 | Safety MCU firmware ([STM32G071](GLOSSARY.md#stm32g071)) | **Class C** | Controls stimulation enable [GPIO](GLOSSARY.md#gpio); failure or anomalous behaviour could directly harm patient |
-| [Main processor](GLOSSARY.md#main-processor) firmware ([NXP](GLOSSARY.md#nxp) [i.MX RT1062](GLOSSARY.md#imx-rt1062)) | **Class B** | Session orchestration, [EEG](GLOSSARY.md#eeg) processing; safety MCU provides independent safety backstop |
+| [Main processor](GLOSSARY.md#main-processor) firmware ([STM32N657](GLOSSARY.md#stm32n657)) | **Class B** | Session orchestration, [EEG](GLOSSARY.md#eeg) processing; safety MCU provides independent safety backstop |
 | iOS/Android application | **Class B** | Signs session protocols; UHDR/SHDR management; safety MCU provides independent safety backstop |
 
 Class C requires unit-level traceability from requirement → design → implementation → test, and full software problem resolution process.
@@ -323,3 +323,4 @@ This QMS Manual is the apex document. The Design History File (NP-DHF-001) index
 | 1 | 2026-05-13 | Interim Quality (CEO) | Initial release. QMS established at company formation. All NP-QMS, NP-DHF, NP-RM, NP-SW, and NP-QMS-CAPA procedures released simultaneously. |
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 4 | 2027-01-02 | NeurOne Quality | **The software item table: the main processor is the STM32N657 (2026-12-22).** |

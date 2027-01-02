@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-BENCH-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source; **no threshold in this document is measured, and the two the gate needs do not exist anywhere in the document set** (§4.4, `OI-BENCH-01`). See §11 (Decisions) and §12 (Open Items).
 
@@ -344,7 +344,7 @@ Each clause earns its place:
 - **The window is denominated in ticks and sessions, never in wall-clock time.** This is not a
   preference; it is forced by the same fact `NP-FW-EMMC-002` §H had to design around. The device has
   no battery, no coin cell and no `VBAT` rail — CLAUDE.md §4.5 is [USB-C](GLOSSARY.md#usb-c) powered throughout, with
-  Autonomous running from a power bank — so the RT1062's [SNVS](GLOSSARY.md#snvs) [RTC](GLOSSARY.md#rtc) has no backup domain and wall time is
+  Autonomous running from a power bank — so the [main processor](GLOSSARY.md#main-processor)'s [RTC](GLOSSARY.md#rtc) has no backup domain and wall time is
   re-supplied by the phone. A calendar expiry would be **both losable and settable backwards**
   (completed-decisions, 2026-08-12). The window is therefore `np_hal_get_tick_ms()` elapsed since
   redemption, plus a session budget, plus a per-session duration cap.
@@ -743,3 +743,4 @@ service-authority key store exists).
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 9 | 2027-01-02 | NeurOne Firmware Engineering | **The clock argument names the main processor, not the retired i.MX RT1062. No rule changes.** |

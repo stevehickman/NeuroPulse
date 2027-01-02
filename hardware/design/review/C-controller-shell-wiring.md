@@ -6,6 +6,8 @@
 
 **Scope:** the 18 cluster-controller boards, their 12-pin tails, and the wiring laminated into the inner bowl (L1). Read-only extraction. It decides nothing.
 
+**Superseded 2026-12-26 (the principal, `OI-HUB-C25`): a 13th tail conductor carries `PBM_CRANIAL_PERMIT`, so the tail is 13 pins, 234 at the hub and 260 at 20 positions; the 12 → 11 reduction is closed, not taken. Every 12-pin, 216 and 240 figure in these notes predates that.**
+
 **Sources and short names**
 
 - **SHELL2** = NP-DRV-SHELL-002 Rev 13 (2026-12-09), `docs/np_drv_shell_002.md`. DRAFT, not a tooling baseline. Its lattice is PROVISIONAL pending `REG-1` / `ACT-1`.
@@ -151,8 +153,9 @@ Contact rules (SHELL2 §5.1.4 to §5.1.6): ≤50 mΩ, ≥500 cycles, ≥0.8 µm 
 | 10 | `ALERT#` | not specified | not specified |
 | 11 | `SAFE_EN[n]`, active-high. Table text: "Direct from the Safety MCU"; HUB-REQ-C05 says the hub drives it (see 7.2) | not specified | not specified. Conditional: may drop, leaving 11 pins (§7.1a) |
 | 12 | `SHLD` | drain / guard reference | not specified |
+| 13 | `PBM_CRANIAL_PERMIT`, active-high. Added 2026-12-26 (`OI-HUB-C25`), after these notes were read | not specified | not specified |
 
-N3 is absent from the tail, and the N4 lanes are a separate shared bundle (SHELL2 §5.2). **`PBM_CRANIAL_PERMIT` is not on this list, and every cluster board needs it (see 7.3).** Hub side: 18 × 12 = 216 conductors; 20 positions provisioned = 240 (SHELL2 §5.3).
+N3 is absent from the tail, and the N4 lanes are a separate shared bundle (SHELL2 §5.2). **As read, `PBM_CRANIAL_PERMIT` was not on this list, and every cluster board needs it (see 7.3); conductor 13 now carries it.** Hub side: 18 × 13 = 234 conductors; 20 positions provisioned = 260 (SHELL2 §5.3; 216 and 240 as read).
 
 ### 3.3 PAN link, boss and hub side
 
@@ -424,6 +427,8 @@ Reading: the hub-commanded text is the adopted one (it cites the closure of OI-H
 
 ### 7.3 `PBM_CRANIAL_PERMIT` is required at every cluster board, but no tail conductor carries it
 
+**RESOLVED 2026-12-26 (the principal, `OI-HUB-C25`, option A): conductor 13 carries it.** `SAFE_EN[n]` stays on conductor 11, commanded by the hub. The rest of this section is as read, before the decision.
+
 **What requires it at the board**
 
 - HUB §7.2.5, HUB-REQ-C06 (a): the hub buffer "drives the active-high net **`PBM_CRANIAL_PERMIT`** to all 18 cluster boards". (d): each cluster's 24 V switch conducts "**only when `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]` are both HIGH**". (c): both have a pull-down at every receiver.
@@ -563,6 +568,43 @@ SH2-DRC-20 (segregated boss returns) cites "REQ-EMI-05 / §4.3", but REQ-EMI-05 
 - SHELL2 §11 SH2-DRC-10a: "Survivor ≤0.5 A (≥2× vs ≥1.0 A rating)".
 - At the 1.04 A tile peak the calculated 0.52 A already exceeds the 0.5 A criterion slightly, before contact tolerance. **[INFERENCE from the two figures]**
 
+### 7.27 Board position against the 50 mm sense run
+
+- SHELL2 §3 (N3 row) and SH2-DRC-03 ask for 50 mm or less from the controller to its furthest socket. BOARD-1 (SHELL2 §3.2) and PACK-1 (NP-HELMET-GEOM-001 §2) put the board at the cluster's PAN-facing edge.
+- With the board on that edge, 15 of 18 clusters cannot get within 50 mm of their farthest tile centre; their best case is 60–61 mm. Only C10, C12 and C17 pass. **[INFERENCE]** from the table below. BOARD-1 says the analog path is unaffected.
+
+*Edge reach* is the smallest possible straight-line distance, in the flat 40 mm lattice, from any point on the cluster's rear boundary to the farthest tile centre. *Feed* is the approximate surface distance from the cluster's nearest socket to an assumed PAN at the rear rim centreline, on MAP's interim ellipsoid. A routed tail is longer. Both are **[INFERENCE]**, my arithmetic, not source figures.
+
+| Cluster | Edge reach, mm | Feed, mm |
+|---|---|---|
+| C1 | 61 | 366 |
+| C2 | 61 | 282 |
+| C3 | 61 | 305 |
+| C4 | 61 | 282 |
+| C5 | 60 | 209 |
+| C6 | 61 | 235 |
+| C7 | 60 | 209 |
+| C8 | 60 | 186 |
+| C9 | 60 | 186 |
+| C10 | 46 | 134 |
+| C11 | 61 | 161 |
+| C12 | 46 | 134 |
+| C13 | 60 | 100 |
+| C14 | 60 | 100 |
+| C15 | 61 | 87 |
+| C16 | 60 | 19 |
+| C17 | 46 | 24 |
+| C18 | 60 | 19 |
+
+### 7.28 Loop area against feed length
+
+- REQ-EMI-06 allows 25 mm² per cluster feed, which is 250 mm of feed at 0.1 mm dielectric and 125 mm at the permitted 0.2 mm. SHELL2 §9.3 works one 200 mm example.
+- **[INFERENCE]** from the feeds in 7.27: C1–C4 (282–366 mm) fail even at 0.1 mm; at 0.2 mm only C13–C18 pass.
+
+### 7.29 Tile peak against the vault budget
+
+One tile at its 25.0 W peak draws 1.04 A of the 1.46 A vault budget (SHELL2 §5.1.5, §5.4), so two tiles cannot peak together. **[INFERENCE]**
+
 ## 8. Open items that block schematic or layout
 
 Sources, all exports at commit b24d0dc0c: SHELL2 = np_drv_shell_002.md; PEND = pending-decisions.md; DONE = completed-decisions.md.
@@ -688,7 +730,7 @@ RISK-SHELL-03 and SH2-DRC-05a have no row in section 12.
 | REG-1 | open | Lattice re-cut; does not block hub tooling (20 positions absorb it) |
 | EMF-1 | never run | Bench test that also verifies HUB-REQ-C04 |
 | OI-FWHUB-55 | open (CLAUDE.md §4.1) | Firmware port from RT1062 to STM32N657 |
-| OI-HEXTILE-14 | closed by the 18/20 re-size (HUB §7.4) | Residual: the 12 -> 11 conductor decision |
+| OI-HEXTILE-14 | closed by the 18/20 re-size (HUB §7.4) | Residual, the 12 -> 11 conductor decision: closed 2026-12-26, not taken (`OI-HUB-C25`) |
 | OI-HUB-C07, OI-HEXTILE-13 | closed | One Class C broadcast enable adopted |
 | OI-HUB-C17b, OI-HUB-C18, OI-SHELL2-01 | closed | 24 V rail; feed recomputed to about 1.46 A |
 
@@ -697,7 +739,7 @@ RISK-SHELL-03 and SH2-DRC-05a have no row in section 12.
 Nothing in the sources read gives the following. Each line names the section where the gap shows.
 
 Schematic:
-- A tail conductor for `PBM_CRANIAL_PERMIT` (SHELL2 §5.2; see 7.3), and an open item that owns the gap.
+- ~~A tail conductor for `PBM_CRANIAL_PERMIT`~~: settled 2026-12-26, conductor 13 (`OI-HUB-C25`; see 7.3).
 - How the hub's `SAFE_EN[n]` command reaches each gate: HUB Rev 6 banner, "a design question this revision has no basis to settle".
 - Part numbers for the 24 V load switch, its AND logic, the hub inverting buffer, the vault-feed switch, the 8:1 NTC mux and the boost converter.
 - Values for the receiver pull-downs and the `PBM_CRANIAL_EN#` pull-up.
@@ -720,7 +762,7 @@ Layout and mechanical:
 
 Values and data:
 - `SEAT#` pull-up value, hold-off time, filter parts and self-test diode part (SHELL2 §6.2; `OI-SHELL2-15`).
-- Cluster MCU pin assignment and spare-pin budget, including the two self-test pins (SHELL2 §6.2).
+- Cluster MCU pin assignment and spare-pin budget, including the two self-test pins (SHELL2 §6.2). **[INFERENCE]** The functions listed already need about 18 pins: two I2C ports (4), photodiode mux select (4), gain (1), photodiode ADC (1), NTC select (3), NTC ADC (1), `SYNC` and `ALERT#` (2), seat test and read-back (2). Electrode-mux control and debug come on top, in a 32-pin package.
 - Decoupling values and counts, and ESD parts; the parts list gives one combined line of about 400 (SHELL2 §10.1).
 - Dissipation of one controller, and a CFD case with the source on the gap side (SHELL2 §10.3; `OI-SHELL2-11`).
 - Current on `V3V3`, and voltage and current limits on every logic pin of the tail (SHELL2 §5.2).

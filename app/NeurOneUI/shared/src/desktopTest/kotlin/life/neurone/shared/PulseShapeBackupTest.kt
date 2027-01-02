@@ -57,6 +57,7 @@ class PulseShapeBackupTest {
         override fun getBoolean(key: String, default: Boolean): Boolean { read += key; return inner.getBoolean(key, default) }
         override fun putBoolean(key: String, value: Boolean) { written += key; inner.putBoolean(key, value) }
         override fun remove(key: String) { written += key; inner.remove(key) }
+        override fun sync() = inner.sync()
     }
 
     private val route = ObjectStoreRoute("test", atomicClaim = true)

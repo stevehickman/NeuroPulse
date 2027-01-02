@@ -378,6 +378,9 @@ jobs:
         common/core/**
         firmware/**
         scripts/check-consumable-triggers.ts
+        locales/**
+        app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/PredictedFaults.kt
+        scripts/check-prediction-catalogue.ts
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -390,6 +393,7 @@ jobs:
       NP_SCOPE_LFSCALLERS: |
         firmware/**
         scripts/check-lfs-caller-rules.ts
+        scripts/check-retained-store.ts
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -743,6 +747,7 @@ jobs:
           assert scope.consumables.paths true  docs/reference/commercial-model.md
           assert scope.consumables.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt
           assert scope.consumables.paths true  firmware/hub_control/src/np_session_log.c
+          assert scope.consumables.paths true  scripts/check-prediction-catalogue.ts
           assert scope.consumables.paths false docs/reference/modality-stack.md
           assert scope.consumables.paths false vitest.config.mts
           # The littlefs caller-rules gate. The store is the file it parses; a
@@ -751,6 +756,7 @@ jobs:
           assert scope.lfscallers.paths true  firmware/hub_control/src/np_cfg_store.c
           assert scope.lfscallers.paths true  firmware/pbm/src/np_pbm_drive.c
           assert scope.lfscallers.paths true  scripts/check-lfs-caller-rules.ts
+          assert scope.lfscallers.paths true  scripts/check-retained-store.ts
           assert scope.lfscallers.paths false docs/np_soup_lfs_001.md
           assert scope.lfscallers.paths false vitest.config.mts
           # The bench-boundary gate. A safety-MCU source is where a bypass would
@@ -1951,6 +1957,14 @@ jobs:
       - name: Every §2.3 row declares an admissible trigger whose producer exists
         run: bun scripts/check-consumable-triggers.ts
 
+      # The other reminders the app shows: the faults the fleet predicts (NP-SW-001 §6.3.11, SWR-PF-03 (e)). Same rule, and
+      # the same job: each carries a value the helmet measured, and none may block a session.
+      - name: Prediction catalogue self-test (prove P1–P5 can fail)
+        run: bun scripts/check-prediction-catalogue.ts --self-test
+
+      - name: Every predicted fault the app shows is a reminder by the rules
+        run: bun scripts/check-prediction-catalogue.ts
+
   lfs-caller-rules:
     name: littlefs is reached only through its caller rules (NP-SOUP-LFS-001 §13)
     runs-on: ubuntu-latest
@@ -1980,6 +1994,15 @@ jobs:
       # REQ-LFS-01 (OI-LFS-03) and one-handle-per-file (OI-LFS-06).
       - name: littlefs caller rules and REQ-LFS-01
         run: bun scripts/check-lfs-caller-rules.ts
+
+      # REQ-FWHUB-148 (OI-PRIV-127, NP-FW-NVRAM-001 §3.6): what outlives a factory
+      # reset is a list, and nothing about a person is on it (CLAUDE.md §5.1).  In
+      # this job because it reads the same tree and asks the same kind of question.
+      - name: Retained-store self-test (prove each rule can fail)
+        run: bun scripts/check-retained-store.ts --self-test
+
+      - name: Nothing outlives a factory reset unless admitted by name
+        run: bun scripts/check-retained-store.ts
 
   migration-keys:
     name: every stored key is sorted for migration, on every platform (SWR-MG-01)

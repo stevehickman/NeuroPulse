@@ -4,9 +4,9 @@
 
 **Document:** NP-OPT-PSF-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-15 (Rev 1: 2026-07-20)
+**Date:** 2027-01-02 (Rev 1: 2026-07-20)
 
 **Revision note:** Rev 2 (2026-09-29): zone figures re-run on the current socket lattice with
 signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures (16.3% / 3.6%,
@@ -25,6 +25,12 @@ signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures 
 **IEC 62304 Class:** — (analysis tool, not device software)
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. Each figure for one module or for a zone is for the 40 mm module and the older lattice. None is
+> recomputed. The optical floor itself is a property of tissue and does not move with the module.
 
 ## 1. Why this document exists
 
@@ -357,3 +363,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 5 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). No figure is recomputed and no limit changes.** |

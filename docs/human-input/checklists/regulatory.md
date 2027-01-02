@@ -9,17 +9,17 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (15)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a [T1](../../GLOSSARY.md#t1) wellness ceiling for [tDCS](../../GLOSSARY.md#tdcs); Q2, does it apply to [T2](../../GLOSSARY.md#t2) [HD-tDCS](../../GLOSSARY.md#hd-tdcs); Q3, should a current-density criterion sit beside it; Q4, how this relates to [IEC 60601-2-10](../../GLOSSARY.md#iec-60601-2-10) and VE-11.
   - **With:** a clinical reviewer on Q2.
-- [ ] **`OI-CVNS-16`**, which side of the neck a [cervical VNS](../../GLOSSARY.md#tcvns) block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side.* Added 2026-12-10, after the snapshot.
+- [ ] **`OI-CVNS-16`**, which side of the neck a [cervical VNS](../../GLOSSARY.md#tcvns) block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side (GitHub #1599).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q1 with Clinical: which sides keep the [510(k)](../../GLOSSARY.md#510k) argument (`NP-REG-CVNS-001` §3.2 and Q2), and (d) which side or sides the predicate's labelling names. Q3 with Clinical: does writing the right side alone stay as the interim, on condition that no T2 unit ships first?
   - **Lead:** Clinical, with Firmware.
 - [ ] **`OI-HLIM-18`**, Rossi 2009's [TMS](../../GLOSSARY.md#tms) train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
-  - **Asked of you (with Clinical):** Q1, are Tables 4 and 5 the train control that `OI-TMS-03` must name before T2 release and the 510(k), and in which form: a refusal before signing (A), an acknowledgement (B), a warning (C), or not adopted with the reason (D)?
-  - **With:** Clinical, who leads Q2 and Q3; [the principal](../../GLOSSARY.md#the-principal) rules.
+  - **Asked of you (with Clinical and Safety):** Q1, are Tables 4 and 5 the train control that `OI-TMS-03` must name before T2 release and the 510(k), and in which form: a refusal before signing (A), an acknowledgement (B), a warning (C), or not adopted with the reason (D)?
+  - **With:** Clinical, who leads Q2 and Q3; Safety on Q1; [the principal](../../GLOSSARY.md#the-principal) rules.
 - [ ] **`OI-IFU-07`**, T1 contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
   - **Asked of you:** Q4, is the instruction a contraindication list, a warning, or both?
   - **Others:** Clinical (Q1, Q2, Q3 with Risk, Q5).
@@ -51,21 +51,24 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you (counsel):** Q1, the clinic as covered entity and NeurOne its no-view business associate (A), a conduit (B) or something else (C); Q2, is the sealed data secured [PHI](../../GLOSSARY.md#phi); Q3, is the queue metadata PHI, and the audit log's retention; Q4, what `NP-LEGAL-BAA-001` §3.5 to §3.7 should say for a business associate with no key.
   - **With:** the principal.
 
-- [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; the principal's F1 to F3 come first.* Added 2026-12-10, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement if the principal chooses F1 A; not yet named.
+- [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; the principal's F1 to F3 come first (GitHub #1597, #1598).* Added 2026-12-10, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement if the principal chooses F1 A; not yet named.
   - **Asked of you (counsel):** D1 to D4, whether T1 is a device in the EU/EEA with Northern Ireland, Great Britain and Canada, and which modalities bring it in; M1 to M4, T2's class per modality and for the system (two tables to fill in); E1 to E4, the bodies, the representatives, CE recognition or [UKCA](../../GLOSSARY.md#ukca), and the labelling languages; UPG-Q1, UPG-Q2 (the A13 clip by name), UPG-Q6 and UPG-Q7.
   - **Lead:** the principal (F1 to F3 first), with the CEO on `OI-UPG-02`. The Regulatory Lead (post unfilled) records the answers.
 - [ ] **`OI-FWHUB-44`**, a wired network path through a [USB-C](../../GLOSSARY.md#usb-c) Ethernet adapter: [oi-fwhub-44-usb-ethernet-path.md](../oi-fwhub-44-usb-ethernet-path.md). *DRAFT, not sent; recommends Q5 A (GitHub #1407).* Added 2026-12-11, after the snapshot.
   - **Asked of you:** with EE, the isolation point of Q4: a cable joins a worn device with conductive applied parts to a building's network, and Ethernet's isolation is specified by [IEEE 802.3](../../GLOSSARY.md#ieee-8023), not [IEC 60601-1](../../GLOSSARY.md#iec-60601-1).
   - **Lead:** EE and Firmware; the principal (Q5).
-- [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
+- [x] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *ANSWERED 2026-12-24 by the principal: the recommendations accepted, with three amendments (section 6; GitHub #1326). The item stays open and no procedure is issued.* Added 2026-12-11, after the snapshot.
   - **Asked of you (Legal and Regulatory):** the rows of §2 and §3 that name you.
   - **Lead:** the principal (service owner).
 - [ ] **`OI-ACC-12`** (Q-R1), what regulatory regime the vibrotactile pad tolerability study runs under: [oi-acc-12-study-regulatory-status.md](../oi-acc-12-study-regulatory-status.md). *SENT 2026-12-20 to Regulatory on GitHub #31; the reviewer is not named yet. Recommends Q1 A, Q2 B.* Added 2026-12-20, after the snapshot.
   - **Asked of you:** Q1, whether the study is a US device investigation (with a non-significant-risk determination, recommended), not one, or significant risk; Q2, [ISO](../../GLOSSARY.md#iso) 14155 conformance or its structure only; Q3, which countries the site may be in and what each needs; Q4 to Q6, adverse-event reporting and what the manufacturer must receive, source-data monitoring and keeping the eye video, and public registration. Each with its source, per jurisdiction.
   - **With:** counsel where a legal reading is needed; Clinical on Q3 and the cost. Q4 and Q5 decide the privacy request's Q2 to Q4 (`oi-acc-12-study-data-holder.md`).
 
-## Partly answered: what is left for you (6)
+## Partly answered: what is left for you (7)
 
+- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *The principal answered F1 A and F2 A 2027-01-01 (GitHub #1650); W1 to W5 DRAFT, not sent.* Added 2027-01-01, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement, ahead of the rest of it; not yet named.
+  - **Left for you (counsel):** W1 to W5: whether the policy covers each electrical modality (a table to fill in), which claims are allowed, the US route if it is not covered, what NeurOne may say, sell or place in studies until then, and whether to ask FDA.
+  - **Lead:** the CEO commissions the engagement (`OI-RISK2-04`). The Regulatory Lead (post unfilled) records the answers.
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
 - [ ] **`OI-PRIV-27`** ([BIPA](../../GLOSSARY.md#bipa) text), the biometric release's erasure wording: [oi-priv-27-bipa-release-wording.md](../oi-priv-27-bipa-release-wording.md). *DRAFT, not sent to counsel; the principal answered Q1 to Q4 on 2026-12-04 (§9).*
@@ -78,8 +81,8 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-SVC-01`**, the warranty terms, the partner-app record and the Depot's terms: [oi-svc-01-warranty-and-depot-terms.md](../oi-svc-01-warranty-and-depot-terms.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
   - **Left for you (counsel):** each market's statutory minimum warranty for Part A, one pass per market, the same engagement as `OI-PRIV-85`.
   - **Lead:** the principal (service owner).
-- [ ] **`OI-SVC-08`**, what a service partner reports, how fast and through which channel: [oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md). *PARTLY ANSWERED 2026-12-10 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
-  - **Left for you (counsel):** Q2, Q3, Q4 and Q7 (the principal also answers Q4 and Q7), under the RISK-03 engagement (GitHub #5).
+- [ ] **`OI-SVC-08`**, what a service partner reports, how fast and through which channel: [oi-svc-08-partner-safety-report.md](../oi-svc-08-partner-safety-report.md). *PARTLY ANSWERED 2026-12-10 and 2026-12-24 by the principal (GitHub #1326).* Added 2026-12-11, after the snapshot.
+  - **Left for you (counsel):** Q2, Q3 and your parts of Q7 (the retention period, liability, and whether the duty is a condition of training), under the RISK-03 engagement (GitHub #5).
   - **Lead:** the principal.
 
 ## Answered, legal view still asked (1)

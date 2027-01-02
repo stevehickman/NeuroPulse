@@ -196,7 +196,7 @@ const PER_INSTALL: [&str; 6] =
 /// Characterisation enrolment is the warranty owner's decision about a helmet and was once carried with a user's data.
 const RETIRED_ITEMS: [&str; 1] = ["characterisationEnrolment"];
 /// `REQ-SHDR-10` (p): what the warranty owner's own bundle carries, the one kind that carries no user's data. The item is the owner's
-/// records (the consent, the offered set), and its keys are `ownerCarried` in `common/npps/migration-keys.json`, never `carried`: a key
+/// records (the consent, and the decisions with the offered set), and its keys are `ownerCarried` in `common/npps/migration-keys.json`, never `carried`: a key
 /// of `carried` is a user's, and a user's move or clear touches it (`all_keys`).
 const OWNER_ITEMS: [&str; 1] = ["warrantyOwnerRecords"];
 const UNSORTED: [&str; 3] = ["consumableCounters", "cervicalFaultLedger", "onboardingFlags"];
@@ -528,8 +528,8 @@ fn clear_decision(req: &Value) -> R<Value> {
 }
 
 /// `SWR-MG-06`, `SWR-MG-08`, `SWR-MG-09`: what the old phone does when it clears, in order. The key goes first: with the
-/// key destroyed, whatever flash still holds is unreadable. `done` names the steps already finished, so a clear interrupted
-/// by a kill resumes at the next launch; a steps list that is not empty means a clear is in progress.
+/// key destroyed, whatever flash still holds is unreadable. `done` names the steps this try has finished: one that carries on what an
+/// earlier try left takes them all from the first (`migration_flow`).
 fn clear_plan(req: &Value) -> R<Value> {
     const STEPS: [&str; 6] = [
         "destroyEncryptionKey",
@@ -798,9 +798,11 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
             m["warrantyOwner"] = json!(warranty_owner());
             m["perPerson"] = json!(per_person());
             m["ownerFilePrefix"] = json!(OWNER_FILE_PREFIX);
-            // The key an interrupted clear keeps its progress under (`SWR-MG-08`), so a host can tell values sealed under a key the
-            // clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)).
+            // Where a clear that has begun is recorded, for the launch to finish it (`SWR-MG-08`), and so that a host can tell values sealed
+            // under a key the clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)); and
+            // where one that finished says so until the person has read it (`SWR-MG-06`). `clearRecord` says what either holds.
             m["clearProgressKey"] = json!(crate::migration_flow::CLEAR_PROGRESS_KEY);
+            m["clearedMarkerKey"] = json!(crate::migration_flow::CLEARED_MARKER_KEY);
             m
         }
         "readHeader" => read_header(req)?,
@@ -812,11 +814,13 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
         "claimDecision" => claim_decision(req)?,
         "claimReadback" => claim_readback(req)?,
         "clearDecision" => clear_decision(req)?,
+        "clearRecord" => crate::migration_flow::clear_record(req),
         "confirmationTag" => confirmation_tag(req)?,
         "claimTag" => claim_tag(req)?,
         "clearPlan" => clear_plan(req)?,
         "probeResult" => probe_result(req)?,
         "objectNames" => crate::object_route::names(),
+        "ownerBundleName" => json!({ "name": crate::object_route::owner_bundle_name(req["id"].as_str().unwrap_or("")) }),
         "sealBundle" => seal_bundle(req)?,
         "readBundleHeader" => read_bundle_header(req)?,
         "openBundle" => open_bundle(req)?,
@@ -829,6 +833,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::analytics::op(other, req))
                 .or_else(|| crate::ohttp::op(other, req))
                 .or_else(|| crate::ohttp_key_list::op(other, req))
+                .or_else(|| crate::predictions::op(other, req))
                 .or_else(|| crate::held::op(other, req))
                 .or_else(|| crate::mailbox::op(other, req))
                 .or_else(|| crate::sigv4::op(other, req))
@@ -1415,8 +1420,8 @@ mod tests {
             assert!(r.is_err(), "{kind} must not seal {item}");
         }
         // The owner's records are never a user's key: a user's move and clear leave them, and the owner's bundle reads them.
-        assert_eq!(keys_of("warrantyOwnerRecords"), vec!["np.warranty-owner.records".to_string()]);
-        assert!(!all_keys().contains(&"np.warranty-owner.records".to_string()));
+        assert_eq!(keys_of("warrantyOwnerRecords"), ["np.warranty-owner.records", "np.warranty-owner.decisions", "np.warranty-owner.bundle-id"], "the consent, and the decisions with the offered set");
+        assert!(keys_of("warrantyOwnerRecords").iter().all(|k| !all_keys().contains(k)));
         let owner = warranty_owner();
         for k in key_map()["ownerCarried"].as_object().unwrap().values().flat_map(|a| a.as_array().unwrap()) {
             assert!(owner.contains(&k.as_str().unwrap().to_string()), "{k} is carried by the owner's bundle and is not an owner key");
@@ -1657,12 +1662,16 @@ mod tests {
             [
                 "np.shdr.device-token",
                 "np.warranty-owner.backup-key",
+                "np.warranty-owner.bundle-id",
                 "np.warranty-owner.decisions",
+                "np.warranty-owner.known-bundles",
                 "np.warranty-owner.records",
-                "np.warranty-owner.role"
+                "np.warranty-owner.role",
+                "np.warranty-owner.schedule",
+                "np.warranty-owner.seen-epoch"
             ],
-            "the owner's consent and other decisions, the token kept under the owner's consent, the key made from the owner's recovery code \
-             (REQ-SHDR-10 (q)), and the install's role record (OI-PRIV-89)"
+            "the owner's consent and other decisions, the name, the newest and the known ones of the owner's bundles (REQ-SHDR-10 (s)), the token kept under the owner's consent, the key made from the owner's recovery code \
+             (REQ-SHDR-10 (q)), the owner's automatic backup (REQ-SHDR-10 (u)), and the install's role record (OI-PRIV-89)"
         );
         for k in &owner {
             assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");

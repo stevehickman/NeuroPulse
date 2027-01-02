@@ -15,6 +15,12 @@ RISK-14/15/20/25), `docs/np_therm_bezel_001.md` (THERM-1 coupling), `CLAUDE.md` 
 
 ---
 
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. Groups G05 (clamps, latches) and G06 (outer bowl) analyse parts the new shell does not have in
+> that form. No failure mode is re-scored here: every score and control stands until Quality reviews the new shell.
+
 ## 1. Why this document exists (the FMEA-RECON finding)
 
 The parent brief §6 carried **design-stage [MTBF](GLOSSARY.md#mtbf) estimates** with an ad-hoc `$/$$/$$$` cost tag.

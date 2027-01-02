@@ -3,14 +3,18 @@
 //! The hub writes the record (`firmware/hub_control/src/np_shdr_record.c`), the phone uploads it unread, and this turns
 //! it into rows of the SHDR fleet schema for [`crate::Ingest::stage`]: `{"devices": [{…}], "<table>": [{…}, …]}`, by
 //! the schema's column names, bytea as `\x…` hex and a date as its month's first day. The record names tables and
-//! columns by number. [`TABLES`] is schema revision J's list, and a test reads `ci/shdr/shdr_fleet_schema.sql` so the
+//! columns by number. [`TABLES`] is schema revision K's list, and a test reads `ci/shdr/shdr_fleet_schema.sql` so the
 //! two cannot drift apart.
 //!
 //! **Two refusals.** A record of a format or schema revision this does not read is [`Refusal::NotRead`] (`503`): an
-//! ingest that reads it may come, so the phone keeps it. A record of format 1 and revision J that breaks §6.12 is
+//! ingest that reads it may come, so the phone keeps it. A record of format 2 and revision K that breaks §6.12 is
 //! [`Refusal::Malformed`] (`400`): it is the hub's fault and would be refused every time. The tables' own constraints
 //! (a required column left out, a value its `CHECK` refuses) are checked after this, when the rows are loaded
 //! (`REQ-SHDR-14` (g)), and also answer `400`.
+//!
+//! **Every record is one length** (`REQ-FWHUB-152`): the hub fills it with zeros to a multiple of 1 KiB it computes from
+//! the longest record it can write, so the length says nothing about the helmet. A record of another length, or with
+//! anything but zeros after its last section, breaks the format.
 //!
 //! **What a record cannot carry:** `id`, `warranty_token` and the month anchors have no number in [`TABLES`], so no
 //! record names them. The service writes the header's token into every row, and the batch writes the month.
@@ -20,10 +24,12 @@ use serde_json::{Map, Value};
 
 /// `NPSR`.
 pub const MAGIC: [u8; 4] = *b"NPSR";
-/// The layout this reads.
-pub const FORMAT: u8 = 1;
+/// The layout this reads. Format 1 had no fill.
+pub const FORMAT: u8 = 2;
+/// Every record's length is a multiple of this (`NP_SHDR_REC_LEN_STEP`): the step the upload is padded to on its way.
+pub const LENGTH_STEP: usize = crate::keys::PAD_TO;
 /// The schema revision whose column numbers [`TABLES`] holds.
-pub const SCHEMA: u8 = b'J';
+pub const SCHEMA: u8 = b'K';
 
 /// A column's type in the schema, and so its encoding (`NP-FW-HUB-001` §6.12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,10 +54,10 @@ pub struct Table {
     pub columns: &'static [(&'static str, Type)],
 }
 
-/// Schema revision J, table by table in the schema's order (a table's number is its index plus one), each table's
+/// Schema revision K, table by table in the schema's order (a table's number is its index plus one), each table's
 /// columns in the schema's order without `id`, `warranty_token` and the month anchor (`last_seen_month`,
 /// `ingest_month`).
-pub const TABLES: [Table; 17] = [
+pub const TABLES: [Table; 20] = [
     Table {
         name: "devices",
         columns: &[("device_model", VarChar(32)), ("hw_revision", VarChar(16)), ("manufacture_date", Date), ("factory_id", VarChar(16)), ("record_seq", Integer), ("factory_reset_count", SmallInt), ("device_transferred", Boolean)],
@@ -119,6 +125,19 @@ pub const TABLES: [Table; 17] = [
     Table {
         name: "storage_health",
         columns: &[("pre_eol_info", SmallInt), ("wear_indicator_slc", SmallInt), ("eol_block_flag", Boolean)],
+    },
+    // Schema revision K: the characterisation window's exact counts (REQ-SHDR-25; OI-PRIV-82 Q4a A).
+    Table {
+        name: "char_device_counts",
+        columns: &[("char_programme_id", SmallInt), ("char_consent_granted", Boolean), ("char_consent_epoch", Integer), ("usb_c_insertion_count", BigInt), ("supercap_cycle_count", BigInt), ("intranasal_sleeve_count", BigInt), ("electrode_hydrogel_count", BigInt), ("vns_clip_pad_count", BigInt), ("audio_cup_foam_count", BigInt), ("irlt_session_count", BigInt)],
+    },
+    Table {
+        name: "char_socket_counts",
+        columns: &[("char_programme_id", SmallInt), ("char_consent_granted", Boolean), ("char_consent_epoch", Integer), ("socket_number", SmallInt), ("socket_mate_cycles_observed", BigInt)],
+    },
+    Table {
+        name: "char_module_counts",
+        columns: &[("char_programme_id", SmallInt), ("char_consent_granted", Boolean), ("char_consent_epoch", Integer), ("module_ref", Bytea), ("module_session_count", BigInt), ("module_mate_cycles_observed", BigInt), ("module_sessions_present", BigInt), ("module_seconds_present", BigInt), ("module_sessions_used", BigInt), ("module_seconds_used", BigInt)],
     },
 ];
 
@@ -248,7 +267,7 @@ pub fn parse(record: &[u8]) -> Result<Value, Refusal> {
         }
         out.insert(table.name.to_string(), Value::Array(list));
     }
-    if r.at != record.len() {
+    if record.len() % LENGTH_STEP != 0 || record[r.at..].iter().any(|&b| b != 0) {
         return Err(Refusal::Malformed);
     }
     Ok(Value::Object(out))
@@ -264,6 +283,16 @@ mod tests {
     // ── A test encoder, written from §6.12 alone ─────────────────────────────────────────────────────────────────
 
     fn record(sections: &[Vec<u8>]) -> Vec<u8> {
+        filled(content(sections))
+    }
+
+    /// The zeros after the last section.
+    fn filled(mut content: Vec<u8>) -> Vec<u8> {
+        content.resize(content.len().div_ceil(1024) * 1024, 0);
+        content
+    }
+
+    fn content(sections: &[Vec<u8>]) -> Vec<u8> {
         let mut out = MAGIC.to_vec();
         out.extend([FORMAT, SCHEMA, sections.len() as u8, 0]);
         for s in sections {
@@ -333,6 +362,11 @@ mod tests {
         let mut out = vec![];
         for block in sql.split("CREATE TABLE ").skip(1) {
             let (name, rest) = block.split_once(" (").unwrap();
+            // Written by the prediction model, never by an upload: the schema's last table, which no record numbers
+            // (REQ-SHDR-26; ci/test_shdr_schema.py PRED-01 keeps it last).
+            if name.trim() == "predictions" {
+                continue;
+            }
             let body = rest.split("\n);").next().unwrap();
             let (mut depth, mut cur, mut parts) = (0i32, String::new(), vec![]);
             for ch in body.chars() {
@@ -385,7 +419,7 @@ mod tests {
     #[test]
     fn the_column_numbers_are_the_schemas_columns_in_its_order_and_types() {
         let schema = schema_tables();
-        assert_eq!(schema.len(), 17, "the schema's tables, as the batch writer lists them");
+        assert_eq!(schema.len(), 20, "the schema's tables, as the batch writer lists them");
         assert_eq!(schema.len(), TABLES.len());
         for ((name, columns), table) in schema.iter().zip(TABLES.iter()) {
             assert_eq!(name, table.name, "the tables are numbered in the schema's order");
@@ -464,13 +498,22 @@ mod tests {
         b[6] = 0;
         malformed(&b[..8], "no section");
         let mut b = good.clone();
-        b[6] = 18;
+        b[6] = 21;
         malformed(&b, "more sections than tables");
         let mut b = good.clone();
         b[6] = 2;
         malformed(&b, "a section the record does not hold");
-        malformed(&[good.as_slice(), &[0]].concat(), "a byte after the last section");
-        malformed(&good[..good.len() - 1], "a value cut short");
+        let bare = content(&[devices()]);
+        malformed(&bare, "a record with no fill");
+        malformed(&[good.as_slice(), &[0]].concat(), "a length that is not a multiple of 1 KiB");
+        malformed(&good[..good.len() - 1], "a fill cut short");
+        malformed(&bare[..bare.len() - 1], "a value cut short");
+        for at in [bare.len(), good.len() - 1] {
+            let mut b = good.clone();
+            b[at] = 1;
+            malformed(&b, "a byte other than 0 in the fill");
+        }
+        assert_eq!(parse(&[good.as_slice(), &[0u8; 1024]].concat()), parse(&good), "the control: a longer fill, as a later firmware's");
 
         malformed(&record(&[section(17, &[row(&[(1, 1i16.to_be_bytes().to_vec())])])]), "no devices section");
         malformed(&record(&[section(1, &[devices_row(), devices_row()])]), "two devices rows");
@@ -480,7 +523,7 @@ mod tests {
         assert!(parse(&record(&[devices(), power.clone(), faults.clone()])).is_ok(), "the control");
         malformed(&record(&[devices(), faults.clone(), power.clone()]), "tables out of order");
         malformed(&record(&[devices(), power.clone(), power.clone()]), "a table twice");
-        malformed(&record(&[devices(), section(18, &[row(&[(1, vec![0])])])]), "a table with no number");
+        malformed(&record(&[devices(), section(21, &[row(&[(1, vec![0])])])]), "a table with no number");
         malformed(&record(&[devices(), devices()]), "devices twice");
 
         malformed(&record(&[section(1, &[vec![0]])]), "a row with no fields");
@@ -512,14 +555,28 @@ mod tests {
         malformed(&value(9, 3, f32::NAN.to_be_bytes().to_vec()), "a REAL that is NaN");
         malformed(&value(9, 3, f32::INFINITY.to_be_bytes().to_vec()), "a REAL that is infinite");
         malformed(&value(11, 4, f64::NEG_INFINITY.to_be_bytes().to_vec()), "a DOUBLE that is infinite");
-        malformed(&value(4, 2, vec![8, 1, 2]), "a bytea shorter than its length");
+        malformed(&content(&[devices(), section(4, &[row(&[(2, vec![8, 1, 2])])])]), "a bytea shorter than its length");
+        malformed(&value(1, 2, vec![255u8]), "devices again, with a length past the end of the record");
+    }
+
+    // @verifies REQ-SHDR-26#b
+    #[test]
+    fn no_record_can_name_the_predictions_table() {
+        // predictions is the schema's last table and has no number (TABLES ends at char_module_counts, 20), so a
+        // section naming 21 is a table with no number: malformed, never written.
+        assert_eq!(TABLES.len(), 20);
+        assert!(TABLES.iter().all(|t| t.name != "predictions"));
+        let mut b = content(&[devices()]);
+        b[6] = 2;
+        b.extend([21u8, 0, 1, 1, 1, 0]);
+        assert_eq!(parse(&filled(b)), Err(Refusal::Malformed));
     }
 
     // @verifies REQ-SHDR-22#a,b
     #[test]
     fn a_format_or_revision_it_does_not_read_is_kept_not_refused() {
         let good = record(&[devices()]);
-        for (at, byte, why) in [(4, 2u8, "format 2"), (4, 0, "format 0"), (5, b'K', "schema revision K"), (5, b'I', "schema revision I")] {
+        for (at, byte, why) in [(4, 1u8, "format 1"), (4, 3, "format 3"), (4, 0, "format 0"), (5, b'L', "schema revision L"), (5, b'J', "schema revision J")] {
             let mut b = good.clone();
             b[at] = byte;
             assert_eq!(parse(&b), Err(Refusal::NotRead), "{why}");
@@ -531,20 +588,22 @@ mod tests {
 
     // @verifies REQ-SHDR-14#e
     #[test]
-    fn the_longest_record_the_hub_writes_stages_to_one_bucket_whatever_its_text() {
-        // The longest of the hub's records (its identity columns at their full lengths, every count at its maximum), staged
-        // as the service stages it, with each identity string made of the character JSON lengthens most ('"', written as two;
-        // the hub writes printable ASCII only, so no character becomes six), is one padding bucket: every upload the hub can
-        // write today is one staged length (UC-097).
+    fn every_record_the_hub_writes_stages_to_one_length() {
+        // An upload is staged as the record itself (OI-PRIV-123 (6), staging A), and the hub writes every record at one
+        // length (REQ-FWHUB-152; the user, 2026-12-31), so a staged row's length says nothing of the helmet: not how many
+        // modules it has, nor whether it has a fault (UC-097). The golden records run from a bare helmet to every table.
+        let token = "f".repeat(64);
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap()).unwrap();
-        let longest = golden["records"].as_array().unwrap().iter().max_by_key(|r| r["hex"].as_str().unwrap().len()).unwrap();
-        let mut rows = parse(&crate::keys::unhex(longest["hex"].as_str().unwrap()).unwrap()).unwrap();
-        for c in ["device_model", "hw_revision", "factory_id"] {
-            let n = rows["devices"][0][c].as_str().unwrap().len();
-            rows["devices"][0][c] = json!("\"".repeat(n));
-        }
-        let text = crate::staged_text(&mut rows, &"f".repeat(64)).unwrap();
-        assert!(text.len() <= crate::keys::PAD_TO, "{} bytes staged", text.len());
+        let lengths: std::collections::BTreeSet<usize> = golden["records"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| crate::staged_form(&token, &crate::keys::unhex(r["hex"].as_str().unwrap()).unwrap()).len())
+            .collect();
+        assert_eq!(lengths.len(), 1, "staged lengths {lengths:?}");
+        // The rows would not have been one length: a row per accessory slot alone is three buckets as JSON.
+        let mut rows = json!({ "accessory_port_auth": (0..19).map(|s| json!({ "accessory_slot": s, "auth_failed": false })).collect::<Vec<_>>() });
+        assert!(crate::staged_text(&mut rows, &token).unwrap().len() > crate::keys::PAD_TO, "the reason for staging A is gone");
     }
 
     // @verifies REQ-SHDR-21#c
@@ -552,9 +611,9 @@ mod tests {
     fn the_records_the_hub_wrote_read_back_into_the_values_they_were_written_from() {
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap()).unwrap();
         assert_eq!(golden["format"], json!(FORMAT));
-        assert_eq!(golden["schema"], json!("J"));
+        assert_eq!(golden["schema"], json!("K"));
         let records = golden["records"].as_array().unwrap();
-        assert!(records.len() >= 4, "the hub's test writes four records");
+        assert!(records.len() >= 6, "the hub's test writes six records, the last with every table it keeps");
         for r in records {
             let hex = r["hex"].as_str().unwrap();
             let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();

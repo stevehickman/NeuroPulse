@@ -4,9 +4,9 @@
 
 **Document:** NP-HFE-002
 
-**Revision:** 5
+**Revision:** 7
 
-**Date:** 2026-12-15
+**Date:** 2027-01-01
 
 **Status:** DRAFT
 
@@ -62,7 +62,17 @@ NP-HEX-ZM-001 §4a states the change that governs everything below:
 
 > Identity is split — **socket = position** (fixed major address from the geometry map) and **module = type** (self-reported on insertion via UID → element inventory).
 
+> **⚠ Replaced 2026-12-30** ([decision log](status/completed-decisions.md), 2026-12-30): one universal module mould, 45 mm
+> across flats with a flat face, and 31 sockets, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The counts, row widths and socket spacing in this document are those of the 80-socket lattice
+> (version 1), which is not edited. §2.3's conclusion was reached for that lattice and is not re-examined here. A tool now
+> releases each module's own catch, and how a user with reduced grip takes a module out is for [HFE](GLOSSARY.md#hfe) and
+> Safety to decide.
+
 One universal 40 mm hexagonal module mould. Three [T1](GLOSSARY.md#t1) tile types ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
+
+> **Since 2026-12-30 (decision log, 2026-12-30):** T1-C is on hold (reserved, not offered in the home range for now), and T2-D is no longer
+> a module: a separate applicator delivers 1170 nm.
 
 ### 2.3 Why Layers 3 and 4 cannot be re-scaled
 
@@ -281,6 +291,12 @@ The final sentence is the L1(d) cross-check: a correct target confirms itself be
 
 The retired Layer 3 put a tactile marking on the module. That was right; it identified the wrong thing. Type is a **closed 3-member set** in T1 (T1-A, T1-B, T1-C) and 4 in T2 (+T2-D) — the regime where tactile symbols are reliable and where a raised numeral or dot-count is learnable in a minute by a user with no braille literacy.
 
+> **On hold since 2026-12-30 (decision log, 2026-12-30): the marks for T1-C and T2-D.** T1-C (three sides) is reserved and not offered
+> in the home range for now; it may return, so its figure stays assigned to it. T2-D (closed square) needs no type mark on
+> a module, because a separate applicator delivers 1170 nm; its figure is not given to another type here. The encoding
+> and its drawing rules are kept as they are. Neither mark needs to go into a mould for now; when the marks are cut stays
+> with `OI-HFE2-06`.
+
 Marking is on the module's outward (shell-facing, non-emitting) face, reachable with the module in hand:
 
 **Encoding (Rev 2): a nested figure, not a bar count.** Rev 1 specified 1/2/3/4 raised bars in a row.
@@ -450,3 +466,5 @@ No layer of this design is an ISO 14971 §7.4 risk control. L4 (`check_placement
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2026-12-31 | NeurOne Human Factors Engineering | **§2.2 and §7.3: the tactile marks for T1-C and T2-D are on hold since 2026-12-30. The encoding and its drawing rules are unchanged.** |
+| 7 | 2027-01-01 | NeurOne Systems Engineering | **§2.2: the module is 45 mm and flat, and there are 31 sockets as helmet version 2 (decision log, 2026-12-30). The counts here stay those of version 1. No limit, requirement or status changes.** |

@@ -73,7 +73,7 @@ val buildNppsCoreNative by tasks.registering(Exec::class) {
     inputs.dir(File(common, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(common, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(common, "npps-jni")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(File(common, "npps/fields.json"))
+    inputs.dir(File(common, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
     inputs.file(File(common, "Cargo.lock"))
     outputs.dir(nppsCoreJniLibs)
 }

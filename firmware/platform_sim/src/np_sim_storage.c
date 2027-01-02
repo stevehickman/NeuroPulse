@@ -10,6 +10,8 @@
 
 #include "np_lfs_instance.h"
 #include "np_lfs_log_instance.h"
+#include "np_prediction_store.h"
+#include "np_retained_store.h"
 #include "np_sim_bus.h"
 
 #include <errno.h>
@@ -290,6 +292,49 @@ np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
     return whole ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
 }
 
+/* REQ-FWHUB-150: the fleet's predicted faults, a file of their own beside the SHDR log, by the same rules as the count above: opened and
+ * closed within each call, committed at close, so a power loss part way leaves the previous set. */
+static const char *const SHDR_PRED_FILE = "/predict.bin";
+static struct lfs_file_config g_pred_fcfg;
+static uint8_t                g_pred_fbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
+
+static int pred_open(lfs_file_t *f, int flags)
+{
+    memset(&g_pred_fcfg, 0, sizeof g_pred_fcfg);
+    g_pred_fcfg.buffer = g_pred_fbuf;
+    return lfs_file_opencfg(&g_log[NP_LOG_PART_SHDR].lfs, f, SHDR_PRED_FILE, flags, &g_pred_fcfg);
+}
+
+np_hub_status_t np_pred_hal_read(uint8_t *buf, size_t cap, size_t *len_out)
+{
+    lfs_file_t f;
+    *len_out = 0U;
+    const np_hub_status_t rc = log_up(NP_LOG_PART_SHDR);
+    if (rc != NP_HUB_OK) { return rc; }
+    const int opened = pred_open(&f, LFS_O_RDONLY);
+    if (opened == LFS_ERR_NOENT) { return NP_HUB_ERR_NOT_PRESENT; }
+    if (opened != 0) { return NP_HUB_ERR_STORE_IO; }
+    lfs_t *fs = &g_log[NP_LOG_PART_SHDR].lfs;
+    const lfs_soff_t size = lfs_file_size(fs, &f);
+    const bool whole = size >= 0 && (size_t)size <= cap && lfs_file_read(fs, &f, buf, (lfs_size_t)size) == (lfs_ssize_t)size;
+    (void)lfs_file_close(fs, &f);
+    if (!whole) { return NP_HUB_ERR_STORE_IO; }
+    *len_out = (size_t)size;
+    return NP_HUB_OK;
+}
+
+np_hub_status_t np_pred_hal_write(const uint8_t *buf, size_t len)
+{
+    lfs_file_t f;
+    const np_hub_status_t rc = log_up(NP_LOG_PART_SHDR);
+    if (rc != NP_HUB_OK) { return rc; }
+    if (pred_open(&f, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC) != 0) { return NP_HUB_ERR_STORE_IO; }
+    lfs_t *fs = &g_log[NP_LOG_PART_SHDR].lfs;
+    const bool wrote  = (lfs_file_write(fs, &f, buf, (lfs_size_t)len) == (lfs_ssize_t)len);
+    const bool closed = (lfs_file_close(fs, &f) == 0);
+    return (wrote && closed) ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
+}
+
 /* ── inspection ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 bool np_sim_storage_info(np_sim_store_t which, np_sim_store_info_t *out)
@@ -439,4 +484,32 @@ bool np_sim_storage_remount_log(np_sim_store_t which)
     if (lfs_unmount(&l->lfs) != 0) { return false; }
     memset(&l->lfs, 0, sizeof l->lfs);            /* littlefs's RAM state is gone; the file is what is left */
     return log_mount(l);
+}
+
+/* ── The retained store (np_retained_store.h, REQ-FWHUB-148, -149) ────────────── */
+
+/* The twin has none: it holds no registration, and the device's own answer until its eMMC is connected is the same, that
+ * every record is unknown.  So the hub settles nothing at boot, and no transfer secret exists here. */
+np_hub_status_t np_retained_hal_slot_read(np_retained_id_t id, unsigned slot, uint8_t buf[NP_RETAINED_SLOT_LEN])
+{
+    (void)id; (void)slot; (void)buf;
+    return NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_retained_hal_slot_write(np_retained_id_t id, unsigned slot, const uint8_t buf[NP_RETAINED_SLOT_LEN])
+{
+    (void)id; (void)slot; (void)buf;
+    return NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_retained_hal_seal(const uint8_t header[NP_RETAINED_HEADER_LEN], const uint8_t *pt, size_t len, uint8_t *sealed)
+{
+    (void)header; (void)pt; (void)len; (void)sealed;
+    return NP_HUB_ERR_GENERIC;
+}
+
+np_hub_status_t np_retained_hal_open(const uint8_t header[NP_RETAINED_HEADER_LEN], const uint8_t *sealed, size_t len, uint8_t *pt)
+{
+    (void)header; (void)sealed; (void)len; (void)pt;
+    return NP_HUB_ERR_GENERIC;
 }

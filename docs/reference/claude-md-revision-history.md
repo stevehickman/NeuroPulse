@@ -19,6 +19,14 @@
 
 ## Current revision
 
+**Rev 114 (2027-01-02) — §4.1 and §4.4 follow decisions already taken.** §4.1: the firmware port to the STM32N657 is not finished; the images build for it and nothing has run on it (`OI-FWHUB-55`), where the text said it was not yet ported. §4.4: that one adult size covers 52 to 62 cm heads is unproven until people have worn a trial shell, with an aim of at least 75 % of adults (the principal, 2026-12-30; `OI-HFE-09`), where the text stated it as fact. No limit changes.
+
+**Rev 113 (2026-12-30) — §3: the 1064 nm smart-module upgrade is on hold, and 1170 nm deep PBM is delivered by a separate applicator. No limit changed.**
+
+**What changed.** Two phrases of the modality roster. The 1064 nm module type stays reserved, with its socket fit; every 1064 nm and 1170 nm limit, the 400 mW/cm² peak and `REQ-UPG-01` stand as they were.
+
+**Why.** The principal, 2026-12-29 ("Leave 1064 nm out") and earlier the same day for the 1170 nm applicator: it does not fit a socket module of one common shape. The rest of the new helmet basis is in the decision log entry of the same date; the other sections of this file change when the documents that own them do.
+
 **Rev 112 (2026-12-25) — §5.1, §6.4: four statements that disagreed with their owning files are corrected. No locked decision changed.**
 
 **What changed.** §5.1 said the presence gate was not yet built; NP-APP-PRESENCE-001 §6 records it built and offered by no host until its device runs pass (`OI-PRES-06`, `OI-PRES-07`). §5.1 now names the browser as the one exception to "every platform", ruled by the principal on 2026-10-21 (`OI-PRES-08`). §5.1's SHDR link line now says that no record carries the device ID yet, and `REQ-SHDR-02`, which said the token "and nothing else", now says that it states what is built and is restated with the record field (`OI-PRIV-103` (4), `OI-PRIV-118` (3)). §6.4 now names Clinical and Regulatory as the reviewers of the consent wording, as `SWR-TC-03` and NP-IFU-001 §2.15 do.

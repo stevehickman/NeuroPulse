@@ -143,6 +143,11 @@ class FleetUploader(
      * refreshed, in the send, off [storeContext]: it keeps its list in the install's own store, never the owner's.
      */
     private val keyList: FleetKeyList? = null,
+    /**
+     * The predicted faults the fleet returned with an upload it took, for the helmet the upload was for (`SWR-PF-01`, `SWR-PF-02` (a)).
+     * Called on [storeContext], and only while that helmet's owner still consents. The list is read whole already.
+     */
+    private val onPredictions: (hub: String, list: ByteArray) -> Unit = { _, _ -> },
 ) {
     // Which helmet the link is to, `null` when not connected (privacy review Finding 6, REQ-SHDR-05).
     @Volatile
@@ -229,9 +234,15 @@ class FleetUploader(
         // The consent, the record and the token are read in one step on the store's context, so a custody end or a revoke falls
         // wholly before it (nothing is read, made or stored) or wholly after it (this send may complete).
         val ready = withContext(storeContext) { warrantyGate.stagedRecord(hub)?.let { prepare(hub, it) } } ?: return false
-        val outcome = send(ready)
-        if (outcome != FleetOhttp.Outcome.KEEP) withContext(storeContext) { warrantyGate.clearStaged(hub) }
-        return outcome == FleetOhttp.Outcome.ACCEPTED
+        val settled = send(ready)
+        if (settled.outcome != FleetOhttp.Outcome.KEEP) {
+            withContext(storeContext) {
+                warrantyGate.clearStaged(hub)
+                // A revoke or a change of custody while the answer was on its way ends what came of the consent, the list with it.
+                settled.predictions?.takeIf { warrantyGate.isOpen(hub) }?.let { onPredictions(hub, it) }
+            }
+        }
+        return settled.outcome == FleetOhttp.Outcome.ACCEPTED
     }
 
     /**
@@ -241,7 +252,7 @@ class FleetUploader(
     internal suspend fun upload(shdrPayload: ByteArray): Boolean {
         val hub = hubIdentifier
         val ready = withContext(storeContext) { prepare(hub, shdrPayload) } ?: return false
-        return send(ready) == FleetOhttp.Outcome.ACCEPTED
+        return send(ready).outcome == FleetOhttp.Outcome.ACCEPTED
     }
 
     /** A payload and the token to send it under, as decided in one step on [storeContext]. */
@@ -266,23 +277,23 @@ class FleetUploader(
      * The payload is device telemetry only: the SHDR schema contains no user biology by construction (`CLAUDE.md` §5.1), and
      * this class does not inspect it.
      */
-    private suspend fun send(ready: Ready): FleetOhttp.Outcome {
+    private suspend fun send(ready: Ready): FleetOhttp.Settled {
         // The gateway's key: the signed list's while it holds a good one, otherwise the build's (`REQ-SHDR-20` (c)).
         val keyConfig = keyList?.keyConfig(gatewayKeyConfigHex) ?: gatewayKeyConfigHex
-        if (keyConfig.isEmpty()) return FleetOhttp.Outcome.KEEP
+        if (keyConfig.isEmpty()) return FleetOhttp.Settled(FleetOhttp.Outcome.KEEP)
         val sealed = try {
             FleetOhttp.seal(
                 keyConfig, FleetConfig.FLEET_AUTHORITY, FleetConfig.FLEET_PATH, FleetConfig.DEVICE_TOKEN_HEADER, ready.token, ready.payload,
                 entropy = randomBytes(32),
             )
         } catch (e: IllegalArgumentException) {
-            return FleetOhttp.Outcome.KEEP
+            return FleetOhttp.Settled(FleetOhttp.Outcome.KEEP)
         }
         // The response secret is in the core until the answer is opened. If the post throws or is cancelled there is no
         // answer, so the secret is released here; after `accepted` it is already gone and this does nothing.
         try {
             val answer = transport.post(HttpRequest(relayUrl, mapOf("Content-Type" to FleetOhttp.REQUEST_MEDIA_TYPE), sealed.request))
-            return FleetOhttp.outcome(sealed, relayOk = answer != null && answer.status in 200..299, answer?.header("Content-Type"), answer?.body)
+            return FleetOhttp.settle(sealed, relayOk = answer != null && answer.status in 200..299, answer?.header("Content-Type"), answer?.body)
         } finally {
             sealed.close()
         }

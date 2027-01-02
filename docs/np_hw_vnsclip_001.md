@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-VNSCLIP-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — **requirements-grade. The clip's electrode area is a PROVISIONAL firmware constant and its geometry is unspecified; §8 names each absence rather than supplying a value.**
 
@@ -131,12 +131,13 @@ qEEG's A1/A2 linked-ear reference (`CLAUDE.md` §3 T2 additions). Per-configurat
 | Declared electrode area | `NP_VNS_ELECTRODE_AREA_MCM2` = **500** (0.5 cm²), **PROVISIONAL — NOT MEASURED** | `np_hub_config.h`; `OI-CHARGE-07` |
 | [HAL](GLOSSARY.md#hal) | `OI-VNS-01…10` — impedance check, stim set/stop, PPG start/stop, **A1/A2 EEG reference routing** (`np_mod_vns_hal_eeg_ref_route`), [RMSSD](GLOSSARY.md#rmssd), coherence, [HR](GLOSSARY.md#heart-rate), ms tick | `np_mod_vns.c` |
 
-> **`REQ-VNSC-11`** — `pulse_width_us` is a **`uint8_t`**, so the wire format cannot express a phase
-> longer than 255 µs. **No document states a pulse-width range for auricular VNS** — the 200–1000 µs
-> range in the record belongs to *cervical* VNS (`NP-FW-CVNS-001` §3.1), a different artifact. The
-> clip's range is therefore bounded by a struct field and by nothing else, and the bound has never
-> been reviewed as a requirement. Stated here so it is a decision rather than an artefact
-> (**`OI-VNSCLIP-04`**).
+> **`REQ-VNSC-11`** — What bounds the clip's phase is the **authored range of 50–500 µs** (`UC-071`),
+> not the wire format: `pulse_width_us` is a **`uint16_t`**. Until `NP-NPPS-REF-001` Rev 19 (2026-10-07)
+> it was a `uint8_t`, which could not express more than 255 µs. The app's shared core refuses a protocol
+> outside the range; the hub does not check it (`OI-FWHUB-78`). The range is **assumed** from the widths
+> that published studies of auricular VNS used, and has never been reviewed as a requirement of the
+> clip. The 200–1000 µs range in the record belongs to *cervical* VNS (`NP-FW-CVNS-001` §3.1), a
+> different artifact. Stated here so that the bound is decided, not inherited (**`OI-VNSCLIP-04`**).
 
 ### 4.2 The cable is the one fixed interface
 
@@ -343,3 +344,4 @@ corrected in `NP-ART-001` Rev 3.
 | 5 | 2026-11-29 | NeurOne Systems Engineering | **§9: `OI-VNSCLIP-06` widened: the connector must also give the hub a presence signal a wearer cannot produce, since the hub detects the clip by its contact impedance and that presence reaches SHDR in the per-module totals (`OI-PRIV-84`).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 8 | 2027-01-02 | NeurOne Systems Engineering | **§4.1 `REQ-VNSC-11`: `pulse_width_us` is a `uint16_t` since `NP-NPPS-REF-001` Rev 19, no longer stated as a `uint8_t` that ends at 255 µs. What bounds the clip's phase is the authored range of 50–500 µs (`UC-071`), which the shared core holds and the hub does not check (`OI-FWHUB-78`). No limit changed, and the range stays open (`OI-VNSCLIP-04`).** |

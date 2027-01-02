@@ -62,7 +62,13 @@ The data that describes the helmet itself is kept apart from yours, and goes to 
   recover it for you.
 - The backup file is saved where you choose.
 - **Restore** on a clean install: **Restore from a backup**, choose the file and enter the code. A wrong code is refused and changes nothing.
-- **Erase:** the in-app erase is **not offered on phones yet**. Delete the app from the Home Screen to remove it; the phone may keep a small key that holds nothing readable.
+- **Erase:** Settings, **Erase this phone's data**. You tick a box first, and it **cannot be undone**, so back up first if you want to keep
+  anything. It erases everything NeurOne keeps on this iPhone, for everyone who uses the app on it. Backups you made are kept, and so is
+  anything on your helmet. Afterwards the app starts again by itself, at the age gate, and says that its data is erased.
+- **To remove the app, erase first**, while the phone is online, then delete the app from the Home Screen. Deleting alone does less: the
+  phone may keep a small key that holds nothing readable, any usage statistics you shared stay until they expire, and the app's access to
+  a cloud account is not ended. A backup in the app's own folder goes with the app, so copy it somewhere else first. The hub's pairing is
+  separate: remove it in **Settings → Bluetooth** if you want it gone.
 
 ## If something goes wrong
 

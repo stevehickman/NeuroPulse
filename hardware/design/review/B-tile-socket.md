@@ -4,6 +4,8 @@
 
 **Progress:** complete. All nine headings filled from commit `b24d0dc0c`. Line numbers ("l.N") refer to the documents at that commit.
 
+**Superseded 2026-12-26 (the principal, `OI-HUB-C25`): a 13th tail conductor carries `PBM_CRANIAL_PERMIT`, so the tail is 13 pins, 234 at the hub and 260 at 20 positions; the 12 → 11 reduction is closed, not taken. Every 12-pin, 216 and 240 figure in these notes predates that.**
+
 **Citation keys**
 
 | Key | Source |

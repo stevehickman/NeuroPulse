@@ -4,9 +4,9 @@
 
 **Document:** NP-FEAS-FNIRS-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT — exploratory; feasibility assessment only; creates no locked decision. Feeds a go/no-go on adding an fNIRS brain-monitoring modality.
 
@@ -23,6 +23,13 @@
 **IEC 62304 Class:** — (would inherit SW-02 Class B if built)
 
 ---
+
+> **⚠ 2026-12-30: the helmet this document was worked for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. Risk B's separations (40.0 mm between tile centres, ~21 to 59 mm between emitters and detector)
+> are for the 40 mm tile and are not recomputed. The larger pitch moves tile centres further apart, not closer, so it
+> does not ease the finding. The 1064 nm module is on hold.
 
 ## 1. Purpose
 
@@ -47,7 +54,7 @@ Minimum ingredients: (a) ≥2 suitable wavelengths, (b) a detector at a defined 
 | Transcranial [LEDs](GLOSSARY.md#led) | 660nm + 808–830nm on each [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm) tile, tiled across the [hex-socket lattice](GLOSSARY.md#tile-socket) (NP-HEX-ZM-001) — count scales with tiles populated, not a fixed 5-zone total; +1064nm on T1-C smart tiles | Light **sources** — already scalp-coupled and per-channel PWM-addressable |
 | Dual [photodiodes](GLOSSARY.md#photodiode) / zone | PD1 (behind [PDMS](GLOSSARY.md#pdms), forward emission) + PD2 (scalp-facing, backscatter). [Smart module](GLOSSARY.md#smart-module): [InGaAs](GLOSSARY.md#ingaas) Hamamatsu G12180-010A | Candidate **detectors** — but co-located with source (see Risk B) |
 | Hub [TIA](GLOSSARY.md#tia) + gain switch | Per-socket TIA (47 kΩ; 22 kΩ for InGaAs via DG2788A) — every socket [I2C](GLOSSARY.md#i2c)/TIA-capable per SMART-1 (NP-HEX-ZM-001 §4a) | Detector front-end — gain path already switchable (extensible) |
-| [Main processor](GLOSSARY.md#main-processor) | [i.MX RT1062](GLOSSARY.md#imx-rt1062) M7, 600 MHz, ~98.9% idle | mBLL + source multiplexing + scalp regression trivially fit |
+| [Main processor](GLOSSARY.md#main-processor) | [STM32N657](GLOSSARY.md#stm32n657) ([Cortex-M55](GLOSSARY.md#cortex-m)), run at 600 MHz; its CPU load is not measured. *(Until 2026-12-22: [i.MX RT1062](GLOSSARY.md#imx-rt1062), ~98.9 % idle.)* | mBLL + source multiplexing + scalp regression trivially fit |
 | [PPG](GLOSSARY.md#ppg) optics ([VNS](GLOSSARY.md#vns) clip) | 808–830nm PPG for [HRV](GLOSSARY.md#hrv) | Proves NeurOne already does NIR photoplethysmetric sensing |
 
 The sources, a detector class, a switchable-gain TIA, and abundant compute already exist. The gaps are **wavelength choice, detector geometry, far-field SNR, and coupling** — not the absence of optics.
@@ -120,3 +127,4 @@ fNIRS is the only Neurode feature category NeurOne lacks, and NeurOne is unusual
 | 2 | 2026-09-27 | NeurOne Systems Engineering | **Separation corrected (§4 Risk B, §6 step 1).** Rev 1 gave the cross-zone read as "~30 mm", a figure from the retired five-zone layout, and `NP-HW-EEGNET-001` §1.9.4 gives it as 40.0 mm. On the hex-tile lattice it is 40.0 mm centre to centre, and each emitter sits ~21–59 mm from the neighbour's PD, because a channel lights the whole tile. The in-window 29.0 mm four-pod diagonal and its third-PD cost (`OI-EEGNET-22`) are now cited. The §6 bench is restated for tiles, and a positive result there no longer implies cortical sensitivity. §5 Tier 1 now states that "firmware + calibration only" holds only at the out-of-window cross-tile geometry. **Risk C now cites `OI-HEXTILE-26`:** the fitted InGaAs PD's published 0.9–1.7 µm range excludes 660 and 808 nm, so the stock detectors may not see either fNIRS wavelength. **Risk B adds per-string switching** as an in-window option that needs no third PD or socket contacts. It is safe only under per-string current regulation, which NP-HW-HEXTILE-001 does not settle (`OI-HEXTILE-27`). No other conclusion changed |
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 5 | 2027-01-02 | NeurOne Systems Engineering | **A note at the top: the helmet this document was worked for is replaced (decision log, 2026-12-30). §3: the main processor is the STM32N657 (2026-12-22). Risk B's separations are not recomputed.** |

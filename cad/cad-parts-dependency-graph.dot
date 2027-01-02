@@ -82,7 +82,7 @@ digraph NeurOneCADParts {
       label="ZONE-PLUG-ANCHOR\n[RETIRED - superseded by\nBLANK-PLUG / ELEC-HYDRO-CAP;\nNP-HFE-002 retired the\ncolour/tactile keying layer]"];
     PORT_COVER_ANCHOR_SHELL[shape=box, fillcolor="#cfe2f3", label="PORT-COVER-ANCHOR\nAccessory port cover\nanchor post (x3)"];
     TEMPORAL_WING_BOSS[shape=box, fillcolor="#cfe2f3", color="#c0392b", penwidth=2, style="filled,dashed",
-      label="TEMPORAL-WING-BOSS (x2)\nMastoid pad anchor boss\n[PROVISIONAL]"];
+      label="TEMPORAL-WING-BOSS (x2)\nVibrotactile pad anchor boss\n[PROVISIONAL]"];
   }
 
   /* ============================================================ */
@@ -229,8 +229,8 @@ digraph NeurOneCADParts {
   }
 
   /* Accessories (provisional, informs shell tooling but ships separately) */
-  MASTOID_PAD_CLIP [shape=box, fillcolor="#f9cb9c", color="#c0392b", penwidth=2, style="filled,dashed",
-    label="Mastoid LRA pad clip\n(accessory)\n[PROVISIONAL - HOPE Ph.3]"];
+  VIBROTACTILE_PAD_CLIP [shape=box, fillcolor="#f9cb9c", color="#c0392b", penwidth=2, style="filled,dashed",
+    label="Vibrotactile pad clip\n(accessory)\n[PROVISIONAL - inactive]"];
 
   /* ============================================================ */
   /* EDGES                                                         */
@@ -283,7 +283,7 @@ digraph NeurOneCADParts {
   SHELL_OUTER -> PORT_COVER_ANCHOR_SHELL [label="anchor post is molded adjacent to each hub port opening on the shell/hub boundary"];
   PORT_COVER_ANCHOR_SHELL -> PORT_COVER_HUB [label="tether anchor retains the port cover when detached"];
   TEMPORAL_WING -> TEMPORAL_WING_BOSS [label="anchor boss is an integral molded feature of the temporal wing body"];
-  TEMPORAL_WING_BOSS -> MASTOID_PAD_CLIP [label="30mm receiver + snap-detent geometry sets the mating pad clip's required dimensions"];
+  TEMPORAL_WING_BOSS -> VIBROTACTILE_PAD_CLIP [label="30mm receiver + snap-detent geometry sets the mating pad clip's required dimensions"];
 
   BOA_DIAL -> BOA_CABLE [label="replacement lace is dimensioned to the dial's channel cross-section and OD"];
   BOA_DIAL -> HUB_CHANNEL [label="Boa channel must continue without cross-section discontinuity from shell into hub housing"];

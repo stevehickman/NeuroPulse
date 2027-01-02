@@ -139,6 +139,14 @@
  * (SWR-SS-07).
  */
 #define NP_GATT_SESSION_PROGRESS_ID 0x0019u
+/*
+ * READ/WRITE, encrypted link only: the faults the fleet predicts for this helmet, as the hub keeps
+ * them (NP-HELMET-PREDICTIONS-V1; REQ-FWHUB-150, SWR-PF-02), in pages. Write a page number (2 B
+ * little-endian; 0 builds the set anew), then read that page: CRC-32 of the whole set (4 B), its
+ * length (2 B), the page number (2 B), all little-endian, then up to PREDICTED_FAULTS_PAGE_BYTES
+ * bytes. Any pairing reads it; no GATT write changes the set.
+ */
+#define NP_GATT_PREDICTED_FAULTS_ID 0x0025u
 
 /*
  * The hub's replay-guard serial (DEVICE_SERIAL characteristic, NP-FW-HUB-001 §4.2): exactly this many
@@ -233,6 +241,20 @@
  * B ramp percent, 4 B ramp remaining ms (0xFFFFFFFF unknown) (all little-endian).
  */
 #define NP_GATT_SESSION_PROGRESS_LEN 22U
+/*
+ * PREDICTED_FAULTS READ: the 8 B page header and at most PREDICTED_FAULTS_PAGE_BYTES bytes. The
+ * longest value any characteristic here has (NP_GATT_VALUE_MAX, set by CVNS_FAULT_STATUS), so a page
+ * takes the room already there.
+ */
+#define NP_GATT_PREDICTED_FAULTS_LEN 84U
+/*
+ * PREDICTED_FAULTS: the bytes of the set one page carries (PREDICTED_FAULTS_LEN less the header).
+ */
+#define NP_GATT_PREDICTED_FAULTS_PAGE_BYTES 76U
+/*
+ * PREDICTED_FAULTS WRITE: the page number, little-endian.
+ */
+#define NP_GATT_PREDICTED_FAULTS_SELECT_LEN 2U
 /*
  * Byte 0 of the frame. Version 3 names each record's session by the random 128-bit ID of its UHDR
  * file, where version 2 carried the device session counter, which joined a disclosed record to the

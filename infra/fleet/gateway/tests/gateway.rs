@@ -133,6 +133,11 @@ fn read_whole(c: &mut impl Read) -> Vec<u8> {
 /// ingest edge does (`infra/fleet/Caddyfile`). It records each request it decrypts whole and answers `status`; a connection
 /// whose handshake fails records nothing.
 fn tls_ingest(status: u16, server: &Leaf, client_ca: &Ca) -> (SocketAddr, Arc<Mutex<Vec<String>>>) {
+    tls_ingest_answering(format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").into_bytes(), server, client_ca)
+}
+
+/// As [`tls_ingest`], answering each request with exactly these bytes.
+fn tls_ingest_answering(answer: Vec<u8>, server: &Leaf, client_ca: &Ca) -> (SocketAddr, Arc<Mutex<Vec<String>>>) {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let mut roots = rustls::RootCertStore::empty();
     roots.add(CertificateDer::from_pem_slice(client_ca.pem.as_bytes()).unwrap()).unwrap();
@@ -168,7 +173,7 @@ fn tls_ingest(status: u16, server: &Leaf, client_ca: &Ca) -> (SocketAddr, Arc<Mu
             }
             let got = read_whole(&mut tls);
             s2.lock().unwrap().push(String::from_utf8_lossy(&got).to_string());
-            let _ = tls.write_all(format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes());
+            let _ = tls.write_all(&answer);
             tls.conn.send_close_notify();
             let _ = tls.conn.complete_io(&mut tls.sock);
         }
@@ -305,6 +310,59 @@ fn the_ingests_refusal_and_its_absence_are_sealed_answers_not_successes() {
     let (gw, _, _) = gateway(dead, any_tls());
     let (status, _, body) = http(gw, "POST", "/gateway", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
     assert_eq!((status, inner_status(&sealed, &body)), (200, 502));
+}
+
+/// The opened answer to one upload when the ingest gives exactly `answer`, and the sealed answer's length.
+fn upload_answered(answer: Vec<u8>) -> (Value, usize) {
+    let p = pki();
+    let (ingest, ingest_seen) = tls_ingest_answering(answer, &p.server, &p.client_ca);
+    let (gateway, counters, key_config) = gateway(ingest, gateway_tls(&p.server_ca.pem, &p.client, INGEST_NAME));
+    let r = Rig { gateway, counters, key_config, ingest_seen };
+    let sealed = seal(&r, "POST", "/v1/shdr", "t", json!([]));
+    let (status, _, body) = http(r.gateway, "POST", "/gateway", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
+    assert_eq!(status, 200);
+    assert_eq!(r.ingest_seen.lock().unwrap().len(), 1);
+    let opened = ask(json!({ "op": "ohttpOpen", "enc": sealed["enc"], "secret": sealed["secret"], "response": hex(&body) })).unwrap();
+    (opened, body.len())
+}
+
+// @verifies REQ-SHDR-27#d,e
+#[test]
+fn the_ingests_list_comes_back_whole_inside_the_seal_and_the_length_does_not_count_it() {
+    let list = |n: u8| -> Vec<u8> {
+        let set: Vec<_> = (1..=n).map(|s| json!({ "kind": "SOCKET", "socket": s, "partType": "SOCKET", "faultType": "contact_wear", "modelVersion": "p1-0" })).collect();
+        unhex(ask(json!({ "op": "predictionsEncode", "entries": set })).unwrap()["list"].as_str().unwrap())
+    };
+    let answer = |body: &[u8]| {
+        let mut a = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).into_bytes();
+        a.extend_from_slice(body);
+        a
+    };
+    let mut lengths = vec![];
+    for n in [0, 1, 20] {
+        let body = list(n);
+        let (opened, sealed_len) = upload_answered(answer(&body));
+        assert_eq!(opened["status"], 200);
+        assert_eq!(opened["body"], hex(&body));
+        assert_eq!(opened["headers"], json!([["content-type", "application/octet-stream"]]));
+        lengths.push(sealed_len);
+    }
+    let (bare, bare_len) = upload_answered(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec());
+    assert_eq!((&bare["body"], &bare["headers"]), (&json!(""), &json!([])), "a 200 with no list is told from an empty list");
+    assert!(lengths.iter().all(|l| *l == bare_len), "the relay can count a helmet's faults: {lengths:?}, {bare_len}");
+
+    // The longest list the form can carry passes the gateway's cap on an answer.
+    let longest = vec![0x41; neurone_npps_core::predictions::MAX_LEN];
+    assert_eq!(upload_answered(answer(&longest)).0["body"], hex(&longest));
+}
+
+// @verifies REQ-SHDR-27#e
+#[test]
+fn an_answer_cut_short_or_of_another_type_brings_no_list() {
+    let (cut, _) = upload_answered(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 10\r\n\r\nNPPF".to_vec());
+    assert_eq!((&cut["status"], &cut["body"]), (&json!(502), &json!("")), "half a list must not be sealed as the list");
+    let (html, _) = upload_answered(b"HTTP/1.1 503 X\r\nContent-Type: text/html\r\nContent-Length: 5\r\n\r\nsorry".to_vec());
+    assert_eq!((&html["status"], &html["body"]), (&json!(503), &json!("")));
 }
 
 // @verifies REQ-SHDR-07#e

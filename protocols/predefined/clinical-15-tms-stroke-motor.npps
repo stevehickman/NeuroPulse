@@ -7,10 +7,18 @@ protocol "TMS — Stroke Motor (contralesional M1)" {
     readonly: true
     tags: ["tms", "clinical", "stroke", "t2"]
     conditions: ["Stroke"]
-    references: [["Neuromod protocol database §1 TMS stroke (Grade B)", "docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation"]]
+    references: [["Fregni F et al. 2006, Stroke 37(8):2115-2122, doi:10.1161/01.STR.0000231390.58967.6b — sham-controlled RCT, n=15 (10 active, 5 sham), chronic stroke; 1 Hz over the unaffected hemisphere, 100% RMT, 1200 pulses in one continuous 20 min train, 5 daily sessions. THIS protocol's source for frequency, intensity, pulse count and session length.", "https://doi.org/10.1161/01.STR.0000231390.58967.6b"], ["Neuromod protocol database §1 TMS stroke (Grade B)", "docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation"]]
     duration: 20m
 
     tms {
+        # SOURCE: Fregni 2006 (references). The 1 Hz, 100% RMT, 1200 pulses and
+        # 20 min are that trial's as StrokEngine's rTMS results table gives them
+        # (strokengine.ca, last updated 2012). They have not been checked against
+        # the paper itself (UC-383), and Clinical has not confirmed the protocol.
+        #
+        # The evidence is mixed: docs/NeurOne_TMS_database.tsv lists two later
+        # trials of 1 Hz over the same site as negative, Seniow 2012 and NICHE
+        # (Harvey 2018).
         tms_protocol: rTMS
         frequency: 1Hz
         intensity_percent_mt: 100

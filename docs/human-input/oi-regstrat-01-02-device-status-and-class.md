@@ -4,8 +4,8 @@
 are for [the principal](../GLOSSARY.md#the-principal) before it is sent. It proposes no route, class, timeline or budget, and every legal statement in
 it is an engineering reading for counsel to confirm. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
-**GitHub issue:** none for `OI-REGSTRAT-01` or `OI-REGSTRAT-02`. Rule 7 of `docs/human-input/README.md` asks for one;
-the session that wrote this did not open one unasked. `OI-UPG-02` is tracked under
+**GitHub issue:** [#1597](https://github.com/stevehickman/NeuroPulse/issues/1597) (`OI-REGSTRAT-01`) and
+[#1598](https://github.com/stevehickman/NeuroPulse/issues/1598) (`OI-REGSTRAT-02`). `OI-UPG-02` is tracked under
 [#390](https://github.com/stevehickman/NeuroPulse/issues/390) (the [T1](../GLOSSARY.md#t1) → [T2](../GLOSSARY.md#t2) decisions), and the RISK-03 engagement it is
 routed to under [#5](https://github.com/stevehickman/NeuroPulse/issues/5).
 

@@ -8,8 +8,8 @@ Session R4, 2026-12-25. This is a report only. It raises no item, assigns no ID 
 - **241 of the open items hold up a board, a part or a drawing** (section 2). The other 33 are open but do not (section 2.7).
 - **81 of the open items are in neither log** (section 4). A search of the logs alone would miss them.
 - **25 findings have no item at all, or only part of one** (section 5). The largest is that 80 tiles do not fit the helmet's inner face.
-- **The three drafted items look lost.** Their branch holds no commits and its working folder is gone. Only note G1 still describes them (section 3.2).
-- **Gate 1 needs seven answers from the principal and Gate 2 needs eleven** (section 6).
+- **The three drafted items look lost.** Their branch holds no commits and its working folder is gone. Only note G1 still describes them (section 3.2). **Raised on 2026-12-27** as `OI-SHELL2-16`, `OI-SINK-11` and `OI-SINK-12`; the counts in this note are as of 2026-12-25.
+- **Gate 1 needs seven answers from the principal and Gate 2 needs eleven** (section 6). One of the eleven, `OI-HUB-C25`, was answered on 2026-12-26.
 
 **Four items that a note lists as open, or as something to wait for, are closed.** Do not spend a session on them: `OI-RISK2-05`, `OI-EMCCAV-03`, `OI-HEXTILE-07` and `OI-SESPWR-03`.
 
@@ -167,7 +167,7 @@ Session R4, 2026-12-25. This is a report only. It raises no item, assigns no ID 
 
 | ID | Question | Status | Evidence | Owner | Blocks | Tier | Phase |
 |---|---|---|---|---|---|---|---|
-| `OI-HUB-C25` | The safety permit has no wire to the cluster boards. Add one, or change the requirement? | Open; merged 2026-12-25 | `np_hw_hub_001:1894`; PD:1373 | EE Lead + Safety; the principal for a change to `HUB-REQ-C05` or `C06` | Hub board, boss contacts, cluster board | Both | 3; 4 (S1, S5) |
+| `OI-HUB-C25` | The safety permit has no wire to the cluster boards. Add one, or change the requirement? | **Closed 2026-12-26: a 13th conductor (the principal)**; was open when this was read | `np_hw_hub_001:1894`; PD:1373 | EE Lead + Safety; the principal for a change to `HUB-REQ-C05` or `C06` | Hub board, boss contacts, cluster board | Both | 3; 4 (S1, S5) |
 | `OI-SWCI-58` | Six safety-chip sensor inputs sit on pins already in use, and one names the wrong channel. What is the right pin map? | Open; merged 2026-12-25 | `np_sw_ci_001:5275`; PD:1372 | EE Lead + Safety; Firmware | Hub safety circuit | Both | 3; 4 (S5) |
 | `OI-HUB-C20` | Which package of the safety chip has enough pins? | Open; its count of about 25 pins leaves out six contact-check inputs (`OI-SWCI-58`) | `np_hw_hub_001:1880`; PD:1372 | — | Hub board | Both | 3; 4 (S5) |
 | `OI-HUB-C22` | Pick the parts that carry the permit signal safely when a board loses power. | Open | `np_hw_hub_001:1878`; CD:391 | EE Lead + Safety | Hub board, cluster board | Both | 4 (S1, S5) |
@@ -406,13 +406,13 @@ Partly closed items stay in section 2, and their status says which part is open.
 
 ### 3.2 Drafted, never merged
 
-`OI-SHELL2-16`, `OI-SINK-11` and `OI-SINK-12` are **drafted, not open**. None is on `main`.
+Three items were **drafted, not raised**. None is on `main`, so they have no item ID and are cited by their finding number in note G1 §7. **Update, 2026-12-27:** all three are now raised: G1-01 is `OI-SHELL2-16`, G1-02 is `OI-SINK-11` and G1-06 is `OI-SINK-12`.
 
-| ID | Finding | What it would block |
+| G1 finding | Finding | What it would block |
 |---|---|---|
-| `OI-SHELL2-16` | How the shield, the EEG bias output and system ground connect. Must be answered before `OI-FWHUB-73` | Bias circuit, latch contacts, boss pins |
-| `OI-SINK-11` | The heat film named in the documents does not meet its own conductivity requirement | Film choice |
-| `OI-SINK-12` | The heat via has no mass budget, no joint that comes apart, and no way through the shield | Via, socket, both bowls |
+| G1-01 | How the shield, the EEG bias output and system ground connect. Must be answered before `OI-FWHUB-73` | Bias circuit, latch contacts, boss pins |
+| G1-02 | The heat film named in the documents does not meet its own conductivity requirement | Film choice |
+| G1-06 | The heat via has no mass budget, no joint that comes apart, and no way through the shield | Via, socket, both bowls |
 
 **The drafts look lost.** The branch `claude/emf-thermal-open-items` points at a commit already on `main` and has none of its own. Its working folder no longer exists. A search of `docs/` in every local branch's history, the stashes and the remaining worktrees, and of the shared notes folder, found nothing. Note G1 (§3.4, §5.2, §5.3, §7 and §8) still holds the findings, so they can be drafted again.
 
@@ -532,7 +532,7 @@ I searched every open-item row in `docs/` by subject, not by ID. "None found" me
 ### 6.2 Gate 2: parts and interfaces
 
 1. **How is light dose measured, and in how many tiles?** (`OI-HEXTILE-06`) **Options:** fill fewer sockets, fit a silicon light sensor on tile T1-A, or share one sensor per cluster. The row warns that the last two give up some dose measurement. Decide it with `OI-HEXTILE-26`, because the present sensor may not see these wavelengths at all.
-2. **How does the safety permit reach the cluster boards?** (`OI-HUB-C25`) The cable has no spare wire. **Options in the row:** (A) a 13th conductor in every cluster cable; (B) one shared permit wire outside those cables; (C) the permit takes the existing wire and the hub's own command goes another way; (D) the hub combines both signals and sends one result. D changes `HUB-REQ-C06`, so it needs you.
+2. **How does the safety permit reach the cluster boards?** (`OI-HUB-C25`) **Answered 2026-12-26 (the principal): option A.** As read: the cable has no spare wire. **Options in the row:** (A) a 13th conductor in every cluster cable; (B) one shared permit wire outside those cables; (C) the permit takes the existing wire and the hub's own command goes another way; (D) the hub combines both signals and sends one result. D changes `HUB-REQ-C06`, so it needs you.
 3. **Which EEG chip?** (`OI-EEGNET-29`) The chip has one maker, and nobody knows how long it will be made. **Options:** keep it with a stock plan, change it, or put the converter on its own small board so that a later change stays small. Two written enquiries to makers come first.
 4. **What starts a session with no phone?** (`OI-FWHUB-42` part 1) **Options:** the hub's existing rear switch, where a press runs and a hold pairs, or a new button on the helmet.
 5. **How does Wi-Fi work?** (`OI-FWHUB-43`) **First option:** the hub joins a network, makes its own, or does both. Seven smaller questions follow, on discovery, passwords, reach, encryption and radio noise.
@@ -556,7 +556,7 @@ Three plan decisions have no item and are needed from Phase 4: Python for the de
 | 3 | `OI-THCOOL-06` | Closed 2026-08-30 (`np_bib_emf_001:56`, `:315`) | Reopened 2026-09-20 and BLOCKING (`np_therm_cool_001:1492`). The first document's own table also says BLOCKING (`:501`) | Treat it as open. It holds up the rear boss |
 | 4 | `OI-HEXTILE-01` | 1.0 mm is the bezel height, so it settles no width (`np_hw_hextile_001:1541`) | Choosing 1.0 mm over 2.5 mm raises the light-emitting area 14.5 % (`np_drv_shell_002:622`) | The width is still open. Do not use 1.0 mm as a width |
 | 5 | `OI-HEXTILE-24` (d) | The limiter allows 50 % on-time at most (`np_hw_hextile_001:1563`) | It must bound average light and allow any on-time (`OI-HEXTILE-30`, `:1570`) | Design to `OI-HEXTILE-30` |
-| 6 | `OI-HUB-C25` | `SAFE_EN[n]` comes straight from the safety chip (`np_drv_shell_002` §3 and §5.2, as the item's row cites them) | The main processor commands it (`HUB-REQ-C05`; `np_hw_hub_001:1894`) | Follow the hub document; the item owns the correction |
+| 6 | `OI-HUB-C25` | `SAFE_EN[n]` comes straight from the safety chip (`np_drv_shell_002` §3 and §5.2, as the item's row cites them) | The main processor commands it (`HUB-REQ-C05`; `np_hw_hub_001:1894`) | Corrected 2026-12-26 when the item closed: the hub commands it |
 | 7 | `OI-HEXTILE-09` | Blocked on `OI-SESPWR-03` (`np_hw_hextile_001:1549`) | `OI-SESPWR-03` closed 2026-10-04 (`np_ses_pwr_001:252`; CD:444) | That reason for waiting is gone |
 | 8 | `OI-RISK2-05` | No watchdog exists (`np_risk_004:300`) | Built 2026-09-25 (`np_risk_002:613`; CD:392) | Note C repeats the older text |
 | 9 | `OI-HEXTILE-11` | The EEG contact is pin 13 (`np_hw_hextile_001:1558`) | `ELEC` is pin 17 (`np_hw_hextile_001:911`) | Test pin 17. See also finding 6 in section 5 |

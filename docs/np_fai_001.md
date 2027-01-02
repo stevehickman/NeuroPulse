@@ -4,9 +4,9 @@
 
 **Document:** NP-FAI-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** ACTIVE
 
@@ -29,6 +29,12 @@
 **Parent Document:** None
 
 ---
+
+> **⚠ 2026-12-30: the helmet §5's swap test was sized for is replaced** ([decision log](status/completed-decisions.md),
+> 2026-12-30): one shell with a light socket frame in place of two bowls, and one flat hexagon, 45 mm across flats, in
+> 31 sockets in place of ~80 domed 40 mm ones, as helmet version 2 after people have worn a trial shell. It is
+> calculated, not built. The ~300 swaps over ~30 seals rest on the older socket and module counts; the new standard fit
+> is 16 modules. No test or accept criterion changes here: Quality resizes the sample for the new design.
 
 > **What this document is for.** `NP-FAI-ZM-001` Rev 1 was three things in one file: an [FAI](GLOSSARY.md#fai) *method*,
 > an FAI *checklist for the zone-module [FPC](GLOSSARY.md#fpc) assembly*, and — through its §9 risk cross-reference —
@@ -334,3 +340,4 @@ closure. The mapping for the tests in this document:
 | 1 | 2026-08-11 | NeurOne Quality | Initial release. Separates the FAI *programme and method* from the per-artifact *checklists* and from the *artifact register*, which `NP-FAI-ZM-001` Rev 1 conflated. §2 states the four conditions (F1–F4) under which a checklist may be issued at all — the rule that produced the blocked list in `NP-ART-001` §3.2. §3 retains the nine-section checklist pattern and adds the `[GATED: OI-xxx]` marker so an item can exist without an invented accept criterion. §4 and §5 carry forward the two process qualifications that are properties of materials and process rather than of the retired geometry: PDMS–PI bond (FAI-M01…M03, FAI-TC01…TC06) and post-service ingress (FAI-IPX-01…04). **Two criteria tightened by the architecture change rather than relaxed**: FAI-IPX-02 grows from 50 swaps over 5 seals to ~300 over ~30, and FAI-TC04a adds a 1064 nm transmittance check the original predates. Records that **FAI-TC02 remains BLOCKING and unmet** — the programme's oldest open production gate, unaffected by the hex-tile decision. Raises OI-FAI-01…04. |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 6 | 2027-01-02 | NeurOne Quality | **A note at the top: §5's swap test was sized for the replaced helmet (decision log, 2026-12-30). No test or criterion changes.** |

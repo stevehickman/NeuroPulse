@@ -50,6 +50,14 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
 
 ## 2. Per-modality operating ranges (provisional)
 
+> **2026-12-31 — no module or nasal-probe light above +30 °C ([the principal](GLOSSARY.md#the-principal), 2026-12-31: "no light above 30 deg C").**
+> The +30 to +35 °C derate band ends. Every `‖` row below, and in §4 and §5, now reads: **full dose to +30 °C, blocked above
+> +30 °C.** A protocol that lights a [PBM](GLOSSARY.md#pbm) module or the intranasal probe is refused in a warmer room; it is not dimmed to
+> fit. The cells and the text under the table are kept as written, as the record of the band this replaces. The room is known
+> from a sensor and from an entry in the app (`NP-SW-001` §6.3.12). **Not changed:** the 42 °C limit, the low bounds, and the
+> rows that carry no `‖`, the goggles among them. **Safety has not reviewed this yet.** The Class C gate, the encoding and the
+> documents that still state the band follow under `OI-POE-10` (`NP-FW-POE-001` §11).
+
 | Modality | Low bound (°C) | High bound (°C) | Limiting mechanism | Class | Enforce | Sensed by |
 |----------|---------------|-----------------|--------------------|-------|---------|-----------|
 | **[PBM](GLOSSARY.md#pbm) 660/808 ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d))** | −10 §(condensation/warm-up) | full ≤ **+30** · derate +30→**+35** · block > **+35** ‖ | scalp headroom to 42 °C shrinks with ambient | **Safety** | **HARD** | ambient [NTC](GLOSSARY.md#ntc) + THERM-1a envelope |
@@ -125,8 +133,8 @@ band and the terminate-never-pause rule. Sizing: `NP-THERM-COOL-001` §7.5; norm
 
 ## 3. Shared-electronics base envelope (inherited by every protocol)
 
-Set by the hub electronics, **⊂** which every modality operates: [STM32G071](GLOSSARY.md#stm32g071) −40/+85‡, [i.MX RT1062](GLOSSARY.md#imx-rt1062)
-industrial‡, [eMMC](GLOSSARY.md#emmc) −40/+85‡, **22 F [supercap](GLOSSARY.md#supercapacitor) −40/+65‡ (high temp accelerates the 5-yr aging budget)**.
+Set by the hub electronics, **⊂** which every modality operates: [STM32G071](GLOSSARY.md#stm32g071) −40/+85‡, [STM32N657](GLOSSARY.md#stm32n657)
+not stated (its package is not chosen, `OI-FWHUB-56`; the retired [i.MX RT1062](GLOSSARY.md#imx-rt1062) was industrial‡), [eMMC](GLOSSARY.md#emmc) −40/+85‡, **22 F [supercap](GLOSSARY.md#supercapacitor) −40/+65‡ (high temp accelerates the 5-yr aging budget)**.
 Working base envelope **−10 to +45 °C §** (conservative; parts capable wider, supercap +65 is the ceiling,
 self-heating + fan set the practical top). Any protocol's envelope is the base ∩ its modality envelopes (§4).
 

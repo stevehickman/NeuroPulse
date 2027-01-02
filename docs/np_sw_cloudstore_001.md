@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 40
+**Revision:** 45
 
-**Date:** 2026-12-15
+**Date:** 2027-01-02
 
 **Status:** DRAFT
 
@@ -68,8 +68,9 @@ objects; a provider implements only these (`SWR-MG-11`):
 | `objectList(prefix)` | names under a prefix |
 | `objectSpace()` | free bytes, or null when the provider cannot say |
 
-Any call may return `{failed: true}`; a flow then ends `route_unavailable`. The core fixes the object names
-(`np-migration-bundle.npbk`, `np-migration-claim.json`, `np-migration-confirmation.json`, probe prefix `np-probe-`) and
+Any call may return `{failed: true}`; a flow then ends `route_unavailable`, except that a call that fails at
+the confirmation of a restore counts as a confirmation that did not land (`SWR-MG-08`). The core fixes the object names
+(`np-migration-bundle.npbk`, `np-owner-bundle-<id>.npbk` for a [warranty owner](GLOSSARY.md#warranty-owner)'s bundle, with a random id of 32 hex digits for each owner, `np-migration-claim.json`, `np-migration-confirmation.json`, probe prefix `np-probe-`) and
 holds the claim, read-back and probe logic. The Kotlin, Swift, C# and TypeScript `ObjectStore` drivers are named; **no
 provider is implemented in any of them.**
 
@@ -516,6 +517,17 @@ On the last row a credential document found in the clear in the host's store is 
 
 **Choice and sign-in.** Signing out of the chosen account returns the backup to this device and drops the choice. A sign-in the provider ended does **not**: the place stays cloud, its calls fail with the sign-in status, and the row says to sign in again under Settings. Falling back to this device without a word would keep a backup where the person did not choose. An account whose sign-in was ended cannot be newly chosen.
 
+**A service that goes silent** (`SWR-MG-21` (f)). A call that is not answered, whose answer stops part way, or whose answer is still coming, ends by the time its 120 s have passed and counts as no answer; the backup or restore then ends as it does with no network. The limit is kept by the platform's transport, so every other call of the app ends too (a sign-in's after 30 s, UC-113).
+
+**Until 2026-12-28 this held only up to the answer's headers, on Android and on a computer.** What went wrong after them, while the body was still coming, ended nothing:
+
+- **Android** (`OkHttpTransport`). OkHttp 4.12.0 calls back with the headers and only logs an error thrown while that callback reads the body (`RealCall.AsyncCall.run`), so neither a lost connection nor the time limit reached the caller. Such an error is now answered as no answer.
+- **A computer** (`JdkHttpTransport`). The JDK client's own request timeout stops counting when the headers arrive. Measured on Java 17.0.7 with a limit of 2 s: a server that never answered was given up after 2.0 s, and one that stopped part way through its answer was still waited for after 12 s, when the measurement ended. The transport now holds the whole call to the limit, and cancels the exchange when it has passed. To stop waiting is not enough: the client then kept the connection and read on, all of a 64 MB answer that nobody waited for.
+
+**Until 2026-12-31 iOS held it only against silence.** `IosHttpTransport` set `timeoutInterval` and `timeoutIntervalForRequest`, which start again whenever data arrives (Apple's pages, read 2026-12-28). Measured on an iOS 27.2 simulator with a limit of 1 s: a server that never answered, and one that stopped part way, were given up in time, and one that sent a byte every 100 ms was still waited for after 10 s, when the measurement ended. The transport now holds the whole call to the limit, as the computer's does, and cancels the task when it has passed. `timeoutIntervalForResource` was not used: it belongs to the session, and each call has a limit of its own.
+
+**What the limit costs.** It covers the whole call on every platform, so a bundle that takes longer than 120 s to download, or to upload in one call, is neither restored nor kept. Until 2026-12-31 a slow download went on past the limit on iOS. How large a bundle is has not been measured (UC-115).
+
 **Tests.** `CloudStoresTests` (4, `:cloudauth`): the routes, which services are offered, the account's token going to the service and a fresh one after expiry, a refused sign-in, iCloud's container. `CloudBackupTest` (6) and `CloudBackupRowTest` (3, `:shared`): the choice and its persistence, the route and the recordings flag, the recordings left off a cloud place, a choice refused, sign-out against an ended sign-in, `AppServices.backupPlace`, and the row. Taking out the recordings guard, or letting a choice outlive its account, makes tests fail.
 
 **Not done.** Google Cloud Storage, Azure Blob and Amazon S3 are chosen with a name typed in (§4c.10). No provider is registered, so no browser sign-in completes in a real build and neither Drive, OneDrive, iCloud, Google Cloud Storage nor Azure Blob can be chosen yet; only Amazon S3 can. No adapter has run against a real account. The call timeout (120 s, `CloudStores.CALL_TIMEOUT_SECONDS`) has no measurement behind it (UC-115). A whole bundle goes through one call (Gap 1), so a very large one is untested. A direct upload-progress or cancel for a slow cloud backup is not built. Nothing ran on a device.
@@ -848,9 +860,9 @@ null and nothing is sent. What the system would allow no longer decides it: not 
 network security configuration can change, and not App Transport Security, which an `Info.plist` key can.
 
 - Android's transport has the same internal test variant as the computer's: plain `http` to a loopback literal only. The test for "is it a
-  loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by both transports. It is stricter than the
+  loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by every transport. It is stricter than the
   computer's former copy: it also refuses `127.1`, `127.0.0.01` and other spellings some parsers read as a loopback address and others as a
-  name to look up. iOS has no variant; its contract check needs no plain listener.
+  name to look up. iOS has such a variant since 2026-12-31, internal to `:shared`, for the checks of a call's time limit (§4c.9).
 - Both JVM transports run one set of checks, `HttpsOnlyChecks` (`common/cloudstore` tests, beside `HttpTransportChecks`). A plain listener on
   127.0.0.1 counts what reaches it, so a refusal is shown by nothing arriving. The iOS test uses a socket listener on 127.0.0.1. Its
   control, the same request over `https`, does connect, so a plain request that had been sent would have been seen.
@@ -960,8 +972,10 @@ by the adapter's author), **server software** (an emulator or open-source server
 Three more things are true of every row. No OAuth client is registered at any provider, so in a real build only the
 typed credentials complete (Amazon keys, an Azure SAS, Google HMAC keys, a WebDAV login; §4c.13). A cloud place never
 carries the recordings (§4c.9). And the account check of `SWR-MG-12` exists in the core and the drivers
-(`MigrationFlow.probe`) but **nothing in an app calls it when a cloud account is chosen** (searched 2026-11-11), so the
-"tell the user immediately" requirement of the issue's first comment is not met for a cloud place.
+(`MigrationFlow.probe`), and **the backup and restore pages run it when a folder or a cloud account is chosen** (built
+2026-11-13, `SWR-MG-12`: `BackingUpPhone` and `RestoringPhone`, `backingUp` and `restoring` in `AppServices.kt`), and show the
+verdict and the step that failed. That meets the "tell the user immediately" requirement of the issue's first comment; no real
+provider has been checked this way (#566).
 
 ### 7.3 The interface and what it must be able to rely on
 
@@ -1161,7 +1175,7 @@ holds no person's data.
 | 3. Read-after-write from the second client: `get` straight after the other client's successful create, put and delete | The consistency §7.3 relies on | A pass is evidence, not proof: an eventually consistent store can pass many times |
 | 4. The answers the documentation leaves open, recorded as observed | §7.6 items 1 to 6: Azure's 412 or 409, Oracle's status, Google's payload-hash header, OneDrive's racing sessions and recycle bin, Drive's 409 by ID, CloudKit's first save | Each observation is written into §7.4 with its date and the service version the reply names |
 | 5. The outcomes the interface must not blur | A reply lost after the request was sent (the claim is neither owned nor refused), S3's 409 under a concurrent delete, a 401 or expired credential mid-flow | These throw today (§4b.2); the test fixes that behaviour |
-| 6. The account check (`MigrationFlow.probe`) against the same account | The three results of `SWR-MG-12` on a real account | The check has no caller in an app yet (§7.2) |
+| 6. The account check (`MigrationFlow.probe`) against the same account | The three results of `SWR-MG-12` on a real account | The backup and restore pages call the check (§7.2); it has not been run against a real account |
 
 **When a route may carry a migration.** Proposed, for the principal to confirm (Q3): a store's route declares an
 exclusive create only when (a) §7.4 grades its create-if-absent and its read-after-write **Read**, (b) steps 1 to 5 have
@@ -1185,7 +1199,7 @@ tagged to `SWR-MG-11#contract` when written (`CLAUDE.md` §21).
 | The promotion rule, test accounts and registrations | **Wait on the principal** (Q3) |
 | Google Drive | Backup-only, decided for now (the principal, 2026-11-11). The ID-based claim is not built. **Left only if it is to be looked at again:** the test in `docs/human-input/oi-ui-kmp-11-google-drive-claim-experiment.md`, which needs a Google test account and has not been run |
 | A contract run against any provider | **Not done; needs accounts** (§7.8) |
-| The account check wired to a chosen cloud account | **Not built** (§7.2; `SWR-MG-12`). Run through the real S3 adapter on a stand-in (§7.11); **bucket routes read "not sufficient" at space (§7.11, open); re-run before a migration not enforced, dormant** |
+| The account check wired to a chosen cloud account | **Built 2026-11-13** in the backup and restore pages (§7.2; `SWR-MG-12`), and run through the real S3 adapter on a stand-in (§7.11). The space question is decided (§7.11, 2026-11-13: an unknown amount of room passes and the person is told that it was not confirmed). Both pages check again just before a migration; the core itself does not require it, which is dormant while no cloud route may carry one (§7.11). **Not done:** no real provider has been checked (#566) |
 | Large bundles (Gap 1), and the reason for a failure reaching the probe (Gap 2) | Open (§2.2) |
 | Provider terms and store review | Unchecked (§7.6 item 9) |
 
@@ -1264,3 +1278,8 @@ Revisions before the first row below were not recorded in a table in this docume
 | 38 | 2026-12-11 | NeurOne Software Engineering | **§4c.1 states how far the Google Cloud Storage and Azure scopes reach. New §4c.19, the rest of `OI-PRIV-15`: findings L1 to L5 of `NP-PRIV-ANALYSIS-007` and the iOS transport test, with the pages read on 2026-12-10, the pending revocation, and what is left. No provider was contacted.** |
 | 39 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 40 | 2026-12-15 | NeurOne Software Engineering | **§4c.1 and §4c.10: the Azure sign-in asks for the one storage account the person names, and its backup place for the container only. New §4c.20, with the Microsoft pages read on 2026-12-11: what the one-account scope narrows and what it does not (the refresh token), that it has not been tried against Azure, and the `https`-only check in the Android and iOS transports, each test failing with its check taken out. The two questions left in §4c.19 are marked answered (`OI-PRIV-15` (vii), (ix), (xi)).** |
+| 41 | 2026-12-26 | NeurOne Software Engineering | **The list of object names the core fixes gains `np-owner-bundle-<id>.npbk`, a warranty owner's bundle, with a random id for each owner (`REQ-SHDR-10` (s)).** |
+| 42 | 2026-12-28 | NeurOne Software Engineering | **§2: a call that fails at the confirmation of a restore counts as a confirmation that did not land, and no longer ends the flow `route_unavailable` (`SWR-MG-08`).** |
+| 43 | 2026-12-29 | NeurOne Software Engineering | **§4c.9: what the app does with a cloud service that goes silent (`SWR-MG-21` (f)): what was wrong in Android's and the computer's transport and how it was measured, how each platform keeps the limit, and what the limit costs: on Android and on a computer a bundle that takes longer than 120 s to download is not restored.** |
+| 44 | 2027-01-01 | NeurOne Software Engineering | **§7.2, §7.8 and §7.9 say that the backup and restore pages run the account check when a place is chosen, built 2026-11-13 (`SWR-MG-12`; `OI-QMS-04`), and that it has been run against no real provider.** |
+| 45 | 2027-01-02 | NeurOne Software Engineering | **§4c.9: what was wrong with the call's time limit on iOS, as measured, and what the limit costs there now: a call that takes longer than 120 s ends, a slow download included. §4c.20: iOS's transport has a tests' variant.** |

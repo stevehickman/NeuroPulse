@@ -147,7 +147,7 @@ val buildNppsFfiTasks = appleRustTargets.mapValues { (kotlinTarget, triple) ->
         inputs.dir(File(nppsFfiCommonDir, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.dir(File(nppsFfiCommonDir, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.dir(File(nppsFfiCommonDir, "npps-ffi")).withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.file(File(nppsFfiCommonDir, "npps/fields.json"))
+        inputs.dir(File(nppsFfiCommonDir, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
         inputs.file(File(nppsFfiCommonDir, "Cargo.lock"))
         outputs.dir(File(nppsFfiCommonDir, "target/$triple/release"))
     }
@@ -165,7 +165,7 @@ val buildNppsWasm by tasks.registering(Exec::class) {
     inputs.dir(File(nppsFfiCommonDir, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(nppsFfiCommonDir, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(nppsFfiCommonDir, "npps-ffi")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(File(nppsFfiCommonDir, "npps/fields.json"))
+    inputs.dir(File(nppsFfiCommonDir, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
     inputs.file(File(nppsFfiCommonDir, "Cargo.lock"))
     outputs.file(nppsWasm)
 }
@@ -236,8 +236,8 @@ kotlin {
             // locales/en.json: the validator returns locale keys, and the tests resolve them in English (TestLocale).
             resources.srcDir(layout.projectDirectory.dir("../../locales"))
             dependencies {
-                implementation("org.junit.jupiter:junit-jupiter:5.10.2")
-                runtimeOnly("org.junit.platform:junit-platform-launcher")
+                implementation("org.junit.jupiter:junit-jupiter") // version: app/android/build.gradle.kts
+                implementation("org.junit.platform:junit-platform-launcher") // SkippedTestGuardTests runs JUnit itself
             }
         }
     }
@@ -268,13 +268,15 @@ val buildNppsCoreHost by tasks.registering(Exec::class) {
     inputs.dir(File(repoCommon, "npps-core")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(repoCommon, "npps-channel")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(File(repoCommon, "npps-jni")).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(File(repoCommon, "npps/fields.json"))
+    inputs.dir(File(repoCommon, "npps")).withPathSensitivity(PathSensitivity.RELATIVE) // compiled into the core: the fields, the apps' stored keys
     inputs.file(File(repoCommon, "Cargo.lock"))
     outputs.dir(File(repoCommon, "target/release"))
 }
 
 tasks.named<Test>("jvmTest") {
     useJUnitPlatform()
+    // Tests JUnit skips, on purpose: SkippedTestGuardTests runs this class itself and expects the failure.
+    exclude("**/SkippedTestGuardFixture.class")
     dependsOn(buildNppsCoreHost)
     systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
 }

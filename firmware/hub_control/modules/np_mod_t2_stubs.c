@@ -12,7 +12,7 @@
  *   NP_HUB_SLOT_PBM_1170NM  (13) — T2 1170nm deep PBM laser unit
  *   NP_HUB_SLOT_CLIN_TACS   (14) — T2 21-ch clinical tACS (tACS mode)
  *   NP_HUB_SLOT_HD_TDCS     (15) — T2 21-ch clinical tACS (HD-tDCS mode)
- *   NP_HUB_SLOT_VIBROTACTILE (16) — Accessory mastoid LRA 40Hz pad
+ *   NP_HUB_SLOT_VIBROTACTILE (16) — Accessory 40Hz vibrotactile pad
  *
  * Safety MCU enable bits for T2 stimulation modalities:
  *   NP_SAFETY_EN_TMS         (bit 11)
@@ -96,7 +96,7 @@ STUB_CONTROL  (np_mod_hd_tdcs_control)
 STUB_TELEMETRY(np_mod_hd_tdcs_telemetry)
 STUB_SHUTDOWN (np_mod_hd_tdcs_shutdown)
 
-/* ── Accessory: mastoid LRA 40Hz vibrotactile ───────────────────────────────── */
+/* ── Accessory: 40Hz vibrotactile pad ───────────────────────────────────────── */
 
 STUB_DETECT   (np_mod_vibrotactile_detect)
 STUB_INIT     (np_mod_vibrotactile_init)
