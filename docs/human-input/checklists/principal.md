@@ -99,6 +99,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; recommends F1 A, F3 A (GitHub #1597, #1598).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** before it is sent, F1 (join the RISK-03 engagement, recommended, or a separate market-access engagement), F2 (where NeurOne is established, which no document records) and F3 (ask UPG-Q1 and UPG-Q2 for each market, recommended). After counsel, the product question if the EU makes T1 a device (`OI-REGSTRAT-02` (2)).
   - **With:** regulatory counsel and the CEO.
+- [x] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *F1 and F2 ANSWERED by you 2027-01-01: it joins the RISK-03 engagement (F1 A) and goes first (F2 A) (GitHub #1650). W1 to W5 are for counsel, not sent.* Added 2027-01-01, after the snapshot.
+  - **Later, after counsel:** the product question: an FDA route, Home in the US without the electrical modalities, or another order of launch.
+  - **With:** regulatory counsel and the CEO.
 - [ ] **`OI-SIMFW-04`** (a), the twin's clock domains: [oi-simfw-04-clock-domains.md](../oi-simfw-04-clock-domains.md). *DRAFT, not sent.*
   - **Asked of you:** Q1 to Q5: how the hub's [FreeRTOS](../../GLOSSARY.md#freertos) tasks get virtual time, which offsets and spreads are the named scenarios and where their figures come from, whether jitter is modelled, how wall time relates to virtual time, and what a timing result may be evidence for.
   - **With:** the safety MCU owner (Q2), Quality (Q5), the bench and first-article owner (Q4, Q5).

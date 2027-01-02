@@ -42,7 +42,9 @@ here. Ticked: `OI-PRIV-32` (key), answered 2026-12-20, and `OI-SVC-09`, answered
 `OI-SVC-08`, whose Q4 and Q7 the principal answered 2026-12-24; `OI-PRIV-110`, moved to the principal's partly answered
 requests; and `OI-NPPS-CLAMP-01`, whose Q3 is settled. Added: `OI-SVC-03`'s Q4, which was on no list, to Hardware
 engineering. The counts of every list are taken again. The list of every request below stays the one of 2026-12-11, apart
-from the entries that carry a later date.
+from the entries that carry a later date. **Later the same day** `OI-REGSTRAT-07` is raised and the
+principal answers its F1 and F2: it is ticked on the principal's list and is partly answered on Regulatory's and the CEO's,
+whose counts go up by one.
 
 ## How the lists were built
 
@@ -86,7 +88,7 @@ from the entries that carry a later date.
 | The principal | 43 | 13 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 30 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 29 | 4 | [clinical.md](clinical.md) |
-| Regulatory (the regulatory lead or reviewer, and counsel) | 21 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
+| Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 7, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
 | Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 18 | 3 | [firmware.md](firmware.md) |
@@ -98,7 +100,7 @@ from the entries that carry a later date.
 | Device and test-account testers | 4 | 0 | [device-and-account-testers.md](device-and-account-testers.md) |
 | Mechanical and thermal engineering | 4 | 0 | [mechanical-thermal-engineering.md](mechanical-thermal-engineering.md) |
 | Product | 3 | 0 | [product.md](product.md) |
-| The CEO | 2 | 0 | [ceo.md](ceo.md) |
+| The CEO | 3 | 1 | [ceo.md](ceo.md) |
 | Systems engineering | 3 | 0 | [systems-engineering.md](systems-engineering.md) |
 | Security | 2 | 0 | [security.md](security.md) |
 | Hardware engineering | 3 | 1 | [hardware-engineering.md](hardware-engineering.md) |
@@ -182,7 +184,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-10` (H3)](../oi-ui-kmp-10-wavelength-rules-versioning.md),
 [`OI-VNSCLIP-08`](../oi-vnsclip-08-frequency-ceiling.md).
 
-**Partly answered: some questions ruled, some open (24).**
+**Partly answered: some questions ruled, some open (25).**
 [`OI-FWHUB-29` (C)](../oi-fwhub-29-c-detection-criterion.md),
 [`OI-FWHUB-35`](../oi-fwhub-35-zone-mask-and-cvns-duration.md),
 [`OI-HLIM-02`](../oi-hlim-02-health-or-hardware-limit.md),
@@ -199,6 +201,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-85`](../oi-priv-85-warranty-retention-periods.md),
 [`OI-PRIV-106`](../oi-priv-106-recall-block-design.md),
 [`OI-PRIV-110`](../oi-priv-110-warranty-terms.md),
+[`OI-REGSTRAT-07`](../oi-regstrat-07-us-wellness-electrical-stimulation.md) (2027-01-01, after the refresh; F1 and F2),
 [`OI-SIMFW-05` (a)](../oi-simfw-05-temporary-file.md),
 [`OI-SIMFW-05` (b)](../oi-simfw-05-saved-file.md),
 [`OI-SIMFW-27`](../oi-simfw-27-interruption-policy.md),

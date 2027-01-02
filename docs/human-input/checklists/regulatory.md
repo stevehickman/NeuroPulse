@@ -64,8 +64,11 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you:** Q1, whether the study is a US device investigation (with a non-significant-risk determination, recommended), not one, or significant risk; Q2, [ISO](../../GLOSSARY.md#iso) 14155 conformance or its structure only; Q3, which countries the site may be in and what each needs; Q4 to Q6, adverse-event reporting and what the manufacturer must receive, source-data monitoring and keeping the eye video, and public registration. Each with its source, per jurisdiction.
   - **With:** counsel where a legal reading is needed; Clinical on Q3 and the cost. Q4 and Q5 decide the privacy request's Q2 to Q4 (`oi-acc-12-study-data-holder.md`).
 
-## Partly answered: what is left for you (6)
+## Partly answered: what is left for you (7)
 
+- [ ] **`OI-REGSTRAT-07`**, whether [FDA](../../GLOSSARY.md#fda)'s wellness policy covers Home's electrical stimulation: [oi-regstrat-07-us-wellness-electrical-stimulation.md](../oi-regstrat-07-us-wellness-electrical-stimulation.md). *The principal answered F1 A and F2 A 2027-01-01 (GitHub #1650); W1 to W5 DRAFT, not sent.* Added 2027-01-01, after the snapshot. **Regulatory counsel**, under the RISK-03 engagement, ahead of the rest of it; not yet named.
+  - **Left for you (counsel):** W1 to W5: whether the policy covers each electrical modality (a table to fill in), which claims are allowed, the US route if it is not covered, what NeurOne may say, sell or place in studies until then, and whether to ask FDA.
+  - **Lead:** the CEO commissions the engagement (`OI-RISK2-04`). The Regulatory Lead (post unfilled) records the answers.
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
 - [ ] **`OI-PRIV-27`** ([BIPA](../../GLOSSARY.md#bipa) text), the biometric release's erasure wording: [oi-priv-27-bipa-release-wording.md](../oi-priv-27-bipa-release-wording.md). *DRAFT, not sent to counsel; the principal answered Q1 to Q4 on 2026-12-04 (§9).*
